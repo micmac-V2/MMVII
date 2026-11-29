@@ -135,6 +135,7 @@ void BenchFilterImage1(cParamExeBench & aParam);
 void BenchFilterLinear(cParamExeBench & aParam);
 void BenchGeom(cParamExeBench & aParam);
 void BenchApproxPoly(cParamExeBench & aParam);
+void BenchAutoCorrel(cParamExeBench & aParam);
 
 
 void BenchPlane3D();

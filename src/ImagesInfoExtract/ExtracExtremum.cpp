@@ -71,11 +71,7 @@ template <class Type> cAffineExtremum<Type>::cAffineExtremum(const cDataIm2D<Typ
     mIm      (anIm),
     mRadius  (aRadius),
     mSqRad   (Square(mRadius)),
-    mBox     (cRect2::BoxWindow(round_up(aRadius+1))),
-    mSysPol  (6),
-    mVectPol (6),
-    mMatPt   (2),
-    mVectPt  (2)
+    mBox     (cRect2::BoxWindow(round_up(aRadius+1)))
 {
 }
 
@@ -83,7 +79,7 @@ template <class Type> const cDataIm2D<Type>  & cAffineExtremum<Type>::Im() const
 
 template <class Type> cPt2dr cAffineExtremum<Type>::OneIter(const cPt2dr & aP0)
 {
-   mSysPol.PublicReset();
+   mD2LsqAp.Reset(aP0);
    cPt2di aC = ToI(aP0);
 
    // #### 1 #####  fill the Least square sys  to compute the polynomial coeff
@@ -97,37 +93,16 @@ template <class Type> cPt2dr cAffineExtremum<Type>::OneIter(const cPt2dr & aP0)
          {
             double aRatio = std::sqrt(aN2) / mRadius;
             double aWeight = CubAppGaussVal(aRatio);
-            // A0 + A1 X + A2 Y + A3 X^2 + 2 A4 XY + A5 Y ^2
-            mVectPol(0) = 1.0;
-            mVectPol(1) = aDP.x();
-            mVectPol(2) = aDP.y();
-            mVectPol(3) = Square(aDP.x());
-            mVectPol(4) = 2* aDP.x() * aDP.y();
-            mVectPol(5) = Square(aDP.y());
-            mSysPol.PublicAddObservation(aWeight,mVectPol,mIm.GetV(aPix));
+            mD2LsqAp.AddObs(ToR(aPix),mIm.GetV(aPix),aWeight);
          }
       }
       else
          return aP0;
    }
-   // Compute the polynom
-   cDenseVect<tREAL4>  aSolPol = mSysPol.PublicSolve();
 
-   // #### 2 #####   From the polynom get the extremum
-   //   P.x  =  (A3 A4)-1  (-A1/2)
-   //   P.y     (A4 A5)    (-A2/2)
-   mMatPt.SetElem(0,0,aSolPol(3));
-   mMatPt.SetElem(1,0,aSolPol(4));
-   mMatPt.SetElem(0,1,aSolPol(4));
-   mMatPt.SetElem(1,1,aSolPol(5));
 
-   mVectPt(0) = -aSolPol(1)/2.0;
-   mVectPt(1) = -aSolPol(2)/2.0;
-
-   cDenseVect<tREAL4> aSolPt = mMatPt.SolveColumn(mVectPt);
-
-   // Solution was in "local" coordinates, put it in absolute
-   return cPt2dr( aC.x()+aSolPt(0) , aC.y()+aSolPt(1));
+   mD2LsqAp.ComputeSol();
+   return mD2LsqAp.ExtremGlob();
 }
 
 template <class Type> cPt2dr cAffineExtremum<Type>::StdIter(const cPt2dr & aP0,double  Epsilon,int aNbIterMax)
