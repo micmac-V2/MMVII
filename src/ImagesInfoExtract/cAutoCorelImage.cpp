@@ -179,7 +179,13 @@ template <class TypeElem>
 }
 template class cAutoCorrelIm<tREAL4>;
 
+  /**********************************************************/
+  /*                                                        */
+  /*              TEST                                      */
+  /*                                                        */
+  /**********************************************************/
 
+  /// class for generating values of a random quatric 2D function
 class  cRanQuadD2
 {
     public :
@@ -219,7 +225,9 @@ tREAL8  cRanQuadD2::ValueOfPt(const cPt2dr & aPt) const
     return mV0 + mVpU * Square(aPLoc.x()) +  mVpV * Square(aPLoc.y());
 }
 
-
+/**  Test  "cComputD2LsqQuadrApprox"  with "cRanQuadD2" .
+ *   Check that
+*/
 void OneBench_cComputD2LsqQuadrApprox()
 {
     cPt2dr aC0  = cPt2dr::PRand() * 1000.0;
