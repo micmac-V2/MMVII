@@ -256,6 +256,10 @@ void cStaticLidarImporter::readE57Points(std::string aE57FileName, bool aForceGr
     {
         MMVII_UserError(eTyUEr::eReadFile, std::string("Error reading E57 file \"") + aE57FileName + "\": " + e.what());
     }
+    catch (...)
+    {
+        MMVII_UserError(eTyUEr::eReadFile, std::string("Error reading E57 file \"") + aE57FileName + "\"");
+    }
 }
 
 

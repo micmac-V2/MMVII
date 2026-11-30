@@ -1016,10 +1016,10 @@ void cAppli_InitTLS::poseFromGCP()
     }
     StdOut() << "Found "<< (mSupposeVerticalized?aVectPtsInstr.size()/2:aVectPtsInstr.size()) <<" measurements\n";
 
-    if (aVectPtsInstr.size()<= 3)
+    if (aVectPtsInstr.size()< 3)
     {
         MMVII_INTERNAL_ASSERT_User
-            (false,eTyUEr::eUnClassedError,"Not enouh 3-2 pair for space resection!");
+            (false,eTyUEr::eUnClassedError,"Not enough points pairs for space resection!");
     }
 
     auto anIso = RobustIsometry(aVectPtsInstr, aVectPtsGnd);
