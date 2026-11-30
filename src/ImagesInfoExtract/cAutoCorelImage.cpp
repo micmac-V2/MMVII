@@ -8,33 +8,7 @@
 namespace MMVII
 {
 
-///  Class for computing Least Square  quadratic approximation of function in dim 2
-/*
-class cComputD2LsqQuadrApprox
-{
-    public :
-       /// Center : to possibly have better numericall statbility
-       cComputD2LsqQuadrApprox(const cPt2dr & aCenter= {0.0,0.0});
 
-       void AddObs(const cPt2dr & aPt,tREAL8 aVal,tREAL8 aWeight=1.0);
-       void ComputeSol();
-
-       void Reset();
-
-       const  cDenseMatrix<tREAL8> &  MatPt() const;
-       const cPt2dr& ExtremLoc() const ;
-       cPt2dr        ExtremGlob() const;
-
-    private :
-         cPt2dr                    mCenter;
-         cLeasSqtAA<tREAL8>        mSysPol;
-         cDenseVect<tREAL8>        mVectPol;
-         cDenseMatrix<tREAL8>      mMatPt;
-         cDenseVect<tREAL8>        mVectPt;
-
-         cPt2dr                    mExtremLoc;
-};
-*/
 
 cComputD2LsqQuadrApprox::cComputD2LsqQuadrApprox(const cPt2dr & aCenter):
     mCenter  (aCenter),
@@ -45,7 +19,13 @@ cComputD2LsqQuadrApprox::cComputD2LsqQuadrApprox(const cPt2dr & aCenter):
 {
 }
 const cPt2dr &cComputD2LsqQuadrApprox::ExtremLoc() const {return mExtremLoc;}
- cPt2dr cComputD2LsqQuadrApprox::ExtremGlob() const {return mExtremLoc+mCenter;}
+cPt2dr cComputD2LsqQuadrApprox::ExtremGlob() const {return mExtremLoc+mCenter;}
+
+const  cDenseMatrix<tREAL8> &  cComputD2LsqQuadrApprox::MatPt() const
+{
+    return mMatPt;
+}
+
 
 void cComputD2LsqQuadrApprox::Reset(const cPt2dr & aCenter)
 {
@@ -57,6 +37,7 @@ void cComputD2LsqQuadrApprox::Reset()
 {
     mSysPol.PublicReset();
 }
+
 
 
 void cComputD2LsqQuadrApprox::AddObs(const cPt2dr & aPtInit,tREAL8 aVal,tREAL8 aWeight)
@@ -104,30 +85,41 @@ template <class TypeElem> class  cAutoCorrelIm
         typedef cIm2D<TypeElem>      tIm;
         typedef cDataIm2D<TypeElem>  tDIm;
 
-        cAutoCorrelIm (tIm anIm,const cPt2di & aP0,int aNbSample,int aSzW) ;
+        cAutoCorrelIm (const tIm anIm,const cPt2di & aP0,int aSzW,int aNbSample) ;
 
-        /// return self correlation for an given offset
-        tREAL8  BasicAutoCorrelOfIntegerOffset(const cPt2di & anOffset);
+        bool IsOk() const;
+
+        const cResulSymEigenValue<tREAL8> & RSEV() const;
+
+
+   private :
+
 
 
         static constexpr tREAL8 TheDefVal = - 2.0;
 
         bool DeplIsOk(const cPt2di & aDep) const;
         bool PtIsOk(const cPt2di & aDep)   const;
+        void AssertIsOk() const;
 
-        void  ComputeL2();
+       // void  ComputeL2();
 
-     private :
 
-        tIm      mIm;
-        tDIm&    mDIm;
+        /// return self correlation for an given offset
+        tREAL8  BasicAutoCorrelOfIntegerOffset(const cPt2di & anOffset);
+
+
+        const tIm      mIm;
+        const tDIm&    mDIm;
 
         cBox2di  mIBoxOk;
         cPt2di   mP0;
         int      mNbSample;
         int      mSzW;
-        cPt2di   mPtSzW;
+        cPt2di   mPtSample;
         bool     mIsOk;
+        cComputD2LsqQuadrApprox mLsqFit;
+        cResulSymEigenValue<tREAL8>  mRSEV;
 };
 
 
@@ -136,8 +128,8 @@ cAutoCorrelIm<TypeElem>::cAutoCorrelIm
 (
         tIm            anIm,
         const cPt2di & aP0,
-        int            aNbSample,
-        int            aSzW
+        int            aSzW,
+        int            aNbSample
  ) :
    mIm        (anIm),
    mDIm       (mIm.DIm()),
@@ -145,16 +137,58 @@ cAutoCorrelIm<TypeElem>::cAutoCorrelIm
    mP0        (aP0),
    mNbSample  (aNbSample),
    mSzW       (aSzW),
-   mPtSzW     (cPt2di::PCste(mSzW)),
-   mIsOk      (DeplIsOk(mPtSzW)&&DeplIsOk(-mPtSzW))
+   mPtSample  (cPt2di::PCste(mNbSample)),
+   mIsOk      (DeplIsOk(mPtSample)&&DeplIsOk(-mPtSample)),
+   mLsqFit    (ToR(mP0)),
+   mRSEV      (2)
 {
+    /*
+    {
+        StdOut() << " P0=" << mP0 << " PtS=" << mPtSample << " IsOk=" << mIsOk << "\n";
+        StdOut() << " BOX=" << mIBoxOk.P0() << " " << mIBoxOk.P1() << "\n";
+    }*/
+
+    if (!mIsOk)
+        return;
+
+
+    cRect2 aRSample = cRect2::BoxWindow(mNbSample);
+
+    for (const auto & aPix: aRSample)
+    {
+        tREAL8 aCorrel = BasicAutoCorrelOfIntegerOffset(aPix);
+        mLsqFit.AddObs(ToR(mP0+aPix),aCorrel);
+    }
+    mLsqFit.ComputeSol();
+
+    mRSEV = mLsqFit.MatPt().SymEigenValue() ;
 }
 
 
 template <class TypeElem> bool
-     cAutoCorrelIm<TypeElem>::PtIsOk(const cPt2di & aDep) const
+     cAutoCorrelIm<TypeElem>::IsOk() const
 {
-    return mIBoxOk.IncludedIn(aDep);
+    return mIsOk;
+}
+
+template <class TypeElem> void
+     cAutoCorrelIm<TypeElem>::AssertIsOk() const
+{
+   MMVII_INTERNAL_ASSERT_always(IsOk(),"cAutoCorrelIm<TypeElem>::AssertIsOk");
+}
+
+template <class TypeElem>
+    const cResulSymEigenValue<tREAL8> & cAutoCorrelIm<TypeElem>::RSEV() const
+{
+   AssertIsOk();
+   return mRSEV;
+}
+
+
+template <class TypeElem> bool
+     cAutoCorrelIm<TypeElem>::PtIsOk(const cPt2di & aPt) const
+{
+    return mIBoxOk.Inside(aPt);
 }
 
 template <class TypeElem> bool
@@ -168,16 +202,45 @@ template <class TypeElem>
   tREAL8 cAutoCorrelIm<TypeElem>::BasicAutoCorrelOfIntegerOffset(const cPt2di & anOffset)
 {
      cMatIner2Var<tREAL8> aMat;
-     cRect2  aRect =  cRect2::BoxWindow(mP0,mSzW);
+     cRect2  aRect =  cRect2::BoxWindow(mSzW);
 
-     for (const auto & aPt : aRect)
+     // static int aCpt=0 ; aCpt++;
+    // StdOut() << "BasicAutoCorrelOfIntegerOffset " << aCpt << "\n";
+     cPt2di aP1 = mP0+anOffset;
+     for (const auto & aDP : aRect)
      {
-         aMat.Add(1.0,mDIm.GetV(aPt),mDIm.GetV(aPt+anOffset));
+         aMat.Add(1.0,mDIm.GetV(mP0+aDP),mDIm.GetV(aP1+aDP));
      }
 
      return aMat.Correl();
 }
 template class cAutoCorrelIm<tREAL4>;
+
+
+cIm2D<tREAL4> ImTestAutoCorrel(const cIm2D<tREAL4> anImIn,int aSzW,int aSzFit)
+{
+    const cDataIm2D<tREAL4>& aDImIn = anImIn.DIm();
+    cPt2di aSzIm = aDImIn.Sz();
+    cIm2D<tREAL4> aImOut (aSzIm,nullptr,eModeInitImage::eMIA_Null);
+
+    cRect2 aRect = aDImIn.Dilate(-(aSzW+aSzFit));
+
+    for (const auto & aPix :aRect)
+    {
+        // StdOut() << "PIXxx=" << aPix << "\n";
+        cAutoCorrelIm anACI(anImIn,aPix,aSzW,aSzFit);
+        const cResulSymEigenValue<tREAL8> &  aRSEV = anACI.RSEV();
+
+      //  StdOut() << " EVVVV=" << aRSEV.EigenValues() << "\n";
+
+        tREAL8 anEV = -aRSEV.EigenValues()(1);
+
+        aImOut.DIm().SetV(aPix,1/std::max(anEV,1e-3));
+    }
+
+    return aImOut;
+}
+
 
   /**********************************************************/
   /*                                                        */
@@ -226,7 +289,7 @@ tREAL8  cRanQuadD2::ValueOfPt(const cPt2dr & aPt) const
 }
 
 /**  Test  "cComputD2LsqQuadrApprox"  with "cRanQuadD2" .
- *   Check that
+ *   Check that extremum computed = theoreticall one
 */
 void OneBench_cComputD2LsqQuadrApprox()
 {
@@ -248,6 +311,12 @@ void OneBench_cComputD2LsqQuadrApprox()
   //  StdOut()  <<    Norm2(aQuaqApp.ExtremGlob() - aRQ2.Center()) << "\n";
 }
 
+
+/** Check cAffineExtremum :
+ *    * put a pure quadratic form in image with cRanQuadD2
+ *    * compute refined extrem, starting from a point a few pixel dist
+ *    * check computed = theoreticall
+*/
 void OneBench_RefineExtrem()
 {
     cPt2di aSzIm(RandInInterval(50,100),RandInInterval(50,100));

@@ -162,6 +162,7 @@ template<class Type> void cTplAppliCalcDescPCar<Type>::ExeGlob()
    }
 }
 
+cIm2D<tREAL4> ImTestAutoCorrel(const cIm2D<tREAL4> anImIn,int aSzW,int aSzFit);
 
 template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di & anIndex,const cParseBoxInOut<2>& aPBI)
 {
@@ -185,6 +186,15 @@ template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di &
        aGP.mEstimSigmInitIm0 =  mAppli.mEstSI0;
     aGP.mFPC  = mAppli.mFPC;
 
+    if (1)
+    {
+        StdOut() << "BEGIN AUTO CORREL \n";
+        cIm2D<tREAL4> aIm0 =  cIm2D<tREAL4>::FromFile(mAppli.mNameIm);
+
+        cIm2D<tREAL4> aImAC =  ImTestAutoCorrel(aIm0,2,2);
+        aImAC.DIm().ToFile("AUTO-CORREL-"+mAppli.mNameIm);
+        StdOut() << "END AUTO CORREL \n";
+    }
      
     mPyr = tPyr::Alloc(aGP,mAppli.mNameIm,mBoxIn,mBoxOut);
 
