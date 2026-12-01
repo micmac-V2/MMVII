@@ -616,6 +616,7 @@ template <class Type> class cResulSymEigenValue
         friend class cDenseMatrix<Type>;
         friend class cStrStat2<Type>;
 
+
         cDenseMatrix<Type>  OriMatr() const; ///< Check the avability to reconstruct original matrix
           // =>  mEigenVectors * cDenseMatrix<Type>::Diag(mEigenValues) * mEigenVectors.Transpose();
 
@@ -625,8 +626,8 @@ template <class Type> class cResulSymEigenValue
         void  SetKthEigenValue(int aK,const Type & aVal) ;  ///< Eigen values
         Type  Cond(Type Def=Type(-1)) const ; ///< Conditioning, def value is when all 0, if all0 and Def<0 : Error
 
-    private :
         cResulSymEigenValue(int aNb);
+    private :
         cDenseVect<Type>    mEigenValues;  ///< Eigen values
         cDenseMatrix<Type>  mEigenVectors; ///< Eigen vector
 };

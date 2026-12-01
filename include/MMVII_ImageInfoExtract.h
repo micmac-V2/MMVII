@@ -70,6 +70,33 @@ template <class Type>
 
 
 
+class cComputD2LsqQuadrApprox
+{
+   public :
+      /// Center : to possibly have better numericall statbility
+      cComputD2LsqQuadrApprox(const cPt2dr & aCenter= {0.0,0.0});
+
+      void AddObs(const cPt2dr & aPt,tREAL8 aVal,tREAL8 aWeight=1.0);
+      void ComputeSol();
+
+      void Reset();
+      void Reset(const cPt2dr & aCenter);
+
+      const  cDenseMatrix<tREAL8> &  MatPt() const;
+      const cPt2dr& ExtremLoc() const ;
+      cPt2dr        ExtremGlob() const;
+
+   private :
+        cPt2dr                    mCenter;
+        cLeasSqtAA<tREAL8>        mSysPol;
+        cDenseVect<tREAL8>        mVectPol;
+        cDenseMatrix<tREAL8>      mMatPt;
+        cDenseVect<tREAL8>        mVectPt;
+
+        cPt2dr                    mExtremLoc;
+};
+
+
 template <class Type>
 double CubGaussWeightStandardDev(const cDataIm2D<Type>  &anIm,const cPt2di&,double aRadius);
 
@@ -85,10 +112,15 @@ template <class Type> class cAffineExtremum
        double                    mRadius;
        double                    mSqRad;
        cRect2                    mBox;
+
+       cComputD2LsqQuadrApprox   mD2LsqAp;
+
+       /*
        cLeasSqtAA<tREAL4>        mSysPol;
        cDenseVect<tREAL4>        mVectPol;
        cDenseMatrix<tREAL4>      mMatPt;
        cDenseVect<tREAL4>        mVectPt;
+       */
        int                       mNbIter;
        double                    mDistIter;
 };

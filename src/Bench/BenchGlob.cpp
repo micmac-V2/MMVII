@@ -602,6 +602,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         BenchGeom(aParam);
         BenchApproxPoly(aParam);
 
+        BenchAutoCorrel(aParam);
+
         // Test mapping Buf/NotBuf  Jacob  Inverse ...
         BenchMapping(aParam);
         BenchManifold(aParam);
