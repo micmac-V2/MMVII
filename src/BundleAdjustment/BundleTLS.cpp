@@ -339,8 +339,8 @@ void cBA_TLS_photo::AddObs()
                                            ToI(aPtImage)-cPt2di(SCANPHOTOSHOWPATCHES/2,SCANPHOTOSHOWPATCHES/2),
                                            ToI(aPtImage)+cPt2di(SCANPHOTOSHOWPATCHES/2,SCANPHOTOSHOWPATCHES/2),
                                            cPt3dr(0.,0.,0.));
-                        if (aNumPatch==8)
-                            std::cout<<"Patch "<<aNumPatch<<" point "<<aNumPtPatch<<" scan "<<aPtPatch<<" gnd "<<aPtGround<<" im "<<aCam->NameImage()<<": "<<aPtImage<<"\n";
+                        //if (aNumPatch==8)
+                        //    std::cout<<"Patch "<<aNumPatch<<" point "<<aNumPtPatch<<" scan "<<aPtPatch<<" gnd "<<aPtGround<<" im "<<aCam->NameImage()<<": "<<aPtImage<<"\n";
                     }
                 }
             }
