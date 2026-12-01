@@ -1013,14 +1013,15 @@ void cBA_TLS_TLS::AddObs()
     }
     if (mLastResidual.SW() != 0)
     {
-        StdOut() << "  * Lid/Lid Residual dist " << std::sqrt(mLastResidual.Average())
+        StdOut() << Color::argument << " *[TLS-TLS]: " << Color::end
+                 << " Residual dist " << std::sqrt(mLastResidual.Average())
                  << "m ("<<mVScans.size()<<" scans, "<<mNbUsedObs<<" obs="<< 100.*mNbUsedObs/mNbUsableObs
                  <<"%, "<<mNbUsedPoints<<" points)\n";
         //for (auto & aScan:mVScans)
         //    StdOut() << aScan.mLidarRaster->NameImage()<< " " << aScan.mLidarRaster->Center().x() <<
         //         std::setprecision(10) << " " << aScan.mLidarRaster->Center().y()<< " " << aScan.mLidarRaster->Center().z() << "\n";
-        std::cout<<"res "<<mVScans.back().mLidarRaster->NameImage()<<" "<<
-            Norm2(mVScans.back().mLidarRaster->Pose().Tr()-cPt3dr(33.297130088694878,-87.36423921377633, 111.161358924214895))<<"\n";
+        //std::cout<<"res "<<mVScans.back().mLidarRaster->NameImage()<<" "<<
+        //    Norm2(mVScans.back().mLidarRaster->Pose().Tr()-cPt3dr(33.297130088694878,-87.36423921377633, 111.161358924214895))<<"\n";
     }
     else
         StdOut() << "  * Lid/Lid: no obs\n";
@@ -1442,7 +1443,7 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 if (aWeight==0.0)
                 {
         #ifdef SCANTIEPBUG
-                    std::cout<<"removed W\n";
+                    std::cout<<"removed W, res="<<aResidual<<"\n";
         #endif
                     continue;
                 }

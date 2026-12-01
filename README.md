@@ -64,7 +64,7 @@ Compilation procedure is described below for:
 
 - Install dependancies specific to MMVII:
 	```bash
-	sudo apt install pkg-config libproj-dev libgdal-dev libxerces-c-dev
+	sudo apt install cmake pkg-config libproj-dev libgdal-dev libxerces-c-dev
 	```
 
 - Access the folder:

@@ -339,7 +339,7 @@ void cMMVII_BundleAdj::OneItere_GCP()
     {
         // ---------- Print residual on 2D-Proj of GGP ------
         if (aWeightedSqRes.Nb()!=0)
-            StdOut() << Color::argument << " *[GGP ],coord-3D init: " << Color::end
+            StdOut() << Color::argument << " *[GCP], coord-3D init: " << Color::end
                      << Color::descr << " Weighted=" << Color::end <<  std::sqrt(aWeightedSqRes.Average())
                      << Color::descr  << "  Un-Weigthed=" << Color::end  << std::sqrt(aUW_SqRes.Average()) ;
 
