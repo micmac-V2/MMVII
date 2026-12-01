@@ -1386,9 +1386,6 @@ void cBA_TLS_PhotoTieP::ShowStats()
 //#define SCANTIEPBUG
 void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const cPt3dr & aAvgCamDir)
 {
-    std::vector<int>       aVIndUk;
-    std::vector<tREAL8>    aVObs;
-
     // read the solver now, because was not initialized at creation
     cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
 
@@ -1469,6 +1466,8 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 std::cout<<" used\n";
 #endif
                 mWeigthedRes.Add(aWeight,fabs(aResidual));
+                std::vector<int>       aVIndUk;
+                std::vector<tREAL8>    aVObs;
                 SetVUkVObs (aTiePGround,aScanB,&aVIndUk,aVObs,aVGr.first, aVGr.second);
                 aSys->R_AddEq2Subst(aStrSubst,mEq,aVIndUk,aVObs,aWeight);
             }
