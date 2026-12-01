@@ -234,7 +234,10 @@ template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di &
        StdOut() << "   ############################################ " << std::endl;
     }
 
+    StdOut() <<  " ExeOneBoxExeOneBox " << __LINE__ << "\n";
     mPyr->SaveInFile(0,mAppli.mSaveIms);
+
+    StdOut() <<  " ExeOneBoxExeOneBox " << __LINE__ << "\n";
 
 //    return;
 
