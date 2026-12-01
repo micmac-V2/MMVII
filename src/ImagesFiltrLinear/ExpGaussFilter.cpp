@@ -135,6 +135,17 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
           }
           else
           {
+              tREAL8 aPrec = aLineIm[anX0];
+              tREAL8 aS0   =  aPrec;
+              aDBuf[anX0] = aS0;
+              int aXEnd = anX0+2 * aNbV;
+              for (int anX= anX0+1; anX<=aXEnd ; anX++)
+              {
+                  aS0 += aLineIm[anX];
+                  aDBuf[anX] = aS0 / (anX0+1-anX);
+                  //aDBuf[anX]= aS0 /();
+              }
+
 /*
               tREAL8  aSPrec;
               int aXPrec = anX0;
