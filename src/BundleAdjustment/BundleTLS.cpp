@@ -314,10 +314,10 @@ void cBA_TLS_photo::AddObs()
                 cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
                 if (dynamic_cast<cStaticLidar*>(aCam))
                     continue; // do not project to other TLS
-                int aNumPatch = -1;
+                //int aNumPatch = -1;
                 for (const auto& aPatch : aScan.mLPatches)
                 {
-                    aNumPatch++;
+                    //aNumPatch++;
                     int aNumPtPatch = -1;
                     //cPt3dr aCenterPtGround = aScan.mLidarRaster->Image2Ground(aPatch.mLPatchesP.front()); // debug
                     for (auto & aPtPatch: aPatch.mLPatchesP)
@@ -401,10 +401,11 @@ void cBA_TLS_photo::AddObs()
     }
 
     if (mLastResidual.SW() != 0)
-        StdOut() << "  * Lid/Phr Residual Rad " << std::sqrt(mLastResidual.Average())
+        StdOut() << Color::argument << " *[TLS-Photometry]: " << Color::end
+                 <<" Residual Rad " << std::sqrt(mLastResidual.Average())
                  << " ("<<mVScans.size()<<" scans, "<<mNbUsedObs<<" obs, "<<mNbUsedPoints<<" points)\n";
     else
-        StdOut() << "  * Lid/Phr: no obs\n";
+        StdOut() << Color::argument << " *[TLS-Photometry]: " << Color::end << "no obs\n";
 
     if ((mBA.Iter()==0)||(mBA.Iter()==mBA.NbMaxIter()-1))
         for (const auto& [aCpl, aNb] : mMapNbUsedPatches)
