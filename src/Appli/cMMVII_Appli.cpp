@@ -1721,8 +1721,11 @@ void cMMVII_Appli::GenerateHelp()
    HelpOut() << "\n";
    HelpOut() << Color::title << "  For command : " << Color::command << mSpecs.Name() << Color::end << " \n";
    HelpOut() << "   => " << Color::descr << mSpecs.Comment() << Color::end << "\n";
-   HelpOut() << "   => Srce code entry in :" << mSpecs.NameFile() << "\n";
 
+   if (mDoGlobHelp)
+   {
+       HelpOut() << "   => Srce code entry in :" << mSpecs.NameFile() << "\n";
+   }
 
    SectionHelp("Mandatory unnamed args");
 
@@ -1830,24 +1833,21 @@ void cMMVII_Appli::GenerateHelp()
        }
    }
 
-   // Eventually, print samples of "good" uses , only with Help
-   if (mDoGlobHelp)
+   // print samples of "good" uses
+   std::vector<cOneHelpSampleCmp> aVSample = Samples ();
+   if (! aVSample.empty())
    {
-       std::vector<cOneHelpSampleCmp> aVSample = Samples ();
-       if (! aVSample.empty())
+       SectionHelp("Examples of use");
+
+       for (const auto & aSample : aVSample)
        {
-          SectionHelp("Examples of use");
+           if (aSample.mIsHeader)
+               HelpOut() << Color::sub_title << "  --- " <<  aSample.mCmd  << "---"<<  Color::end << "\n";
+           else
+               HelpOut() << "   - " <<  aSample.mCmd  << "\n";
+           for (const auto & aCom : aSample.mVComs)
+               HelpOut() << "      * " <<  Color::descr << aCom << Color::end << "\n";
 
-          for (const auto & aSample : aVSample)
-          {
-              if (aSample.mIsHeader)
-                  HelpOut() << Color::sub_title << "  --- " <<  aSample.mCmd  << "---"<<  Color::end << "\n";
-              else
-                  HelpOut() << "   - " <<  aSample.mCmd  << "\n";
-              for (const auto & aCom : aSample.mVComs)
-                  HelpOut() << "      * " <<  Color::descr << aCom << Color::end << "\n";
-
-          }
        }
    }
 
