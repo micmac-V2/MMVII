@@ -2,8 +2,10 @@
 
 **Table of Contents**
 - [Description](#description)
-- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Installation from binary (Windows only)](#installation-from-binary-windows-only)
 - [Installation from sources (Linux/Windows)](#installation-from-sources)
+	- [Prerequisites](#prerequisites)
 	- [Linux Ubuntu distribution](#linux-ubuntu-distribution)
  	- [Windows](#windows)
  	- [Mac](#mac)
@@ -11,13 +13,12 @@
 		- [Compilation details](#compilation-details)
 		- [Compilation with MicMac V1 API](#compilation-with-micmac-v1-api)
 		- [Graphical User Interface vMMVII](#graphical-user-interface-vmmvii)
-- [Installation from binary (Windows only)](#installation-from-binary-windows-only)
 - [Running MMVII from a container image](#running-mmvii-from-a-container-image)
 	- [Docker](#docker)
 	- [Singularity / Apptainer](#singularity--apptainer)
 	- [Command completion in your own shell](#command-completion-in-your-own-shell)
 - [Run a test](#run-a-test)
-- [Documentation](#documentation)
+- [Building Documentation](#building-documentation)
 - [MMVII Command Completion](#mmvii-command-completion)
 - [License](#license)
 - [Useful links](#useful-links)
@@ -27,21 +28,23 @@
 **[MicMac](https://github.com/micmacIGN/micmac)** is a free open-source photogrammetry solution developed at (**[IGN](https://www.ign.fr/)**) - French Mapping Agency - since 2003. 
 This repository contains the second version named **MMVII** aimed at facilitating external contributions and being more maintainable in the long term has been in development since 2020.
 
-# Prerequisites
-Compilation tools are required to build **MMVII**:
-- **C++ compiler (g++ or clang on Linux, MSVC++ on Windows)**
-- **[Git](https://git-scm.com/)** to clone the repository
-- **[CMake](https://cmake.org/)** to generate build files
-- **[make or ninbja](http://www.gnu.org/software/make)** to build executable (**Linux only**)
-- **[ccache](https://ccache.dev/)** for recompilation optimization (**Linux only** optional)
-- **[vcpkg](https://github.com/microsoft/vcpkg/blob/master/README.md)** C/C++ library manager (**Windows only**)
-- **[OpenMP](https://www.openmp.org/)** multi-platform parallel programming (optionnal)
-- **[Doxygen](https://www.doxygen.nl/)** documentation generator (optional)
+# Getting Started
+Learn how to start using **MMVII** on the Wiki: [https://github.com/micmac-V2/MMVII/wiki](https://github.com/micmac-V2/MMVII/wiki)
 
-Some external libraries need to be present on your system (installation is described bellow for each platform):
-- **[PROJ](http://trac.osgeo.org/proj/)** for coordinate system conversion and coordinate reference system transformation
-- **[PROJ additional data](https://download.osgeo.org/proj/)** grids for coordinates tranformations (optional, see doc)
-- **[GDAL](https://gdal.org/)** for image files handling
+The latest version of the (work in progress) documentation can be downloaded directly **[HERE](https://github.com/micmac-V2/MMVII/releases/download/MMVII_Documentation/Doc2007_a4.pdf)**.
+
+
+# Installation from binary (Windows only)
+**WARNING**: MMVII is essentially a command line tool with a somewhat specific syntax.
+
+
+Download the MMVII archive file [here](https://github.com/micmac-V2/MMVII/releases/download/Windows_MMVII_build/mmvii_windows.zip).\
+Extract the .zip file in the directory of you choice (avoid **c:\Program Files**), c:\pgms for example.\
+The main executable will be  **c:\pgms\MMV2\bin\MMVII.EXE**. There is a graphical front-end to help writing command line: **c:\pgms\MMV2\bin\vMMVII.EXE**.\
+
+
+You can add the MMVI\bin path (in this example, c:\pgms\MMVII\bin) to your environment PATH variable.
+
 
 # Installation from sources
 This section covers the compilation of **MMVII** source code to generate binaries.\
@@ -56,7 +59,21 @@ Compilation procedure is described below for:
 - **[Mac](#mac)**
 - **[a container image](#building-in-a-container-image)**, which installs no dependency on your machine
 
+## Prerequisites
+Compilation tools are required to build **MMVII**:
+- **C++ compiler (g++ or clang on Linux, MSVC++ on Windows)**
+- **[Git](https://git-scm.com/)** to clone the repository
+- **[CMake](https://cmake.org/)** to generate build files
+- **[make or ninbja](http://www.gnu.org/software/make)** to build executable (**Linux only**)
+- **[ccache](https://ccache.dev/)** for recompilation optimization (**Linux only** optional)
+- **[vcpkg](https://github.com/microsoft/vcpkg/blob/master/README.md)** C/C++ library manager (**Windows only**)
+- **[OpenMP](https://www.openmp.org/)** multi-platform parallel programming (optionnal)
+- **[Doxygen](https://www.doxygen.nl/)** documentation generator (optional)
 
+Some external libraries need to be present on your system (installation is described bellow for each platform):
+- **[PROJ](http://trac.osgeo.org/proj/)** for coordinate system conversion and coordinate reference system transformation
+- **[PROJ additional data](https://download.osgeo.org/proj/)** grids for coordinates tranformations (optional, see doc)
+- **[GDAL](https://gdal.org/)** for image files handling
 
 ## Linux Ubuntu distribution
 
@@ -242,17 +259,6 @@ Please note:
 - The tool is in beta, so some MMVII parameters may be misinterpreted or may not have the appropriate File Dialog helper.
 
 
-# Installation from binary (Windows only)
-**WARNING**: MMVII is essentially a command line tool with a somewhat specific syntax.
-
-
-Download the MMVII archive file [here](https://github.com/micmac-V2/MMVII/releases/download/Windows_MMVII_build/mmvii_windows.zip).\
-Extract the .zip file in the directory of you choice (avoid **c:\Program Files**), c:\pgms for example.\
-The main executable will be  **c:\pgms\MMV2\bin\MMVII.EXE**. There is a graphical front-end to help writing command line: **c:\pgms\MMV2\bin\vMMVII.EXE**.\
-
-
-You can add the MMVI\bin path (in this example, c:\pgms\MMVII\bin) to your environment PATH variable.
-
 
 # Running MMVII from a container image
 
@@ -407,11 +413,9 @@ There may be a lot of cryptic messages and some **"##   - Nb Warning "** at the 
 ```
 	
 
-# Documentation
+# Building Documentation
 
-The latest version of the (work in progress) documentation can be downloaded directly **[HERE](https://github.com/micmac-V2/MMVII/releases/download/MMVII_Documentation/Doc2007_a4.pdf)**.
 You can build documentation from sources if you have installed the MMVII sources:
-
 
 ### Building Doxygen HTML documentation
 - Ensure you have doxygen installed (on Ubuntu, you can use the following command):
