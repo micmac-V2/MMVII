@@ -12,6 +12,28 @@ static bool  DEBUG_EDM = false;
 namespace MMVII
 {
 
+static std::vector<tREAL4> ramp1D(int n, int ovLo, int ovHi)
+{
+   MMVII_INTERNAL_ASSERT_always(n > 0 && ovLo >= 0 && ovHi >= 0,
+                                 "Invalid feathering dimensions");
+
+   ovLo = std::min(ovLo, n);
+   ovHi = std::min(ovHi, n);
+
+   std::vector<tREAL4> r(n, 1.f);
+   for (int i = 0; i < ovLo; ++i)
+   {
+       const tREAL4 s = std::sin((i + 0.5) / ovLo * M_PI_2);
+       r[i] *= s * s;
+   }
+   for (int i = 0; i < ovHi; ++i)
+   {
+       const tREAL4 s = std::sin((i + 0.5) / ovHi * M_PI_2);
+       r[n - 1 - i] *= s * s;
+   }
+   return r;
+}
+
 
 void  SetBoxes12FromPx
       (
@@ -460,6 +482,7 @@ cParamCallSys cOneLevel::StrComClipIm(bool ModeIm,const cPt2di & aInd,const cPar
    return aCom;
 }
 
+/*
 void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
 {
    // Read part of Cliped Px that has to be saved (e.q. without border)
@@ -474,6 +497,48 @@ void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
    }
    aImClipPx.Write(cDataFileIm2D::Create(mAppli.DirProject()+mAppli.mOutDir+mNamePx,eForceGray::No),aParam.mBoxOut.P0());
 
+}
+*/
+
+void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
+{
+   const cBox2di aGlob = BoxIm();
+   const cBox2di aBox = aParam.mBoxUtiIn1.Inter(aGlob);
+   const cPt2di aSz = aBox.Sz();
+   const cPt2di aClipOffset = aBox.P0() - aParam.mBoxIn1.P0();
+
+   const auto aWx = ramp1D(
+       aSz.x(),
+       aBox.P0().x() > aGlob.P0().x() ? 2 * mAppli.mSzOverL.x() : 0,
+       aBox.P1().x() < aGlob.P1().x() ? 2 * mAppli.mSzOverL.x() : 0);
+
+   const auto aWy = ramp1D(
+       aSz.y(),
+       aBox.P0().y() > aGlob.P0().y() ? 2 * mAppli.mSzOverL.y() : 0,
+       aBox.P1().y() < aGlob.P1().y() ? 2 * mAppli.mSzOverL.y() : 0);
+
+   cIm2D<tREAL4> aClip(aSz);
+   aClip.Read(
+       cDataFileIm2D::Create(NameClipPx(aParam.mIndex), eForceGray::No),
+       aClipOffset);
+
+   cDataFileIm2D aFilePx = cDataFileIm2D::Create(
+       mAppli.DirProject()+mAppli.mOutDir+mNamePx, eForceGray::No);
+
+   cIm2D<tREAL4> aAccum(aSz);
+   aAccum.Read(aFilePx, aBox.P0());
+
+   const auto & aDClip = aClip.DIm();
+   auto & aDAccum = aAccum.DIm();
+
+   for (const auto & aP : aDAccum)
+   {
+       const tREAL4 aWeight = aWx[aP.x()] * aWy[aP.y()];
+       const tREAL4 aValue = aDClip.GetV(aP) + aParam.mOffsetPx;
+       aDAccum.AddVal(aP, aWeight * aValue);
+   }
+
+   aAccum.Write(aFilePx, aBox.P0());
 }
 
 
@@ -1025,7 +1090,6 @@ void  cAppli::MatchOneLevel(int aLevel)
         }
 
         // At a given frequency we execute the accumulated commands
-
         if (aBoxParser.BoxIndex().SignalAtFrequence(anIndex,aFreqExec))
         {
             // Create all cliped images
@@ -1042,6 +1106,7 @@ void  cAppli::MatchOneLevel(int aLevel)
                 if (aParam.mCanDoMatch)
                 {
                    aILev1.SaveGlobPx(aParam);
+
                    #if MMVII_USE_LIBTORCH
                    if ((aLevel<mNbLevel) && 
                         (mModeMatchCur==eModeEpipMatch::eMEM_UNETDECISION)
