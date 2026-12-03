@@ -83,6 +83,11 @@ def completedValue(value) -> str:
     return completion_prefix + value + completion_suffix
 
 
+def afterLastEqual(word, candidate) -> str:
+    """Readline replaces only what follows the last '=' of the word: drop what precedes it."""
+    return candidate[word.rfind('=')+1:] if '=' in word and candidate.startswith(word) else candidate
+
+
 def printCompletedValue(word, matches, hide_brackets=False, suffixes=None) -> bool:
     """Print the completion candidates, return True when the value stays unfinished.
 
@@ -94,7 +99,7 @@ def printCompletedValue(word, matches, hide_brackets=False, suffixes=None) -> bo
        readline computes, so nothing would be inserted and the values would just be hidden.
     """
     if len(matches) == 1:
-        match = re.sub(r'^=','',matches[0])
+        match = afterLastEqual(word,matches[0])
         #  suffixes : the separator that follows depends on the value itself, as for the name of
         #  an interpolator, which is followed by ',' or by the closing of the expression
         if suffixes and (match in suffixes):
@@ -111,7 +116,7 @@ def printCompletedValue(word, matches, hide_brackets=False, suffixes=None) -> bo
     for w in matches:
         if hide_brackets:
             w = w.rstrip('[')
-        print(re.sub(r'^=','',completion_prefix + word + w[len(word):]))
+        print(afterLastEqual(word,completion_prefix + word + w[len(word):]))
     return True
 
 

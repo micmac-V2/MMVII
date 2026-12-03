@@ -314,10 +314,10 @@ void cBA_TLS_photo::AddObs()
                 cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
                 if (dynamic_cast<cStaticLidar*>(aCam))
                     continue; // do not project to other TLS
-                int aNumPatch = -1;
+                //int aNumPatch = -1;
                 for (const auto& aPatch : aScan.mLPatches)
                 {
-                    aNumPatch++;
+                    //aNumPatch++;
                     int aNumPtPatch = -1;
                     //cPt3dr aCenterPtGround = aScan.mLidarRaster->Image2Ground(aPatch.mLPatchesP.front()); // debug
                     for (auto & aPtPatch: aPatch.mLPatchesP)
@@ -339,8 +339,8 @@ void cBA_TLS_photo::AddObs()
                                            ToI(aPtImage)-cPt2di(SCANPHOTOSHOWPATCHES/2,SCANPHOTOSHOWPATCHES/2),
                                            ToI(aPtImage)+cPt2di(SCANPHOTOSHOWPATCHES/2,SCANPHOTOSHOWPATCHES/2),
                                            cPt3dr(0.,0.,0.));
-                        if (aNumPatch==8)
-                            std::cout<<"Patch "<<aNumPatch<<" point "<<aNumPtPatch<<" scan "<<aPtPatch<<" gnd "<<aPtGround<<" im "<<aCam->NameImage()<<": "<<aPtImage<<"\n";
+                        //if (aNumPatch==8)
+                        //    std::cout<<"Patch "<<aNumPatch<<" point "<<aNumPtPatch<<" scan "<<aPtPatch<<" gnd "<<aPtGround<<" im "<<aCam->NameImage()<<": "<<aPtImage<<"\n";
                     }
                 }
             }
@@ -401,10 +401,11 @@ void cBA_TLS_photo::AddObs()
     }
 
     if (mLastResidual.SW() != 0)
-        StdOut() << "  * Lid/Phr Residual Rad " << std::sqrt(mLastResidual.Average())
+        StdOut() << Color::argument << " *[TLS-Photometry]: " << Color::end
+                 <<" Residual Rad " << std::sqrt(mLastResidual.Average())
                  << " ("<<mVScans.size()<<" scans, "<<mNbUsedObs<<" obs, "<<mNbUsedPoints<<" points)\n";
     else
-        StdOut() << "  * Lid/Phr: no obs\n";
+        StdOut() << Color::argument << " *[TLS-Photometry]: " << Color::end << "no obs\n";
 
     if ((mBA.Iter()==0)||(mBA.Iter()==mBA.NbMaxIter()-1))
         for (const auto& [aCpl, aNb] : mMapNbUsedPatches)
@@ -1013,14 +1014,15 @@ void cBA_TLS_TLS::AddObs()
     }
     if (mLastResidual.SW() != 0)
     {
-        StdOut() << "  * Lid/Lid Residual dist " << std::sqrt(mLastResidual.Average())
+        StdOut() << Color::argument << " *[TLS-TLS]: " << Color::end
+                 << " Residual dist " << std::sqrt(mLastResidual.Average())
                  << "m ("<<mVScans.size()<<" scans, "<<mNbUsedObs<<" obs="<< 100.*mNbUsedObs/mNbUsableObs
                  <<"%, "<<mNbUsedPoints<<" points)\n";
         //for (auto & aScan:mVScans)
         //    StdOut() << aScan.mLidarRaster->NameImage()<< " " << aScan.mLidarRaster->Center().x() <<
         //         std::setprecision(10) << " " << aScan.mLidarRaster->Center().y()<< " " << aScan.mLidarRaster->Center().z() << "\n";
-        std::cout<<"res "<<mVScans.back().mLidarRaster->NameImage()<<" "<<
-            Norm2(mVScans.back().mLidarRaster->Pose().Tr()-cPt3dr(33.297130088694878,-87.36423921377633, 111.161358924214895))<<"\n";
+        //std::cout<<"res "<<mVScans.back().mLidarRaster->NameImage()<<" "<<
+        //    Norm2(mVScans.back().mLidarRaster->Pose().Tr()-cPt3dr(33.297130088694878,-87.36423921377633, 111.161358924214895))<<"\n";
     }
     else
         StdOut() << "  * Lid/Lid: no obs\n";
@@ -1382,11 +1384,9 @@ void cBA_TLS_PhotoTieP::ShowStats()
     mNbUsableObs=0;
 }
 
-void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround)
+//#define SCANTIEPBUG
+void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const cPt3dr & aAvgCamDir)
 {
-    std::vector<int>       aVIndUk;
-    std::vector<tREAL8>    aVObs;
-
     // read the solver now, because was not initialized at creation
     cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
 
@@ -1441,7 +1441,7 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 if (aWeight==0.0)
                 {
         #ifdef SCANTIEPBUG
-                    std::cout<<"removed W\n";
+                    std::cout<<"removed W, res="<<aResidual<<"\n";
         #endif
                     continue;
                 }
@@ -1454,7 +1454,21 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 //std::cout<<"grad: "<<aVGr.second<<" "<<aVGrFlou.second<<" "<<aGr<<"\n";
                 aVGr.second = aGr; // get grad from plan
 
+                //check that avr cam dir is opposite to scan normal dir
+                if (Scal(aNormalGndB, aAvgCamDir)>=0.)
+                {
+        #ifdef SCANTIEPBUG
+                            std::cout<<"remove N\n";
+        #endif
+                    continue;
+                }
+
+#ifdef SCANTIEPBUG
+                std::cout<<" used\n";
+#endif
                 mWeigthedRes.Add(aWeight,fabs(aResidual));
+                std::vector<int>       aVIndUk;
+                std::vector<tREAL8>    aVObs;
                 SetVUkVObs (aTiePGround,aScanB,&aVIndUk,aVObs,aVGr.first, aVGr.second);
                 aSys->R_AddEq2Subst(aStrSubst,mEq,aVIndUk,aVObs,aWeight);
             }

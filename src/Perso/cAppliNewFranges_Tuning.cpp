@@ -21,7 +21,7 @@ namespace NS_FrangesDetect
 
 std::string cAppliNewFrange::NameVisu(const std::string & aPref) const
 {
-    return mPhProj.DirVisuAppli() + LastPrefix(mNameIm) + aPref + ".tif";
+    return mPhProj.DirVisuAppli() + LastPrefix(mNameIm) + aPref + ".jpg";
 }
 
 
@@ -79,27 +79,33 @@ void cAppliNewFrange::MakeImSimul()
     }
 }
 
-void cAppliNewFrange::ShowCurvesIntegral(cRGBImage& anIm,bool doShowC,bool doShowSep)
+void cAppliNewFrange::ShowCurvesIntegral(cRGBImage& anIm,const cPt3di & aCoul, tREAL8 aXC ,tREAL8 aMulDX) const
 {
-    for (const auto aML : mVMaxLoc)
+
+    for(const auto aPtY : mImTgt.DIm())
     {
-        for(const auto aPtY : mImTgt.DIm())
+        int anY = aPtY.x();
+        if (anY>0)
         {
-            int anY = aPtY.x();
-            if (anY>0)
-            {
-                tREAL8 aDX0 = mDImIntegr->GetV(anY-1);
-                tREAL8 aDX1 = mDImIntegr->GetV(anY);
+            tREAL8 aDX0 = mDImIntegr->GetV(anY-1) * aMulDX;
+            tREAL8 aDX1 = mDImIntegr->GetV(anY)   * aMulDX;
 
+            if (aDX0<mSzRed.x())
+               anIm.DrawLine(cPt2dr(aDX0+aXC,anY-1),cPt2dr(aDX1+aXC,anY),aCoul);
+        }
+    }
+}
 
-                if  (doShowC && (aDX1+aML.mXC<mSzRed.x()))
-                    anIm.DrawLine(cPt2dr(aDX0+aML.mXC,anY-1),cPt2dr(aDX1+aML.mXC,anY),cRGBImage::Red);
-
-                if (doShowSep && (aDX1+aML.mX0<mSzRed.x()))
-                    anIm.DrawLine(cPt2dr(aDX0+aML.mX0,anY-1),cPt2dr(aDX1+aML.mX0,anY),cRGBImage::Blue);
-                if (doShowSep && (aDX1+aML.mX1<mSzRed.x()))
-                    anIm.DrawLine(cPt2dr(aDX0+aML.mX1,anY-1),cPt2dr(aDX1+aML.mX1,anY),cRGBImage::Blue);
-             }
+void cAppliNewFrange::ShowCurvesIntegral(cRGBImage& anIm,bool doShowC,bool doShowSep) const
+{   
+    for (const auto & aML : mVMaxLoc)
+    {
+        if (doShowC)
+            ShowCurvesIntegral(anIm,cRGBImage::Magenta,aML.mXC);
+        if (doShowSep)
+        {
+            ShowCurvesIntegral(anIm,cRGBImage::Blue,aML.mX0);
+            ShowCurvesIntegral(anIm,cRGBImage::Blue,aML.mX1);
         }
     }
 }
@@ -146,15 +152,11 @@ void cAppliNewFrange::SetImageLabel(cRGBImage & anIm,tREAL8 aCoefAB) const
 
 cPt3di ColOfPath(const cAVertReg &anAttr)
 {
-    if (anAttr.mNumMaxLoc>=0)
-    {
-        std::vector<cPt3di> aVCol{cRGBImage::Red,cRGBImage::Orange,cRGBImage::Yellow};
-        return  aVCol.at(anAttr.mProvMaxLoc);
-    }
-    return cRGBImage::Green;;
+    std::vector<cPt3di> aVCol{cRGBImage::Green,cRGBImage::Red,cRGBImage::Orange,cRGBImage::Yellow};
+    return  aVCol.at((int)anAttr.mType);
 }
 
-void ShowTgt(cRGBImage & anIm,const tSeg2dr& aSeg,cPt3di aCol)
+void cAppliNewFrange::ShowTgt(cRGBImage & anIm,const tSeg2dr& aSeg,cPt3di aCol) const
 {
     for (const auto aRay : {3.0} ) //  {2.0,4.0,6.0})
     {
@@ -164,6 +166,45 @@ void ShowTgt(cRGBImage & anIm,const tSeg2dr& aSeg,cPt3di aCol)
     anIm.DrawLine(aSeg.P1(),aSeg.P1()+aV12,aCol);
 }
 
+void cAppliNewFrange::ShowTgt(cRGBImage & anIm,const cAVertReg &anAttr) const
+{
+    ShowTgt(anIm,anAttr.Tg1(),cRGBImage::Red);
+    ShowTgt(anIm,anAttr.Tg2(),cRGBImage::Cyan);
+}
+
+void cAppliNewFrange::ShowPath(cRGBImage & anIm,const cAVertReg &anAttr) const
+{
+    cPt3di aColPath = ColOfPath(anAttr);
+    for (const auto & aPix : anAttr.mPath)
+        anIm.SetRGBPix(aPix,aColPath);
+}
+
+void cAppliNewFrange::ShowApprox(cRGBImage & anIm,const cAVertReg &anAttr) const
+{
+    for (const auto anInd: anAttr.mIndApP)
+    {
+        anIm.DrawCircle(cRGBImage::Cyan,ToR(anAttr.mPath.at(anInd)),2.0);
+    }
+}
+
+void cAppliNewFrange::ShowIntegralProj(cRGBImage & anIm,const cAVertReg &anAttr) const
+{
+    for (const auto & aPt : {anAttr.mP1,anAttr.mP2})
+    {
+        anIm.DrawLine(ToR(aPt),PointCorrectIntegral(aPt),cRGBImage::Cyan)  ;
+    }
+}
+
+void cAppliNewFrange::ShowNumFrange(cRGBImage & anIm,const cAVertReg &anAttr) const
+{
+    if (anAttr.mNumMaxLoc>=0)
+    {
+        anIm.DrawString(ToStr(anAttr.mNumMaxLoc),cRGBImage::Orange,ToR(anAttr.mCenter),cPt2dr(0,0));
+    }
+}
+
+
+
 void cAppliNewFrange::ShowExtres(cRGBImage & anIm) const
 {
     for (const auto & aV : mGrReg.AllVertices())
@@ -171,51 +212,27 @@ void cAppliNewFrange::ShowExtres(cRGBImage & anIm) const
         const auto & anAttr = aV->Attr();
         if (anAttr.IsStd())
         {
-            cPt3di aColPath = ColOfPath(anAttr);
-            for (const auto & aPix : anAttr.mPath)
-                anIm.SetRGBPix(aPix,aColPath);
 
-            // show approx poly
-            for (const auto anInd: anAttr.mIndApP)
-            {
-                anIm.DrawCircle(cRGBImage::Cyan,ToR(anAttr.mPath.at(anInd)),2.0);
-            }
+            ShowPath(anIm,anAttr);
+            ShowApprox(anIm,anAttr);
+            ShowTgt(anIm,anAttr);
 
-            // Show tangent & Integral correction
-           // if (anAttr.mType==eTypeSom::eStd)
-            {
-                ShowTgt(anIm,anAttr.Tg1(),cRGBImage::Red);
-                ShowTgt(anIm,anAttr.Tg2(),cRGBImage::Cyan);
 
-                if (anAttr.mPath.size() >2000000)
-                {
-                    for (const auto & aPt : {anAttr.mP1,anAttr.mP2})
-                    {
-                       anIm.DrawLine(ToR(aPt),PointCorrectIntegral(aPt),cRGBImage::Cyan)  ;
-                    }
-                }
-            }
-            /*else
-            {
-                StdOut() << "APP " << anAttr.mIndApP << " SP="<< anAttr.mVPts.size() << " / " << anAttr.mPath.size() << "\n";
+            if (0)
+                ShowIntegralProj(anIm,anAttr);
 
-            }*/
-
-            if (anAttr.mNumMaxLoc>=0)
-            {
-                anIm.DrawString(ToStr( aV->Attr().mNumMaxLoc),cRGBImage::Orange,ToR(aV->Attr().mCenter),cPt2dr(0,0));
-            }
-
+            ShowNumFrange(anIm,anAttr);
         }
 
         //  anIm.DrawCircle(cRGBImage::Orange,ToR(anAttr.mCenter),4.0);
 
     }
 
+
 }
 
 
-void cAppliNewFrange::DoVisu()
+void cAppliNewFrange::DoVisu(const tDIm& , tREAL8 )
 {
     if (!IsInit(&mPatVisu))
         return;
@@ -239,7 +256,7 @@ void cAppliNewFrange::DoVisu()
          cRGBImage aVisuOrientedLines = mImRgbBG.Dup();
 
          ShowExtres(aVisuOrientedLines);
-         ShowCurvesIntegral(aVisuOrientedLines,false,true);
+         ShowCurvesIntegral(aVisuOrientedLines,true,true);
          GenVisu(aVisuOrientedLines,"Extres");
     }
 
@@ -267,6 +284,43 @@ void cAppliNewFrange::DoVisu()
         GenVisu(Im2Make8BByMinMax(aINorm.DIm()).DIm(),TheNameNormTens);
     }
 
+    if (1)
+    {
+        cRGBImage aVisuImLabel(mSzRed);
+
+        for (const auto aPix : *mDImRed)
+        {
+            aVisuImLabel.SetRGBPix(aPix,cRGBImage::KthRandomCol(mDImLabelEnd->GetV(aPix)));
+        }
+
+        GenVisu(aVisuImLabel,"Label");
+        GenVisu(*mDImLabelEnd,"NumLabel");
+    }
+    if (1)
+    {
+        cPt2di aSz = mDImBin->Sz();
+        cRGBImage aVisuBinaire(aSz);
+
+        for (const auto aPix : *mDImBin)
+        {
+            aVisuBinaire.SetGrayPix(aPix,mDImBin->GetV(aPix));
+        }
+
+        for (const auto & aML : mVMaxLoc)
+        {
+            for (int anY=1 ; anY<aSz.y() ; anY++)
+            {
+                tREAL8 aX0 = aML.mCurve.at(anY-1);
+                tREAL8 aX1 = aML.mCurve.at(anY);
+                if ((aX0>=0) && (aX1>=0))
+                {
+                    aVisuBinaire.DrawLine(cPt2dr(aX0,anY-1),cPt2dr(aX1,anY),cRGBImage::Red);
+                }
+            }
+        }
+
+        GenVisu(aVisuBinaire,"Binary");
+    }
 
 
 
@@ -283,14 +337,23 @@ void cAppliNewFrange::DoVisu()
         aVisuCC0.DrawLine(cPt2dr(0,mYC),cPt2dr(mSzRed.x(),mYC),cRGBImage::Gray128,1.0);
 
 
+        for (const auto & aV : mGrReg.AllVertices())
+        {
+            const auto & anAttr = aV->Attr();
+            if (anAttr.IsStd())
+            {
+                ShowPath(aVisuCC0,anAttr);
+            }
+        }
+
         for (const auto aPix :  *mDImRegion)
         {
             // show crest-line in green
-           if (LabelIsOn(aPix,eTypePix::eMaxTens))
+          /* if (LabelIsOn(aPix,eTypePix::eMaxTens))
            {
             //   aVisuMTReg.SetRGBPix(aPix,cRGBImage::Green);
                aVisuCC0.SetRGBPix(aPix,cRGBImage::Green);
-           }
+           }*/
            // show the frontier in cyan
            for (int aK=0 ; aK<2 ; aK++)
            {
@@ -309,7 +372,7 @@ void cAppliNewFrange::DoVisu()
                        int aNum1CC0 = aVert1.Attr().mNumCC0;
                        int aNum2CC0 = aVert2.Attr().mNumCC0;
 
-                       cPt3di aCol = cRGBImage::Red;
+                       cPt3di aCol = cRGBImage::Magenta;
                        if (aNum1CC0!=aNum2CC0)
                        {
 
@@ -324,42 +387,10 @@ void cAppliNewFrange::DoVisu()
                    }
                }
            }
-           // show the valley in blue (partially overwrite valley)
-           //if (LabelIsOn(aPix,eTypePix::eMinTens))
-           //    aVisuMTReg.SetRGBPix(aPix,cRGBImage::Blue);
         }
 
-        // show connexion
-        /*for (const auto & anEdge : mGrReg.AllEdges_DirInit())
-        {
-             cPt2dr aP1 = ToR(anEdge->AttrOriented().mPt);
-             cPt2dr aP2 = ToR(anEdge->AttrInvOr().mPt);
-             cPt2dr aMil = (aP1+aP2) / 2.0;
-             cPt2dr aV12 = aP2-aP1;
-             tREAL8 aL = 5.0;
-             cPt3di aColor = anEdge->AttrSym().mInMST ? cRGBImage::Red : cRGBImage::Yellow;
-             aVisuMTReg.DrawLine(aMil-aV12*aL,aMil+aV12*aL,aColor);
-        }*/
+        ShowCurvesIntegral(aVisuCC0,cRGBImage::Magenta, mVMaxLoc.back().mX1,2.0);
 
-      /*  if (0)
-        {
-            for (const auto & aV : mGrReg.AllVertices())
-            {
-                const auto & a2E = aV->Attr().mExtres;
-                for (const auto aRay : {3.0,5.0,7.0})
-                {
-                    aVisuCC0.DrawCircle(cRGBImage::Magenta,ToR(a2E.first) ,aRay);
-                    aVisuCC0.DrawCircle(cRGBImage::Magenta,ToR(a2E.second),aRay);
-                }
-            }
-        }
-
-
-        for (const auto aML : mVMaxLoc)
-        {
-            aVisuMTReg.DrawCircle(cRGBImage::Red,cPt2dr(aML.mXC,mYC),3.0);
-        }*/
-        //GenVisu(aVisuMTReg,"MaxTReg");
         GenVisu(aVisuCC0,"CC0");
 
     }

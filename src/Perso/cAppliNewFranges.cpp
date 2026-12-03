@@ -36,14 +36,20 @@ cAppliNewFrange::cAppliNewFrange(const std::vector<std::string> & aVArgs,const c
     mDImRed           (nullptr),
     mImRedBlur        (cPt2di(1,1)),
     mDImRedBlur       (nullptr),
+    mImFullBlurr      (cPt2di(1,1)),
+    mDImFullBlurr      (nullptr),
     mImGrad           (cPt2di(1,1)),
     mImTens           (cPt2di(1,1)),
     mImFlagLabel      (cPt2di(1,1)),
     mDImFlagLabel      (nullptr),
     mImRegion          (cPt2di(1,1)),
     mDImRegion         (nullptr),
-    mImMarqIn          (cPt2di(1,1)),
-    mDImMarqIn         (nullptr),
+    mImLabelEnd        (cPt2di(1,1)),
+    mDImLabelEnd       (nullptr),
+    mImBin             (cPt2di(1,1)),
+    mDImBin            (nullptr),
+  //  mImMarqIn          (cPt2di(1,1)),
+  //  mDImMarqIn         (nullptr),
     mImCumNormT        (1),
     mDImCumNormT       (nullptr),
     mImTeta            (1),
@@ -58,8 +64,12 @@ cAppliNewFrange::cAppliNewFrange(const std::vector<std::string> & aVArgs,const c
     mImProjInt         (1),
     mDImProjInt        (nullptr),
     mRadiomBackGround   (-1e9),
+    mRadiomMin          (1e9),
+    mRadiomMax          (-1e9),
     mImRadFrange        (1),
     mDImRadFrange       (nullptr),
+    mImThFrange         (1),
+    mDImThFrange        (nullptr),
     mVirtExtVert        (nullptr),
     mImGrayBG           (cPt2di(1,1)),
     mImRgbBG            (cPt2di(1,1))
@@ -99,6 +109,8 @@ cCollecSpecArg2007 & cAppliNewFrange::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
               << AOpt2007(mSigTensors ,"SigTens","Sigmas on tensors")
+              << AOpt2007(mSigBlurrInit ,"Sig0","Sigmas init on image at resol 1")
+
 
             //  << AOpt2007(aV1,"TestV1","Test vector int in once")
             //  << AOpt2007(aV2,"TestV2","Test vector int in once",{eTA2007::CanRepeat})
@@ -159,6 +171,34 @@ void  cAppliNewFrange::SetLabelOn(const cPt2di & aPix,const std::vector<eTypePix
        SetLabelOn(aPix,aLab);
 }
 
+void cAppliNewFrange::DoExport()
+{
+     std::string anIdExport = "Frange-MMVII-" + LastPrefix(mNameIm);
+     InitReportCSV (anIdExport,"csv",false,{"Label","X","Y","Weight"});
+
+     for (size_t aKCurve=0 ; aKCurve<mVMaxLoc.size() ; aKCurve++)
+     {
+         const auto & aCurve = mVMaxLoc.at(aKCurve);
+         for (size_t anY = 0 ; anY<aCurve.mCurve.size() ; anY++)
+         {
+            tREAL8 anX = aCurve.mCurve.at(anY);
+            if (anX>=0)
+            {
+                AddOneReportCSV
+                (
+                    anIdExport,
+                    {ToStr(aKCurve),ToStr(anX),ToStr(anY),ToStr(aCurve.mWCurve.at(anY))}
+                );
+            }
+         }
+     }
+
+    //   std::string IdExport = "Frange-MMVII-" + Prefix(mNameCurIm);
+
+   //    std::string aPref = mPhProj.DirVisuAppli() + mIdExport ;
+}
+
+
 void cAppliNewFrange::ComputeRadiomCste()
 {
     // Estimation of background, suppose to be constant; estimate at the center
@@ -182,6 +222,9 @@ void cAppliNewFrange::ComputeRadiomCste()
     mImRadFrange = tIm1D(mSzRed.y());
     mDImRadFrange = &(mImRadFrange.DIm());
 
+   // mImThFrange  =   tIm1D(mSzRed.y());
+   // mDImThFrange = & (mImThFrange.DIm());
+
     for (int anY=0 ; anY<mSzRed.y() ; anY++)
     {
         cStdStatRes  aStat;
@@ -189,12 +232,14 @@ void cAppliNewFrange::ComputeRadiomCste()
         for (int anX=0 ; anX<mSzRed.x() ; anX++)
         {
             tREAL8 aRad = mDImRedBlur->GetV(cPt2di(anX,anY));
+            UpdateMin(mRadiomMin,aRad);
+            UpdateMax(mRadiomMax,aRad);
             aStat.Add(aRad);
             aVRad.push_back(aRad);
         }
-      //  tREAL8 aVal = IKthVal(aVRad,aVRad.size()-10);
         tREAL8 aVal = aStat.Avg() + aStat.DevStd();
-        // aVal = NC_KthVal(aVRad,1/3.0);
+      //  tREAL8 aThrs = OtsuThresholdUnSortedListVal(aVRad);
+      //  mDImThFrange->SetV(anY,aThrs);
         mDImRadFrange->SetV(anY,aVal);
     }
 
@@ -215,9 +260,6 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
     mImFlagLabel =  cIm2D<tU_INT4> (mSzRed,nullptr,eModeInitImage::eMIA_Null);
     mDImFlagLabel = &mImFlagLabel.DIm();
 
-    mImMarqIn =  cIm2D<tU_INT1> (mSzRed,nullptr,eModeInitImage::eMIA_Null);
-    mDImMarqIn  = & mImMarqIn.DIm();
-
     if (mHasMask)
     {
         MMVII_INTERNAL_ASSERT_User_UndefE(mZoomRed==(int)mZoomRed,"Non int DeZoom with mask");
@@ -230,9 +272,16 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
     if (mDoSimul)
         MakeImSimul();
 
+    mImFullBlurr = mImZ1.Dup();
+    mDImFullBlurr = & (mImFullBlurr.DIm());
+    ExpFilterOfStdDev(*mDImFullBlurr,5,mSigBlurrInit.mSigmaR1X,mSigBlurrInit.mSigmaR1Y);
+
     mImRedBlur = mImRed.Dup();
     mDImRedBlur = & (mImRedBlur.DIm());
-    ExpFilterOfStdDev(*mDImRedBlur,5,2.0,5.0);
+    ExpFilterOfStdDev(*mDImRedBlur,5,mSigBlurrInit.mSigmaR1X/mZoomRed,mSigBlurrInit.mSigmaR1Y/mZoomRed);
+
+
+
 
     int aNbIter = 2;
     for (int aKIter=0 ; aKIter<aNbIter ; aKIter++)
@@ -246,7 +295,20 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
 
     MakeImageRegion();
 
-    DoVisu();
+    tDIm* aDIm = mDImRedBlur;
+    tREAL8 aZoom = 1.0;
+
+    if (1)
+    {
+        aDIm = mDImFullBlurr;
+        aZoom = mZoomRed ;
+    }
+
+    MakeFinalAttribution(*aDIm  ,aZoom);
+
+    DoVisu(*aDIm  ,aZoom);
+
+    DoExport();
 
 
     //DeleteAllAndClear(mVCMax);

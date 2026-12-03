@@ -616,6 +616,7 @@ template <class Type> class cResulSymEigenValue
         friend class cDenseMatrix<Type>;
         friend class cStrStat2<Type>;
 
+
         cDenseMatrix<Type>  OriMatr() const; ///< Check the avability to reconstruct original matrix
           // =>  mEigenVectors * cDenseMatrix<Type>::Diag(mEigenValues) * mEigenVectors.Transpose();
 
@@ -625,8 +626,8 @@ template <class Type> class cResulSymEigenValue
         void  SetKthEigenValue(int aK,const Type & aVal) ;  ///< Eigen values
         Type  Cond(Type Def=Type(-1)) const ; ///< Conditioning, def value is when all 0, if all0 and Def<0 : Error
 
-    private :
         cResulSymEigenValue(int aNb);
+    private :
         cDenseVect<Type>    mEigenValues;  ///< Eigen values
         cDenseMatrix<Type>  mEigenVectors; ///< Eigen vector
 };
@@ -984,6 +985,8 @@ template <class Type>  class cComputeStdDev
          const Type & SomWV()  const {return mSomWV; }
          const Type & SomWV2() const {return mSomWV2;}
          Type  NormalizedVal(const Type &) const;
+         /// return the rank in [-1,1], making a gaussian distrib with equiv
+         Type GaussianNormalizedRank(tREAL8 aVal,tREAL8 aMul=1.0) const;
          cComputeStdDev<Type>  Normalize(const Type & Epsilon = 0.0) const;
          Type  StdDev(const Type & Epsilon = 0.0) const;
          void  SelfNormalize(const Type & Epsilon = 0.0);
@@ -1022,6 +1025,8 @@ template<class Type> class cSymMeasure
         cComputeStdDev<Type >  mDev;
 };
 
+double OtsuThresholdSortedListVal(const std::vector<double>& aVals);
+double OtsuThresholdUnSortedListVal(std::vector<double>& aVals);
 
 /* ============================================== */
 /*                                                */

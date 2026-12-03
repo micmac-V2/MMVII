@@ -6,6 +6,7 @@
 
 #include "MMVII_Tpl_Graph_SubGraph.h"
 #include "MMVII_Tpl_GraphAlgo_SPCC.h"
+//#include "MMVII_Tpl_Images.h"
 
 
 namespace MMVII
@@ -15,13 +16,26 @@ namespace NS_FrangesDetect
 {
 
 
+cMaxLocSum::cMaxLocSum() :
+    mYMin  (1e8),
+    mYMax  (-1e8)
+{
+}
+
+
+bool cMaxLocSum::YIsInit(int anY) const
+{
+    return (anY>=mYMin) && (anY<=mYMax);
+}
+
+
 /* ******************************************** */
 /*                                              */
 /*               tGraphReg                      */
 /*                                              */
 /* ******************************************** */
 static constexpr tREAL8 mMaxValForced = 1e5;
-static constexpr tREAL8 mMaxValProhibited = 0.0;
+//static constexpr tREAL8 mMaxValProhibited = 0.0;
 
 static constexpr tREAL8 mCostGeomForced     = 0.0;
 static constexpr tREAL8 mCostGeomProhibited = 1e5;
@@ -33,20 +47,22 @@ cAVertReg::cAVertReg(eTypeSom aType,const  std::vector<cPt2di> & aVPts,int aNum)
     mNumV       (aNum),
     mNumCC0     (-1),
     mNumMaxLoc  (-1),
-    mProvMaxLoc  (-1),
     mXC          (-1.0),
     mBox         (cBox2di::FromVect(aVPts,true))  // true => can be empty
 {
 }
 
 
-bool cAVertReg::IsBorderExt() const
+
+bool cAVertReg::IsRootGlob() const
 {
-    return mType == eTypeSom::eBordeExt;
+    return mType == eTypeSom::eRootGlob;
 }
+
+
 bool cAVertReg::IsStd() const
 {
-    return mType == eTypeSom::eStd;
+    return (int)mType  < (int) eTypeSom::eMainFr;
 }
 
 const cPt2di& cAVertReg::PtApp(int aK) const
@@ -134,7 +150,7 @@ class  cGrForestNoBorder : public cAlgo_ParamVG<tGraphReg>
      {
 
      }
-     bool   InsideVertex(const  tVertex &aV) const override {return !aV.Attr().IsBorderExt() ;}
+     bool   InsideVertex(const  tVertex &aV) const override {return !aV.Attr().IsRootGlob() ;}
 
      bool   InsideEdge(const    tEdge & anE) const override
      {
@@ -201,6 +217,9 @@ tREAL8 cAppliNewFrange::CostGeomP1P2(const cAVertReg *anAttr1, const cAVertReg *
 }
 
 
+
+
+
 /*
 tREAL8 cAppliNewFrange::CostGeomP1P2(const cAVertReg *anAttr1, const cAVertReg *anAttr2)  const
 {
@@ -252,28 +271,73 @@ void cAppliNewFrange::ComputeArribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aDI
 
 
     tREAL8 aXC = -1;
+    cWhichMin<cPt2di,int> aWProjLine;
 
-    // try the most frequent case if it cross the midlle line
+    // compute the intersection/porjection with midle line
     if (1)
     {
-        // Compute position of intersection with central axe
+        // Compute average position of intersection with central axe
         cWeightAv<tREAL8,tREAL8> aAvgXc;
 
         for (const auto & aPix : anAttr.mVPts)
         {
-            if (aPix.y() == mYC)
+            int aDiff = std::abs(aPix.y() - mYC);
+            aWProjLine.Add(aPix,aDiff);
+            if (aDiff == 0)
                 aAvgXc.Add(1.0,aPix.x());
         }
 
         if (aAvgXc.Nb())
         {
            aXC = aAvgXc.Average();
-            anAttr.mProvMaxLoc  = 0;
         }
     }
 
+    // try the most obvious case if it cross the midlle line, and is close enouh to a X-Frange, affect it
+    if (aXC>=0)
+    {
+        anAttr.mXC =  aXC;
+
+        for (size_t aK=0 ; aK<mVMaxLoc.size() ; aK++)
+        {
+            const cMaxLocSum & aMLS = mVMaxLoc.at(aK);
+            if (
+                (aMLS.mX0 < anAttr.mXC) && ( anAttr.mXC<aMLS.mX1)
+                && (std::abs(anAttr.mXC-aMLS.mXC) < mIntervMax / 4.0)
+                )
+            {
+                MMVII_INTERNAL_ASSERT_always(anAttr.mNumMaxLoc==-1,"Multiple init mNumMaxLoc ");
+                anAttr.mNumMaxLoc = aK;
+                anAttr.mType  = eTypeSom::eStdFr1_C;
+            }
+        }
+    }
+
+    // second tentative, try point close enough
+    if (anAttr.mType==eTypeSom::eStdNoAttr)
+    {
+        cPt2di aPPL = aWProjLine.IndexExtre();
+        if (std::abs(mDImTgt->GetV(aPPL.y()))<1.0)
+        {
+            tREAL8 aXCorr = aPPL.x() - mDImIntegr->GetV(aPPL.y());
+            for (size_t aK=0 ; aK<mVMaxLoc.size() ; aK++)
+            {
+                const cMaxLocSum & aMLS = mVMaxLoc.at(aK);
+                if (
+                       (std::abs(aXCorr-aMLS.mXC) < mIntervMax / 4.0)
+                    )
+                {
+                    MMVII_INTERNAL_ASSERT_always(anAttr.mNumMaxLoc==-1,"Multiple init mNumMaxLoc ");
+                    anAttr.mNumMaxLoc = aK;
+                    anAttr.mType  = eTypeSom::eStdFr2_D;
+                }
+            }
+        }
+    }
+
+
     // Try to detect line that touch the left
-    if (anAttr.mProvMaxLoc <0)
+    if (anAttr.mType==eTypeSom::eStdNoAttr)
     {
         cWhichMin<cPt2di,int> aLeftest;
         for (const auto & aPix : anAttr.mVPts)
@@ -281,17 +345,21 @@ void cAppliNewFrange::ComputeArribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aDI
             aLeftest.Add(aPix,aPix.x());
         }
         cPt2di aProj = aLeftest.IndexExtre();
-        int aDif = std::abs(aProj.y()-mYC);
+        // int aDif = std::abs(aProj.y()-mYC);
+        tREAL8 aXCorr = aProj.x() - mDImIntegr->GetV(aProj.y());
 
-        if ((aProj.x()<aDif) && (aProj.x()<100) && (aDif>50))
+        if (    (aProj.x()<100.0)
+            &&  (aXCorr < mVMaxLoc.at(0).mXC - mIntervMax/2.0)
+            )
+
         {
-            anAttr.mProvMaxLoc = 2;
-            anAttr.mNumMaxLoc =  mVMaxLoc.size() ;
+             anAttr.mType  = eTypeSom::eStdLeft;
+             anAttr.mNumMaxLoc =  mVMaxLoc.size() ;
         }
     }
 
     // if we dont have intersection, try close enoug
-    if (anAttr.mProvMaxLoc  <0)
+ /*   if (anAttr.mProvMaxLoc  <0)
     {
          tREAL8 aThrs = Square(mIntervMax / 4.0);
          tREAL8  aMulY = 2.0;
@@ -311,25 +379,9 @@ void cAppliNewFrange::ComputeArribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aDI
              aXC = aClosest.IndexExtre().x();
               anAttr.mProvMaxLoc  = 1;
          }
-    }
+    }*/
 
-    if (aXC>=0)
-    {
-        anAttr.mXC =  aXC;
 
-        for (size_t aK=0 ; aK<mVMaxLoc.size() ; aK++)
-        {
-            const cMaxLocSum & aMLS = mVMaxLoc.at(aK);
-            if (
-                       (aMLS.mX0 < anAttr.mXC) && ( anAttr.mXC<aMLS.mX1)
-                    && (std::abs(anAttr.mXC-aMLS.mXC) < mIntervMax / 4.0)
-                )
-            {
-                MMVII_INTERNAL_ASSERT_always(anAttr.mNumMaxLoc==-1,"Multiple init mNumMaxLoc ");
-                anAttr.mNumMaxLoc = aK;
-            }
-        }
-    }
 
 
     anAttr.mUpSide = anAttr.mBox.P1().y()     < mYC - mMarginTouchC;
@@ -350,107 +402,8 @@ void cAppliNewFrange::ComputeArribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aDI
 
 
 
-void cAppliNewFrange::PostProcEdge(tEdgeReg& anE)
-{
-    int aN1 = anE.VertexInit().Attr().mNumMaxLoc;
-    int aN2 = anE.Succ().Attr().mNumMaxLoc;
-
-
-    if ((aN1>=0) && (aN2>=0))
-    {
-          if (aN1==aN2)
-          {
-               anE.AttrSym().mMaxVal = mMaxValForced;
-          }
-          else
-          {
-              anE.AttrSym().mMaxVal = mMaxValProhibited;
-          }
-    }
-}
-
-void cAppliNewFrange::PostProcVertex(tVertexReg& aV)
-{
-    if ( aV.Attr().IsBorderExt())
-        return;
-
-    if (aV.Attr().mNoCross)
-    {
-        bool aTL = aV.Attr().mTouchLeft;
-        bool aTR = aV.Attr().mTouchRight;
-
-        if (aTL)
-        {
-           for ( auto & anE : aV.EdgesSucc())
-           {
-               if (anE->Succ().Attr().IsBorderExt())
-               {
-                    anE->AttrSym().mMaxVal = mMaxValForced;
-               }
-               else
-               {
-                   if (aTL && aTR)
-                   {
-                        anE->AttrSym().mMaxVal = mMaxValProhibited;
-                   }
-               }
-           }
-        }
-    }
-
-}
-
-/*
-void cAppliNewFrange::MakeImageMarqIn()
-{
-
-    for (int aSign)
-}*/
-
-
-void cAppliNewFrange::MakeImageMarqIn()
-{
-   for (int anY=mMinZYC+1; anY<mMaxZYC ; anY++)
-   {
-       tREAL8 aTh = mDImRadFrange->GetV(anY);
-
-       std::vector<int> mXMin(mVMaxLoc.size(), 1e5);
-       std::vector<int> mXMax(mVMaxLoc.size(),-1e5);
-
-
-       for (int anX=0 ; anX<mSzRed.x() ; anX++)
-       {
-           cPt2di aPix(anX,anY);
-           if (mDImRedBlur->GetV(aPix)>aTh)
-           {
-               mDImMarqIn->SetV(aPix,1);
-           }
-           int aNumR = mDImRegion->GetV(aPix);
-           if (aNumR>=0)
-           {
-                tVertexReg & aVert = mGrReg.VertexOfNum(aNumR);
-                int aNumMax = aVert.Attr().mNumMaxLoc;
-                if (aNumMax>=0)
-                {
-                    UpdateMin(mXMin.at(aNumMax),anX);
-                    UpdateMax(mXMax.at(aNumMax),anX);
-                }
-           }
-       }
-
-       for (size_t aKNum=0 ; aKNum<mVMaxLoc.size() ; aKNum++)
-          for (int anX=mXMin.at(aKNum) ; anX<= mXMax.at(aKNum) ; anX++)
-          {
-              mDImMarqIn->SetV(cPt2di(anX,anY),1);
-          }
-
-   }
-}
-
 void cAppliNewFrange::MakeImageRegion()
 {
-
-
    // StdOut()  << " MakeImageRegionMakeImageRegionMakeImageRegion " << mGrReg.AllVertices().size()  << "\n";
     // compute the diameters
     {
@@ -461,7 +414,7 @@ void cAppliNewFrange::MakeImageRegion()
 
         }
 
-        StdOut() << "SUM MARQ IM" <<  SumIm(aImMarq.DIm()) << "\n";
+      //  StdOut() << "SUM MARQ IM" <<  SumIm(aImMarq.DIm()) << "\n";
 
 
     }
@@ -494,8 +447,6 @@ void cAppliNewFrange::MakeImageRegion()
         }
     }
     const auto & aVP4 = Alloc4Neighbourhood();
-
-    MakeImageMarqIn();
 
     // do the propagation
     while (!aVPCur.empty())
@@ -582,7 +533,7 @@ void cAppliNewFrange::MakeImageRegion()
     }
 
 
-    bool isModeGeom = true;
+    bool isModeGeom = false;
     // Apply different heuristic rules to modiy cost
     /*for (auto & anE : mGrReg.AllEdges_DirInit())
     {
@@ -629,8 +580,20 @@ void cAppliNewFrange::MakeImageRegion()
     {
        cGrForestNoBorder aGrFNB(isModeGeom);
        cAlgoCC<tGraphReg>  anAlgo;
+      // we dont use All_ConnectedComponent, because we want to enforce NumCC==mNumMaxLoc (when != -1)
+       for (size_t aNumCC=0 ; aNumCC< mVAgrFrg.size() ; aNumCC++)
+       {
+           tVertexReg * aSeed = mVAgrFrg.at(aNumCC);
+           std::vector<tVertexReg *> aVV =  anAlgo.ConnectedComponent(mGrReg,*aSeed,aGrFNB);
+           for ( auto & aV : aVV)
+           {
+               aV->Attr().mNumCC0 = aNumCC;
+           }
+       }
+
+      // mVAgrFrg.at(aNumML),
+  /*
        std::list<std::vector<tVertexReg *>> aLCC = anAlgo.All_ConnectedComponent(mGrReg,aGrFNB);
-       int aNumCC =0;
 
        for ( auto & aCC : aLCC)
        {
@@ -641,6 +604,7 @@ void cAppliNewFrange::MakeImageRegion()
            }
           aNumCC++;
        }
+       */
     }
    // StdOut() << " VTREE " << aForest.VTrees().size() << "\n";
 }

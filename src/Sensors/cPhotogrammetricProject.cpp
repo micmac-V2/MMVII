@@ -714,6 +714,14 @@ void cPhotogrammetricProject::SaveCamPC(const cSensorCamPC & aCamPC) const
     SaveSensor(aCamPC);
 }
 
+void cPhotogrammetricProject::SaveSensorIntermediate(const cSensorImage & aSens, int aNumIter) const
+{
+    std::string aOriOutDir = mDPOrient.FullDirOut();
+    aOriOutDir = aOriOutDir.substr(0,aOriOutDir.size()-1);
+    cAutoChgRestoreDefFolder  aCRDF(aOriOutDir+"_"+ToStr(aNumIter,4),DPOrient(), false);
+    SaveSensor(aSens);
+}
+
 void cPhotogrammetricProject::SaveSensor(const cSensorImage & aSens) const
 {
      if ( mDPOrient.DirOut() == MMVII_NONE)

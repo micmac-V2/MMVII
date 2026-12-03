@@ -51,6 +51,13 @@ double DifSigm(double  aS1,double aS2)
 
 
 
+enum class eModeFiltrage
+{
+        eExp,      ///< MicMac-V1 format, can import Orient/Calib/
+        eSq0,      ///< For example, not suppoted for now
+        eSqAvg,    ///< For example, not suppoted for now
+        eNbVals    ///< Tag for number of value
+};
 
 /** We use a class essentially to be able to use typedef, most method will be static */
 template <class Type> class cLinearFilter
@@ -69,7 +76,7 @@ template <class Type> class cLinearFilter
                       const cRect2 &,
                       const tFl &aFx,
                       const  tFl &aFy,
-                      bool IsExp=true
+                      eModeFiltrage aMode =eModeFiltrage::eExp
                   );
 };
 
@@ -87,12 +94,12 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
        int anX0,
        int anX1,
        TyNorm * aDataNorm ,
-       bool    ModeExp
+       eModeFiltrage    aMode = eModeFiltrage::eExp
    )
 {
    for (int aKIter=0 ; aKIter<aNbIter ; aKIter++)
    {
-      if (ModeExp)
+      if (aMode== eModeFiltrage::eExp)
       {
           aDBuf[anX0] = 0;
           // left to right ,at end  aDBuf  contains "I  @ (Fx^|x| * x<0)"
@@ -113,7 +120,7 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
            // Not sure I want to handle these complicated case
            MMVII_INTERNAL_ASSERT_strong(anX0+aNbV<anX1-aNbV,"In Sq Avg, NbV too high");
           // specialized case for V=1 because (A) faster ? (B) that's what I need now and I am a lazy guy ...
-          if (aNbV==1)
+           if ((aNbV==1) && (aMode==eModeFiltrage::eSqAvg))
           {
              // save value at end / begin of line
               TIm aVRes0 =    (aLineIm[anX0] +  aLineIm[anX0+1])/2.0;
@@ -135,6 +142,17 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
           }
           else
           {
+              tREAL8 aPrec = aLineIm[anX0];
+              tREAL8 aS0   =  aPrec;
+              aDBuf[anX0] = aS0;
+              int aXEnd = anX0+2 * aNbV;
+              for (int anX= anX0+1; anX<=aXEnd ; anX++)
+              {
+                  aS0 += aLineIm[anX];
+                  aDBuf[anX] = aS0 / (anX0+1-anX);
+                  //aDBuf[anX]= aS0 /();
+              }
+
 /*
               tREAL8  aSPrec;
               int aXPrec = anX0;
@@ -162,7 +180,7 @@ template <class Type> Type * ImNormal(int aNbIter,cDataIm1D<Type> & aRes,Type aF
    aRes.InitCste(1.0);
 
    cIm1D<Type>  aBuf(aX0,aX1);
-   OneLineFilterExp(aNbIter,aBuf.DIm().ExtractRawData1D(),aRes.ExtractRawData1D(),aFact,aX0,aX1,(float *)nullptr,true);
+   OneLineFilterExp(aNbIter,aBuf.DIm().ExtractRawData1D(),aRes.ExtractRawData1D(),aFact,aX0,aX1,(float *)nullptr,eModeFiltrage::eExp);
  
    return aRes.ExtractRawData1D();
 }
@@ -175,7 +193,7 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
                                  const cRect2 & aRect,
                                  const tFl &aFx,
                                  const  tFl &aFy,
-                                 bool IsExp
+                                 eModeFiltrage  aMode
                             )
 {
 // StdOut() << "OneLineFilterExpOneLineFilterExp=======================================================\n";
@@ -200,11 +218,11 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
    if (aFx != 0)
    {
       tBase * aDBuf = aImBuf.DIm().RawDataLin()-anX0;
-      tFl * aDataNorm = (IsExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFx,anX0,anX1) : nullptr;
+      tFl * aDataNorm = (aMode== eModeFiltrage::eExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFx,anX0,anX1) : nullptr;
       
       for (int anY=anY0 ; anY<anY1 ; anY++)
       {
-           OneLineFilterExp(aNbIter,aDBuf,aDIm[anY],aFx,anX0,anX1,aDataNorm,IsExp);
+           OneLineFilterExp(aNbIter,aDBuf,aDIm[anY],aFx,anX0,anX1,aDataNorm,aMode);
       }
    }
        //  Filter the Column , I @  Fy^|y|
@@ -212,7 +230,7 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
    {
        tBase * aDBuf = aImBuf.DIm().RawDataLin()-anY0;
        tVal  * aDupCol = aBufDupCol.DIm().RawDataLin()-anY0;
-       tFl * aDataNorm = (IsExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFy,anY0,anY1) : nullptr;
+       tFl * aDataNorm = (aMode==eModeFiltrage::eExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFy,anY0,anY1) : nullptr;
        for (int anX=anX0 ; anX<anX1 ; anX++)
        {
           // Transferate Column X in line buf aDupCol
@@ -221,7 +239,7 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
              aDupCol[anY] = aDIm[anY][anX];
           }
           // Filter dup col
-          OneLineFilterExp(aNbIter,aDBuf,aDupCol,aFy,anY0,anY1,aDataNorm,IsExp);
+          OneLineFilterExp(aNbIter,aDBuf,aDupCol,aFy,anY0,anY1,aDataNorm,aMode);
           // Inverse transfer
           for (int anY=anY0 ; anY<anY1 ; anY++)
           {
@@ -237,7 +255,7 @@ void  SquareAvgFilter(cDataIm2D<Type> & aDIm,int  aNbIt,int aSzX,int aSzY)
    if (aSzY<0)
       aSzY= aSzX;
 
-   cLinearFilter<Type>::FilterExp(false,aDIm,aNbIt,aDIm,aSzX,aSzY,false);
+   cLinearFilter<Type>::FilterExp(false,aDIm,aNbIt,aDIm,aSzX,aSzY,eModeFiltrage::eSqAvg);
 }
 
 template <class Type>
