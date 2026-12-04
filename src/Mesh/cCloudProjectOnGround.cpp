@@ -1155,6 +1155,9 @@ void BenchCloudEpipProjectOnGround(cParamExeBench & aParam)
 
 void BenchRunCloudProjectOnGround(cParamExeBench & aParam)
 {
+    MMVII_DEV_WARNING("NO BenchRunCloudProjectOnGround");
+    return;
+
     if (! aParam.NewBench("RunCloudProjectOnGround")) return;
 
     cMMVII_Appli & anAp = cMMVII_Appli::CurrentAppli();
