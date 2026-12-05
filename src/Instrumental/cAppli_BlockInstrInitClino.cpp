@@ -264,7 +264,7 @@ cCollecSpecArg2007 & cAppli_BlockInstrInitClino::ArgObl(cCollecSpecArg2007 & anA
 {
      return anArgObl
              <<  Arg2007(mSpecImIn,"Pattern/file for images", {{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}}  )
-              << Arg2007(mDOFTested,"Degree of freedom tested in 2,3,4,5 ",{{eTA2007::ISizeV,"[1,4]"}})
+              << Arg2007(mDOFTested,"Degree of freedom tested in 2 [CinoIndep],3[ClinoOrhog],4[Indep+Vert],5[Orthog+Vert] ",{{eTA2007::ISizeV,"[1,4]"}})
              <<  mPhProj.DPBlockInstr().ArgDirInMand()
              <<  mPhProj.DPOrient().ArgDirInMand()
              <<  mPhProj.DPMeasuresClino().ArgDirInMand()

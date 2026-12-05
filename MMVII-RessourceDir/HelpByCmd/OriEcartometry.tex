@@ -1,0 +1,102 @@
+\documentclass[a4paper]{article}
+\usepackage{MMVII}
+
+\newcommand{\TheCmd}{OriEcartometry}
+
+\begin{document}
+
+\CmdTitle
+
+\tableofcontents
+
+ %=================================================================================
+
+\SecDescr
+
+This command measures the relative motion of a rigid plate $B$ with respect to a plate $A$ supposed fixed,
+along a sequence of images. The same camera, at each date, sees both plates; the pose of the camera
+is known in the frame of $A$ and in the frame of $B$ (for example, by space resection on the
+ground control points of each plate, see \FileSty{OriPoseEstimSpaceResection}).
+The command is applied to a set of images in time order, one of them being chosen as the reference;
+for each other image, it computes the motion of $B$ between the reference date and the date of this image.
+
+ %=================================================================================
+
+\section{Methodology}
+
+Let $P_{A}(J)$ and $P_{B}(J)$ be the poses (camera to plate frame) of the camera for image $J$, in the
+orientations of $A$ and $B$. The pose of $B$ relatively to $A$ at image $J$ is
+$$P_{B\leftarrow A}(J) = P_{B}(J) \circ P_{A}(J)^{-1} .$$
+If $B$ is fixed with respect to $A$, this pose does not depend on $J$. With $K$ the reference image,
+the motion of $B$ in the frame of $A$ between $K$ and $J$ is
+$$M(J) = P_{B\leftarrow A}(K) \circ P_{B\leftarrow A}(J)^{-1} .$$
+For each image $J \neq K$, the command gives:
+\begin{itemize}
+  \item the translation $T(J)$ of $M(J)$;
+  \item the angle of the rotation of $M(J)$.
+\end{itemize}
+
+The images are supposed to be in time order, but not regularly spaced. As a model of the
+expected motion, a constant velocity is supposed: $T(J)$ should be close to $(J-K)\,\lambda\,\vec{d}$, where
+$\vec{d}$ is a unit direction and $\lambda$ a translation per rank step.
+Both are estimated by an average with weight $|J-K|$ (the images far from the reference are
+the most informative); the direction of $T(J)$ is taken with the sign of $J-K$. The differences
+between $T(J)$ and this linear model are also exported.
+
+ %=================================================================================
+
+\section{Mandatory and optional parameters}
+
+\subsection{Mandatory parameters}
+
+The mandatory parameters are, in this order:
+
+\begin{itemize}
+  \item the images, as a pattern or a file of names; \textbf{their order in the list is the time order};
+  \item the rank (starting from $0$) of the reference image $K$ in this list;
+  \item the orientation of plate $A$ (the one supposed fixed);
+  \item the orientation of plate $B$.
+\end{itemize}
+
+An image having no pose in $A$ or in $B$ is skipped (with a message); the reference image must have both.
+
+\subsection{Optional parameters}
+
+There is no specific optional parameter.
+
+ %=================================================================================
+
+\section{Output}
+
+For each image $J \neq K$, a line is printed on the console with the translation difference to the linear model
+(\FileSty{DifTr}) and the \FileSty{Angle}. The results are also exported in a CSV report with identifier
+\FileSty{Ecartometry\_<OriA>\_<OriB>}, with columns:
+\begin{itemize}
+  \item \FileSty{Image}: name of the image;
+  \item \FileSty{Tx,Ty,Tz}: translation of the motion of $B$ in the frame of $A$;
+  \item \FileSty{DifTx,DifTy,DifTz}: difference between this translation and the linear model;
+  \item \FileSty{Angle}: angle of the rotation of the motion.
+\end{itemize}
+
+ %=================================================================================
+
+\section{Example}
+
+{\small
+\begin{verbatim}
+MMVII OriPoseEstimSpaceResection "IM_.*.tif" GCP_A Mes_A Calib OriA
+MMVII OriPoseEstimSpaceResection "IM_.*.tif" GCP_B Mes_B Calib OriB
+MMVII OriEcartometry "IM_.*.tif" 0 OriA OriB
+\end{verbatim}
+}
+
+ %=================================================================================
+
+\SecRelatedCmd
+
+\begin{itemize}
+   \item  \FileSty{OriPoseEstimSpaceResection} computes the poses of each plate used as input;
+   \item  \FileSty{OriEcartometrySimul} generates synthetic measures to test this command.
+\end{itemize}
+
+\end{document}
