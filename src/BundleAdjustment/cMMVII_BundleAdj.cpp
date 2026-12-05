@@ -27,7 +27,7 @@ cStdWeighterResidual::cStdWeighterResidual(tREAL8 aSGlob,tREAL8 aSigAtt,tREAL8 a
    mSig2Att     (Square(aSigAtt)),
    mWithThr     (aThr>0),
    mSig2Thrs    (Square(aThr)),
-   mExpS2       (aExp/2.0)
+   mExp         (aExp)
 {
 }
 
@@ -61,7 +61,7 @@ tREAL8  cStdWeighterResidual::SingleWOfResidual(const std::vector<tREAL8> & aVRe
    if (!mWithAtt)
       return  mWGlob;
 
-   return  mWGlob /  (1.0 + std::pow(aSumSquare/mSig2Att,mExpS2) );
+   return  mWGlob /  std::sqrt(1.0 + std::pow(aSumSquare/mSig2Att,mExp) );
 }
 
 tREAL8  cStdWeighterResidual::SingleWOfResidual(const cPt2dr & aPt) const

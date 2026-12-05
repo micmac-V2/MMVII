@@ -165,7 +165,7 @@ struct cSharedIPParam
  *
  *    W(R) =
  *          0 if R>Thrs
- *          1/Sigma0^2  * (1/(1+ (R2/SigmaAtt2)^(Exp/2)))
+ *          1/Sigma0^2  * (1/sqrt(1+ (R2/SigmaAtt2)^Exp))
  *
  */
 
@@ -183,13 +183,13 @@ class cStdWeighterResidual : public cBasicWeighter<tREAL8>
          tStdVect WeightOfResidual(const tStdVect &) const override;
 
      private :
-       // W(R) =  1/Sigma0^2  * (1/(1+ (R2/SigmaAtt2)^(Exp/2)))  ;  W(R) =0 if R>Thrs
+       // W(R) =  1/Sigma0^2  * (1/sqrt(1+ (R2/SigmaAtt2)^Exp))  ;  W(R) =0 if R>Thrs
          tREAL8   mWGlob;
          bool     mWithAtt;
          tREAL8   mSig2Att;
          bool     mWithThr;
          tREAL8   mSig2Thrs;
-         tREAL8   mExpS2;
+         tREAL8   mExp;
 };
 
 

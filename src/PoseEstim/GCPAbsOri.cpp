@@ -134,7 +134,11 @@ int cAppli_GCPAbsOri::Exe()
     MMVII_INTERNAL_ASSERT_User(aInPts.size()>= 3, eTyUEr::eUnClassedError, "Not enough points (the minimum is 3 points with 2 views)!");
 
     //estimate 3d similarity
-    mSim = mSim.StdGlobEstimate(aInPts,aOutPts,&mRes2,nullptr,cParamCtrlOpt::Default());
+   // mSim = mSim.StdGlobEstimate(aInPts,aOutPts,&mRes2,nullptr,cParamCtrlOpt::Default());
+
+    // Micro Modi MPD, as it's a static function , dont make believe mSim is used ...
+    mSim = cSimilitud3D<tREAL8>::StdGlobEstimate(aInPts,aOutPts,&mRes2,nullptr,cParamCtrlOpt::Default());
+
 
     StdOut() << "Similarity residual = " << mRes2 << "\n";
     if(mShow)
@@ -239,7 +243,7 @@ cSpecMMVII_Appli TheSpec_GCPAbsOri
 (
      "GCPAbsOri",
       Alloc_GCPAbsOri,
-      "Generating an Absolute Orientation using a 3D similarity transformation based on GCPs",
+      "Generating an Absolute Orientation using a 3D similarity transformation based on GCPs and image measure (AKA \"GCPBascule\")",
       {eApF::Ori,eApF::GCP},                      //features
       {eApDT::ObjCoordWorld, eApDT::ObjMesInstr}, //inputs
       {eApDT::Console},                           //output
