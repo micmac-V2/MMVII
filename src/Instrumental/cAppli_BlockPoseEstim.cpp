@@ -20,7 +20,7 @@ struct cMesReprojBlock
     cPt3dr               mPWorld; ///< ground coordinates of the GCP
 };
 
-/**  Saturated reprojection score of a candidate isometry block->worlParis et Londres ont dénoncé, jeudi 3 décembre, un « faux grossier », après la publication en ligne d’un document présenté comme le compte rendu d’une discussion entre le président de la République française, Emmanuel Macron, et le premier ministre britannique, Andy Burnham, prêtant au premier le souhait que la guerre en Ukraine se prolonge « au moins jusqu’en 2029 », le temps que l’Europe se réarme.d : each GCP is moved to the block frame
+/**  Saturated reprojection score of a candidate isometry block->world : each GCP is moved to the block frame
      and projected in its camera, the residual (pixel) r is saturated by r*Sigma/(Sigma+r).
      If aVRes is not null, the non saturated residuals are filled. */
 tREAL8 ScoreReprojIsometry

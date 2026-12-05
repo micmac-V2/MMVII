@@ -1,0 +1,533 @@
+\documentclass[a4paper]{article}
+\usepackage{MMVII}
+
+\newcommand{\TheCmd}{OriBundleAdj}
+\emergencystretch=3em
+
+\usepackage{array}
+\usepackage{url}
+\urlstyle{tt}
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\,\do\[\do\]}
+\makeatother
+
+% Local helpers : syntax line and table of the fields of a structured argument
+\makeatletter
+\def\ASb@#1,#2\@nil{#1\ifx\relax#2\relax\else,\allowbreak\ASb@#2\@nil\fi}
+\newcommand{\ArgSyntax}[1]{\par\noindent\textbf{Syntax:} {\small\ttfamily\ASb@#1,\@nil}\par\smallskip}
+\makeatother
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{fieldtab}
+  {\par\noindent\small\begin{tabular}{@{}L{0.24\textwidth} L{0.13\textwidth} L{0.17\textwidth} L{0.32\textwidth}@{}}\hline
+   \textbf{Field} & \textbf{Type} & \textbf{Default} & \textbf{Meaning}\\\hline}
+  {\hline\end{tabular}\par\medskip}
+\newcommand{\SubHead}[1]{\par\medskip\noindent\textbf{#1}\par\smallskip}
+\newcommand{\Req}{\textit{required}}
+
+\begin{document}
+
+\CmdTitle
+
+\tableofcontents
+
+ %=================================================================================
+
+\SecDescr
+
+\FileSty{OriBundleAdj} is the general bundle adjustment of \MMVII. It refines the poses of a set of images
+and, optionally, their internal calibrations, by minimizing the weighted sum of the squares of residuals of
+several kinds of observations and constraints:
+\begin{itemize}
+  \item tie points (multiple tie points, with a weighting of the residuals);
+  \item ground control points (GCP), 3D coordinates (as observations or constraints) and 2D image measures;
+  \item topometric measures (distances, angles, \dots) and clinometers;
+  \item lidar data (photogrammetry/lidar and lidar/lidar constraints);
+  \item rigid blocks of instruments (cameras, clinometers), for example a stereo rig;
+  \item reference poses, frozen poses, viscosity on the poses, lines.
+\end{itemize}
+The command is iterative: at each iteration the observations are linearized around the current values and
+a least square system is solved.
+
+The command is very modular: nothing is mandatory except the images and the orientations; each source of
+observation is activated by the presence of its argument. At least one measure must be added (otherwise an
+error is raised, except with \FileSty{CheckMeasureAdded=false}).
+
+ %=================================================================================
+
+\section{General notions}
+
+\subsection{Structured arguments}
+
+Many optional arguments are \emph{structured}: their value is a list of fields, written between brackets and
+separated by commas, for example \FileSty{GCP3D=[Gcp,1.0]}. In the tables of this document:
+\begin{itemize}
+  \item a field marked \Req\ must be given; a field with a default value can be omitted, but only
+        if all the following fields are omitted too (the fields are positional);
+  \item some fields are themselves lists (type \emph{list}) or nested structures (for example \FileSty{BOI});
+  \item types are: \emph{string}, \emph{real}, \emph{integer}, \emph{bool} (\FileSty{true}/\FileSty{false}),
+        \emph{list} (between brackets).
+\end{itemize}
+An argument marked ``repeatable'' can be given several times, each occurrence adding a new set of data.
+
+\subsection{Standard weighting of residuals}\label{SEC:STDW}
+
+Several arguments (\FileSty{GCP2D}, \FileSty{TiePWeight}, \FileSty{AddTieP}) use the same four fields to define the
+weight $W(R)$ of an observation, where $R$ is the norm of its residual vector (for an image measure, the distance in pixels):
+$$ W(R) = 0 \mbox{ if } R > \mbox{Threshold}; \qquad
+   W(R) = \frac{1}{\sigma_0^2} \mbox{ if } \sigma_{att}\leq 0; \qquad
+   W(R) = \frac{1}{\sigma_0^2}\;\frac{1}{\sqrt{1+\left(R^2/\sigma_{att}^2\right)^{E}}} \mbox{ otherwise,}$$
+with $\sigma_0$ = \FileSty{Sigma}, $\sigma_{att}$ = \FileSty{SigmaAttenuation}, $E$ = \FileSty{Exponent}.
+For $R \gg \sigma_{att}$ the weight decreases as $R^{-E}$.
+\begin{fieldtab}
+\texttt{Sigma} & real & \Req & a priori standard deviation $\sigma_0$ of the observation\\
+\texttt{SigmaAttenuation} & real & $-1$ & $\sigma_{att}$; if $\leq 0$, no attenuation of the weight\\
+\texttt{Threshold} & real & $-1$ & observations with residual above are ignored; if $\leq 0$, no threshold\\
+\texttt{Exponent} & real & $1$ & exponent $E$ of the attenuation\\
+\end{fieldtab}
+
+\subsection{Gauge}
+
+If no absolute constraint exists (no GCP, no frozen pose, no reference orientation, no viscosity, no
+\FileSty{LVM}) the orientation is defined up to a similarity: a gauge is then automatically added (with a
+warning) by freezing a pair of poses; it can be controlled by \FileSty{FixGauge}.
+
+ %=================================================================================
+
+\section{Mandatory parameters}
+
+The mandatory parameters are, in this order:
+\begin{itemize}
+  \item the images, as a pattern or a file of names; this can be \FileSty{MMVII\_NONE} when the adjustment concerns no
+        image (for example pure topometric adjustment);
+  \item the input orientation (it contains the poses and the internal calibrations);
+  \item the output orientation.
+\end{itemize}
+
+ %=================================================================================
+
+\section{Optional parameters}
+
+The optional arguments are organized in groups, the same as in the help given by the command (\FileSty{MMVII OriBundleAdj -help}).
+
+ %-------------------------------------------------------------------------------
+
+\subsection{General}
+
+\subsubsection{RefOri}
+
+Constrains the poses to remain close to those of a reference orientation (for example the orientation given by an
+embedded GNSS/INS system), as a soft constraint.
+\ArgSyntax{RefOri=[Ori,SigmaTr,SigmaRot,PatApply]}
+\begin{fieldtab}
+\texttt{Ori} & string & \Req & name of the reference orientation\\
+\texttt{SigmaTr} & real & \Req & sigma on the translation (the center of the camera)\\
+\texttt{SigmaRot} & real & $-1$ & sigma on the rotation; if negative, no constraint on the rotation\\
+\texttt{PatApply} & string & \texttt{.*} & pattern of the images on which the constraint is applied\\
+\end{fieldtab}
+
+\subsubsection{ReportPostF}
+
+Postfix (string, optional, no default) added to the name of the folder where the reports are generated; the folder
+is named \FileSty{<OriIn>\_<OriOut>}, followed by \FileSty{\_<postfix>} when given. Useful to keep the reports of several
+runs with the same orientations.
+
+\subsubsection{AdjLine3D}
+
+Adjustment of 3D lines (straight lines measured in the images), with sampled points.
+\ArgSyntax{AdjLine3D=[Folder,SigmaIm,NbPtsSampl]}
+\begin{fieldtab}
+\texttt{Folder} & string & \Req & folder of the 3D lines\\
+\texttt{SigmaIm} & real & \Req & sigma in the image (pixels)\\
+\texttt{NbPtsSampl} & integer & \Req & number of points sampled on each line\\
+\end{fieldtab}
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Topo}
+
+\subsubsection{TopoDirIn}
+String, optional. Folder of the topometric measures (and of their initial points). When given, the topometric
+observations are added to the adjustment.
+
+\subsubsection{TopoDirOut}
+String, optional. Folder where the topometric results are saved (debug use for now).
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Clino}
+
+\subsubsection{InMeasureClino}
+String, optional. Folder of the clinometer measures. Used together with a block of instruments containing
+clinometers (see \FileSty{ClinoBOI}).
+
+ %-------------------------------------------------------------------------------
+
+\subsection{GCPs}
+
+\subsubsection{GCP3D}
+
+Ground coordinates of a set of GCP, repeatable (for example one set per type of measure, with different weights).
+\ArgSyntax{GCP3D=[GCPDir,Sigma,OutDir,ExportSigma]}
+\begin{fieldtab}
+\texttt{GCPDir} & string & \Req & folder of the ground coordinates of the GCP\\
+\texttt{Sigma} & real & \Req & sigma factor, whose sign gives the status of the GCP: $0$ the GCP are fixed (not unknowns); $<0$ each GCP is a temporary unknown, eliminated by Schur complement; $>0$ each GCP is a global unknown of the system\\
+\texttt{OutDir} & string & \texttt{""} & folder where the compensated GCP are saved; no export if empty\\
+\texttt{ExportSigma} & real & $0$ & if not null, the compensated sigmas are also exported\\
+\end{fieldtab}
+
+\subsubsection{GCP2D}
+
+Image measures of a set of GCP, repeatable. The residuals are weighted by the standard weighting
+(section~\ref{SEC:STDW}).
+\ArgSyntax{GCP2D=[GCPDir,Sigma,SigmaAttenuation,Threshold,Exponent]}
+\begin{fieldtab}
+\texttt{GCPDir} & string & \Req & folder of the image measures of the GCP\\
+\texttt{Sigma} & real & \Req & $\sigma_0$, in pixels\\
+\texttt{SigmaAttenuation} & real & $-1$ & see section~\ref{SEC:STDW}\\
+\texttt{Threshold} & real & $-1$ & see section~\ref{SEC:STDW}\\
+\texttt{Exponent} & real & $1$ & see section~\ref{SEC:STDW}\\
+\end{fieldtab}
+
+\subsubsection{GCPFilter}
+String (regular expression), optional. Only the GCP whose name matches the pattern are used.
+
+\subsubsection{GCPFilterAdd}
+String (regular expression), optional. Only the GCP whose additional information matches the pattern are used.
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Tie points}
+
+\subsubsection{TPDir}
+String, optional. Folder of the multiple tie points; \FileSty{TiePWeight} must be given to use them.
+
+\subsubsection{TiePWeight}
+
+Weighting of the tie points of the folder \FileSty{TPDir}, with the standard weighting
+(section~\ref{SEC:STDW}). The tie points are used only if this argument is given.
+\ArgSyntax{TiePWeight=[Sigma,SigmaAttenuation,Threshold,Exponent]}
+The fields are those of section~\ref{SEC:STDW}.
+
+\subsubsection{AddTieP}
+
+Additional sets of tie points, repeatable, each with its own folder and weighting.
+\ArgSyntax{AddTieP=[Folder,Sigma,SigmaAttenuation,Threshold,Exponent]}
+\begin{fieldtab}
+\texttt{Folder} & string & \Req & folder of the tie points\\
+\texttt{Sigma} & real & \Req & $\sigma_0$\\
+\texttt{SigmaAttenuation} & real & $-1$ & see section~\ref{SEC:STDW}\\
+\texttt{Threshold} & real & $-1$ & see section~\ref{SEC:STDW}\\
+\texttt{Exponent} & real & $1$ & see section~\ref{SEC:STDW}\\
+\end{fieldtab}
+
+\subsubsection{TiePShowPerMil}
+List of integers, default {\small\url{[500,750]}}. Quantiles (per thousand) of the tie point residuals printed at each
+iteration; $500$ is the median.
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Lidar}
+
+The four arguments below add constraints between lidar scans and images, or between scans. Three of them are
+repeatable. The similarity criterion \FileSty{Mode} (type \FileSty{ImatchCrit}) takes one of the values
+\FileSty{DifRad} (difference of radiometry), \FileSty{Census} (census coefficient), \FileSty{Correl} (correlation).
+The \FileSty{Interp} fields are interpolator specifications (list of strings, for example
+{\small\url{[Tabul,1000,SinCApod,10,10]}}).
+
+\subsubsection{LidarPhotogra}
+
+Adjustment between a lidar point cloud and the images, by triangulation (repeatable).
+\ArgSyntax{LidarPhotogra=[Mode,PlyFile,Sigma,Interp,Pertubate,NbPtsPerPatch]}
+\begin{fieldtab}
+\texttt{Mode} & ImatchCrit & \Req & similarity criterion between lidar and image\\
+\texttt{PlyFile} & string & \Req & lidar point cloud (\FileSty{ply})\\
+\texttt{Sigma} & real & \Req & sigma factor of the constraint\\
+\texttt{Interp} & list & {\small\url{[Tabul,1000,SinCApod,10,10]}} & interpolator used to sample the images\\
+\texttt{Pertubate} & bool & false & perturbate the radiometry (simulation/test)\\
+\texttt{NbPtsPerPatch} & integer & 49 & approximate number of points per patch\\
+\end{fieldtab}
+
+\subsubsection{LidarPhoto}
+
+Constraint between raster representations of static lidar scans and the images (repeatable).
+\ArgSyntax{LidarPhoto=[Mode,PatScan,Sigma,Interp,ScaleInit,ScaleFinal,Threshold,NbPtsPerPatch]}
+\begin{fieldtab}
+\texttt{Mode} & ImatchCrit & \Req & similarity criterion between lidar and image\\
+\texttt{PatScan} & string & \Req & pattern of the names of the scans\\
+\texttt{Sigma} & real & \Req & sigma factor\\
+\texttt{Interp} & list & {\small\url{[Tabul,1000,SinCApod,10,10]}} & interpolator used to sample the images\\
+\texttt{ScaleInit} & real & 1 & scale of the interpolator at the first iteration\\
+\texttt{ScaleFinal} & real & 1 & scale of the interpolator at the last iteration\\
+\texttt{Threshold} & real & $-1$ & threshold on the difference of values to detect hidden points ($0$--$1$); no threshold if negative\\
+\texttt{NbPtsPerPatch} & integer & 49 & approximate number of points per patch\\
+\end{fieldtab}
+
+\subsubsection{LidarLidar}
+
+Constraint between the raster representations of overlapping scans (repeatable).
+\ArgSyntax{LidarLidar=[PatScan,Sigma,ThresholdInit,ThresholdFinal,NormalTolDeg,ModeWeighterDist,ModeWeighterAngle,InterpD]}
+\begin{fieldtab}
+\texttt{PatScan} & string & \Req & pattern of the names of the scans\\
+\texttt{Sigma} & real & \Req & sigma factor\\
+\texttt{ThresholdInit} & real & 1 & distance threshold at the first iteration; infinite if negative\\
+\texttt{ThresholdFinal} & real & 0.1 & distance threshold at the last iteration; infinite if negative\\
+\texttt{NormalTolDeg} & real & 15 & maximal angle between normals (degrees)\\
+\texttt{ModeWeighterDist} & \emph{weighter} & {\small\url{[Std,[-1,-1]]}} & weighting of the distances (see below)\\
+\texttt{ModeWeighterAngle} & \emph{weighter} & {\small\url{[Std,[-1,-1]]}} & weighting of the angles (see below)\\
+\texttt{InterpD} & list & {\small\url{[Linear]}} & interpolator of the distances\\
+\end{fieldtab}
+
+\subsubsection{TLSPhotoTieP}
+
+Constraint between static lidar scans and the photo tie points projected on the scans.
+\ArgSyntax{TLSPhotoTieP=[Sigma,ThresholdDistInit,ThresholdDistFinal,ModeWeighterDist,InterpD]}
+\begin{fieldtab}
+\texttt{Sigma} & real & \Req & sigma factor\\
+\texttt{ThresholdDistInit} & real & 0.1 & distance threshold at the first iteration; infinite if negative\\
+\texttt{ThresholdDistFinal} & real & 0.001 & distance threshold at the last iteration; infinite if negative\\
+\texttt{ModeWeighterDist} & \emph{weighter} & {\small\url{[Std,[-1,-1]]}} & weighting of the distances (see below)\\
+\texttt{InterpD} & list & {\small\url{[Linear]}} & interpolator of the distances\\
+\end{fieldtab}
+
+\SubHead{Weighter structure.}
+The \emph{weighter} fields have the form {\small\url{[Mode,VParams]}}, with \FileSty{Mode} one of \FileSty{Std}
+(standard weighting of section~\ref{SEC:STDW}, parameters {\small\url{[SigAtt_factor,Exp]}}) or \FileSty{Lin}
+(linear weighting: weight constant under a first threshold, then linearly decreasing to $0$ at a second one;
+parameter {\small\url{[final_Th_factor]}}). The parameters are partly expressed relatively to the current threshold.
+\begin{fieldtab}
+\texttt{Mode} & string & \texttt{Std} & \texttt{Std} or \texttt{Lin}\\
+\texttt{VParams} & list of real & {\small\url{[-1,-1]}} & parameters of the mode\\
+\end{fieldtab}
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Freeze}
+
+\subsubsection{PPFzCal}
+String (regular expression), optional. The internal calibration parameters whose name matches the pattern are
+frozen (hard constraint).
+
+\subsubsection{PPFreeCal}
+
+Complement of \FileSty{PPFzCal}: makes free (or softly constrained) some internal calibration parameters (repeatable).
+\ArgSyntax{PPFreeCal=[PatCal,PatParam,Weight]}
+\begin{fieldtab}
+\texttt{PatCal} & string & \Req & pattern on the name of the calibration\\
+\texttt{PatParam} & string & \Req & pattern on the name of the parameter\\
+\texttt{Weight} & real & $-1$ & weight; if negative, hard constraint\\
+\end{fieldtab}
+
+\subsubsection{PatFzCenters}
+String (regular expression), optional. The centers of the poses of the images matching the pattern are frozen.
+
+\subsubsection{PatFzOrient}
+String (regular expression), optional. The orientations of the images matching the pattern are frozen.
+
+\subsubsection{PatFzClino}
+String (regular expression), optional. The boresights of the clinometers whose name matches the pattern are frozen.
+
+\subsubsection{FixGauge}
+
+Choice of the gauge of a purely relative orientation (see the general notions). A field left empty means
+``free'': the system chooses the pair of images and the coordinate that maximize the base.
+\ArgSyntax{FixGauge=[MainIm,SecIm,Coord]}
+\begin{fieldtab}
+\texttt{MainIm} & string & \texttt{""} & main image (pose entirely frozen); \FileSty{MMVII\_NONE} means no gauge at all\\
+\texttt{SecIm} & string & \texttt{""} & secondary image, of which one coordinate of the center is frozen\\
+\texttt{Coord} & string & \texttt{""} & coordinate frozen, one of \texttt{x}, \texttt{y}, \texttt{z}\\
+\end{fieldtab}
+
+\subsubsection{SharedIP}
+
+Forces some intrinsic parameters to be shared by several calibrations (repeatable).
+\ArgSyntax{SharedIP=[PatCal,PatParam]}
+\begin{fieldtab}
+\texttt{PatCal} & string & \Req & pattern on the names of the calibrations sharing the parameters\\
+\texttt{PatParam} & string & \Req & pattern on the names of the shared parameters\\
+\end{fieldtab}
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Computation}
+
+\subsubsection{NbIter}
+Integer, default 10. Number of iterations.
+
+\subsubsection{LVM}
+Real, default 0. Parameter of Levenberg--Marquardt, to improve the conditioning of the least squares. A value $>0$
+is also considered as a constraint on the poses (no automatic gauge).
+
+\subsubsection{PoseVisc}
+
+Viscosity on the poses: at each iteration, a soft constraint keeps the pose close to its current value.
+\ArgSyntax{PoseVisc=[SigmaCenter,SigmaRot]}
+\begin{fieldtab}
+\texttt{SigmaCenter} & real & \Req & sigma of the viscosity on the center\\
+\texttt{SigmaRot} & real & \Req & sigma of the viscosity on the rotation\\
+\end{fieldtab}
+
+\subsubsection{Cond}
+Bool, default false. Computes and shows the condition number of the system.
+
+\subsubsection{UC\_UK}
+
+List of strings, optional. Computes the uncertainties of the unknowns and exports in a CSV report
+(\FileSty{BundleUK}, with columns \FileSty{Type,Group,Var,Value,Uncert}) the names and values of the unknowns.
+The list is positional, each element being optional:
+\begin{enumerate}
+  \item pattern on the type of unknown (default: all);
+  \item pattern on the name of the group of unknowns (default: all);
+  \item pattern on the name of the variable (default: all);
+  \item bool, compute the uncertainties (default true).
+\end{enumerate}
+
+\subsubsection{CheckMeasureAdded}
+Bool, default true. If true, an error is raised when no measure was added; to be set to false for tuning
+(for example adjustment with only a constraint).
+
+\subsubsection{IntermediateOri}
+Bool, default false. Creates an orientation for each iteration, named \FileSty{<OriOut>\_XXXX}
+(documentation and illustration).
+
+ %-------------------------------------------------------------------------------
+
+\subsection{Blocks}
+
+A \emph{block of instruments} (here, essentially the rigid rig of several cameras, possibly with clinometers) is
+described by a folder, given by \FileSty{InInstrBlock}. The measures are grouped by \emph{time stamp}. At each
+time stamp, the instruments are rigidly linked: their poses in the frame of the block are the unknowns of the block
+(the \emph{calibration} of the block), and are adjusted together with the poses of the images.
+
+\subsubsection{InInstrBlock}
+String, optional. Input folder of the block of instruments. Mandatory as soon as \FileSty{BOI} is given.
+
+\subsubsection{OutInstrBlock}
+String, optional. Output folder of the block. If not given, the adjusted block is not saved (a warning is printed).
+
+\subsubsection{BOI}\label{SEC:BOI}
+
+Activates the adjustment of a block of instruments (``Block Of Instruments'').
+\ArgSyntax{BOI=[[Bloc,RelSigTrPair,RelSigRotPair,SaveSig,RelSig],[GjTr,GjRot],[RelSigTrCur,RelSigRotCur]]}
+The value is made of three nested lists, the third one being optional. They are described one by one.
+
+\SubHead{First list: rigidity between the cameras of the block (\texttt{Pair}).}
+For each time stamp and each pair of cameras of the block, an equation of rigidity is added (12 components:
+3 for the translation, 9 for the rotation matrix) between the poses of the two images and the poses of the
+two cameras in the block. Each equation is weighted by $1/\sigma^2$, where $\sigma$ is built from the sigmas
+stored in the block for this pair and the fields below.
+\begin{fieldtab}
+\texttt{Bloc} & string & \texttt{""} & name of the block; empty means the default block\\
+\texttt{RelSigTrPair} & real & 1 & sigma of the translation part of the rigidity equation, in the unit of the block\\
+\texttt{RelSigRotPair} & real & 1 & sigma of the rotation part, homogeneous to an angle in radians\\
+\texttt{SaveSig} & integer & 1 & saving of the sigmas: 0 nothing, 1 the empirical sigmas of the pairs (and the individual ones deduced) are saved in the output block, higher values are not implemented\\
+\texttt{RelSig} & bool & true & if true, the two sigmas above are multipliers of the sigmas stored in the input block for the pair; if false, they are the sigmas themselves\\
+\end{fieldtab}
+The residuals of the rotation part are differences of coefficients of rotation matrices; they are homogeneous to an
+angle (possibly twice an angle), so \texttt{RelSigRotPair} and the stored rotation sigmas are expressed in radians.
+With \texttt{SaveSig}=1, at the end of the computation, the empirical sigma of a pair is the average over the time
+stamps of the norm of the (non weighted) residual of the translation part (3 components) and of the rotation part
+(9 components); it replaces the sigma of the pair in the output block.
+
+\SubHead{Second list: gauge of the block (\texttt{Gauge}).}
+The poses of the cameras in the block are defined up to a global pose; the gauge fixes the pose of the master
+camera of the block.
+\begin{fieldtab}
+\texttt{GjTr} & real & 0 & gauge on the translation: if $\leq 0$ hard freeze, else soft constraint (sigma = value $\times$ stored sigma of the master camera)\\
+\texttt{GjRot} & real & 0 & gauge on the rotation, same rule\\
+\end{fieldtab}
+With the default values, the pose of the master camera in the block is frozen.
+
+\SubHead{Third list: attachment to the current block (\texttt{Cur}, optional).}
+Attaches the pose of each camera in the block to its initial value (the one of the input block), with a soft
+constraint. The list is absent if \texttt{RelSigTrCur} is negative. The weights are multiplied by the number of
+rigidity equations divided by the number of cameras, so that the attachment keeps the same strength whatever the
+number of time stamps.
+\begin{fieldtab}
+\texttt{RelSigTrCur} & real & $-1$ & relative sigma on the translation; negative: no attachment\\
+\texttt{RelSigRotCur} & real & $-1$ & relative sigma on the rotation (must be $\geq 0$ when the attachment is used)\\
+\end{fieldtab}
+
+\subsubsection{ClinoBOI}
+
+Adjusts the clinometers of a block of instruments. It requires \FileSty{BOI} for the same block, and the clinometer
+measures (\FileSty{InMeasureClino}). If no active block has the given name, an error is raised.
+\ArgSyntax{ClinoBOI=[[Bloc,RelSigmaAngle,RelCstrOrthog],[VertFree,OkNewTs],[DegFree]]}
+The value is made of three nested lists: the first is mandatory, the two others optional.
+
+The unknowns are, for each clinometer, its direction in the block and a correcting polynomial of its angle, and
+the vertical (which is a constant given by the coordinate system when it has a constant vertical, otherwise it
+starts from $(0,0,1)$). The residual of a measure is the difference between the sine of the measured angle and the
+vertical component of the direction of the clinometer, expressed in the world frame by the pose of the block.
+
+\SubHead{First list: sigmas.}
+\begin{fieldtab}
+\texttt{Bloc} & string & \texttt{""} & name of the block; empty means the default block\\
+\texttt{RelSigmaAngle} & real & 1 & multiplier of the sigma (stored for the clinometer) of the angle measures\\
+\texttt{RelCstrOrthog} & real & 1 & multiplier of the sigma of the constraints of orthogonality between clinometers stored in the block\\
+\end{fieldtab}
+
+\SubHead{Second list: unknowns left free (optional).}
+\begin{fieldtab}
+\texttt{VertFree} & bool & false & if false the vertical is frozen, if true it is adjusted\\
+\texttt{OkNewTs} & string & \texttt{""} & not used (the code reading it is disabled), any value is accepted\\
+\end{fieldtab}
+
+\SubHead{Third list: free degrees of the polynomial (optional).}
+\begin{fieldtab}
+\texttt{DegFree} & list of bool & empty & for each degree $d$ of the correcting polynomial of the clinometers, true to adjust the coefficient of degree $d$; the coefficients not listed (or false) are frozen\\
+\end{fieldtab}
+
+ %=================================================================================
+
+\section{Output}
+
+\begin{itemize}
+  \item the output orientation with the adjusted poses (and calibrations); the coordinate system of the input
+        orientation is copied to it;
+  \item with \FileSty{OutDir} in \FileSty{GCP3D}: the compensated GCP;
+  \item with \FileSty{OutInstrBlock}: the adjusted block of instruments, with the sigmas if \texttt{SaveSig}=1;
+  \item with \FileSty{TopoDirOut}: the topometric results;
+  \item the reports (CSV) in the folder \FileSty{<OriIn>\_<OriOut>}, completed by \FileSty{ReportPostF}; with
+        \FileSty{UC\_UK}, the report \FileSty{BundleUK};
+  \item with \FileSty{IntermediateOri}: one orientation per iteration;
+  \item on the console, at each iteration, the statistics of the residuals of each type of observation (for
+        the blocks: sigma of the pairs and residuals of the clinometers).
+\end{itemize}
+
+ %=================================================================================
+
+\section{Examples}
+
+{\small
+\begin{verbatim}
+# Tie points only (relative orientation,
+# the gauge is added by the system)
+MMVII OriBundleAdj "IM_.*.tif" OriInit OriAdj \
+      TPDir=Tie TiePWeight=[1.0]
+
+# Tie points + GCP (3D as observations,
+# 2D with a 1 pixel sigma), 5 iterations
+MMVII OriBundleAdj "IM_.*.tif" OriInit OriAdj \
+      TPDir=Tie TiePWeight=[1.0] \
+      GCP3D=[Gcp,0.01] GCP2D=[Gcp,1.0] NbIter=5
+
+# Rigid block named Main: pair equations,
+# hard gauge on the master camera, saved block
+MMVII OriBundleAdj "Cam.*.tif" OriInit OriAdj \
+      TPDir=Tie TiePWeight=[1.0] \
+      InInstrBlock=Bloc OutInstrBlock=BlocAdj \
+      BOI=[[Main,1,1,1,true],[0,0]]
+\end{verbatim}
+}
+
+ %=================================================================================
+
+\SecRelatedCmd
+
+\begin{itemize}
+   \item  \FileSty{OriPoseEstimSpaceResection}, \FileSty{OriPoseEstimBlockRig} compute poses used as initial orientation;
+   \item  \FileSty{BlockInstrInitCam} initializes a block of instruments used by \FileSty{BOI};
+   \item  \FileSty{ReportGCP}, \FileSty{ReportTieP} analyse the residuals after the adjustment.
+\end{itemize}
+
+\end{document}
