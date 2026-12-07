@@ -855,6 +855,27 @@ std::pair<int, tREAL8> cBA_TLS_photometry::AddPatchCorrel(const cBasicWeighter<t
 
 //-------------------------------------------------------------
 
+
+cBasicWeighter<tREAL8> * cWeighterParam::MakeWeighter(double aCurrThreshold, double aSigma) const
+{
+    switch (Mode) {
+    case eModeWeighter::eStd:
+        MMVII_INTERNAL_ASSERT_User(VParams.size()==2,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 2 params");
+        return new cStdWeighterResidual(aSigma, aCurrThreshold*VParams.at(0), aCurrThreshold, VParams.at(1));
+        break;
+    case eModeWeighter::eLin:
+        MMVII_INTERNAL_ASSERT_User(VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 1 param");
+        return new cLinearWeighterResidual(aSigma, aCurrThreshold, aCurrThreshold*VParams.at(0));
+        break;
+    case eModeWeighter::eNbVals:
+        MMVII_INTERNAL_ASSERT_User(false,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" not allowed!");
+        return nullptr;
+    }
+    return nullptr;
+}
+
+
+
 cBA_TLS_TLS::cBA_TLS_TLS(cPhotogrammetricProject * aPhProj,
                          cMMVII_BundleAdj& aBA, const std::string & aPatScan, double aSigma,
                          const cPt2dr &ThresholdDistInitFinal, const cPt2dr &ThresholdAngInitFinal, const std::vector<std::string> & aInterpD,
@@ -907,38 +928,16 @@ void cBA_TLS_TLS::UpdateWeightersMap()
                 //new cLinearWeighterResidual(sqrt(aWFactor)*aSigmaAB, aTh, aTh*10)
                 //);
 
-            cBasicWeighter<tREAL8> * aW = nullptr;
-            switch (mWParamDist.Mode) {
-            case eModeWeighter::eStd:
-                MMVII_INTERNAL_ASSERT_User(mWParamDist.VParams.size()==2,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamDist.Mode)+" must have 2 params");
-                aW = new cStdWeighterResidual(sqrt(mWFactor)*aSigmaAB, mCurrDistThreshold*mWParamDist.VParams.at(0), mCurrDistThreshold, mWParamDist.VParams.at(1));
-                break;
-            case eModeWeighter::eLin:
-                MMVII_INTERNAL_ASSERT_User(mWParamDist.VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamDist.Mode)+" must have 1 param");
-                aW = new cLinearWeighterResidual(sqrt(mWFactor)*aSigmaAB, mCurrDistThreshold, mCurrDistThreshold*mWParamDist.VParams.at(0));
-                break;
-            case eModeWeighter::eNbVals:
-                MMVII_INTERNAL_ASSERT_User(false,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamDist.Mode)+" not allowed!");
-                break;
-            }
-            mDistWeightersMap[aScanA->NameImage()+"-"+aScanB->NameImage()].reset( aW );
+            mDistWeightersMap[aScanA->NameImage()+"-"+aScanB->NameImage()].reset(
+                mWParamDist.MakeWeighter(mCurrDistThreshold, sqrt(mWFactor)*aSigmaAB)
+            );
         }
     }
 
     mCurrAngThreshold = mAngThreshold.GetThreshold(mBA.Iter(), mBA.NbMaxIter());
-    switch (mWParamAng.Mode) {
-    case eModeWeighter::eStd:
-        MMVII_INTERNAL_ASSERT_User(mWParamAng.VParams.size()==2,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamAng.Mode)+" must have 2 params");
-        mWeighterAngle.reset(new cStdWeighterResidual(1., mCurrAngThreshold*mWParamAng.VParams.at(0), mCurrAngThreshold, mWParamAng.VParams.at(1)));
-        break;
-    case eModeWeighter::eLin:
-        MMVII_INTERNAL_ASSERT_User(mWParamAng.VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamAng.Mode)+" must have 1 param");
-        mWeighterAngle.reset(new cLinearWeighterResidual(1., mCurrAngThreshold, mCurrAngThreshold*mWParamAng.VParams.at(0)));
-        break;
-    case eModeWeighter::eNbVals:
-        MMVII_INTERNAL_ASSERT_User(false,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamAng.Mode)+" not allowed!");
-        break;
-    }
+    mWeighterAngle.reset(
+        mWParamAng.MakeWeighter(mCurrAngThreshold, 1.)
+    );
 }
 
 
@@ -1344,33 +1343,12 @@ cBA_TLS_PhotoTieP::~cBA_TLS_PhotoTieP()
 void cBA_TLS_PhotoTieP::UpdateWeightersMap()
 {
     mCurrDistThreshold = mDistThreshold.GetThreshold(mBA.Iter(), mBA.NbMaxIter());
-    // no threshold variation for now
-    for (auto & aScanDataA: mVScans)
-    {
-        auto &aScanA = aScanDataA.mLidarRaster;
-        tREAL8 aSigma = 1.; // TODO use image res for W? aScanA->Sigma() converted with incidence?
-        mDistWeightersMap[aScanA->NameImage()].reset(new cStdWeighterResidual(sqrt(mWFactor)*aSigma, mCurrDistThreshold / 2., mCurrDistThreshold, 1));
-    }
-
     for (auto & aScanDataB: mVScans)
     {
         auto &aScanB = aScanDataB.mLidarRaster;
-
-        cBasicWeighter<tREAL8> * aW = nullptr;
-        switch (mWParamDist.Mode) {
-        case eModeWeighter::eStd:
-            MMVII_INTERNAL_ASSERT_User(mWParamDist.VParams.size()==2,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamDist.Mode)+" must have 2 params");
-            aW = new cStdWeighterResidual(sqrt(mWFactor)*aScanB->Sigma(), mCurrDistThreshold*mWParamDist.VParams.at(0), mCurrDistThreshold, mWParamDist.VParams.at(1));
-            break;
-        case eModeWeighter::eLin:
-            MMVII_INTERNAL_ASSERT_User(mWParamDist.VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamDist.Mode)+" must have 1 param");
-            aW = new cLinearWeighterResidual(sqrt(mWFactor)*aScanB->Sigma(), mCurrDistThreshold, mCurrDistThreshold*mWParamDist.VParams.at(0));
-            break;
-        case eModeWeighter::eNbVals:
-            MMVII_INTERNAL_ASSERT_User(false,eTyUEr::eBadEnum,"Weighter mode "+ToStr(mWParamDist.Mode)+" not allowed!");
-            break;
-        }
-        mDistWeightersMap[aScanB->NameImage()].reset( aW );
+        mDistWeightersMap[aScanB->NameImage()].reset(
+            mWParamDist.MakeWeighter(mCurrDistThreshold, sqrt(mWFactor)*aScanB->Sigma())
+        );
     }
 }
 

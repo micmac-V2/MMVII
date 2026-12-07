@@ -744,6 +744,8 @@ struct cWeighterParam
         Mode,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter mode"}}),
         VParams,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter params, some expressed relative to current threshold : Std=[SigAtt_factor,Exp], Lin=[final_Th_factor]"}})
         )
+
+    cBasicWeighter<tREAL8> * MakeWeighter(double aCurrThreshold, double aSigma) const;
 };
 
 
