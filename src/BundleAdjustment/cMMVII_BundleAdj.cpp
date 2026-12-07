@@ -992,23 +992,23 @@ void cMMVII_BundleAdj::Add1AdjTLSPhoto(eImatchCrit aMode, const std::string & aP
                                          const std::vector<std::string> & aInterp, double aScaleInit, double aScaleFinal,
                                          double aThreshold, int aNbPtsPerPatch)
 {
-    mVBA_TLS_photo.push_back(new cBA_TLS_photo(mPhProj, *this, aMode, aPatScan, aSigma, aInterp,
+    mVBA_TLS_photo.push_back(new cBA_TLS_photometry(mPhProj, *this, aMode, aPatScan, aSigma, aInterp,
                                                      aScaleInit, aScaleFinal, aThreshold, aNbPtsPerPatch));
 }
 
-bool cMMVII_BundleAdj::AddStaticLidar(cStaticLidar* aStaticLidar)
+bool cMMVII_BundleAdj::AddTLS(cTLS* aTLS)
 {
     AssertPhpAndPhaseAdd();
 
-    if (mMapTLS.count(aStaticLidar->NameImage())==0)
+    if (mMapTLS.count(aTLS->NameImage())==0)
     {
-        MMVII_INTERNAL_ASSERT_tiny (mMapTLS.count(aStaticLidar->NameImage())==0,"Multiple add of TLS : " + aStaticLidar->NameImage());
-        mMapTLS[aStaticLidar->NameImage()] = aStaticLidar;
+        MMVII_INTERNAL_ASSERT_tiny (mMapTLS.count(aTLS->NameImage())==0,"Multiple add of TLS : " + aTLS->NameImage());
+        mMapTLS[aTLS->NameImage()] = aTLS;
     }
     return true;
 }
 
-const std::unordered_map<std::string, cStaticLidar *> &cMMVII_BundleAdj::MapTLS() const {return mMapTLS;}
+const std::unordered_map<std::string, cTLS *> &cMMVII_BundleAdj::MapTLS() const {return mMapTLS;}
 
 void cMMVII_BundleAdj::Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, double aThresholdInit,
                                          double aThresholdFinal, double aNormalTolDeg, const std::vector<std::string> & aInterpD,
@@ -1019,10 +1019,10 @@ void cMMVII_BundleAdj::Add1AdjTLSTLS(const std::string & aPatScan, double aSigma
 }
 
 
-void cMMVII_BundleAdj::AddAdjTLS_PhotoTieP(double aSigma, double aThresholdDistInit, double aThresholdDistFinal,
+void cMMVII_BundleAdj::AddAdjTLS_PhotoTieP(const std::string &aPatScan, double aSigma, double aThresholdDistInit, double aThresholdDistFinal,
                                            const std::vector<std::string> & aInterpD, const cWeighterParam & aWParamDist)
 {
-    mBA_TLS_PhotoTieP = new cBA_TLS_PhotoTieP(mPhProj, this, aSigma, aThresholdDistInit, aThresholdDistFinal, aInterpD, aWParamDist);
+    mBA_TLS_PhotoTieP = new cBA_TLS_PhotoTieP(mPhProj, this, aPatScan, aSigma, aThresholdDistInit, aThresholdDistFinal, aInterpD, aWParamDist);
 }
 
 /* ---------------------------------------- */

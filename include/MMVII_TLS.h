@@ -1,5 +1,5 @@
-#ifndef  _MMVII_STATICLIDAR_H_
-#define  _MMVII_STATICLIDAR_H_
+#ifndef  _MMVII_TLS_H_
+#define  _MMVII_TLS_H_
 
 #include "MMVII_2Include_Serial_Tpl.h"
 #include "MMVII_Geom3D.h"
@@ -8,14 +8,14 @@
 #include <shared_mutex>
 
 // #define EXPORT_RASTER_XYZ
-// #define SCANSCANSHOWPATCHES 8 // make rasters of patches residuals and rejection for each pair, downscale raster by value
-#define SCANPHOTOSHOWPATCHES 4 // make rasters of patches residuals and rejection for each pair, value = points size
+// #define TLSTLSSHOWPATCHES 8 // make rasters of patches residuals and rejection for each pair, downscale raster by value
+#define TLSPHOTOSHOWPATCHES 4 // make rasters of patches residuals and rejection for each pair, value = points size
 
 namespace MMVII
 {
 
-/** \file MMVII_StaticLidar.h
-    \brief Static lidar internal representation
+/** \file MMVII_TLS.h
+    \brief Terrestrial Laser scanner (TLS) internal representation
 
 */
 
@@ -29,7 +29,7 @@ tREAL8 toMinusPiPlusPi(tREAL8 aAng, tREAL8 aOffset = 0.);
  */
 template <typename T>
 class cLazyRaster {
-    friend class cStaticLidar;
+    friend class cTLS;
 public:
     cLazyRaster(std::string & p);
     bool isReady();
@@ -49,11 +49,11 @@ private:
 
 
 
-class cStaticLidarImporter
+class cTLSImporter
 {
     friend class cAppli_ImportTLS;
 public:
-    cStaticLidarImporter();
+    cTLSImporter();
     void readPlyPoints(std::string aPlyFileName, bool aForceGreenAsIntensity);
     void readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity);
     void readPtxPoints(std::string aPtxFileName, bool aForceGreenAsIntensity);
@@ -92,7 +92,7 @@ public:
     float LocalPhiToLinePrecise(float aPhi) const;
     float LocalThetaToColPrecise(float aTheta) const;
     cPt2dr Cam3DtoRasterAngle(const cPt3dr & aPt3DInput) const;
-    static std::string DefaultPoseName(const std::string & aDirStaticLidarRasters, const std::string & aLidarId);
+    static std::string DefaultPoseName(const std::string & aDirTLSRasters, const std::string & aLidarId);
 
     void MakeIdImage(const std::string & aNameFile) const; // create miniature to select this scan along images
 
@@ -142,27 +142,27 @@ protected:
 };
 
 // record all data for each patch
-struct cLidarRasterPatch
+struct cTLSPatch
 {
-    size_t                          mId;        //< Number in cStaticLidar.mPatchCenters
+    size_t                          mId;        //< Number in cTLS.mPatchCenters
     std::vector<cPt2di>             mLPatchesP; //< px in raster, consituted by points in a lidar scan, begin() is center
     std::unordered_set<std::string> mHiddenOnImage; //< for Im/scanB names, if hidden via zbuffers
     cPt3dr                          mNormalInstr; //< normal in instrument frame
 };
 
 
-class cStaticLidar: public cSensorCamPC
+class cTLS: public cSensorCamPC
 {
     friend class cAppli_ImportTLS;
-    friend class cStaticLidarImporter;
+    friend class cTLSImporter;
 public :
 
-    cStaticLidar(const std::string &aNameFile, const std::string & aStationName,
+    cTLS(const std::string &aNameFile, const std::string & aStationName,
                  const std::string & aScanName, const tPose &aPose, cPerspCamIntrCalib *aCalib,
                  cRotation3D<tREAL8> aRotInput2Raster, tREAL8 aSigma, const std::string & aDataDir);
-    ~cStaticLidar();
+    ~cTLS();
 
-    static cStaticLidar *FromFile(const std::string & aNameScanFile, const std::string &aDataDir, bool aSVP);
+    static cTLS *FromFile(const std::string & aNameScanFile, const std::string &aDataDir, bool aSVP);
 
     const cDataIm2D<tREAL4>& GetRasterDistance() const;
     const cDataIm2D<tU_INT1>& GetRasterMask() const;
@@ -182,8 +182,8 @@ public :
     virtual void ToFile(const std::string &) const override;
     static std::string RasterIntensityPath(const std::string & aImName); ///< base name should be Station-scan
     static std::string RasterIntensityPath(const cPhotogrammetricProject & aPhProj, const std::string & aImIDName); ///< base name should be Station-scan
-    void FillRasters(const cStaticLidarImporter & aSL_importer);
-    void SaveRasters(const cStaticLidarImporter & aSL_importer, const std::string &aPhProjDirOut);
+    void FillRasters(const cTLSImporter & aSL_importer);
+    void SaveRasters(const cTLSImporter & aSL_importer, const std::string &aPhProjDirOut);
     static std::string NameFromId(const std::string &aIdName, bool getOriName);
     static bool IsNameTLS(const std::string &aImageName);
 
@@ -197,15 +197,15 @@ public :
     //inline tREAL8 lToPhiApprox(int l, double aPhiStart, double aPhiStep) const { return aPhiStart + l * aPhiStep; }
     //inline tREAL8 cToThetaApprox(int c, double aThetaStart, double aThetaStep) const { return aThetaStart + c * aThetaStep; }
 
-    void FilterIntensity(const cStaticLidarImporter & aSL_importer, tREAL8 aLowest, tREAL8 aHighest); // add to mRasterMask
-    void FilterIncidence(const cStaticLidarImporter &aSL_importer, tREAL8 aAngMax);
+    void FilterIntensity(const cTLSImporter & aSL_importer, tREAL8 aLowest, tREAL8 aHighest); // add to mRasterMask
+    void FilterIncidence(const cTLSImporter &aSL_importer, tREAL8 aAngMax);
     void FilterDistance(tREAL8 aDistMin, tREAL8 aDistMax);
-    void MaskBuffer(const cStaticLidarImporter &aSL_importer, tREAL8 aAngBuffer, const std::string &aPhProjDirOut);
+    void MaskBuffer(const cTLSImporter &aSL_importer, tREAL8 aAngBuffer, const std::string &aPhProjDirOut);
     void SelectPatchCenters1(int aNbPatches);
     void SelectPatchCenters2(int aNbPatches, cDataIm2D<tU_INT1> *aSupMaskDIm=nullptr);
     void SelectPatchCenters3(int aNbPatches, cDataIm2D<tU_INT1> *aSupMaskDIm=nullptr, cPt2di aOffset={0,0});
     void MakeVisu(const cPhotogrammetricProject & aPhProj) const;     ///< show 8bit dist image with patch centers
-    void MakePatches(std::list<cLidarRasterPatch> &aLPatches, const std::vector<cSensorCamPC *> &aVCam, int aNbPointByPatch, int aSzMin, float aFactor) const;
+    void MakePatches(std::list<cTLSPatch> &aLPatches, const std::vector<cSensorCamPC *> &aVCam, int aNbPointByPatch, int aSzMin, float aFactor) const;
     std::tuple<tREAL8,tREAL8,tREAL8> AvgDistNbValidAndNbNotMasked() const; //< return average dist for valid points, number of valid points and number of not-masked points
 
     cPt3dr Image2InputXYZ(cPt2di aRasterPxI) const; // in input frame
@@ -257,7 +257,7 @@ public :
     static std::string GetIdSuffix();
     static std::string GetIdSuffixRegex();
 
-    cIm2D<tU_INT1> projectIntensityFrom(const cStaticLidar& aFrom) const;
+    cIm2D<tU_INT1> projectIntensityFrom(const cTLS& aFrom) const;
 
     virtual bool DoAddCalibToUk() const override;
 
@@ -312,7 +312,7 @@ private :
 };
 
 template <typename TYPE>
-cPt3dr cStaticLidar::Image2Camera3D(const TYPE & aRasterPx) const
+cPt3dr cTLS::Image2Camera3D(const TYPE & aRasterPx) const
 {
     cPt3dr aPtInput3D = Image2InputXYZ(aRasterPx);
     cPt3dr aPtCam3D = mRotInput2Raster.Value(aPtInput3D);
@@ -321,7 +321,7 @@ cPt3dr cStaticLidar::Image2Camera3D(const TYPE & aRasterPx) const
 }
 
 template <typename TYPE>
-    cPt3dr cStaticLidar::Image2ThetaPhiDist(const TYPE & aRasterPx) const
+    cPt3dr cTLS::Image2ThetaPhiDist(const TYPE & aRasterPx) const
 {
     cPt3dr aPtCam3D = Image2Camera3D(aRasterPx);
     tREAL8 aDist = Norm2(aPtCam3D);
@@ -338,8 +338,8 @@ template <typename TYPE>
     return {aDir.x(), aDir.y(), aDist};
 }
 
-void AddData(const  cAuxAr2007 & anAux,cStaticLidar & aSL);
+void AddData(const  cAuxAr2007 & anAux,cTLS & aSL);
 
 }
 
-#endif  //  _MMVII_STATICLIDAR_H_
+#endif  //  _MMVII_TLS_H_

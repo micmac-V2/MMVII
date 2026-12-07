@@ -2,7 +2,7 @@
 #include "cMMVII_Appli.h"
 #include "MMVII_DeclareCste.h"
 #include "MMVII_GenArgsSpec.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 namespace MMVII
 {
@@ -28,7 +28,7 @@ static const std::vector<eTA2007> prjSubDirList()
         eTA2007::RigBlock, // RIGIDBLOC
         eTA2007::SysCo,
         eTA2007::Topo,  // TOPO
-        eTA2007::StaticLidar,
+        eTA2007::TLS,
         eTA2007::Clino,
         eTA2007::MeasureClino,
         eTA2007::OriTriplet,
@@ -49,7 +49,7 @@ static const std::map<eTA2007,std::vector<std::string>> & fileList()
     static const std::map<eTA2007,std::vector<std::string>> fileList =
     {
         {eTA2007::FileImage,VecImageExtensions()},
-        {eTA2007::FileTLS,{cStaticLidar::GetIdSuffix()}},
+        {eTA2007::FileTLS,{cTLS::GetIdSuffix()}},
         {eTA2007::FileCloud,{".ply",".e57",".ptx"}},
         {eTA2007::FileDmp,{"."+PostF_DumpFiles}},
         {eTA2007::File3DRegion,{""}},

@@ -56,7 +56,7 @@ enum class eTA2007
                 Clino,         ///< Clinometer
                 MeasureClino,  ///< Clinometer
                 TypeInstr,     ///< Type of instrument, like cam, clino ...
-                StaticLidar,   ///< Static Lidar
+                TLS,           ///< TLS
                 Topo,          ///< Topo
                 SysCo,         ///< System coord
                 Input,         ///< Is this parameter used as input/read
@@ -167,7 +167,7 @@ enum class eApDT
               Radiom,   ///< Orientations files
               Ply,           ///< Ply file
               MMVIICloud,    ///< MMVII-dmp internal format
-              StaticScan,    ///< Static scan internal format
+              TLS,     ///< TLS scan internal format
               Topo,    ///< Topo files
               None,     ///< Nothing
               ToDef,     ///< still unclassed

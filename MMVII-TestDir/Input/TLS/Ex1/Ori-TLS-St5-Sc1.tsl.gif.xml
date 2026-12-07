@@ -4,25 +4,25 @@
    <Version>"0.0.0"</Version>
    <Data>
       <CameraPose>
-         <NameImage>"St4-Sc1.tsl.gif"</NameImage>
-         <NameInternalCalib>"CalibIntr_Scan-St4-Sc1.tsl.gif"</NameInternalCalib>
+         <NameImage>"St5-Sc1.tsl.gif"</NameImage>
+         <NameInternalCalib>"CalibIntr_TLS-St5-Sc1.tsl.gif"</NameInternalCalib>
          <Center>0 0 0</Center>
          <RotMatrix>
-            <AxeI>0.258819051907592 -0.90767337369607 0.330366077333689</AxeI>
-            <AxeJ>0.167731253660113 -0.294591043930703 -0.940788150106827</AxeJ>
-            <AxeK>0.951251241741772 0.2989066133745 0.075999418193334</AxeK>
+            <AxeI>0.25881904493496 -0.836516297565715 0.482962923924708</AxeI>
+            <AxeJ>0.330366081006458 -0.39318460720241 -0.858058341361192</AxeJ>
+            <AxeK>0.907673374347507 0.381636408858006 0.174592946405562</AxeK>
          </RotMatrix>
-         <EQ>0.509957700738557 -0.60774391762587 0.304380718003117 -0.527202857118691</EQ> <!--EigenQuaternion, for information-->
-         <WPK>-75.734369363375293 72.036139717383364 -32.945811118397408</WPK> <!--Omega Phi Kapa in degree, for information-->
-         <YPR>-74.084733780188756 -19.290996394431968 -85.38152061642846</YPR> <!--Yaw Pitch Roll in degree, for information-->
+         <EQ>0.509957690435714 -0.607743923402737 0.208208670242781 -0.572048623080463</EQ> <!--EigenQuaternion, for information-->
+         <WPK>-65.416614268767475 65.185783526431351 -51.923748671953803</WPK> <!--Omega Phi Kapa in degree, for information-->
+         <YPR>-72.807876157082575 -28.879094722808972 -78.49878148700526</YPR> <!--Yaw Pitch Roll in degree, for information-->
       </CameraPose>
-      <StationName>"St4"</StationName>
+      <StationName>"St5"</StationName>
       <ScanName>"Sc1"</ScanName>
-      <RasterDistance>"St4-Sc1.tsl.gif_distance.tif"</RasterDistance>
+      <RasterDistance>"St5-Sc1.tsl.gif_distance.tif"</RasterDistance>
       <RasterIntensity>""</RasterIntensity>
-      <RasterMask>"St4-Sc1.tsl.gif_mask.tif"</RasterMask>
-      <RasterTheta>"St4-Sc1.tsl.gif_Theta.tif"</RasterTheta>
-      <RasterPhi>"St4-Sc1.tsl.gif_Phi.tif"</RasterPhi>
+      <RasterMask>"St5-Sc1.tsl.gif_mask.tif"</RasterMask>
+      <RasterTheta>"St5-Sc1.tsl.gif_Theta.tif"</RasterTheta>
+      <RasterPhi>"St5-Sc1.tsl.gif_Phi.tif"</RasterPhi>
       <Sigma>0.002</Sigma>
       <RotInput2Raster>
          <RotMatrix>

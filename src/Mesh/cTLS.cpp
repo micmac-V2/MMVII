@@ -1,4 +1,4 @@
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 #include <functional>
 #include <fstream>
@@ -91,7 +91,7 @@ template class cLazyRaster<tU_INT1>;
 //------------------------------------------------------------------------------
 
 
-cStaticLidarImporter::cStaticLidarImporter() :
+cTLSImporter::cTLSImporter() :
     mHasRowCol(false), mNoMiss(false), mAllPointsReturn(false), mIsStrucured(false),
     mReadPose(), mDistMinToExist(1e-5),
     mNbCol            (0),
@@ -108,7 +108,7 @@ cStaticLidarImporter::cStaticLidarImporter() :
 
 using  namespace happly;
 
-void cStaticLidarImporter::readPlyPoints(std::string aPlyFileName, bool aForceGreenAsIntensity)
+void cTLSImporter::readPlyPoints(std::string aPlyFileName, bool aForceGreenAsIntensity)
 {
     StdOut() << "Read ply file " << aPlyFileName << "..." << std::endl;
     mVectPtsXYZ.clear();
@@ -169,7 +169,7 @@ void cStaticLidarImporter::readPlyPoints(std::string aPlyFileName, bool aForceGr
     }
 }
 
-void cStaticLidarImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity)
+void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity)
 {
     StdOut() << "Read e57 file " << aE57FileName << "..." << std::endl;
     mVectPtsXYZ.clear();
@@ -263,7 +263,7 @@ void cStaticLidarImporter::readE57Points(std::string aE57FileName, bool aForceGr
 }
 
 
-void cStaticLidarImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsIntensity)
+void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsIntensity)
 {
     StdOut() << "Read PTX file " << aPtxFileName << "..." << std::endl;
     mVectPtsXYZ.clear();
@@ -348,7 +348,7 @@ void cStaticLidarImporter::readPtxPoints(std::string aPtxFileName, bool aForceGr
     }
 }
 
-bool cStaticLidarImporter::read(const std::string & aName, bool OkNone,
+bool cTLSImporter::read(const std::string & aName, bool OkNone,
                                 bool aForceStructured, std::string aStrInput2TLS, bool aForceGreenAsIntensity)
 {
     std::string aPost = LastPostfix(aName);
@@ -400,7 +400,7 @@ bool cStaticLidarImporter::read(const std::string & aName, bool OkNone,
 
 
 
-void cStaticLidarImporter::convertToThetaPhiDist()
+void cTLSImporter::convertToThetaPhiDist()
 {
     StdOut() << "convertToThetaPhiDist\n";
     mNoMiss = false;
@@ -419,7 +419,7 @@ void cStaticLidarImporter::convertToThetaPhiDist()
 }
 
 
-void cStaticLidarImporter::convertToXYZ()
+void cTLSImporter::convertToXYZ()
 {
     StdOut() << "convertToXYZ\n";
     mNoMiss = false;
@@ -437,7 +437,7 @@ void cStaticLidarImporter::convertToXYZ()
     mAllPointsReturn = (aNbPtsNul==0);
 }
 
-bool cStaticLidarImporter::checkLineCol()
+bool cTLSImporter::checkLineCol()
 {
     auto [aColMinIt, aColMaxIt] = std::minmax_element(mVectPtsCol.begin(), mVectPtsCol.end());
     auto [aLineMinIt, aLineMaxIt] = std::minmax_element(mVectPtsLine.begin(), mVectPtsLine.end());
@@ -456,17 +456,17 @@ bool cStaticLidarImporter::checkLineCol()
 }
 
 
-float cStaticLidarImporter::ColToLocalThetaApprox(float aCol) const
+float cTLSImporter::ColToLocalThetaApprox(float aCol) const
 {
     return mThetaStart + aCol * mThetaStep;
 }
 
-float cStaticLidarImporter::LineToLocalPhiApprox(float aLine) const
+float cTLSImporter::LineToLocalPhiApprox(float aLine) const
 {
     return mPhiStart + aLine * mPhiStep;
 }
 
-float cStaticLidarImporter::LocalThetaToColApprox(float aTheta) const
+float cTLSImporter::LocalThetaToColApprox(float aTheta) const
 {
     tREAL8 aNbCol2pi = 2 * M_PI / fabs(mThetaStep);
     tREAL8 aCol = (aTheta - mThetaStart) / mThetaStep;
@@ -478,12 +478,12 @@ float cStaticLidarImporter::LocalThetaToColApprox(float aTheta) const
     return aCol;
 }
 
-float cStaticLidarImporter::LocalPhiToLineApprox(float aPhi) const
+float cTLSImporter::LocalPhiToLineApprox(float aPhi) const
 {
     return (aPhi - mPhiStart) / mPhiStep;
 }
 
-void cStaticLidarImporter::decimXY(const cPt2di & aDecimXY)
+void cTLSImporter::decimXY(const cPt2di & aDecimXY)
 {
     if (aDecimXY==cPt2di(1,1))
         return;
@@ -547,7 +547,7 @@ void cStaticLidarImporter::decimXY(const cPt2di & aDecimXY)
 }
 
 
-void cStaticLidarImporter::ComputeAgregatedAngles()
+void cTLSImporter::ComputeAgregatedAngles()
 {
     mVectPhisCol.resize(mNbLine, 0.);
     mVectThetasLine.resize(mNbCol, 0.);
@@ -584,7 +584,7 @@ void cStaticLidarImporter::ComputeAgregatedAngles()
     file_thetas.close();
 }
 
-float cStaticLidarImporter::LocalPhiToLinePrecise(float aPhi) const
+float cTLSImporter::LocalPhiToLinePrecise(float aPhi) const
 {
     MMVII_INTERNAL_ASSERT_tiny(!mVectPhisCol.empty(),"Error: run ComputeAgregatedAngles() before LocalPhiToLinePrecise()");
 
@@ -607,7 +607,7 @@ float cStaticLidarImporter::LocalPhiToLinePrecise(float aPhi) const
     return aLineApprox;
 }
 
-float cStaticLidarImporter::LocalThetaToColPrecise(float aTheta) const
+float cTLSImporter::LocalThetaToColPrecise(float aTheta) const
 {
     MMVII_INTERNAL_ASSERT_tiny(!mVectThetasLine.empty(),"Error: run ComputeAgregatedAngles() before LocalThetaToColPrecise()");
 
@@ -630,7 +630,7 @@ float cStaticLidarImporter::LocalThetaToColPrecise(float aTheta) const
 }
 
 
-cPt2dr cStaticLidarImporter::Cam3DtoRasterAngle(const cPt3dr &aPtCam3DInput) const
+cPt2dr cTLSImporter::Cam3DtoRasterAngle(const cPt3dr &aPtCam3DInput) const
 {
     //std::cout<<"Cam3DtoRasterAngle: "<<aPt3DInput<<"\n";
     cPt3dr aPtCam3DInputNorm = aPtCam3DInput/Norm2(aPtCam3DInput);
@@ -647,12 +647,12 @@ cPt2dr cStaticLidarImporter::Cam3DtoRasterAngle(const cPt3dr &aPtCam3DInput) con
     return aP2d;
 }*/
 
-std::string cStaticLidarImporter::DefaultPoseName(const std::string & aDirStaticLidarRasters, const std::string & aLidarId)
+std::string cTLSImporter::DefaultPoseName(const std::string & aDirTLSRasters, const std::string & aLidarId)
 {
-    return aDirStaticLidarRasters + "PoseFromCloudFile-" + aLidarId + ".xml";
+    return aDirTLSRasters + "PoseFromCloudFile-" + aLidarId + ".xml";
 }
 
-void cStaticLidarImporter::MakeIdImage(const std::string & aNameFile) const
+void cTLSImporter::MakeIdImage(const std::string & aNameFile) const
 {
 
     const int aTargetWidth = 800;
@@ -712,7 +712,7 @@ void cStaticLidarImporter::MakeIdImage(const std::string & aNameFile) const
 
 //-----------------------------------------------------------------------
 
-cStaticLidar::cStaticLidar(const std::string & aNameFile, const std::string & aStationName,
+cTLS::cTLS(const std::string & aNameFile, const std::string & aStationName,
                            const std::string & aScanName, const tPose & aPose, cPerspCamIntrCalib * aCalib,
                            cRotation3D<tREAL8> aRotInput2Raster, tREAL8 aSigma, const std::string &aDataDir) :
     cSensorCamPC(aNameFile, aPose, aCalib),
@@ -737,7 +737,7 @@ cStaticLidar::cStaticLidar(const std::string & aNameFile, const std::string & aS
 
 }
 
-cStaticLidar::~cStaticLidar()
+cTLS::~cTLS()
 {
     if (mTriangulation)
         delete mTriangulation;
@@ -745,22 +745,22 @@ cStaticLidar::~cStaticLidar()
         delete aInterp;
 }
 
-std::string cStaticLidar::GetIdSuffix()
+std::string cTLS::GetIdSuffix()
 {
     return ".tsl.gif";
 }
 
-std::string cStaticLidar::GetIdSuffixRegex()
+std::string cTLS::GetIdSuffixRegex()
 {
     return "\\.tsl\\.gif";
 }
 
-bool cStaticLidar::DoAddCalibToUk() const
+bool cTLS::DoAddCalibToUk() const
 {
     return false; // F and PP fixed on lidar for now
 }
 
-std::tuple<double, double, cPt3dr, cPt2dr> cStaticLidar::getDistSigmaNormalPlanGrad(cPt2dr aCenter, const cPixBox<2> & aPixBox) const
+std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2dr aCenter, const cPixBox<2> & aPixBox) const
 {
     // plan equation in instr coords: normal.P + d0 = 0
     // d0 distance to origin
@@ -847,7 +847,7 @@ std::tuple<double, double, cPt3dr, cPt2dr> cStaticLidar::getDistSigmaNormalPlanG
     return std::make_tuple(aDistPlan,aDistSigma,aNormalGnd,aGradDist_cr);
 }
 
-std::pair<int, cDiffInterpolator1D *> cStaticLidar::getNormalInterpolator(const cPt2dr & aPt) const
+std::pair<int, cDiffInterpolator1D *> cTLS::getNormalInterpolator(const cPt2dr & aPt) const
 {
     MMVII_INTERNAL_ASSERT_tiny(!mVInterpN.empty(),"mVInterpN not init")
 
@@ -864,14 +864,14 @@ std::pair<int, cDiffInterpolator1D *> cStaticLidar::getNormalInterpolator(const 
     return {std::get<1>(aSelInt), std::get<2>(aSelInt)};
 }
 
-void cStaticLidar::Show() const
+void cTLS::Show() const
 {
     cSensorCamPC::Show();
     StdOut()<<"   Station: " << mStationName << std::endl;
     StdOut()<<"   Scan   : " << mScanName << std::endl;
 }
 
-void cStaticLidar::initInterpolators()
+void cTLS::initInterpolators()
 {
     // init interpolators
     mVInterpN.clear();
@@ -890,14 +890,14 @@ void cStaticLidar::initInterpolators()
     //std::cout<<"\n";
 }
 
-cStaticLidar * cStaticLidar::FromFile(const std::string & aNameScanOriFile, const std::string & aDataDir, bool aSVP)
+cTLS * cTLS::FromFile(const std::string & aNameScanOriFile, const std::string & aDataDir, bool aSVP)
 {
     if ( aSVP && (!ExistFile(aNameScanOriFile) || IsDirectory(aNameScanOriFile)) )
     {
         return nullptr;
     }
 
-    cStaticLidar * aRes = new cStaticLidar("NONE","?","?",tPoseR::Identity(),nullptr,tRotR::Identity(),NAN,aDataDir);
+    cTLS * aRes = new cTLS("NONE","?","?",tPoseR::Identity(),nullptr,tRotR::Identity(),NAN,aDataDir);
     ReadFromFile(*aRes, aNameScanOriFile);
 
     cPerspCamIntrCalib* aCalib = cPerspCamIntrCalib::FromFile(DirOfPath(aNameScanOriFile)
@@ -910,7 +910,7 @@ cStaticLidar * cStaticLidar::FromFile(const std::string & aNameScanOriFile, cons
 }
 
 
-cPt3dr cStaticLidar::Image2InputXYZ(cPt2di aRasterPxI) const
+cPt3dr cTLS::Image2InputXYZ(cPt2di aRasterPxI) const
 {
     cPt2dr aRasterPx = ToR(aRasterPxI);
     InternalCalib()->FixLoopPixelsInImage(aRasterPx);
@@ -940,7 +940,7 @@ cPt3dr cStaticLidar::Image2InputXYZ(cPt2di aRasterPxI) const
 #endif
 };
 
-cPt3dr cStaticLidar::Image2InputXYZ(cPt2dr aRasterPx) const
+cPt3dr cTLS::Image2InputXYZ(cPt2dr aRasterPx) const
 {
     InternalCalib()->FixLoopPixelsInImage(aRasterPx);
 #ifdef EXPORT_RASTER_XYZ
@@ -968,7 +968,7 @@ cPt3dr cStaticLidar::Image2InputXYZ(cPt2dr aRasterPx) const
 #endif
 }
 
-cPt3dr cStaticLidar::Image2InputXYZ_InterpoleDist(cPt2dr aRasterPx,
+cPt3dr cTLS::Image2InputXYZ_InterpoleDist(cPt2dr aRasterPx,
                                                   const cInterpolator1D *anInterpol) const
 {
     cPt3dr aPtXYZ = Image2InputXYZ(aRasterPx);
@@ -977,20 +977,20 @@ cPt3dr cStaticLidar::Image2InputXYZ_InterpoleDist(cPt2dr aRasterPx,
     return aPtXYZ;
 }
 
-cPt3dr cStaticLidar::Image2Ground(const cPt2di & aRasterPxI) const
+cPt3dr cTLS::Image2Ground(const cPt2di & aRasterPxI) const
 {
     cPt2dr aRasterPx = ToR(aRasterPxI);
     return Image2Ground(aRasterPx);
 }
 
-cPt3dr cStaticLidar::Image2Ground(cPt2dr aRasterPx) const
+cPt3dr cTLS::Image2Ground(cPt2dr aRasterPx) const
 {
     InternalCalib()->FixLoopPixelsInImage(aRasterPx);
     cPt3dr aCam3DPt = Image2Camera3D(aRasterPx);
     return Pose().Value(aCam3DPt);
 }
 
-cPt3dr cStaticLidar::Image2Ground_InterpoleDist(cPt2dr aRasterPx,
+cPt3dr cTLS::Image2Ground_InterpoleDist(cPt2dr aRasterPx,
                                                 const cInterpolator1D *anInterpol) const
 {
     InternalCalib()->FixLoopPixelsInImage(aRasterPx);
@@ -998,19 +998,19 @@ cPt3dr cStaticLidar::Image2Ground_InterpoleDist(cPt2dr aRasterPx,
     return Pose().Value(aCam3DPt);
 }
 
-tREAL4 cStaticLidar::Image2Distance(cPt2dr aRasterPx) const
+tREAL4 cTLS::Image2Distance(cPt2dr aRasterPx) const
 {
     InternalCalib()->FixLoopPixelsInImage(aRasterPx);
     return GetRasterDistance().GetVBL(aRasterPx);
 }
 
-tREAL4 cStaticLidar::Image2DistanceInterpol(cPt2dr aRasterPx, const cInterpolator1D *anInterpol) const
+tREAL4 cTLS::Image2DistanceInterpol(cPt2dr aRasterPx, const cInterpolator1D *anInterpol) const
 {
     InternalCalib()->FixLoopPixelsInImage(aRasterPx);
     return GetRasterDistance().GetValueInterpol(*anInterpol, aRasterPx);
 }
 
-cPt3dr cStaticLidar::ImageAndDepth2Ground(const cPt3dr & aPIm3) const
+cPt3dr cTLS::ImageAndDepth2Ground(const cPt3dr & aPIm3) const
 {
     cPt3dr aCam3DPt = Image2Camera3D(Proj(aPIm3));
     auto aPtCamNorm = Norm2(aCam3DPt);
@@ -1024,7 +1024,7 @@ cPt3dr cStaticLidar::ImageAndDepth2Ground(const cPt3dr & aPIm3) const
     }
 }
 
-cPt3dr cStaticLidar::Image2Camera3D_InterpoleDist(const cPt2dr & aRasterPx,
+cPt3dr cTLS::Image2Camera3D_InterpoleDist(const cPt2dr & aRasterPx,
                                                   const cInterpolator1D *anInterpol) const
 {
     cPt3dr aPtInput3D = Image2InputXYZ_InterpoleDist(aRasterPx, anInterpol);
@@ -1033,7 +1033,7 @@ cPt3dr cStaticLidar::Image2Camera3D_InterpoleDist(const cPt2dr & aRasterPx,
 }
 
 
-std::tuple<tREAL8,tREAL8,tREAL8> cStaticLidar::AvgDistNbValidAndNbNotMasked() const
+std::tuple<tREAL8,tREAL8,tREAL8> cTLS::AvgDistNbValidAndNbNotMasked() const
 {
     // take mean squared or cubed dist?
     tREAL16 aAvg = 0.;
@@ -1057,7 +1057,7 @@ std::tuple<tREAL8,tREAL8,tREAL8> cStaticLidar::AvgDistNbValidAndNbNotMasked() co
 
 
 /// normal in sensor frame
-cPt3dr cStaticLidar::Image2NormalInstr1Pt(const cPt2dr & aRasterPx) const
+cPt3dr cTLS::Image2NormalInstr1Pt(const cPt2dr & aRasterPx) const
 {
     //std::cout<<"normal for im pt "<<aRasterPx<<"\n";
     //std::cout<<"gnd pt "<<Image2Ground(aRasterPx)<<"\n";
@@ -1106,13 +1106,13 @@ cPt3dr cStaticLidar::Image2NormalInstr1Pt(const cPt2dr & aRasterPx) const
 }
 
 
-double cStaticLidar::Image2Intensity(cPt2di aRasterPx) const
+double cTLS::Image2Intensity(cPt2di aRasterPx) const
 {
     return GetRasterIntensity()?GetRasterIntensity()->GetV(aRasterPx)/255.:0.5;
 }
 
 
-void cStaticLidar::TriangulateRegular(const std::string & aVisuPath, int aFactor)
+void cTLS::TriangulateRegular(const std::string & aVisuPath, int aFactor)
 {
     if (mTriangulation)
         delete mTriangulation;
@@ -1190,7 +1190,7 @@ void cStaticLidar::TriangulateRegular(const std::string & aVisuPath, int aFactor
 }
 
 
-void cStaticLidar::Triangulate(const std::string & aVisuPath, int aFactor)
+void cTLS::Triangulate(const std::string & aVisuPath, int aFactor)
 {
     if (mTriangulation)
         delete mTriangulation;
@@ -1267,27 +1267,27 @@ void cStaticLidar::Triangulate(const std::string & aVisuPath, int aFactor)
 
 }
 
-cTriangulation3D<tREAL8> * cStaticLidar::getTriangulation() const
+cTriangulation3D<tREAL8> * cTLS::getTriangulation() const
 {
     return mTriangulation;
 }
 
-std::string  cStaticLidar::V_PrefixName() const { return PrefixName() ; }
-std::string  cStaticLidar::PrefixName()  { return "Scan";}
+std::string  cTLS::V_PrefixName() const { return PrefixName() ; }
+std::string  cTLS::PrefixName()  { return "TLS";}
 
-std::string  cStaticLidar::Pat2Sup(const std::string & aPatSelect)
+std::string  cTLS::Pat2Sup(const std::string & aPatSelect)
 {
-    return "Ori-" + cStaticLidar::PrefixName() + "-" + aPatSelect + "\\." + GlobTaggedNameDefSerial();
+    return "Ori-" + cTLS::PrefixName() + "-" + aPatSelect + "\\." + GlobTaggedNameDefSerial();
 }
 
-bool cStaticLidar::IsValidPoint(const cPt2dr &aRasterPx) const
+bool cTLS::IsValidPoint(const cPt2dr &aRasterPx) const
 {
     auto & aDistanceImData = GetRasterDistance();
     return aDistanceImData.InsideBL(aRasterPx)
            && (aDistanceImData.GetV(cPt2di(aRasterPx.x()+0.5,aRasterPx.y()+0.5))>0);
 }
 
-bool cStaticLidar::IsValidPoint(const cPt2di &aRasterPx) const
+bool cTLS::IsValidPoint(const cPt2di &aRasterPx) const
 {
     auto & aDistanceImData = GetRasterDistance();
     return aDistanceImData.Inside(aRasterPx)
@@ -1295,7 +1295,7 @@ bool cStaticLidar::IsValidPoint(const cPt2di &aRasterPx) const
 }
 
 
-bool cStaticLidar::IsMaskedPoint(const cPt2dr &aRasterPx) const
+bool cTLS::IsMaskedPoint(const cPt2dr &aRasterPx) const
 {
     auto & aMaskImData = GetRasterMask();
     return aMaskImData.InsideBL(aRasterPx)
@@ -1303,17 +1303,17 @@ bool cStaticLidar::IsMaskedPoint(const cPt2dr &aRasterPx) const
 }
 
 
-tREAL8 cStaticLidar::Sigma() const
+tREAL8 cTLS::Sigma() const
 {
     return mSigma;
 }
 
-const std::vector<cPt2di> & cStaticLidar::PatchCenters() const
+const std::vector<cPt2di> & cTLS::PatchCenters() const
 {
     return mPatchCenters;
 }
 
-void cStaticLidar::FixPtPxLoopAroundPP(cPt2dr &aPtPx) const
+void cTLS::FixPtPxLoopAroundPP(cPt2dr &aPtPx) const
 {
     tREAL8 aW2piInPixels = InternalCalib()->MapPProj2Im().F()*2*M_PI;
     auto aDX = aPtPx.x() - InternalCalib()->MapPProj2Im().PP().x();
@@ -1323,7 +1323,7 @@ void cStaticLidar::FixPtPxLoopAroundPP(cPt2dr &aPtPx) const
         aPtPx.x() +=  aW2piInPixels;
 }
 
-cPt2dr cStaticLidar::Ground2ImagePrecise(const cPt3dr & aGroundPt) const
+cPt2dr cTLS::Ground2ImagePrecise(const cPt3dr & aGroundPt) const
 {
     double aTargetPrecision = 1e-4;
 
@@ -1416,12 +1416,12 @@ cPt2dr cStaticLidar::Ground2ImagePrecise(const cPt3dr & aGroundPt) const
     return cPt2dr::Dummy();
 }
 
-cPt2dr cStaticLidar::Ground2Image(const cPt3dr & aGroundPt) const
+cPt2dr cTLS::Ground2Image(const cPt3dr & aGroundPt) const
 {
     return Ground2ImagePrecise(aGroundPt);
 }
 
-cPt3dr cStaticLidar::Ground2ImageAndDepth(const cPt3dr & aGroundPt) const
+cPt3dr cTLS::Ground2ImageAndDepth(const cPt3dr & aGroundPt) const
 {
     cPt2dr aImPt = Ground2Image(aGroundPt);
     tREAL8 aDist = Image2Distance(aImPt);
@@ -1429,7 +1429,7 @@ cPt3dr cStaticLidar::Ground2ImageAndDepth(const cPt3dr & aGroundPt) const
 }
 
 
-void cStaticLidar::ToFile(const std::string & aNameFile) const
+void cTLS::ToFile(const std::string & aNameFile) const
 {
     SaveInFile((*this),aNameFile);
     std::string aNameCalib = DirOfPath(aNameFile) + mInternalCalib->Name() + "." + GlobTaggedNameDefSerial();
@@ -1437,7 +1437,7 @@ void cStaticLidar::ToFile(const std::string & aNameFile) const
 }
 
 
-void cStaticLidar::ToPly(const std::string & aName,bool useMask) const
+void cTLS::ToPly(const std::string & aName,bool useMask) const
 {
     std::vector<cPt4dr> aSelectionXYZI;
     aSelectionXYZI.reserve(SzPix().x()*SzPix().y());
@@ -1503,7 +1503,7 @@ void cStaticLidar::ToPly(const std::string & aName,bool useMask) const
 
 
 template <typename TYPE>
-void cStaticLidarImporter::fillRaster(TYPE(*func)(int, const void*), const void* context, const cLazyRaster<TYPE>& aLazyIm) const
+void cTLSImporter::fillRaster(TYPE(*func)(int, const void*), const void* context, const cLazyRaster<TYPE>& aLazyIm) const
 {
     MMVII_INTERNAL_ASSERT_tiny(mVectPtsCol.size() == mVectPtsXYZ.size(), "Error: Compute line/col numbers before fill raster");
 
@@ -1515,7 +1515,7 @@ void cStaticLidarImporter::fillRaster(TYPE(*func)(int, const void*), const void*
 }
 
 template <typename TYPE>
-void cStaticLidarImporter::fillRawRaster(TYPE(*func)(int, const void*), const void* context, std::unique_ptr<cIm2D<TYPE>>& aIm) const
+void cTLSImporter::fillRawRaster(TYPE(*func)(int, const void*), const void* context, std::unique_ptr<cIm2D<TYPE>>& aIm) const
 {
     MMVII_INTERNAL_ASSERT_tiny(mVectPtsCol.size()==mVectPtsXYZ.size(), "Error: Compute line/col numbers before fill raster");
     aIm.reset(new cIm2D<TYPE>(cPt2di(NbCol(), NbLine()), 0, eModeInitImage::eMIA_Null));
@@ -1528,26 +1528,26 @@ void cStaticLidarImporter::fillRawRaster(TYPE(*func)(int, const void*), const vo
 }
 
 // explicit instanciation
-template void cStaticLidarImporter::fillRaster<tREAL4>(tREAL4(*func)(int, const void*), const void* context, const cLazyRaster<tREAL4>&) const;
-template void cStaticLidarImporter::fillRaster<tU_INT1>(tU_INT1(*func)(int, const void*), const void* context, const cLazyRaster<tU_INT1>&) const;
-template void cStaticLidarImporter::fillRawRaster<tREAL4>(tREAL4(*func)(int, const void*), const void* context, std::unique_ptr<cIm2D<tREAL4>>&) const;
-template void cStaticLidarImporter::fillRawRaster<tU_INT1>(tU_INT1(*func)(int, const void*), const void* context, std::unique_ptr<cIm2D<tU_INT1>>&) const;
+template void cTLSImporter::fillRaster<tREAL4>(tREAL4(*func)(int, const void*), const void* context, const cLazyRaster<tREAL4>&) const;
+template void cTLSImporter::fillRaster<tU_INT1>(tU_INT1(*func)(int, const void*), const void* context, const cLazyRaster<tU_INT1>&) const;
+template void cTLSImporter::fillRawRaster<tREAL4>(tREAL4(*func)(int, const void*), const void* context, std::unique_ptr<cIm2D<tREAL4>>&) const;
+template void cTLSImporter::fillRawRaster<tU_INT1>(tU_INT1(*func)(int, const void*), const void* context, std::unique_ptr<cIm2D<tU_INT1>>&) const;
 
-std::string cStaticLidar::RasterIntensityPath(const std::string & aImName)
+std::string cTLS::RasterIntensityPath(const std::string & aImName)
 {
     return aImName + "_intensity.tif";
 }
 
-std::string cStaticLidar::RasterIntensityPath(const cPhotogrammetricProject & aPhProj, const std::string & aImIDName)
+std::string cTLS::RasterIntensityPath(const cPhotogrammetricProject & aPhProj, const std::string & aImIDName)
 {
-    return RasterIntensityPath(aPhProj.DirStaticLidarRasters()+cStaticLidar::NameFromId(aImIDName, false));
+    return RasterIntensityPath(aPhProj.DirTLSRasters()+cTLS::NameFromId(aImIDName, false));
 }
 
-void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
+void cTLS::FillRasters(const cTLSImporter & aSL_importer)
 {
     aSL_importer.fillRaster<tU_INT1>(
         [](int i, const void* ctx)  -> tU_INT1 {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             auto aPtAng = importer.mVectPtsTPD[i];
             return (aPtAng.z() < importer.DistMinToExist()) ? 0 : 255;
         },
@@ -1558,7 +1558,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
     if (aSL_importer.HasIntensity()) {
         aSL_importer.fillRaster<tU_INT1>(
             [](int i, const void* ctx)  -> tU_INT1 {
-                auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+                auto& importer = *static_cast<const cTLSImporter*>(ctx);
                 return importer.mVectPtsIntens[i] * 255;
             },
             &aSL_importer,
@@ -1568,7 +1568,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
 
     aSL_importer.fillRaster<tREAL4>(
         [](int i, const void* ctx) {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             return importer.mVectPtsTPD[i].z();
         },
         &aSL_importer,
@@ -1577,7 +1577,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
 
     aSL_importer.fillRaster<tREAL4>(
         [](int i, const void* ctx) {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             return importer.mVectPtsTPD[i].x();
         },
         &aSL_importer,
@@ -1585,7 +1585,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
         );
     aSL_importer.fillRaster<tREAL4>(
         [](int i, const void* ctx) {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             return importer.mVectPtsTPD[i].y();
         },
         &aSL_importer,
@@ -1596,7 +1596,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
 
     aSL_importer.fillRaster<tREAL4>(
         [](int i, const void* ctx) {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             return importer.mVectPtsXYZ[i].x();
         },
         &aSL_importer,
@@ -1604,7 +1604,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
         );
     aSL_importer.fillRaster<tREAL4>(
         [](int i, const void* ctx) {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             return importer.mVectPtsXYZ[i].y();
         },
         &aSL_importer,
@@ -1612,7 +1612,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
         );
     aSL_importer.fillRaster<tREAL4>(
         [](int i, const void* ctx) {
-            auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+            auto& importer = *static_cast<const cTLSImporter*>(ctx);
             return importer.mVectPtsXYZ[i].z();
         },
         &aSL_importer,
@@ -1623,7 +1623,7 @@ void cStaticLidar::FillRasters(const cStaticLidarImporter & aSL_importer)
     mRasterScore.reset(new cIm2D<tREAL4>(cPt2di(aSL_importer.NbCol()+1, aSL_importer.NbLine()+1), 0, eModeInitImage::eMIA_Null));
 }
 
-void cStaticLidar::SaveRasters(const cStaticLidarImporter & aSL_importer, const std::string &aPhProjDirOut)
+void cTLS::SaveRasters(const cTLSImporter & aSL_importer, const std::string &aPhProjDirOut)
 {
     mRasterDistancePath = NameImage() + "_distance.tif";
     if (aSL_importer.HasIntensity())
@@ -1649,7 +1649,7 @@ void cStaticLidar::SaveRasters(const cStaticLidarImporter & aSL_importer, const 
 #endif
 }
 
-std::string cStaticLidar::NameFromId(const std::string &aIdName, bool getOriName)
+std::string cTLS::NameFromId(const std::string &aIdName, bool getOriName)
 {
     if (!IsNameTLS(aIdName))
         return MMVII_NONE;
@@ -1661,29 +1661,29 @@ std::string cStaticLidar::NameFromId(const std::string &aIdName, bool getOriName
         return aNameImage;
 }
 
-bool cStaticLidar::IsNameTLS(const std::string &aImageName)
+bool cTLS::IsNameTLS(const std::string &aImageName)
 {
     return ends_with(aImageName,GetIdSuffix());
 }
 
-cCalculator<double> * cStaticLidar::CreateEqColinearity(bool WithDerives, int aSzBuf, bool ReUse)
+cCalculator<double> * cTLS::CreateEqColinearity(bool WithDerives, int aSzBuf, bool ReUse)
 {
     return EqTLS_GCP(WithDerives,aSzBuf,ReUse);
 }
 
-cCalculator<double> * cStaticLidar::CreateEqColinearityDist(bool WithDerives, int aSzBuf, bool ReUse)
+cCalculator<double> * cTLS::CreateEqColinearityDist(bool WithDerives, int aSzBuf, bool ReUse)
 {
     return EqTLS_GCPD(WithDerives,aSzBuf,ReUse);
 }
 
-cCalculator<double> * cStaticLidar::GetEqColinearityDist()
+cCalculator<double> * cTLS::GetEqColinearityDist()
 {
     if (!mEqDistColinearityDist)
         mEqDistColinearityDist  = CreateEqColinearityDist(true,10,true);
     return mEqDistColinearityDist;
 }
 
-void cStaticLidar::cStaticLidar::PushOwnObsColinearity(std::vector<double> & aVObs, const cPt3dr &)
+void cTLS::cTLS::PushOwnObsColinearity(std::vector<double> & aVObs, const cPt3dr &)
 {
     aVObs.push_back(InternalCalib()->F());
     aVObs.push_back(InternalCalib()->PP().x());
@@ -1692,13 +1692,13 @@ void cStaticLidar::cStaticLidar::PushOwnObsColinearity(std::vector<double> & aVO
 }
 
 
-void cStaticLidar::cStaticLidar::PushOwnObsColinearityDistance(std::vector<double> & aVObs, tREAL4 aMesDistance)
+void cTLS::cTLS::PushOwnObsColinearityDistance(std::vector<double> & aVObs, tREAL4 aMesDistance)
 {
     aVObs.push_back(aMesDistance);
     PushOwnObsColinearity(aVObs,{});
 }
 
-void cStaticLidar::FilterIntensity(const cStaticLidarImporter &aSL_importer, tREAL8 aLowest, tREAL8 aHighest)
+void cTLS::FilterIntensity(const cTLSImporter &aSL_importer, tREAL8 aLowest, tREAL8 aHighest)
 {
     if (!aSL_importer.HasIntensity())
         return;
@@ -1716,7 +1716,7 @@ void cStaticLidar::FilterIntensity(const cStaticLidarImporter &aSL_importer, tRE
     //aMaskImData.ToFile("MaskIntens.png");
 }
 
-void cStaticLidar::FilterIncidence(const cStaticLidarImporter &aSL_importer, tREAL8 aAngMax)
+void cTLS::FilterIncidence(const cTLSImporter &aSL_importer, tREAL8 aAngMax)
 {
     MMVII_INTERNAL_ASSERT_tiny(mRasterMask.isReady(), "Error: mRasterMask must be computed first");
     auto & aMaskImData = GetRasterMask();
@@ -1774,7 +1774,7 @@ void cStaticLidar::FilterIncidence(const cStaticLidarImporter &aSL_importer, tRE
     //aMaskImData.ToFile("MaskIncidence.png");
 }
 
-void cStaticLidar::FilterDistance(tREAL8 aDistMin, tREAL8 aDistMax)
+void cTLS::FilterDistance(tREAL8 aDistMin, tREAL8 aDistMax)
 {
     MMVII_INTERNAL_ASSERT_tiny(mRasterMask.isReady(), "Error: mRasterMask must be computed first");
     auto & aMaskImData = GetRasterMask();
@@ -1794,7 +1794,7 @@ void cStaticLidar::FilterDistance(tREAL8 aDistMin, tREAL8 aDistMax)
     }
 }
 
-void cStaticLidar::MaskBuffer(const cStaticLidarImporter &aSL_importer, tREAL8 aAngBuffer, const std::string &aPhProjDirOut)
+void cTLS::MaskBuffer(const cTLSImporter &aSL_importer, tREAL8 aAngBuffer, const std::string &aPhProjDirOut)
 {
     if (aAngBuffer==0)
         return;
@@ -1862,7 +1862,7 @@ void cStaticLidar::MaskBuffer(const cStaticLidarImporter &aSL_importer, tREAL8 a
         }
 }
 
-void cStaticLidar::SelectPatchCenters1(int aNbPatches)
+void cTLS::SelectPatchCenters1(int aNbPatches)
 {
     mPatchCenters.clear();
     float aNbPatchesFactor = 2.; // a priori search for aNbPatches * aNbPatchesFactor
@@ -1879,7 +1879,7 @@ void cStaticLidar::SelectPatchCenters1(int aNbPatches)
     //aRasterScoreData.ToFile("Score.tif");
 }
 
-void cStaticLidar::SelectPatchCenters2(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm)
+void cTLS::SelectPatchCenters2(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm)
 {
     if (aSupMaskDIm)
         MMVII_INTERNAL_ASSERT_tiny(
@@ -1957,7 +1957,7 @@ void cStaticLidar::SelectPatchCenters2(int aNbPatches, cDataIm2D<tU_INT1> * aSup
 }
 
 // set a regular grid, subdivide parts if deep, keep best score in cell
-void cStaticLidar::SelectPatchCenters3(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm, cPt2di aOffset)
+void cTLS::SelectPatchCenters3(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm, cPt2di aOffset)
 {
     if (aSupMaskDIm)
         MMVII_INTERNAL_ASSERT_tiny(
@@ -2015,7 +2015,7 @@ void cStaticLidar::SelectPatchCenters3(int aNbPatches, cDataIm2D<tU_INT1> * aSup
     StdOut() << "Nb patches: " << mPatchCenters.size() <<"\n";
 }
 
-void cStaticLidar::MakeVisu(const cPhotogrammetricProject & aPhProj) const
+void cTLS::MakeVisu(const cPhotogrammetricProject & aPhProj) const
 {
     auto & aRasterDistData = GetRasterDistance();
     double aDistMax = 0.;
@@ -2041,7 +2041,7 @@ void cStaticLidar::MakeVisu(const cPhotogrammetricProject & aPhProj) const
 
 }
 
-bool cStaticLidar::isInsideNormalInterpolator(cPt2dr & aPt) const
+bool cTLS::isInsideNormalInterpolator(cPt2dr & aPt) const
 {
     const auto [aSz,aInterp] = getNormalInterpolator( aPt );
     return GetRasterDistance().InsideInterpolator(*aInterp,aPt,1.0);
@@ -2052,8 +2052,8 @@ bool cStaticLidar::isInsideNormalInterpolator(cPt2dr & aPt) const
  *
  * for scan to image patches, computes the list of used points for each patch, given the median distance to images
  */
-void cStaticLidar::MakePatches
-    (std::list<cLidarRasterPatch> &aLPatches,
+void cTLS::MakePatches
+    (std::list<cTLSPatch> &aLPatches,
      const std::vector<cSensorCamPC *> & aVCam,
      int    aNbPointByPatch,
      int    aSzMin,
@@ -2113,7 +2113,7 @@ void cStaticLidar::MakePatches
         int aNumCamVisib = 0;
         for (const auto & aCam: aVCam)
         {
-            if (dynamic_cast<cStaticLidar*>(aCam))
+            if (dynamic_cast<cTLS*>(aCam))
                 continue; // do not try on other scans, and Ground2Image may not work on TLS
             if (aCam->IsVisible(aGndCenter))
             {
@@ -2218,7 +2218,7 @@ void cStaticLidar::MakePatches
 #endif
 }
 
-cIm2D<tU_INT1> cStaticLidar::projectIntensityFrom(const cStaticLidar& aFrom) const
+cIm2D<tU_INT1> cTLS::projectIntensityFrom(const cTLS& aFrom) const
 {
     StdOut() << "Reproject " << aFrom.NameImage() << " on " << NameImage() << "\n";
     cIm2D<tU_INT1> aProj(Sz(),nullptr,eModeInitImage::eMIA_Null);
@@ -2241,7 +2241,7 @@ cIm2D<tU_INT1> cStaticLidar::projectIntensityFrom(const cStaticLidar& aFrom) con
 }
 
 template <typename T>
-cDataIm2D<T>& cStaticLidar::GetOrLoad(const cLazyRaster<T>& lazyRaster) const
+cDataIm2D<T>& cTLS::GetOrLoad(const cLazyRaster<T>& lazyRaster) const
 {
     {
         std::shared_lock<std::shared_mutex> lock(lazyRaster.mMutex);
@@ -2262,56 +2262,56 @@ cDataIm2D<T>& cStaticLidar::GetOrLoad(const cLazyRaster<T>& lazyRaster) const
     return lazyRaster.mRaster->DIm();
 }
 
-const cDataIm2D<tREAL4>& cStaticLidar::GetRasterDistance() const
+const cDataIm2D<tREAL4>& cTLS::GetRasterDistance() const
 {
     return GetOrLoad(mRasterDistance);
 }
 
-const cDataIm2D<tU_INT1>& cStaticLidar::GetRasterMask() const
+const cDataIm2D<tU_INT1>& cTLS::GetRasterMask() const
 {
     return GetOrLoad(mRasterMask);
 }
 
-cDataIm2D<tU_INT1>& cStaticLidar::GetRasterMask()
+cDataIm2D<tU_INT1>& cTLS::GetRasterMask()
 {
     return GetOrLoad(mRasterMask);
 }
 
-const cDataIm2D<tU_INT1>* cStaticLidar::GetRasterIntensity() const
+const cDataIm2D<tU_INT1>* cTLS::GetRasterIntensity() const
 {
     if (mRasterIntensityPath.empty())
         return nullptr;
     return &GetOrLoad(mRasterIntensity);
 }
 
-const cDataIm2D<tREAL4>& cStaticLidar::GetRasterTheta() const
+const cDataIm2D<tREAL4>& cTLS::GetRasterTheta() const
 {
     return GetOrLoad(mRasterTheta);
 }
 
-const cDataIm2D<tREAL4>& cStaticLidar::GetRasterPhi() const
+const cDataIm2D<tREAL4>& cTLS::GetRasterPhi() const
 {
     return GetOrLoad(mRasterPhi);
 }
 
 #ifdef EXPORT_RASTER_XYZ
-const cDataIm2D<tREAL4>& cStaticLidar::GetRasterX() const
+const cDataIm2D<tREAL4>& cTLS::GetRasterX() const
 {
     return GetOrLoad(mRasterX);
 }
 
-const cDataIm2D<tREAL4>& cStaticLidar::GetRasterY() const
+const cDataIm2D<tREAL4>& cTLS::GetRasterY() const
 {
     return GetOrLoad(mRasterY);
 }
 
-const cDataIm2D<tREAL4>& cStaticLidar::GetRasterZ() const
+const cDataIm2D<tREAL4>& cTLS::GetRasterZ() const
 {
     return GetOrLoad(mRasterZ);
 }
 #endif
 
-void cStaticLidar::ForgetRasters()
+void cTLS::ForgetRasters()
 {
     mRasterDistance.Forget();
     mRasterIntensity.Forget();
@@ -2326,7 +2326,7 @@ void cStaticLidar::ForgetRasters()
 #endif
 }
 
-void cStaticLidar::AddData(const  cAuxAr2007 & anAux)
+void cTLS::AddData(const  cAuxAr2007 & anAux)
 {
     cSensorCamPC::AddData(anAux);
     MMVII::AddData(cAuxAr2007("StationName",anAux),mStationName);
@@ -2353,14 +2353,14 @@ void cStaticLidar::AddData(const  cAuxAr2007 & anAux)
     MMVII::AddData(cAuxAr2007("PatchCenters",anAux),mPatchCenters);
 }
 
-void AddData(const  cAuxAr2007 & anAux,cStaticLidar & aSL)
+void AddData(const  cAuxAr2007 & anAux,cTLS & aSL)
 {
    aSL.AddData(anAux);
 }
 
 
 template<typename TYPE>
-void TestRaster2Gnd2Raster(const std::vector<TYPE> &aVectPtsTest, cStaticLidar * aScan)
+void TestRaster2Gnd2Raster(const std::vector<TYPE> &aVectPtsTest, cTLS * aScan)
 {
     float aPrecision = 1e-2;
     if constexpr (std::is_same_v<TYPE, cPt2di>)
@@ -2380,7 +2380,7 @@ void TestRaster2Gnd2Raster(const std::vector<TYPE> &aVectPtsTest, cStaticLidar *
 /// tests the scans of a cube, where summit is {8.66,0,0} in ground coords
 void TestPose(const std::string & aInPath, const std::string & aScanName, const cPt2dr& aSummitPx, bool aTestNormals)
 {
-    cStaticLidar * aScan =  cStaticLidar::FromFile(aInPath + aScanName, aInPath, false);
+    cTLS * aScan =  cTLS::FromFile(aInPath + aScanName, aInPath, false);
     auto aRasterPx = aScan->Ground2Image({8.66,0,0});
     //std::cout<<"Result: "<<aRasterPx<<" - theoritical "<<aSummitPx<<" -> error "<<Norm2(aRasterPx-aSummitPx)<<"\n";
     MMVII_INTERNAL_ASSERT_bench(Norm2(aRasterPx-aSummitPx)<1e-3 ,"TestPose " + aScanName);
@@ -2424,10 +2424,10 @@ void BenchTLS(cParamExeBench & aParam)
 {
     if (! aParam.NewBench("TLS")) return;
 
-    const std::string & aInPath = cMMVII_Appli::CurrentAppli().InputDirTestMMVII() + "/TLS/Scan1/";
+    const std::string & aInPath = cMMVII_Appli::CurrentAppli().InputDirTestMMVII() + "/TLS/Ex1/";
 
     // test with scan pose = Id
-    cStaticLidar * aScan =  cStaticLidar::FromFile(aInPath + "Ori-Scan-St1-Sc1.tsl.gif.xml", aInPath, false);
+    cTLS * aScan =  cTLS::FromFile(aInPath + "Ori-TLS-St1-Sc1.tsl.gif.xml", aInPath, false);
     //aScan->ToPly(cMMVII_Appli::CurrentAppli().TmpDirTestMMVII() + "/TLS.ply");
 
     cPt2di aCenter = aScan->Sz()/2;
@@ -2452,19 +2452,19 @@ void BenchTLS(cParamExeBench & aParam)
     delete aScan;
 
     // tests with scan Id
-    TestPose(aInPath, "Ori-Scan-St1-Sc1.tsl.gif.xml", {50,50}, true);
+    TestPose(aInPath, "Ori-TLS-St1-Sc1.tsl.gif.xml", {50,50}, true);
 
     // tests with scan translation
-    TestPose(aInPath, "Ori-Scan-St2-Sc1.tsl.gif.xml", {35.5508,50}, true);
+    TestPose(aInPath, "Ori-TLS-St2-Sc1.tsl.gif.xml", {35.5508,50}, true);
 
     // tests with scan translation + rotation
-    TestPose(aInPath, "Ori-Scan-St3-Sc1.tsl.gif.xml", {40.7816,64.542}, false);
+    TestPose(aInPath, "Ori-TLS-St3-Sc1.tsl.gif.xml", {40.7816,64.542}, false);
 
     // just rot x
-    TestPose(aInPath, "Ori-Scan-St4-Sc1.tsl.gif.xml", {66.91194,60.72881}, true);
+    TestPose(aInPath, "Ori-TLS-St4-Sc1.tsl.gif.xml", {66.91194,60.72881}, true);
 
     // just rot xyz
-    TestPose(aInPath, "Ori-Scan-St5-Sc1.tsl.gif.xml", {67.6836,71.4344}, true);
+    TestPose(aInPath, "Ori-TLS-St5-Sc1.tsl.gif.xml", {67.6836,71.4344}, true);
 
     //std::cout<<"Bench TLS finished."<<std::endl;
     aParam.EndBench();

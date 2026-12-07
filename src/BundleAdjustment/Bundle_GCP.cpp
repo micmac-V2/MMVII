@@ -237,17 +237,17 @@ void cMMVII_BundleAdj::OneItere_GCP()
                 // the "obs" are made of 2 point and, possibily, current rotation (for PC cams)
                 std::vector<double> aVObs = aPIm.ToStdVector();
 
-                // will use dist only if this is as cStaticLidar and we have a distance in mesInstr
-                cStaticLidar * aStaticLidar = dynamic_cast<cStaticLidar*>(aSens);
-                if (aStaticLidar)
+                // will use dist only if this is as cTLS and we have a distance in mesInstr
+                cTLS * aTLS = dynamic_cast<cTLS*>(aSens);
+                if (aTLS)
                 {
                     // compute error between precise projection and simple projection
                     // because formula uses simple projection for derivation
                     // that is not correct due to approx internal calib
-                    cPt2dr aGCPImPrecise = aStaticLidar->Ground2Image(aPGr);
+                    cPt2dr aGCPImPrecise = aTLS->Ground2Image(aPGr);
                     if (!aGCPImPrecise.IsValid())
                         continue;
-                    cPt2dr aGCPImApprox = aStaticLidar->cSensorCamPC::Ground2Image(aPGr);
+                    cPt2dr aGCPImApprox = aTLS->cSensorCamPC::Ground2Image(aPGr);
                     if (!aGCPImPrecise.IsValid())
                         continue;
                     cPt2dr aErrProj = aGCPImPrecise-aGCPImApprox;
@@ -257,10 +257,10 @@ void cMMVII_BundleAdj::OneItere_GCP()
                 }
 
                 if (!aDistWithSigma.has_value())
-                    aStaticLidar = nullptr;
-                anEqColin = aStaticLidar ? aStaticLidar->GetEqColinearityDist() : aSens->GetEqColinearity();
+                    aTLS = nullptr;
+                anEqColin = aTLS ? aTLS->GetEqColinearityDist() : aSens->GetEqColinearity();
 
-                if (!aStaticLidar)
+                if (!aTLS)
                     aSens->PushOwnObsColinearity(aVObs,aPGr);
                 else
                 {
@@ -268,8 +268,8 @@ void cMMVII_BundleAdj::OneItere_GCP()
                     tREAL4 aMesDistance = aDistWithSigma.value().first;
                     if (aMesDistance == 0.)
                         continue; // eliminated, even if 2D may be used...
-                    aStaticLidar->PushOwnObsColinearityDistance(aVObs,aMesDistance);
-                    aWeightedSqResDist.Add(aStaticLidar->Sigma(),Square(aMesDistance-Norm2(aPGr-aStaticLidar->Center())));
+                    aTLS->PushOwnObsColinearityDistance(aVObs,aMesDistance);
+                    aWeightedSqResDist.Add(aTLS->Sigma(),Square(aMesDistance-Norm2(aPGr-aTLS->Center())));
                 }
 
                 // obs is validated

@@ -13,7 +13,7 @@
 */
 
 #include "cCheckBoardTargetExtract.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 namespace MMVII
 {
@@ -306,8 +306,8 @@ void cAppliCheckBoardTargetExtract::GenerateVisuFinal() const
       if ( contains(mStrShow,'J') || contains(mStrShow,'T')  )
       {
          std::string aImFileName = mNameIm;
-         if (cStaticLidar::IsNameTLS(mNameIm))
-             aImFileName = cStaticLidar::RasterIntensityPath(mPhProj,mNameIm);
+         if (cTLS::IsNameTLS(mNameIm))
+             aImFileName = cTLS::RasterIntensityPath(mPhProj,mNameIm);
          cRGBImage  aIm = cRGBImage::FromFile(aImFileName);
          aIm.ResetGray();
          for (auto & aCdt :  mVCdtMerged)
@@ -579,13 +579,13 @@ void  cAppliCheckBoardTargetExtract::DoExport()
      std::vector<cSaveExtrEllipe>  aVSavE;
      cSetMesPtOf1Im  aSetM(FileOfPath(mNameIm));
 
-     cStaticLidar* aLidar = nullptr;
+     cTLS* aLidar = nullptr;
      // return to reduced size if TLS
      cPt2dr aImFactor(1.,1.);
-     if (cStaticLidar::IsNameTLS(mNameIm))
+     if (cTLS::IsNameTLS(mNameIm))
      {
-         auto aTLSOriFile = mPhProj.DirStaticLidarRasters() +  cStaticLidar::NameFromId(mNameIm,true);
-         aLidar = cStaticLidar::FromFile(aTLSOriFile, mPhProj.DirStaticLidarRasters(), false);
+         auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameIm,true);
+         aLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
          aImFactor =  RDivCByC(aLidar->PixelDomain().Sz(), mSzIm0);
      }
 
@@ -656,8 +656,8 @@ void cAppliCheckBoardTargetExtract::DoOneImage()
 
    // if TLS name, use intensity raster
    std::string aOriginalNameIm = mNameIm;
-   if (cStaticLidar::IsNameTLS(mNameIm))
-       mNameIm = cStaticLidar::RasterIntensityPath(mPhProj,mNameIm);
+   if (cTLS::IsNameTLS(mNameIm))
+       mNameIm = cTLS::RasterIntensityPath(mPhProj,mNameIm);
 
     mInterpol = new   cTabulatedDiffInterpolator(cSinCApodInterpolator(5.0,5.0));
 

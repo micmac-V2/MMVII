@@ -4,7 +4,7 @@
    <Version>"0.0.0"</Version>
    <Data>
       <InternalCalibration>
-         <Name>"CalibIntr_Scan-St5-Sc1.tsl.gif"</Name>
+         <Name>"CalibIntr_TLS-St1-Sc1.tsl.gif"</Name>
          <PixelFrame>
             <NbPix>101 101</NbPix>
          </PixelFrame>
@@ -16,8 +16,8 @@
             <IsFraserMode>1</IsFraserMode>
          </Auxiliary>
          <PerfectProj>
-            <F>63.661970180891494</F>
-            <PP>49.901303945050294 50</PP>
+            <F>63.661963014106114</F>
+            <PP>49.901303933939531 50</PP>
          </PerfectProj>
          <Distorsion>            <Radial></Radial>
              <Decentric></Decentric>

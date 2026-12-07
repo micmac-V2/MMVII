@@ -8,7 +8,7 @@
 #include "CodedTarget_Tpl.h"
 #include "MMVII_2Include_Serial_Tpl.h"
 #include "MMVII_Interpolators.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 #include <cmath>
 
@@ -893,13 +893,13 @@ cCollecSpecArg2007 & cAppliExtractCircTarget::ArgOpt(cCollecSpecArg2007 & anArgO
 void cAppliExtractCircTarget::DoExport()
 {
      int aCptUnCoded=0;
-     cStaticLidar* aLidar = nullptr;
+     cTLS* aLidar = nullptr;
      // return to reduced size if TLS
      cPt2dr aImFactor(1.,1.);
-     if (cStaticLidar::IsNameTLS(mOriginalNameImage))
+     if (cTLS::IsNameTLS(mOriginalNameImage))
      {
-         auto aTLSOriFile = mPhProj.DirStaticLidarRasters() +  cStaticLidar::NameFromId(mOriginalNameImage,true);
-         aLidar = cStaticLidar::FromFile(aTLSOriFile, mPhProj.DirStaticLidarRasters(), false);
+         auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mOriginalNameImage,true);
+         aLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
          auto aDImIn = cDataFileIm2D::Create(mNameIm, eForceGray::No);
          aImFactor =  RDivCByC(aLidar->PixelDomain().Sz(), aDImIn.Sz());
      }
@@ -1394,8 +1394,8 @@ int  cAppliExtractCircTarget::Exe()
    // if TLS name, use intensity raster
    //std::string aOriginalNameIm = mNameIm;
    mOriginalNameImage = mNameIm;
-   if (cStaticLidar::IsNameTLS(mNameIm))
-       mNameIm = cStaticLidar::RasterIntensityPath(mPhProj.DirStaticLidarRasters()+cStaticLidar::NameFromId(mNameIm, false));
+   if (cTLS::IsNameTLS(mNameIm))
+       mNameIm = cTLS::RasterIntensityPath(mPhProj.DirTLSRasters()+cTLS::NameFromId(mNameIm, false));
 
    APBI_ExecAll();  // run the parse file  SIMPL
 

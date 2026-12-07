@@ -7,8 +7,8 @@ namespace MMVII
 {
 
 //#define NUMPATCHDEBUG 10
-//#define SCANSCANDEBUG 10
-//#define EXPORTREPROJLIDAR
+//#define TLSTLSEBUG 10
+//#define EXPORTREPROJTLS
 
 cBA_TLS_base::cBA_TLS_base(cPhotogrammetricProject * aPhProj,
                            cMMVII_BundleAdj& aBA, const std::string & aPatScan,
@@ -27,11 +27,11 @@ cBA_TLS_base::cBA_TLS_base(cPhotogrammetricProject * aPhProj,
     tNameSelector aSel =   AllocRegex(aPatScan);
     for (const auto & aPtrCam : mBA.VSCPC())
     {
-        cStaticLidar* aPtrScan = dynamic_cast<cStaticLidar*>(aPtrCam);
+        cTLS* aPtrScan = dynamic_cast<cTLS*>(aPtrCam);
         if (aPtrScan && aSel.Match(aPtrScan->NameImage()) )
         {
-            mBA.AddStaticLidar(aPtrScan);
-            StdOut() << "Add Scan " << aPtrScan->NameImage() << "\n";
+            mBA.AddTLS(aPtrScan);
+            StdOut() << "Add TLS scan " << aPtrScan->NameImage() << "\n";
             mVScans.push_back({aPtrScan , {}});
             mIndexesScans[aPtrScan->NameImage()] = mVScans.size()-1;
         }
@@ -66,7 +66,7 @@ void cBA_TLS_base::CreateZbuffers(cPhotogrammetricProject * aPhProj, const cMMVI
     // work on normal images (+ TLS only if aOnScans)
     for (const auto aPtrCam : aBA.VSCPC())
     {
-        if (aOnScans || (dynamic_cast<cStaticLidar*>(aPtrCam)==nullptr))
+        if (aOnScans || (dynamic_cast<cTLS*>(aPtrCam)==nullptr))
         {
             aVImages.push_back(aPtrCam);
         }
@@ -190,7 +190,7 @@ void cBA_TLS_base::CreateZbuffers(cPhotogrammetricProject * aPhProj, const cMMVI
 
 //----------------------------------------------------------
 
-cBA_TLS_photo::cBA_TLS_photo(cPhotogrammetricProject * aPhProj,
+cBA_TLS_photometry::cBA_TLS_photometry(cPhotogrammetricProject * aPhProj,
                                      cMMVII_BundleAdj& aBA, eImatchCrit aMode, const std::string & aPatScan, double aSigma,
                                      const std::vector<std::string> & aInterp, double aScaleInit, double aScaleFinal, double aThreshold, int aNbPtsPerPatch) :
     cBA_TLS_base(aPhProj, aBA, aPatScan, aSigma, aInterp),
@@ -204,7 +204,7 @@ cBA_TLS_photo::cBA_TLS_photo(cPhotogrammetricProject * aPhProj,
     for (const auto aPtrCam : aBA.VSCPC())
     {
         // do not read other TLSs
-        if (dynamic_cast<cStaticLidar*>(aPtrCam))
+        if (dynamic_cast<cTLS*>(aPtrCam))
             continue;
         auto & aImage = aPtrCam->LoadImage();
         if (mPertRad)
@@ -232,7 +232,7 @@ cBA_TLS_photo::cBA_TLS_photo(cPhotogrammetricProject * aPhProj,
     }
 }
 
-void cBA_TLS_photo::InitEq(bool aScanPoseUk)
+void cBA_TLS_photometry::InitEq(bool aScanPoseUk)
 {
     if (mModeSim==eImatchCrit::eDifRad)
         mEq = EqEqLidarImPonct (true,1,aScanPoseUk,true);
@@ -247,14 +247,14 @@ void cBA_TLS_photo::InitEq(bool aScanPoseUk)
 }
 
 
-cBA_TLS_photo::~cBA_TLS_photo()
+cBA_TLS_photometry::~cBA_TLS_photometry()
 {
 }
 
 
 //------------------------------------------------------
 
-void cBA_TLS_photo::UpdateInterpolatorScale(const cMMVII_BundleAdj& aBA)
+void cBA_TLS_photometry::UpdateInterpolatorScale(const cMMVII_BundleAdj& aBA)
 {
     if (!mVarScale.HasChangedSincePreviousIter(mBA.Iter(), mBA.NbMaxIter()))
         return;
@@ -268,7 +268,7 @@ void cBA_TLS_photo::UpdateInterpolatorScale(const cMMVII_BundleAdj& aBA)
 }
 
 
-void cBA_TLS_photo::UpdateWeightersMap()
+void cBA_TLS_photometry::UpdateWeightersMap()
 {
     // no threshold variation for now
     for (auto & aScanDataA: mVScans)
@@ -280,7 +280,7 @@ void cBA_TLS_photo::UpdateWeightersMap()
 }
 
 
-void cBA_TLS_photo::AddObs()
+void cBA_TLS_photometry::AddObs()
 {
     mMapNbUsedPatches.clear();
 
@@ -296,7 +296,7 @@ void cBA_TLS_photo::AddObs()
             for (size_t aKIm=0 ; aKIm<mBA.VSCPC().size() ; aKIm++)
             {
                 cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
-                if (!dynamic_cast<cStaticLidar*>(aCam))
+                if (!dynamic_cast<cTLS*>(aCam))
                 {
                     mMapPatchesRasters.try_emplace(aScanA.mLidarRaster->NameImage()+"_to_"+aCam->NameImage(),
                                                    aCam->InternalCalib()->SzPix());
@@ -312,7 +312,7 @@ void cBA_TLS_photo::AddObs()
             for (size_t aKIm=0 ; aKIm<mBA.VSCPC().size() ; aKIm++)
             {
                 cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
-                if (dynamic_cast<cStaticLidar*>(aCam))
+                if (dynamic_cast<cTLS*>(aCam))
                     continue; // do not project to other TLS
                 //int aNumPatch = -1;
                 for (const auto& aPatch : aScan.mLPatches)
@@ -416,16 +416,16 @@ void cBA_TLS_photo::AddObs()
 // ---------------------------------------------------------------------------
 
 
-void cBA_TLS_photo::SetVUkVObs
+void cBA_TLS_photometry::SetVUkVObs
     (
         const cPt3dr&           aPGround,
         std::vector<int> *      aVIndUk,
         std::vector<tREAL8> &   aVObs,
-        const cData1ImLidPhgr & aData,
+        const cData1ImTLSPhgr & aData,
         int                     aKPt
         )
 {
-    cStaticLidar * aScan = mBA.MapTLS().at(aData.mScanAName);
+    cTLS * aScan = mBA.MapTLS().at(aData.mScanAName);
     cPt3dr aPScan = aScan->Pt_W2L(aPGround);  // coordinate of point in ground system
     cSensorCamPC * aCam = mBA.VSCPC().at(aData.mKIm);  // extract the camera
     cPt3dr aPCam = aCam->Pt_W2L(aPGround);  // coordinate of point in image system
@@ -454,9 +454,9 @@ void cBA_TLS_photo::SetVUkVObs
 }
 
 
-std::pair<int,tREAL8> cBA_TLS_photo::AddPatchDifRad(const cBasicWeighter<tREAL8> &aWeighter,
+std::pair<int,tREAL8> cBA_TLS_photometry::AddPatchDifRad(const cBasicWeighter<tREAL8> &aWeighter,
      const std::vector<cPt3dr> & aVPatchPtGnd,
-     const std::vector<cData1ImLidPhgr> &aVData,
+     const std::vector<cData1ImTLSPhgr> &aVData,
      int aPatchNum)
 {
      // read the solver now, because was not initialized at creation
@@ -491,9 +491,9 @@ std::pair<int,tREAL8> cBA_TLS_photo::AddPatchDifRad(const cBasicWeighter<tREAL8>
      return {aVData.size(), Square(aStdDev.StdDev(1e-5))};
 }
 
-std::pair<int, tREAL8> cBA_TLS_photo::AddPatchCensus(const cBasicWeighter<tREAL8> & aWeighter,
+std::pair<int, tREAL8> cBA_TLS_photometry::AddPatchCensus(const cBasicWeighter<tREAL8> & aWeighter,
      const std::vector<cPt3dr> & aVPatchPtGnd,
-     const std::vector<cData1ImLidPhgr> &aVData,
+     const std::vector<cData1ImTLSPhgr> &aVData,
      int aPatchNum)
 {
      // read the solver now, because was not initialized at creation
@@ -529,12 +529,12 @@ std::pair<int, tREAL8> cBA_TLS_photo::AddPatchCensus(const cBasicWeighter<tREAL8
 
 
 
-void  cBA_TLS_photo::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
+void  cBA_TLS_photometry::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
                                   const std::vector<cPt3dr> & aVPatchPtGnd,
                                   const std::string & aScanName,
                                   const std::unordered_set<std::string> &aHiddenOnImage, int aPatchNum)
 {
-     std::vector<cData1ImLidPhgr> aVData; // for each image where patch is visible will store the data
+     std::vector<cData1ImTLSPhgr> aVData; // for each image where patch is visible will store the data
 
      //  Parse all the image, we will select the images where all point of a patch are visible
      //std::cout<<"New patch\n";
@@ -545,7 +545,7 @@ void  cBA_TLS_photo::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
              std::cout<<"Try Patch "<<aPatchNum<<" on im "<<aKIm<<"\n";
 #endif
           cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
-          if (dynamic_cast<cStaticLidar*>(aCam))
+          if (dynamic_cast<cTLS*>(aCam))
              continue; // do not project to other TLS
           // 1st test: zbuffer visibility
           //std::cout<<"Im "<<aScanBData.mScanName<<" patch "<<aPatch.mId<<" vis "<<aPatch.mImVisible.at(aScanBData.mScanName)<<"\n";
@@ -560,7 +560,7 @@ void  cBA_TLS_photo::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
           auto & aGenDIm = aCam->LoadImage();
           if (aCam->IsVisible(aVPatchPtGnd.at(0))) // first test : is central point visible
           {
-              cData1ImLidPhgr  aData; // data that will be filled
+              cData1ImTLSPhgr  aData; // data that will be filled
               aData.mScanAName = aScanName;
               aData.mKIm = aKIm;
               for (size_t aKPt=0 ; aKPt<aVPatchPtGnd.size() ; aKPt++) // parse the points of the patch
@@ -701,9 +701,9 @@ void  cBA_TLS_photo::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
 //-------------------------------------------------------------
 
 
-std::pair<int, tREAL8> cBA_TLS_photo::AddPatchCorrel(const cBasicWeighter<tREAL8> &aWeighter,
+std::pair<int, tREAL8> cBA_TLS_photometry::AddPatchCorrel(const cBasicWeighter<tREAL8> &aWeighter,
      const std::vector<cPt3dr> & aVPatchPtGnd,
-     const std::vector<cData1ImLidPhgr> &aVData,
+     const std::vector<cData1ImTLSPhgr> &aVData,
      int aPatchNum)
 {
     // read the solver now, because was not initialized at creation
@@ -975,11 +975,11 @@ void cBA_TLS_TLS::AddObs()
 
     for (auto & aScan : mVScans)
     {
-#ifdef SCANSCANDEBUG
+#ifdef TLSTLSEBUG
         cIm2D<tREAL4> aResImage(aScan.mLidarRaster->InternalCalib()->SzPix(),0,eModeInitImage::eMIA_Null);
         auto & aResImageData = aResImage.DIm();
         int aPtSize = 1 + aScan.mLidarRaster->PixelDomain().Sz().x()/1000;
-        if (mBA.Iter()%SCANSCANDEBUG==0)
+        if (mBA.Iter()%TLSTLSEBUG==0)
         {
             for (int y=0; y<aScan.mLidarRaster->InternalCalib()->SzPix().y();++y)
                 for (int x=0; x<aScan.mLidarRaster->InternalCalib()->SzPix().x();++x)
@@ -992,8 +992,8 @@ void cBA_TLS_TLS::AddObs()
             //if (*aPatch.begin()==cPt2di(4278, 2245)) //10677, 2481
             //    std::cout<<"!\n";
             [[maybe_unused]] auto aMinRes = Add1Patch(aPatch, aScan);
-#ifdef SCANSCANDEBUG
-            if (mBA.Iter()%SCANSCANDEBUG==0)
+#ifdef TLSTLSEBUG
+            if (mBA.Iter()%TLSTLSEBUG==0)
             {
                 auto aC = *aPatch.mLPatchesP.begin();
                 for (int y=aC.y()-aPtSize+1; y<aC.y()+aPtSize;++y)
@@ -1003,8 +1003,8 @@ void cBA_TLS_TLS::AddObs()
 #endif
         }
 
-#ifdef SCANSCANDEBUG
-        if (mBA.Iter()%SCANSCANDEBUG==0)
+#ifdef TLSTLSEBUG
+        if (mBA.Iter()%TLSTLSEBUG==0)
         {
             std::string aPath = mPhProj->DirVisuAppli() + aScan.mLidarRaster->NameImage() + "_iter_" + ToStr(mBA.Iter())+ ".tif";
             aResImageData.ToFile(aPath, {"COMPRESS=DEFLATE"});
@@ -1057,15 +1057,15 @@ void cBA_TLS_TLS::AddObs()
     }
 #endif
 
-#ifdef EXPORTREPROJLIDAR
+#ifdef EXPORTREPROJTLS
     if (mBA.Iter()==mBA.NbMaxIter()-1)
     {
         // reproject intensity for scans with common patches
         for (const auto& [aCpl, aNb] : mMapNbUsedPatches)
         {
             std::string aPath = mPhProj->DirVisuAppli() + "Reproj_on_" + aCpl.first + "_intensity_from_" + aCpl.second + ".tif";
-            cStaticLidar* aScanA =  mBA.MapTLS().at(aCpl.first);
-            cStaticLidar* aScanB =  mBA.MapTLS().at(aCpl.second);
+            cTLS* aScanA =  mBA.MapTLS().at(aCpl.first);
+            cTLS* aScanB =  mBA.MapTLS().at(aCpl.second);
             auto aProjection = aScanA->projectIntensityFrom(*aScanB);
             aProjection.DIm().ToFile(aPath, {"COMPRESS=DEFLATE"});
         }
@@ -1078,13 +1078,13 @@ void cBA_TLS_TLS::SetVUkVObs
     (const cPt3dr&           aPGround,
      std::vector<int> *      aVIndUk,
      std::vector<tREAL8> &   aVObs,
-     const cData1ImLidPhgr & aData,
+     const cData1ImTLSPhgr & aData,
      int                     aKPt
      )
 {
-    cStaticLidar * aScanA = mBA.MapTLS().at(aData.mScanAName);
+    cTLS * aScanA = mBA.MapTLS().at(aData.mScanAName);
     cPt3dr aPScanA = aScanA->Pt_W2L(aPGround);  // coordinate of point in ground system
-    cStaticLidar * aScanB = mBA.MapTLS().at(aData.mScanBName);
+    cTLS * aScanB = mBA.MapTLS().at(aData.mScanBName);
     cPt3dr aPScanB0 = aScanB->Pt_W2L(aPGround);  // coordinate of point in image system
     tProjImAndGrad aPImGr = aScanB->InternalCalib()->DiffGround2Im(aPScanB0); // compute proj & gradient
 
@@ -1110,7 +1110,7 @@ void cBA_TLS_TLS::SetVUkVObs
     aGradIm.PushInStdVector(aVObs);
 }
 
-tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLidarBAData & aScanAData)
+tREAL8 cBA_TLS_TLS::Add1Patch(const cTLSPatch &aPatch, const cTLSBAData & aScanAData)
 {
     //tREAL8 aStatstNormalDiffMinCos = cos(60*M_PI/180);
     tREAL8 aStatsMaxDist = 0.2;
@@ -1120,12 +1120,12 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
     // TODO: use mInterpolD or normal (adaptative) interpol??
     //auto aInterpolA = aScanA->getNormalInterpolator(aPatchCenterA);
     cPt3dr aPGround = aScanA->Image2Ground(aPatchCenterA); // TODO why Image2Ground works better than Image2Ground_Interpol??
-    std::vector<cData1ImLidPhgr> aVData; // for each image where patch is visible will store the data
+    std::vector<cData1ImTLSPhgr> aVData; // for each image where patch is visible will store the data
     cWeightAv<tREAL8>   aAvgRes;    // compute average residual
     tREAL8 aMinResidual = INFINITY;
     cPt3dr aNormalGndA = aScanA->Pose().Rot().Value(aPatch.mNormalInstr);
 
-    #ifdef SCANSCANDEBUG
+    #ifdef TLSTLSEBUG
     std::cout<<"ScanA: "<<aScanA->NameImage()<<" Patch "<<aPatch.mId<<": "<<aPatchCenterA<<" -> Gnd: "<<aPGround<<"\n";
     #endif
     //  Parse all the scans B, we will select the ones where the patch is visible
@@ -1137,12 +1137,12 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
             continue; // no obs on the same scan
 
         // 1st test: zbuffer visibility
-        #ifdef SCANSCANDEBUG
+        #ifdef TLSTLSEBUG
         std::cout<<"On scan B "<<aScanB->NameImage()<<": ";
         #endif
         if (aPatch.mHiddenOnImage.count(aScanB->NameImage())>0)
         {
-            #ifdef SCANSCANDEBUG
+            #ifdef TLSTLSEBUG
             std::cout<<" hidden\n";
             #endif
 
@@ -1158,19 +1158,19 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
         // recheck if central point visible, TODO: remove, aPatch.mImVisible should be enought
         if (aScanB->IsVisible(aPGround))
         {
-            cData1ImLidPhgr  aData; // data that will be filled
+            cData1ImTLSPhgr  aData; // data that will be filled
             aData.mScanAName = aScanA->NameImage();
             aData.mScanBName = aScanB->NameImage();
             cPt2dr aPIm = aScanB->Ground2Image(aPGround); // extract the image  projection
             if (!aPIm.IsValid())
                 continue;
-            #ifdef SCANSCANDEBUG
+            #ifdef TLSTLSEBUG
             std::cout<<" projection :"<<aPIm<<"\n";
             #endif
             tREAL8 aDist = Norm2(aPGround-aScanB->Center());
             if (aScanB->IsMaskedPoint(aPIm))
             {
-                #ifdef SCANSCANDEBUG
+                #ifdef TLSTLSEBUG
                 std::cout<<" masked point\n";
                 #endif
                 #ifdef SCANSCANSHOWPATCHES
@@ -1200,7 +1200,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
                 aData.mW = aWeighter->WeightOfResidual({aResidual})[0];
                 if (aData.mW==0.0)
                 {
-                    #ifdef SCANSCANDEBUG
+                    #ifdef TLSTLSEBUG
                     std::cout<<"removed W\n";
                     #endif
                     #ifdef SCANSCANSHOWPATCHES
@@ -1224,7 +1224,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
                 //std::cout<<"normal match: "<<aNormalGndB<<" "<<aNormalGndB__<<"   vs   "<<aNormalGndA<<"\n";
 
                 aData.mVGr = { aVGr };
-            #ifdef SCANSCANDEBUG
+            #ifdef TLSTLSEBUG
                 std::cout<<aPIm<<" GetValueAndGradInterpol: "<<aVGr.first<<" "<<aVGr.second.x()*1940<<" "<<aVGr.second.y()*1940<<"\n";
             #endif
 
@@ -1234,7 +1234,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
                 aData.mW *=  aWFactorAngle;
                 if (aWFactorAngle==0.0)
                 {
-                    #ifdef SCANSCANDEBUG
+                    #ifdef TLSTLSEBUG
                     std::cout<<"Removed "<<aPatch.mLPatchesP[0]<<" due to normals: "<<aNormalGndA<<" "<<aNormalGndB
                              <<" "<<acos(Scal(aNormalGndA,aNormalGndB))*180/M_PI<<"deg\n";
                     #endif
@@ -1245,7 +1245,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
                     #endif
                     continue;
                 }
-                #ifdef SCANSCANDEBUG
+                #ifdef TLSTLSEBUG
                 std::cout<<"Patch "<<aPatch.mLPatchesP[0]<<" accepted. Normals: "<<aNormalGndA<<" "<<aNormalGndB
                          <<" "<<acos(Scal(aNormalGndA,aNormalGndB))*180/M_PI<<"deg\n";
                 #endif
@@ -1257,7 +1257,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
                 aAvgRes.Add(1.0,fabs(aResidual));  // compute std deviation
                 aVData.push_back(aData); // memorize the data for this image
             } else {
-                #ifdef SCANSCANDEBUG
+                #ifdef TLSTLSEBUG
                 std::cout<<" not in interpolator\n";
                 #endif
                 #ifdef SCANSCANSHOWPATCHES
@@ -1267,7 +1267,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
                 #endif
             }
         } else {
-            #ifdef SCANSCANDEBUG
+            #ifdef TLSTLSEBUG
             std::cout<<" not visible\n";
             #endif
             #ifdef SCANSCANSHOWPATCHES
@@ -1306,7 +1306,7 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLida
 
 void cBA_TLS_TLS::AddPatchDist
     (const cPt3dr & aPGround,
-     const std::vector<cData1ImLidPhgr> &aVData
+     const std::vector<cData1ImTLSPhgr> &aVData
      )
 {
     // read the solver now, because was not initialized at creation
@@ -1323,10 +1323,10 @@ void cBA_TLS_TLS::AddPatchDist
 
 //-------------------------------------
 
-cBA_TLS_PhotoTieP::cBA_TLS_PhotoTieP(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj *aBA,
+cBA_TLS_PhotoTieP::cBA_TLS_PhotoTieP(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj *aBA, const std::string &aPatScan,
                                      double aSigma, double aThresholdInit, double aThresholdFinal,
                                      const std::vector<std::string> & aInterpD, const cWeighterParam &aWParamD):
-    cBA_TLS_base(aPhProj, *aBA, "", aSigma, aInterpD),
+    cBA_TLS_base(aPhProj, *aBA, aPatScan, aSigma, aInterpD),
     mDistThreshold(aThresholdInit,aThresholdFinal), mWParamDist(aWParamD)
 {
     mEq = EqEqTLS_PhotoTieP(true,1,true);
@@ -1479,7 +1479,7 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
 
 void cBA_TLS_PhotoTieP::SetVUkVObs
     (const cPt3dr&           aTiePGround,
-     cStaticLidar *          aScanB,
+     cTLS *          aScanB,
      std::vector<int> *      aVIndUk,
      std::vector<tREAL8> &   aVObs,
      tREAL8                  aDist,

@@ -1,4 +1,4 @@
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 #include "MMVII_Sensor.h"
 #include "MMVII_Geom3D.h"
 #include "MMVII_Interpolators.h"
@@ -60,7 +60,7 @@ private :
     // data
     tREAL8 mPhiStepApprox;
     tREAL8 mThetaStepApprox;
-    cStaticLidarImporter mSL_importer;
+    cTLSImporter mSL_importer;
 };
 
 cAppli_ImportTLS::cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
@@ -342,7 +342,7 @@ void cAppli_ImportTLS::computeAngStartStep()
         mSL_importer.fillRawRaster<tREAL4>(
             //[&aVectPtsTPD = mSL_importer.mVectPtsTPD](int i){auto aPtTPD = aVectPtsTPD[i];return aPtTPD.x();},
             [](int i, const void* ctx) {
-                auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+                auto& importer = *static_cast<const cTLSImporter*>(ctx);
                 return importer.mVectPtsTPD[i].x();
             },
             &mSL_importer,
@@ -371,7 +371,7 @@ void cAppli_ImportTLS::computeAngStartStep()
         mSL_importer.fillRawRaster<tREAL4>(
             //[&aVectPtsTPD = mSL_importer.mVectPtsTPD](int i){auto aPtTPD = aVectPtsTPD[i];return aPtTPD.y();},
             [](int i, const void* ctx) {
-                auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+                auto& importer = *static_cast<const cTLSImporter*>(ctx);
                 return importer.mVectPtsTPD[i].y();
             },
             &mSL_importer,
@@ -688,15 +688,15 @@ int cAppli_ImportTLS::Exe()
     if (mSL_importer.HasIntensity())
     {
         std::unique_ptr<cIm2D<tU_INT1>> aRasterIntensityFull;
-        std::string aRasterIntensityPath = cStaticLidar::RasterIntensityPath(mStationName + "-" + mScanName + cStaticLidar::GetIdSuffix());
+        std::string aRasterIntensityPath = cTLS::RasterIntensityPath(mStationName + "-" + mScanName + cTLS::GetIdSuffix());
         mSL_importer.fillRawRaster<tU_INT1>(
             [](int i, const void* ctx) -> tU_INT1 {
-                auto& importer = *static_cast<const cStaticLidarImporter*>(ctx);
+                auto& importer = *static_cast<const cTLSImporter*>(ctx);
                 return importer.mVectPtsIntens[i]*255;
             },
             &mSL_importer,
             aRasterIntensityFull );
-        aRasterIntensityFull->DIm().ToFile(mPhProj.DirStaticLidarRasters()+aRasterIntensityPath);
+        aRasterIntensityFull->DIm().ToFile(mPhProj.DirTLSRasters()+aRasterIntensityPath);
     }
 
     mSL_importer.decimXY(mDecimXY);
@@ -783,7 +783,7 @@ int cAppli_ImportTLS::Exe()
     mSL_importer.ComputeAgregatedAngles();
 
     // create sensor from imported data
-    std::string aScanName = mStationName + "-" + mScanName + cStaticLidar::GetIdSuffix();
+    std::string aScanName = mStationName + "-" + mScanName + cTLS::GetIdSuffix();
     // find PP: image of the (Oz) axis
     cPt3dr aOxAxisCam3D = {0.,0.,1.};  // axis 1,0,0 in TLS frame, to get PP
     cPt2dr aOxAxisAngles = mSL_importer.Cam3DtoRasterAngle(aOxAxisCam3D);
@@ -821,15 +821,15 @@ int cAppli_ImportTLS::Exe()
 
     cPerspCamIntrCalib* aCalib = cPerspCamIntrCalib::SimpleCalib(
                                         cPerspCamIntrCalib::SharedCalibPrefixName()
-                                            + "_" + cStaticLidar::PrefixName()
+                                            + "_" + cTLS::PrefixName()
                                             + "-" + aScanName, eProjPC::eEquiRect,
                                         cPt2di(mSL_importer.NbCol(), mSL_importer.NbLine()),
                                         cPt3dr(aPP.x(),aPP.y(),aFx), // use theta step, more precise?
                                         cPt3di(0,0,0));
 
-    cStaticLidar aSL_data(aScanName, mStationName, mScanName,
+    cTLS aSL_data(aScanName, mStationName, mScanName,
                           cIsometry3D<tREAL8>({}, cRotation3D<tREAL8>::Identity()),
-                          aCalib, mSL_importer.RotInput2Raster(), mSigma, mPhProj.DirStaticLidarRasters());
+                          aCalib, mSL_importer.RotInput2Raster(), mSigma, mPhProj.DirTLSRasters());
 
     aSL_data.FillRasters(mSL_importer);
 
@@ -837,18 +837,18 @@ int cAppli_ImportTLS::Exe()
     aSL_data.FilterDistance(mDistanceMinMax[0], mDistanceMinMax[1]);
     if (mIncidenceMin>0)
         aSL_data.FilterIncidence(mSL_importer, M_PI/2-mIncidenceMin);
-    aSL_data.MaskBuffer(mSL_importer, mSL_importer.mPhiStep*mMaskBufferSteps, mPhProj.DirStaticLidarRasters());
+    aSL_data.MaskBuffer(mSL_importer, mSL_importer.mPhiStep*mMaskBufferSteps, mPhProj.DirTLSRasters());
     //aSL_data.SelectPatchCenters2(mNbPatches);
     //aSL_data.MakeVisu(mPhProj);
 
-    aSL_data.SaveRasters(mSL_importer, mPhProj.DirStaticLidarRasters());
-    aSL_data.ToFile(mPhProj.DirStaticLidarRasters() + aSL_data.NameOriStd());
+    aSL_data.SaveRasters(mSL_importer, mPhProj.DirTLSRasters());
+    aSL_data.ToFile(mPhProj.DirTLSRasters() + aSL_data.NameOriStd());
     mSL_importer.MakeIdImage(aSL_data.NameImage());
 
     if (mSL_importer.ReadPose().has_value())
     {
         SaveInFile(mSL_importer.ReadPose().value(),
-                   mSL_importer.DefaultPoseName(mPhProj.DirStaticLidarRasters(),aSL_data.NameImage()));
+                   mSL_importer.DefaultPoseName(mPhProj.DirTLSRasters(),aSL_data.NameImage()));
     }
 
     // check scan normals
@@ -926,7 +926,7 @@ public :
 
 private :
     cPhotogrammetricProject  mPhProj;
-    cStaticLidar* mLidar;
+    cTLS* mLidar;
 
     // Mandatory Arg
     std::string              mNameFileTLSId;
@@ -1252,11 +1252,11 @@ int cAppli_InitTLS::Exe()
 {
     mPhProj.FinishInit();
 
-    auto aTLSOriFile = mPhProj.DirStaticLidarRasters() +  cStaticLidar::NameFromId(mNameFileTLSId,true);
-    mLidar = cStaticLidar::FromFile(aTLSOriFile, mPhProj.DirStaticLidarRasters(), false);
+    auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameFileTLSId,true);
+    mLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
 
     // try to read pose from cloud file
-    std::string aInputPoseFileName = cStaticLidarImporter::DefaultPoseName(mPhProj.DirStaticLidarRasters(),mLidar->NameImage());
+    std::string aInputPoseFileName = cTLSImporter::DefaultPoseName(mPhProj.DirTLSRasters(),mLidar->NameImage());
     if (ExistFile(aInputPoseFileName))
     {
         StdOut() << "Found a pose from cloud file.\n";

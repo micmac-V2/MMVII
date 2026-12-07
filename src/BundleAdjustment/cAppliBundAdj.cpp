@@ -98,7 +98,7 @@ struct cLidarPhotograParam
         )
 };
 
-struct cLidarPhotoParam
+struct cTLS_Photometry_Param
 {
     eImatchCrit Mode;
     std::string PatScan;
@@ -120,7 +120,7 @@ struct cLidarPhotoParam
         )
 };
 
-struct cLidarLidarParam
+struct cTLS_TLS_Param
 {
     std::string PatScan;
     double Sigma;
@@ -144,12 +144,14 @@ struct cLidarLidarParam
 
 struct cTLS_photoTieP_Param
 {
+    std::string PatScan;
     double Sigma;
     double ThresholdDistInit = 0.1;
     double ThresholdDistFinal = 0.001;
     cWeighterParam ModeWeighterDist;
     std::vector<std::string> InterpD = {"Linear"};
     ARG2007_STRUCT_FIELDS (
+        PatScan,FieldSem({eTA2007::AddCom,"Pattern of scan names to use"}),
         Sigma,FieldSem({eTA2007::AddCom,"Sigma factor"}),
         ThresholdDistInit,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold at first iteration, <0 = infinite"}}),
         ThresholdDistFinal,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold at last iteration, <0 = infinite"}}),
@@ -272,10 +274,10 @@ class cAppliBundlAdj : public cMMVII_Appli
         std::vector<int>          mTiepShowPerMil;
         cRefOriParam              mParamRefOri;  // Force Poses to be +- equals to this reference
 
-        std::vector<cLidarPhotograParam>  mParamLidarPhgr; // parameters for photogra/lidar adj via triangulation
-        std::vector<cLidarPhotoParam>     mParamTLSPhoto; // parameters for photogra/lidar adj via rasterization
-        std::vector<cLidarLidarParam>     mParamTLSTLS; // parameters for lidar-lidar adj
-        cTLS_photoTieP_Param              mParamTLS_PhotoTieP; //parameters photo tie points proj on TLS scans
+        std::vector<cLidarPhotograParam>   mParamLidarPhgr;     // parameters for photogra/lidar adj via triangulation
+        std::vector<cTLS_Photometry_Param> mParamTLS_Photo;     // parameters for TLS-photo via photometry
+        std::vector<cTLS_TLS_Param>        mParamTLS_TLS;       // parameters for TLS-TLS adj
+        cTLS_photoTieP_Param               mParamTLS_PhotoTieP; // parameters for TLS-photo via photo tie points
 
         int                       mNbIter;
 
@@ -356,10 +358,10 @@ cCollecSpecArg2007 & cAppliBundlAdj::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
       << cHeaderSectionArg("Lidar")
-      << AOpt2007 ( mParamLidarPhgr,  "LidarPhotogra", "Lidar/Phgr adj via triangulation",  {eTA2007::CanRepeat})
-      << AOpt2007 ( mParamTLSPhoto, "LidarPhoto",    "TLS-Photo constraints",  {eTA2007::CanRepeat})
-      << AOpt2007 ( mParamTLSTLS, "LidarLidar",    "TLS-TLS constraints", {eTA2007::CanRepeat})
-      << AOpt2007 ( mParamTLS_PhotoTieP, "TLSPhotoTieP",    "TLS-Photo TieP constraints")
+      << AOpt2007 ( mParamLidarPhgr,     "LidarPhotogra", "Lidar/Phgr adj via triangulation",  {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamTLS_Photo,     "TLSPhotometry",    "TLS-Photo constraints via photometry",  {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamTLS_TLS,       "TLSTLS",    "TLS-TLS constraints", {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamTLS_PhotoTieP, "TLSPhotoTieP",  "TLS-Photo via photo TieP")
 
       << cHeaderSectionArg("Freeze")
       << AOpt2007(mPatParamFrozCalib,"PPFzCal","Pattern for freezing internal calibration parameters")
@@ -551,7 +553,7 @@ int cAppliBundlAdj::Exe()
     }
 
     if (IsInit(&mParamTLS_PhotoTieP))
-        mBA.AddAdjTLS_PhotoTieP(mParamTLS_PhotoTieP.Sigma,
+        mBA.AddAdjTLS_PhotoTieP(mParamTLS_PhotoTieP.PatScan, mParamTLS_PhotoTieP.Sigma,
                             mParamTLS_PhotoTieP.ThresholdDistInit,
                             mParamTLS_PhotoTieP.ThresholdDistFinal,
                             mParamTLS_PhotoTieP.InterpD,
@@ -611,14 +613,14 @@ int cAppliBundlAdj::Exe()
                                  aParam.Pertubate, aParam.NbPtsPerPatch);
     }
 
-    for (const auto & aParam : mParamTLSPhoto)
+    for (const auto & aParam : mParamTLS_Photo)
     {
         mMeasureAdded = true;
         mBA.Add1AdjTLSPhoto(aParam.Mode, aParam.PatScan, aParam.Sigma, aParam.Interp,
                               aParam.ScaleInit, aParam.ScaleFinal, aParam.Threshold, aParam.NbPtsPerPatch);
     }
 
-    for (const auto & aParam : mParamTLSTLS)
+    for (const auto & aParam : mParamTLS_TLS)
     {
         mMeasureAdded = true;
         mBA.Add1AdjTLSTLS(aParam.PatScan, aParam.Sigma, aParam.ThresholdInit,

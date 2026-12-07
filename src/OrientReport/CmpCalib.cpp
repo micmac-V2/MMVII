@@ -3,7 +3,7 @@
 #include "MMVII_Geom3D.h"
 #include "MMVII_PCSens.h"
 #include "MMVII_Tpl_Images.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 /**
    \file GCPCompare.cpp

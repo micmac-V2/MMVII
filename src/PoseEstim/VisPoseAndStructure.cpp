@@ -1,6 +1,6 @@
 #include "VisPoseAndStructure.h"
 #include "MMVII_PlyExport.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 /**
    \file VisPoseAndStructure.cpp
@@ -204,7 +204,7 @@ int cAppli_VisuPoseStr3D::Exe()
     if (mTLSCloudDezoom>0)
         for (auto &aSens : aVSens)
         {
-            cStaticLidar* aScan = dynamic_cast<cStaticLidar*>(aSens);
+            cTLS* aScan = dynamic_cast<cTLS*>(aSens);
             if (aScan)
             {
                 AddPointCould(aPlyverts, aScan, mTLSCloudDezoom, getNextColor(aCurrHue));

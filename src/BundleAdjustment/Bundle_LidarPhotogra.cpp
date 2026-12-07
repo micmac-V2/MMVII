@@ -360,8 +360,8 @@ void  cBA_LidarPhotogra::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
      for (size_t aKIm=0 ; aKIm<mBA.VSCPC().size() ; aKIm++)
      {
           cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
-          if (dynamic_cast<cStaticLidar*>(aCam))
-             continue; // do not project to other TLS
+          if (dynamic_cast<cTLS*>(aCam))
+             continue; // do not project to TLS
           // 1st test: zbuffer visibility
           //std::cout<<"Im "<<aScanBData.mScanName<<" patch "<<aPatch.mId<<" vis "<<aPatch.mImVisible.at(aScanBData.mScanName)<<"\n";
           if (aHiddenOnImage.count(aCam->NameImage())>0)
@@ -372,7 +372,7 @@ void  cBA_LidarPhotogra::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
           if (aCam->IsVisible(aVPatchPtGnd.at(0))) // first test : is central point visible
           {
               cData1ImLidPhgr  aData; // data that will be filled
-              aData.mScanAName = aScanName;
+              aData.mScanName = aScanName;
               aData.mKIm = aKIm;
               for (size_t aKPt=0 ; aKPt<aVPatchPtGnd.size() ; aKPt++) // parse the points of the patch
               {

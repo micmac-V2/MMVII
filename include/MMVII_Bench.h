@@ -101,7 +101,7 @@ void BenchSysCo(cParamExeBench & aParam); ///< SysCo
 
 void BenchTopoComp(cParamExeBench & aParam); ///< Topo compensation
 
-void BenchTLS(cParamExeBench & aParam); ///< Static lidar
+void BenchTLS(cParamExeBench & aParam); ///< TLS
 
 void BenchRPCTxt(cParamExeBench & aParam); ///< Import of RPC text files: given model unchanged, missing one fitted, ground box
 void BenchEpipolar(cParamExeBench & aParam);

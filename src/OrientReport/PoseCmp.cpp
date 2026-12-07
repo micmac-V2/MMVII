@@ -3,7 +3,7 @@
 #include "MMVII_Geom3D.h"
 #include "MMVII_PCSens.h"
 #include "MMVII_Tpl_Images.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 /**
    \file GCPQuality.cpp
@@ -105,9 +105,9 @@ int cAppli_PoseCmp::Exe()
         cSensorCamPC * aCam1 = mPhProj.ReadCamPC(aNameIm,true,SVP::Yes);
         cSensorCamPC * aCam2 = mPhProj.ReadCamPC(aDirOri2,aNameIm,true,SVP::Yes);
         if (aCam1==nullptr)
-            aCam1 =  mPhProj.ReadStaticLidar(aNameIm,true,SVP::Yes);
+            aCam1 =  mPhProj.ReadTLS(aNameIm,true,SVP::Yes);
         if (aCam2==nullptr)
-            aCam2 =  mPhProj.ReadStaticLidar(aDirOri2,aNameIm,true,SVP::Yes);
+            aCam2 =  mPhProj.ReadTLS(aDirOri2,aNameIm,true,SVP::Yes);
         if (!aCam1 || !aCam2)
             continue;
 

@@ -4,9 +4,9 @@
    <Version>"0.0.0"</Version>
    <Data>
       <CameraPose>
-         <NameImage>"St1-Sc1.tsl.gif"</NameImage>
-         <NameInternalCalib>"CalibIntr_Scan-St1-Sc1.tsl.gif"</NameInternalCalib>
-         <Center>0 0 0</Center>
+         <NameImage>"St2-Sc1.tsl.gif"</NameImage>
+         <NameInternalCalib>"CalibIntr_TLS-St2-Sc1.tsl.gif"</NameInternalCalib>
+         <Center>0 -2 0</Center>
          <RotMatrix>
             <AxeI>0 -1 0</AxeI>
             <AxeJ>0 0 -1</AxeJ>
@@ -16,13 +16,13 @@
          <WPK>-45 90 -45</WPK> <!--Omega Phi Kapa in degree, for information-->
          <YPR>-90 0 -90</YPR> <!--Yaw Pitch Roll in degree, for information-->
       </CameraPose>
-      <StationName>"St1"</StationName>
+      <StationName>"St2"</StationName>
       <ScanName>"Sc1"</ScanName>
-      <RasterDistance>"St1-Sc1.tsl.gif_distance.tif"</RasterDistance>
+      <RasterDistance>"St2-Sc1.tsl.gif_distance.tif"</RasterDistance>
       <RasterIntensity>""</RasterIntensity>
-      <RasterMask>"St1-Sc1.tsl.gif_mask.tif"</RasterMask>
-      <RasterTheta>"St1-Sc1.tsl.gif_Theta.tif"</RasterTheta>
-      <RasterPhi>"St1-Sc1.tsl.gif_Phi.tif"</RasterPhi>
+      <RasterMask>"St2-Sc1.tsl.gif_mask.tif"</RasterMask>
+      <RasterTheta>"St2-Sc1.tsl.gif_Theta.tif"</RasterTheta>
+      <RasterPhi>"St2-Sc1.tsl.gif_Phi.tif"</RasterPhi>
       <Sigma>0.002</Sigma>
       <RotInput2Raster>
          <RotMatrix>

@@ -3,7 +3,7 @@
 #include "MMVII_Geom3D.h"
 #include "MMVII_PCSens.h"
 #include "MMVII_Tpl_Images.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 /**
    \file GCPQuality.cpp
@@ -326,11 +326,11 @@ void cAppli_GCPReport::MakeOneIm(const std::string & aNameIm)
         cPt2dr  aVec = (aP2-aProj);
         aCam->FixLoopPixelsResiduals(aVec);
         std::string aResDist3DStr = "XXX";
-        cStaticLidar * aStaticLidar = dynamic_cast<cStaticLidar*>(aCam);
-        if (aStaticLidar)
+        cTLS * aTLS = dynamic_cast<cTLS*>(aCam);
+        if (aTLS)
         {
-            tREAL8 aMesDistance = aStaticLidar->Image2Distance(aP2);
-            tREAL8 aResDist3D = aMesDistance - Norm2(aPGr-aStaticLidar->Center());
+            tREAL8 aMesDistance = aTLS->Image2Distance(aP2);
+            tREAL8 aResDist3D = aMesDistance - Norm2(aPGr-aTLS->Center());
             aResDist3DStr = ToStr(aResDist3D);
             if (aMesDistance == 0.)
                 aResDist3DStr = "XXX"; // no measurement
