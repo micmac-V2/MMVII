@@ -755,8 +755,8 @@ class cBA_TLS_TLS : public cBA_TLS_base
 public :
     /// constructor, take the global bundle struct + typed lidar/lidar parameters
     cBA_TLS_TLS(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, const std::string & aPatScan,
-                         double aSigma, double aThresholdInit, double aThresholdFinal,
-                         double aNormalTolDeg, const std::vector<std::string> & aInterpD, const cWeighterParam & aWParamD, const cWeighterParam & aWParamA);
+                double aSigma, const cPt2dr & ThresholdDistInitFinal, const cPt2dr &ThresholdAngInitFinal,
+                const std::vector<std::string> & aInterpD, const cWeighterParam & aWParamD, const cWeighterParam & aWParamA);
     /// destuctor, free interopaltor, calculator ....
     virtual ~cBA_TLS_TLS();
 
@@ -781,8 +781,11 @@ protected :
 
     std::unique_ptr<cBasicWeighter<tREAL8>> mWeighterAngle;
     cWeighterParam mWParamDist;
+    cWeighterParam mWParamAng;
     cVarThreshold mDistThreshold;
+    cVarThreshold mAngThreshold;
     double mCurrDistThreshold;
+    double mCurrAngThreshold;
 
 #ifdef SCANSCANSHOWPATCHES
     std::map<std::string,cIm2D<tREAL4>> mMapPatchesRasters; ///< indexed by "nameA>nameB"
@@ -796,7 +799,7 @@ class cBA_TLS_PhotoTieP: cBA_TLS_base
 {
 public:
     cBA_TLS_PhotoTieP(cPhotogrammetricProject* aPhProj, cMMVII_BundleAdj* aBA, const std::string & aPatScan,
-                      double aSigma, double aThresholdInit, double aThresholdFinal,
+                      double aSigma, const cPt2dr & aThresholdDistInitFinal,
                       const std::vector<std::string> &aInterpD, const cWeighterParam & aWParamD);
     /// destuctor, free interopaltor, calculator ....
     virtual ~cBA_TLS_PhotoTieP();
@@ -938,11 +941,11 @@ class cMMVII_BundleAdj
           void Add1AdjTLSPhoto(eImatchCrit aMode, const std::string & aPatScan, double aSigma,
                                  const std::vector<std::string> & aInterp, double aScaleInit, double aScaleFinal,
                                  double aThreshold, int aNbPtsPerPatch);
-          void Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, double aThresholdInit,
-                                 double aThresholdFinal, double aNormalTolDeg, const std::vector<std::string> & aInterpD,
-                                 const cWeighterParam &aWParamDist, const cWeighterParam &aWParamAngle);
+          void Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, const cPt2dr & aThresholdDistInitFinal,
+                             const cPt2dr & aThresholdAngInitFinal, const std::vector<std::string> & aInterpD,
+                             const cWeighterParam &aWParamDist, const cWeighterParam &aWParamAngle);
 
-          void AddAdjTLS_PhotoTieP(const std::string & aPatScan, double aSigma, double aThresholdDistInit, double aThresholdDistFinal, const std::vector<std::string> & aInterpD, const cWeighterParam &aWParamDist);
+          void AddAdjTLS_PhotoTieP(const std::string & aPatScan, double aSigma, const MMVII::cPt2dr &aThresholdDistInitFinal, const std::vector<std::string> & aInterpD, const cWeighterParam &aWParamDist);
           ///  ============  Add multiple tie point ============
           void AddMTieP(const std::string & aName, cComputeMergeMulTieP  * aMTP, const cStdWeighterResidual & aWIm);
 

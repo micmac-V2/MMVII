@@ -1010,19 +1010,19 @@ bool cMMVII_BundleAdj::AddTLS(cTLS* aTLS)
 
 const std::unordered_map<std::string, cTLS *> &cMMVII_BundleAdj::MapTLS() const {return mMapTLS;}
 
-void cMMVII_BundleAdj::Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, double aThresholdInit,
-                                         double aThresholdFinal, double aNormalTolDeg, const std::vector<std::string> & aInterpD,
+void cMMVII_BundleAdj::Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, const cPt2dr & aThresholdDistInitFinal,
+                                         const cPt2dr & aThresholdAngInitFinal, const std::vector<std::string> & aInterpD,
                                          const cWeighterParam & aWParamDist, const cWeighterParam & aWParamAngle)
 {
-    mVBA_TLS_TLS.push_back(new cBA_TLS_TLS(mPhProj, *this, aPatScan, aSigma, aThresholdInit,
-                                                       aThresholdFinal, aNormalTolDeg, aInterpD, aWParamDist, aWParamAngle));
+    mVBA_TLS_TLS.push_back(new cBA_TLS_TLS(mPhProj, *this, aPatScan, aSigma, aThresholdDistInitFinal,
+                                           aThresholdAngInitFinal, aInterpD, aWParamDist, aWParamAngle));
 }
 
 
-void cMMVII_BundleAdj::AddAdjTLS_PhotoTieP(const std::string &aPatScan, double aSigma, double aThresholdDistInit, double aThresholdDistFinal,
+void cMMVII_BundleAdj::AddAdjTLS_PhotoTieP(const std::string &aPatScan, double aSigma, const cPt2dr & aThresholdDistInitFinal,
                                            const std::vector<std::string> & aInterpD, const cWeighterParam & aWParamDist)
 {
-    mBA_TLS_PhotoTieP = new cBA_TLS_PhotoTieP(mPhProj, this, aPatScan, aSigma, aThresholdDistInit, aThresholdDistFinal, aInterpD, aWParamDist);
+    mBA_TLS_PhotoTieP = new cBA_TLS_PhotoTieP(mPhProj, this, aPatScan, aSigma, aThresholdDistInitFinal, aInterpD, aWParamDist);
 }
 
 /* ---------------------------------------- */
