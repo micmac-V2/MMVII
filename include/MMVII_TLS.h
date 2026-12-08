@@ -177,7 +177,7 @@ public :
 #endif
     void ForgetRasters();
 
-    void ToPly(const std::string & aName, bool useMask=false) const;
+    void ToPly(const std::string & aName, cPt2di aCropStart={0,0}, cPt2di aCropEnd={-1,-1}, bool useMask=false, const std::string &aSupMaskFilename="") const;
     void AddData(const  cAuxAr2007 & anAux) ;
     virtual void ToFile(const std::string &) const override;
     static std::string RasterIntensityPath(const std::string & aImName); ///< base name should be Station-scan

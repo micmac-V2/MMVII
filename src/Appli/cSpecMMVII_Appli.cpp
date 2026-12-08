@@ -248,6 +248,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_ImportAiconCamera);
         TheVecAll.push_back(&TheSpec_ImportTLS);
         TheVecAll.push_back(&TheSpec_InitTLS);
+        TheVecAll.push_back(&TheSpec_ExportTLS);
         TheVecAll.push_back(&TheSpec_ImportTxtCloud);
         TheVecAll.push_back(&TheSpec_MMVII_CloudClip);
         TheVecAll.push_back(&TheSpec_MMVII_Cloud2Ply);
