@@ -406,7 +406,17 @@ cComputeMergeMulTieP::cComputeMergeMulTieP
 ) :
     mDicoNames  (aVNames)
 {
-   ASSERT_SORTED(aVNames);
+    if (1)
+    {
+        ASSERT_SORTED(aVNames);
+    }
+    else
+    {
+        for (int aK=0 ; aK<10 ; aK++)
+            StdOut() << "cComputeMergeMulTieP__ASSERT_SORTEDASSERT_SORTED \n";
+    }
+
+
    if (anIIH)
    {
       cMemoryEffToMultiplePoint aToMP(*anIIH,VNames(),*this);

@@ -41,6 +41,8 @@ void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt)
 {
    MMVII::AddData(cAuxAr2007("Im1",anAux),aCdt.mIm1);
    MMVII::AddData(cAuxAr2007("Im2",anAux),aCdt.mIm2);
+   MMVII::AddData(cAuxAr2007("NbPts",anAux),aCdt.mNbPts);
+
    MMVII::AddData(cAuxAr2007("VCdts",anAux),aCdt.mVCdt);
 }
 
@@ -415,6 +417,7 @@ cCdtFinalPoseRel2Im cEstimatePosRel2Im::MakeDecision(bool Show)
     */
 
     cCdtFinalPoseRel2Im aRes;
+    aRes.mNbPts = mSetFullCpleDir.VDir1().size();
     std::vector<cCdtPoseRel2Im> & aVBest = aRes.mVCdt;
     for (auto & aKB : mVKBS)
     {

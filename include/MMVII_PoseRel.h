@@ -334,6 +334,7 @@ class cCdtFinalPoseRel2Im
     public :
        std::string                 mIm1;
        std::string                 mIm2;
+       int                         mNbPts;
        std::vector<cCdtPoseRel2Im> mVCdt;
 };
 void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt);
