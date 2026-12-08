@@ -893,7 +893,7 @@ cSpecMMVII_Appli  TheSpec_ImportTLS
         "Import static scan cloud point into instrument raster geometry",
         {eApF::Cloud},
         {eApDT::Ply},
-        {eApDT::MMVIICloud},
+        {eApDT::TLS},
         __FILE__
         );
 
@@ -1347,8 +1347,127 @@ cSpecMMVII_Appli  TheSpec_InitTLS
         Alloc_InitTLS,
         "Set TLS pose and update patches",
         {eApF::Cloud},
+        {eApDT::TLS},
+        {eApDT::Ori},
+        __FILE__
+        );
+
+
+
+
+
+
+/* ********************************************************** */
+/*                                                            */
+/*                      cAppli_ExportTLS                      */
+/*                                                            */
+/* ********************************************************** */
+
+class cAppli_ExportTLS : public cMMVII_Appli
+{
+public :
+    cAppli_ExportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
+    int Exe() override;
+    cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
+    cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
+
+    std::vector<cOneHelpSampleCmp>  Samples() const override;
+
+private :
+    cPhotogrammetricProject  mPhProj;
+    cTLS* mLidar;
+
+    // Mandatory Arg
+    std::string              mNameFileTLSId;
+
+    // Optional Arg
+    bool                     mRemovedCurrentMaskedPoints; ///< do not add current masked points to export
+    std::string              mSupMaskFilename;            ///< a suplementary mask to remove points
+    std::string              mOutFilename;
+    cPt2di                   mCropStart;                  ///< Start point to crop scan in raster coords
+    cPt2di                   mCropEnd;                    ///< End point to crop scan in raster coords
+
+};
+
+cAppli_ExportTLS::cAppli_ExportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
+    cMMVII_Appli    (aVArgs,aSpec),
+    mPhProj         (*this),
+    mLidar          (nullptr),
+    mRemovedCurrentMaskedPoints (false)
+{
+}
+
+cCollecSpecArg2007 & cAppli_ExportTLS::ArgObl(cCollecSpecArg2007 & anArgObl)
+{
+    return anArgObl
+           <<  Arg2007(mNameFileTLSId ,"Name of TLS Input File",{eTA2007::FileTLS})
+        ;
+}
+
+cCollecSpecArg2007 & cAppli_ExportTLS::ArgOpt(cCollecSpecArg2007 & anArgOpt)
+{
+    return    anArgOpt
+           << AOpt2007(mRemovedCurrentMaskedPoints,"RemoveMasked","Removed currently masked points",{{eTA2007::HDV}})
+           << AOpt2007(mSupMaskFilename,"SupMask","Supplementay mask for export",{{eTA2007::FileImage}})
+           << AOpt2007(mOutFilename,"OutFilename","Output file name")
+           << AOpt2007(mCropStart,"CropStart","Crop in raster coordinates - start point")
+           << AOpt2007(mCropEnd,"CropEnd","Crop in raster coordinates - end point+1")
+           //<< mPhProj.DPOrient().ArgDirInOpt("Ori","Add ori to e57")
+        ;
+}
+
+
+
+int cAppli_ExportTLS::Exe()
+{
+    mPhProj.FinishInit();
+
+    MMVII_INTERNAL_ASSERT_always(IsInit(&mCropStart) == IsInit(&mCropEnd),
+                               "Crop start and end must be given")
+
+    if (!IsInit(&mCropStart))
+    {
+        mCropStart=cPt2di(0,0);
+        mCropEnd=cPt2di(-1,-1);
+    }
+    if (mPhProj.DPOrient().DirInIsInit())
+        mLidar = mPhProj.ReadTLS(mNameFileTLSId,false, false);
+    else
+    {
+        auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameFileTLSId,true);
+        mLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+    }
+    if (!IsInit(&mOutFilename))
+        mOutFilename = mNameFileTLSId + ".ply";
+
+    mLidar->ToPly(mOutFilename,mCropStart,mCropEnd,mRemovedCurrentMaskedPoints,mSupMaskFilename);
+
+    delete mLidar;
+    return EXIT_SUCCESS;
+}
+
+std::vector<cOneHelpSampleCmp>  cAppli_ExportTLS::Samples() const
+{
+    return
+        {
+
+        };
+}
+
+
+tMMVII_UnikPApli Alloc_ExportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
+{
+    return tMMVII_UnikPApli(new cAppli_ExportTLS(aVArgs,aSpec));
+}
+
+cSpecMMVII_Appli  TheSpec_ExportTLS
+    (
+        "ExportTLS",
+        Alloc_ExportTLS,
+        "Export TLS raster as point cloud",
+        {eApF::Cloud},
+        {eApDT::TLS},
         {eApDT::Ply},
-        {eApDT::MMVIICloud},
         __FILE__
         );
 

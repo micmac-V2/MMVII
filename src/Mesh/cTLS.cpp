@@ -143,19 +143,21 @@ void cTLSImporter::readPlyPoints(std::string aPlyFileName, bool aForceGreenAsInt
         auto aPropGreenName = std::find_if(aVertProps.begin(), aVertProps.end(), [](const std::string &s){
             return (ToLower(s)=="g") || (ToLower(s).find("green") != std::string::npos);
         });
-        if (aForceGreenAsIntensity)
+        if (aForceGreenAsIntensity || (aPropIntensityName == aVertProps.end()))
         {
             if (aPropGreenName!= aVertProps.end())
             {
                 mHasIntensity = true;
-                mVectPtsIntens = aPlyF.getElement("vertex").getProperty<tREAL4>(*aPropGreenName);
+                std::vector<tU_INT1> aVectPtsIntensUint8 = aPlyF.getElement("vertex").getProperty<tU_INT1>(*aPropGreenName);
+                mVectPtsIntens.resize(aVectPtsIntensUint8.size());
+                StdOut() << "Use green as intensity\n";
                 for (size_t i=0; i<mVectPtsIntens.size(); ++i)
                 {
-                    mVectPtsIntens[i] = mVectPtsIntens[i]/255.;
+                    mVectPtsIntens[i] = aVectPtsIntensUint8[i]/255.;
                 }
             }
         } else {
-            if (aPropIntensityName!= aVertProps.end())
+            if (aPropIntensityName != aVertProps.end())
             {
                 mHasIntensity = true;
                 mVectPtsIntens = aPlyF.getElement("vertex").getProperty<tREAL4>(*aPropIntensityName);
@@ -1437,7 +1439,8 @@ void cTLS::ToFile(const std::string & aNameFile) const
 }
 
 
-void cTLS::ToPly(const std::string & aName,bool useMask) const
+void cTLS::ToPly(const std::string & aName, cPt2di aCropStart, cPt2di aCropEnd,
+                 bool useMask,const std::string& aSupMaskFilename) const
 {
     std::vector<cPt4dr> aSelectionXYZI;
     aSelectionXYZI.reserve(SzPix().x()*SzPix().y());
@@ -1452,12 +1455,44 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
     auto & aRasterPData = GetRasterPhi();
     auto & aRasterDData = GetRasterDistance();
 #endif
-    for (int l = 0 ; l < SzPix().y(); ++l)
+    if (aCropEnd==cPt2di(-1,-1))
+        aCropEnd = SzPix();
+
+    if (aCropEnd.x()<aCropStart.x())
+        std::swap(aCropEnd.x(),aCropStart.x());
+    if (aCropEnd.y()<aCropStart.y())
+        std::swap(aCropEnd.y(),aCropStart.y());
+
+    aCropStart.x() = std::max(aCropStart.x(),0);
+    aCropStart.y() = std::max(aCropStart.y(),0);
+    aCropEnd.x() = std::min(aCropEnd.x(),SzPix().x());
+    aCropEnd.y() = std::min(aCropEnd.y(),SzPix().y());
+
+
+    std::unique_ptr<cIm2D<tU_INT1>> aSupMask;
+    if (!aSupMaskFilename.empty())
     {
-        for (int c = 0 ; c < SzPix().x(); ++c)
+        aSupMask= std::make_unique<cIm2D<tU_INT1>>(cIm2D<tU_INT1>::FromFile(aSupMaskFilename));
+        MMVII_INTERNAL_ASSERT_strong(
+            aSupMask.get()->DIm().Sz()==SzPix(),
+            "Error, mask '" + aSupMaskFilename +
+            "' do no have the same size as TLS raster " + NameImage()
+        )
+    }
+
+    StdOut() << "Export " << aCropStart << " - " << aCropEnd
+             << " out of " << SzPix() << "\n";
+    for (int c = aCropStart.x() ; c < aCropEnd.x(); ++c)
+    {
+        for (int l = aCropStart.y() ; l < aCropEnd.y(); ++l)
         {
             cPt2di aPt(c, l);
-            if (aMaskImData.GetV(aPt))
+            bool isUsed = true;
+            if (useMask)
+                isUsed = aMaskImData.GetV(aPt);
+            if (aSupMask)
+                isUsed = isUsed & (aSupMask.get()->DIm().GetV(aPt));
+            if (isUsed)
             {
 #ifdef EXPORT_RASTER_XYZ
                 aSelectionXYZI.push_back(cPt4dr(aRasterXData.GetV(aPt),aRasterYData.GetV(aPt),
@@ -1472,6 +1507,9 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
                 aSelectionXYZI.push_back(cPt4dr(aPtXYZ.x(),aPtXYZ.y(),aPtXYZ.z(),
                                             aRasterIntensityData?aRasterIntensityData->GetV(aPt):255));
 #endif
+            } else {
+                // put a 0 to keep structuration
+                aSelectionXYZI.push_back(cPt4dr(0,0,0,0));
             }
         }
     }
@@ -1488,7 +1526,10 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
     anOfs.Ofs() <<  "property " <<  aSpecCoord  <<" x\n";
     anOfs.Ofs() <<  "property " <<  aSpecCoord  <<" y\n";
     anOfs.Ofs() <<  "property " <<  aSpecCoord  <<" z\n";
-    anOfs.Ofs() <<  "property uchar intensity\n";
+    //anOfs.Ofs() <<  "property uchar intensity\n";
+    anOfs.Ofs() <<  "property uchar red\n";
+    anOfs.Ofs() <<  "property uchar green\n";
+    anOfs.Ofs() <<  "property uchar blue\n";
     anOfs.Ofs() <<  "element face 0\n";
     anOfs.Ofs() <<  "end_header\n";
 
@@ -1496,7 +1537,8 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
     for (auto& aPt : aSelectionXYZI)
     {
         anOfs.Ofs() << aPt.x() << " " << aPt.y() << " " << aPt.z();
-        anOfs.Ofs() << " " << aPt.t();
+        anOfs.Ofs() << " " << aPt.t() << " " << aPt.t() << " " << aPt.t();
+        //anOfs.Ofs() << " " << aPt.t();
         anOfs.Ofs() << "\n";
     }
 }
@@ -1960,7 +2002,7 @@ void cTLS::SelectPatchCenters2(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm)
 void cTLS::SelectPatchCenters3(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm, cPt2di aOffset)
 {
     if (aSupMaskDIm)
-        MMVII_INTERNAL_ASSERT_tiny(
+        MMVII_INTERNAL_ASSERT_strong(
             aSupMaskDIm->Sz() == InternalCalib()->SzPix(),
             "Error: Sup mask must have the same size as TLS mask");
 
