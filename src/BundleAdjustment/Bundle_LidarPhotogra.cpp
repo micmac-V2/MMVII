@@ -221,7 +221,7 @@ cBA_LidarPhotograTri::cBA_LidarPhotograTri(cPhotogrammetricProject * aPhProj,
         StdOut()<<"Selected Patches "<<mLPatchesI.size()<<std::endl;
 
 
-        std::string NamePlyOut="./autocorrel_criterion_smaller_patches.ply";
+        std::string NamePlyOut="./autocorrel_criterion_patches.ply";
         mTri->PlyWriteSelected(NamePlyOut,mLPatchesI,false);
 
 
@@ -306,7 +306,7 @@ void cBA_LidarPhotograTri::AddObs()
         if  (0)
         {
             //initialize quality maps
-            cPt2di aSz(Pt_round_up(mBoxSelected.Sz()/mInitRes)); // aStep=0.07 ( GSD 7cm)
+            cPt2di aSz(Pt_round_up(mBoxSelected.Sz()/mInitRes));
             mDImQualityMap= new cDataIm2D<tREAL8> (cPt2di(0,0),aSz);
             mDImQualityMap->InitCste(-9999.0);
 

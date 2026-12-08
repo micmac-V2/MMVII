@@ -365,6 +365,10 @@ void  cOneLevel::MakeImPx()
    cDataFileIm2D aDataIm = cDataFileIm2D::Create(mNameIm,eForceGray::No);
    cDataFileIm2D::Create(mAppli.DirProject()+mAppli.mOutDir+mNamePx,eTyNums::eTN_REAL4,aDataIm.Sz());
 
+   cDataFileIm2D aFileWeights = cDataFileIm2D::Create(
+      mAppli.DirTmpOfCmd()+"BlendWeights_"+FileOfPath(mNamePx,false),
+      eTyNums::eTN_REAL4, aDataIm.Sz());
+
    #if MMVII_USE_LIBTORCH
    if (mAppli.mModeMatchCur==eModeEpipMatch::eMEM_UNETDECISION)
    {
@@ -500,7 +504,7 @@ void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
 }
 */
 
-void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
+/*void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
 {
    const cBox2di aGlob = BoxIm();
    const cBox2di aBox = aParam.mBoxUtiIn1.Inter(aGlob);
@@ -539,6 +543,61 @@ void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
    }
 
    aAccum.Write(aFilePx, aBox.P0());
+}*/
+
+void cOneLevel::SaveGlobPx(const cParam1Match & aParam) const
+{
+   // Use the unpadded input box, clipped to the global image.
+   const cBox2di aBox = aParam.mBoxUtiIn1.Inter(BoxIm());
+   if (aBox.IsEmpty())
+       return;
+
+   const cBox2di aGlob = BoxIm();
+   const cPt2di aSz = aBox.Sz();
+   const cPt2di aClipOffset = aBox.P0() - aParam.mBoxIn1.P0();
+
+   const auto aWx = ramp1D(
+       aSz.x(),
+       aBox.P0().x() > aGlob.P0().x() ? 2 * mAppli.mSzOverL.x() : 0,
+       aBox.P1().x() < aGlob.P1().x() ? 2 * mAppli.mSzOverL.x() : 0);
+
+   const auto aWy = ramp1D(
+       aSz.y(),
+       aBox.P0().y() > aGlob.P0().y() ? 2 * mAppli.mSzOverL.y() : 0,
+       aBox.P1().y() < aGlob.P1().y() ? 2 * mAppli.mSzOverL.y() : 0);
+
+   cIm2D<tREAL4> aClip(aSz);
+   aClip.Read(
+       cDataFileIm2D::Create(NameClipPx(aParam.mIndex), eForceGray::No),
+       aClipOffset);
+
+   cDataFileIm2D aFilePx = cDataFileIm2D::Create(
+       mAppli.DirProject()+mAppli.mOutDir+mNamePx, eForceGray::No);
+   cDataFileIm2D aFileWeights = cDataFileIm2D::Create(
+       mAppli.DirTmpOfCmd()+"BlendWeights_"+FileOfPath(mNamePx,false), eForceGray::No);
+
+   cIm2D<tREAL4> aMean(aSz);
+   cIm2D<tREAL4> aWeights(aSz);
+   aMean.Read(aFilePx, aBox.P0());
+   aWeights.Read(aFileWeights, aBox.P0());
+
+   const auto & aDClip = aClip.DIm();
+   auto & aDMean = aMean.DIm();
+   auto & aDWeights = aWeights.DIm();
+
+   for (const auto & aP : aDMean)
+   {
+       const tREAL4 aW = aWx[aP.x()] * aWy[aP.y()];
+       const tREAL4 aOldW = aDWeights.GetV(aP);
+       const tREAL4 aNewW = aOldW + aW;
+       const tREAL4 aValue = aDClip.GetV(aP) + aParam.mOffsetPx;
+
+       aDMean.SetV(aP, (aDMean.GetV(aP) * aOldW + aValue * aW) / aNewW);
+       aDWeights.SetV(aP, aNewW);
+   }
+
+   aMean.Write(aFilePx, aBox.P0());
+   aWeights.Write(aFileWeights, aBox.P0());
 }
 
 

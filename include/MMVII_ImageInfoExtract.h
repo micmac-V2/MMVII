@@ -73,6 +73,9 @@ template <class Type>
 template <class Type>
 double CubGaussWeightStandardDev(const cDataIm2D<Type>  &anIm,const cPt2di&,double aRadius);
 
+/// Overload on type-erased image, pixel access through the virtual interface
+double CubGaussWeightStandardDev(const cDataGenUnTypedIm<2> &anIm,const cPt2di&,double aRadius);
+
 template <class Type> class cAffineExtremum
 {
     public :

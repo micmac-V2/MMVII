@@ -650,7 +650,7 @@ class cPlane3D
 /// Planarity index using ratio of eigen value 0/2 of moment matrix
 tREAL8 L2_PlanarityIndex(const std::vector<cPt3dr> & aVPt);
 /// Planarity boolean as of PDAL implementation
-bool IsPlanarityIdxPdal(const std::vector<cPt3dr>& aVPt, tREAL8 mThresh1, tREAL8 mThresh2);
+bool IsPlanarPatch(const std::vector<cPt3dr>& aVPt, tREAL8 mThresh1, tREAL8 mThresh2);
 
 /// Surface Variation criterion based on eigen values
 double Surface_Variation(const std::vector<cPt3dr> & aVPt);

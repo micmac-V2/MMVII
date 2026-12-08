@@ -638,7 +638,7 @@ tREAL8 L2_PlanarityIndex(const std::vector<cPt3dr> & aVPt)
 }
 
 
-bool IsPlanarityIdxPdal(const std::vector<cPt3dr>& aVPt, tREAL8 mThresh1, tREAL8 mThresh2)
+bool IsPlanarPatch(const std::vector<cPt3dr>& aVPt, tREAL8 mThresh1, tREAL8 mThresh2)
 {
     tREAL8 aNbP = aVPt.size() ;
     if (aNbP <=3) return false;

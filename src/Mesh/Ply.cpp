@@ -344,6 +344,7 @@ template <class Type>  cTriangulation3D<Type>::cTriangulation3D(const std::strin
 #if MMVII_USE_PDAL
     else if (UCaseEqual(LastPostfix(aName),"laz"))
     {
+       SelectPointsByClass=true;
        LasInit(aName,SelectPointsByClass);
     }
 #endif
@@ -692,10 +693,10 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
 {
 
     // multiply by 2^aScale to find scale image coordinates
-    //tREAL8 TT_SEUIL_CutAutoCorrel_REJECTION = 0.65;       // Seuil d'acceptation rapide par auto correl entiere
-    //tREAL8 TT_SEUIL_CutAutoCorrel_REEL_REJECTION = 0.75;  // Seuil d'acceptation rapide par auto correl reelle
-    //tREAL8 TT_SEUIL_AutoCorrel_ACCEPT = 0.85 ;            // Seuil d'elimination par auto-correlation
-
+    tREAL8 TT_SEUIL_CutAutoCorrel_REJECTION = 0.4;       // Seuil d'acceptation rapide par auto correl entiere
+    tREAL8 TT_SEUIL_CutAutoCorrel_REEL_REJECTION = 0.5;  // Seuil d'acceptation rapide par auto correl reelle
+    tREAL8 TT_SEUIL_AutoCorrel_ACCEPT = 0.6 ;            // Seuil d'elimination par auto-correlation
+    const bool aDumpCorrelIms = false;                    // debug : write a CORR_*.tif per accepted patch
 
 
     ///< Finds "good" patches based on geometry criteria and radiometric resemblance between patches
@@ -704,7 +705,7 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
     /// check for good saliency between orthos --> Autocorrelation in a neighborhood
     ///
     /// Patch is planar
-    bool isPlanar=IsPlanarityIdxPdal(aVPts,25.0,6.0);
+    bool isPlanar=IsPlanarPatch(aVPts,25.0,6.0);
 
     // compute per image orthos and evaluate auto-correlation of central pixel compared to neighbors
 
@@ -733,8 +734,14 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
             }
             tREAL8 aDepthMin = *min_element(aPatchDepths.begin(),aPatchDepths.end());
             tREAL8 aDepthMax = *max_element(aPatchDepths.begin(),aPatchDepths.end());
-            // Compute visibility criterion
-            tREAL8 aVisibility=exp(-pow((aPatchDepths.at(0)-aDepthMin),2)/pow((aDepthMax-aDepthMin+1e-8),2));
+            tREAL8 aDepthRange = aDepthMax - aDepthMin;
+            // Compute visibility criterion; when the depth spread is of the order of the
+            // measurement noise the patch is fronto-parallel and its center cannot be
+            // occluded by the patch itself => fully visible
+            tREAL8 aDepthNoise = 1e-4 * std::abs(aPatchDepths.at(0)) + 1e-8;
+            tREAL8 aVisibility = (aDepthRange < aDepthNoise)
+                                 ? 1.0
+                                 : exp(-pow((aPatchDepths.at(0)-aDepthMin),2)/pow(aDepthRange,2));
 
             if (
                 (aVisibility > aThreshold)
@@ -760,16 +767,17 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
                 aMinAngleInd= aKIm;
             }
         }
+        else
+            aSetVisibs.push_back(false);
     }
 
     // now compute  auto correl, need to scale point to take into account scaled cameras
 
     // most nadir image
     bool isNotAutoCorr=false;
-     addAutoCorrel= false ;
     if (addAutoCorrel)
     {
-         StdOut()<<"compute autocorelle "<<std::endl;
+         //StdOut()<<"Detect non auto-correlationg patches in the most nadir image "<<std::endl;
         const cSensorCamPC * aCam = aCameras[aMinAngleInd]; // extract cam
         const auto & aDIm = mVIms[aMinAngleInd]; // extract image
 
@@ -784,22 +792,20 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
             {
                 cCutAutoCorrelDir<tU_INT1> aCACD(*aDIm,cPt2di(0,0),AC_RHO,2,aSzW);
 
-                //StdOut()<<getchar()<<std::endl;
-                /*isNotAutoCorr =  !(aCACD.AutoCorrel((ToI(aPIm)),
+                isNotAutoCorr =  !(aCACD.AutoCorrel((ToI(aPIm)),
                                                  TT_SEUIL_CutAutoCorrel_REJECTION,
                                                  TT_SEUIL_CutAutoCorrel_REEL_REJECTION,
                                                  TT_SEUIL_AutoCorrel_ACCEPT)
-                                );*/
+                                );
 
-                isNotAutoCorr = !(aCACD.AutoCensusQ(ToI(aPIm),0.6,0.55));
+                 // isNotAutoCorr = !(aCACD.AutoCensusQ(ToI(aPIm),0.6,0.55));
 
-                /*tREAL8 aStdDev= CubGaussWeightStandardDev(aDIm,ToI(aPIm),VAR_RHO);
+                // reject patches without enough radiometric variability around the center
+                tREAL8 aStdDev= CubGaussWeightStandardDev(*aDIm,ToI(aPIm),VAR_RHO);
                 if (aStdDev<=0)
-                    isNotAutoCorr=false;*/
+                    isNotAutoCorr=false;
 
-
-                // add a center variability criterion
-                if (0) //isNotAutoCorr && isPlanar)
+                if (aDumpCorrelIms && isNotAutoCorr && isPlanar)
                 {
                     std:: string filename= "CORR_"+
                                            aCam->NameImage()+
@@ -855,7 +861,7 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
                     )
                 {
                     // compute correl given the whole patch
-                    cCutAutoCorrelDir<tU_INT1> aCACD(aDIm,cPt2di(0,0),AC_RHO,1,aProjPatchInIm);
+                    cCutAutoCorrelDir<tU_INT1> aCACD(aDIm,cPt2di(0,0),AC_RHO,2,aProjPatchInIm);
 
                     isNotAutoCorr =  !(aCACD.AutoCorrelNonRegularPatch((ToI(aPIm)),
                                                      TT_SEUIL_CutAutoCorrel_REJECTION,
@@ -892,13 +898,8 @@ bool cTriangulation3D<Type>::IsGoodPatchNadir(const std::vector<cPt3dr>& aVPts,
         return false;
 
 
-    int MinVisibTimes=0;
-    for (size_t itc=0; itc<aSetVisibs.size(); itc++)
-    {
-        if (aSetVisibs[itc])
-            MinVisibTimes++;
-    }
-
+    int MinVisibTimes=std::count(aSetVisibs.begin(), aSetVisibs.end(), true);
+    
     if ((MinVisibTimes>=2) &&
         isPlanar         &&
         (addAutoCorrel ?  isNotAutoCorr : true ) &&
@@ -927,7 +928,7 @@ template <class Type>
 
     // indexation of all points
     cTiling<cTil2DTri3D<Type>>  aTileAll(aBox,true,this->NbPts()/20,this);
-    #pragma omp parallel for
+    //#pragma omp parallel for
     for (size_t aKP=0 ; aKP<this->NbPts() ; aKP++)
     {
         aTileAll.Add(cTil2DTri3D<Type>(aKP));
@@ -940,71 +941,68 @@ template <class Type>
         omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
     #pragma omp parallel for reduction(merge: aLPatches)*/
     for (size_t aKP=0 ; aKP<this->NbPts() ; aKP+=1)
-      {
-          cPt2dr aPt  = ToR(Proj(this->KthPts(aKP)));
-          // if the points is not close to an existing center of patch : create a new patch
-          if (aTileSelect.GetObjAtDist(aPt,aDistReject).empty())
-          {
-             //  Add it in the tilisng of select
-             aTileSelect.Add(cTil2DTri3D<Type>(aKP));
-             // extract all the point close enough to the center
-             //StdOut()<<"get elemm "<<std::endl;
-             auto aLIptr = aTileAll.GetObjAtDist(aPt,aDistNeigh);
-             std::vector<int> aPatch; // the patch itself = index of points
-             aPatch.push_back(aKP);  // add the center at begining
-             for (const auto aPtrI : aLIptr)
-             {
-                 if (aPtrI->Ind() !=aKP) // dont add the center twice
-                 {
-                    aPatch.push_back(aPtrI->Ind());
-                 }
-             }
+    {
+        cPt2dr aPt  = ToR(Proj(this->KthPts(aKP)));
+        // if the points is not close to an existing center of patch : create a new patch
+        if (aTileSelect.GetObjAtDist(aPt,aDistReject).empty())
+        {
+           //  Add it in the tilisng of select
+           aTileSelect.Add(cTil2DTri3D<Type>(aKP));
+           // extract all the point close enough to the center
+           //StdOut()<<"get elemm "<<std::endl;
+           auto aLIptr = aTileAll.GetObjAtDist(aPt,aDistNeigh);
+           std::vector<int> aPatch; // the patch itself = index of points
+           aPatch.push_back(aKP);  // add the center at begining
+           for (const auto aPtrI : aLIptr)
+           {
+               if (aPtrI->Ind() !=aKP) // dont add the center twice
+               {
+                  aPatch.push_back(aPtrI->Ind());
+               }
+           }
 
-             std::vector<cPt3dr> aVP;
-             for (const auto anInd : aPatch)
-                 aVP.push_back(ToR(this->KthPts(anInd)));
+           std::vector<cPt3dr> aVP;
+           for (const auto anInd : aPatch)
+               aVP.push_back(ToR(this->KthPts(anInd)));
 
+           if ( (int) aPatch.size()>aSzMin)
+           {
+                bool isGoodPatch = false;
+                if (aScale)
+                {
+                    std::vector<cSensorCamPC * > atScaleCams;
+                    for (auto aSCam : mVSCams)
+                        atScaleCams.push_back(aSCam[aScale-1]);
 
-             if ( (int) aPatch.size()>aSzMin)
-             {
-                 bool isGoodPatch = false;
-                 if (aScale)
-                 {
-                         std::vector<cSensorCamPC * > atScaleCams;
-                         for (auto aSCam : mVSCams)
-                             {
-                                atScaleCams.push_back(aSCam[aScale-1]);
-                             }
-
-                        isGoodPatch =IsGoodPatchNadir(aVP,
-                                                  atScaleCams,
-                                                  mVIms,
-                                                  5.0,
-                                                  7.0,
-                                                  aSzMin,
-                                                  aThreshold,
-                                                  3,
-                                                  aScale);
-                  }
-                 else
-                    {
-                         isGoodPatch =IsGoodPatchNadir(aVP,
-                                                        aCameras,
-                                                        mVIms,
-                                                        5.0,
-                                                        7.0,
-                                                        aSzMin,
-                                                        aThreshold,
-                                                        3,
-                                                        false);
-                    }
+                    isGoodPatch =IsGoodPatchNadir(aVP,
+                                    atScaleCams,
+                                    mVIms,
+                                    5.0,
+                                    7.0,
+                                    aSzMin,
+                                    aThreshold,
+                                    3,
+                                    aScale);
+                }
+                else
+                {
+                isGoodPatch =IsGoodPatchNadir(aVP,
+                                aCameras,
+                                mVIms,
+                                5.0,
+                                7.0,
+                                aSzMin,
+                                aThreshold,
+                                3);
+                }
                 if (isGoodPatch)
-                     aLPatches.push_back(aPatch);
-             }
-
-          }
-      }
+                    aLPatches.push_back(aPatch);
+            
+            }
+        }
+    }
 }
+
 
 
 /* ********************************************************** */
