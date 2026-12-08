@@ -247,10 +247,10 @@ Adjustment between a lidar point cloud and the images, by triangulation (repeata
 \texttt{NbPtsPerPatch} & integer & 49 & approximate number of points per patch\\
 \end{fieldtab}
 
-\subsubsection{LidarPhoto}
+\subsubsection{TLSPhotometry}
 
-Constraint between raster representations of static lidar scans and the images (repeatable).
-\ArgSyntax{LidarPhoto=[Mode,PatScan,Sigma,Interp,ScaleInit,ScaleFinal,Threshold,NbPtsPerPatch]}
+Constraint between raster representations of terrestrial laser scanner (TLS) scans and the images (repeatable).
+\ArgSyntax{TLSPhotometry=[Mode,PatScan,Sigma,Interp,ScaleInit,ScaleFinal,Threshold,NbPtsPerPatch]}
 \begin{fieldtab}
 \texttt{Mode} & ImatchCrit & \Req & similarity criterion between lidar and image\\
 \texttt{PatScan} & string & \Req & pattern of the names of the scans\\
@@ -262,16 +262,15 @@ Constraint between raster representations of static lidar scans and the images (
 \texttt{NbPtsPerPatch} & integer & 49 & approximate number of points per patch\\
 \end{fieldtab}
 
-\subsubsection{LidarLidar}
+\subsubsection{TLSTLS}
 
-Constraint between the raster representations of overlapping scans (repeatable).
-\ArgSyntax{LidarLidar=[PatScan,Sigma,ThresholdInit,ThresholdFinal,NormalTolDeg,ModeWeighterDist,ModeWeighterAngle,InterpD]}
+Constraint between TLS scans (repeatable).
+\ArgSyntax{TLSTLS=[PatScan,Sigma,ThresholdDistInitFinal,ThresholdAngInitFinal,ModeWeighterDist,ModeWeighterAngle,InterpD]}
 \begin{fieldtab}
 \texttt{PatScan} & string & \Req & pattern of the names of the scans\\
 \texttt{Sigma} & real & \Req & sigma factor\\
-\texttt{ThresholdInit} & real & 1 & distance threshold at the first iteration; infinite if negative\\
-\texttt{ThresholdFinal} & real & 0.1 & distance threshold at the last iteration; infinite if negative\\
-\texttt{NormalTolDeg} & real & 15 & maximal angle between normals (degrees)\\
+\texttt{ThresholdAngInitFinal} & [real,real] & [1,0.01] & distance threshold at the first and last iteration; infinite if negative\\
+\texttt{ThresholdAngInitFinal} & [real,real] & [15,15] & maximal angle between normals at the first and last iteration (degrees)\\
 \texttt{ModeWeighterDist} & \emph{weighter} & {\small\url{[Std,[-1,-1]]}} & weighting of the distances (see below)\\
 \texttt{ModeWeighterAngle} & \emph{weighter} & {\small\url{[Std,[-1,-1]]}} & weighting of the angles (see below)\\
 \texttt{InterpD} & list & {\small\url{[Linear]}} & interpolator of the distances\\
@@ -280,11 +279,11 @@ Constraint between the raster representations of overlapping scans (repeatable).
 \subsubsection{TLSPhotoTieP}
 
 Constraint between static lidar scans and the photo tie points projected on the scans.
-\ArgSyntax{TLSPhotoTieP=[Sigma,ThresholdDistInit,ThresholdDistFinal,ModeWeighterDist,InterpD]}
+\ArgSyntax{TLSPhotoTieP=[PatScan,Sigma,ThresholdDistInitFinal,ModeWeighterDist,InterpD]}
 \begin{fieldtab}
+\texttt{PatScan} & string & \Req & pattern of the names of the scans\\
 \texttt{Sigma} & real & \Req & sigma factor\\
-\texttt{ThresholdDistInit} & real & 0.1 & distance threshold at the first iteration; infinite if negative\\
-\texttt{ThresholdDistFinal} & real & 0.001 & distance threshold at the last iteration; infinite if negative\\
+\texttt{ThresholdAngInitFinal} & [real,real] & [1,0.01] & distance threshold at the first and last iteration; infinite if negative\\
 \texttt{ModeWeighterDist} & \emph{weighter} & {\small\url{[Std,[-1,-1]]}} & weighting of the distances (see below)\\
 \texttt{InterpD} & list & {\small\url{[Linear]}} & interpolator of the distances\\
 \end{fieldtab}
