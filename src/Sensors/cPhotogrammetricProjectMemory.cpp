@@ -115,7 +115,7 @@ cPerspCamIntrCalib *  cPhotogrammetricProjectMemory::InternalCalibFromStdName(co
 {
     auto aIt = mGLOB_CalibMap.find(aNameIm);
     if (aIt == mGLOB_CalibMap.end())
-        MMVII_UserError(eTyUEr::eUnClassedError, "cPhotogrammetricProjectMemory: no calib for image " + aNameIm);
+        MMVII_UserError(eTyUEr::eMissingInput, "cPhotogrammetricProjectMemory: no calib for image " + aNameIm);
 
    return DupCamAndAddDel(aIt->first,aIt->second);
 }
@@ -152,7 +152,7 @@ cSensorCamPC *  cPhotogrammetricProjectMemory::ReadCamPC(const std::string & aNa
     if (aIt == mSensorMap.end())
     {
         if (SVP) return nullptr;
-        MMVII_UserError(eTyUEr::eUnClassedError, "cPhotogrammetricProjectMemory: no sensor for image " + aNameIm);
+        MMVII_UserError(eTyUEr::eMissingInput, "cPhotogrammetricProjectMemory: no sensor for image " + aNameIm);
     }
     return aIt->second;
 }
@@ -201,7 +201,7 @@ void  cPhotogrammetricProjectMemory::ReadHomol(cSetHomogCpleIm & aSet,
 {
     auto aIt = mHomolMap.find({aNameIm1, aNameIm2});
     if (aIt == mHomolMap.end())
-        MMVII_UserError(eTyUEr::eUnClassedError,
+        MMVII_UserError(eTyUEr::eMissingInput,
                         "cPhotogrammetricProjectMemory: no homol for pair " + aNameIm1 + "/" + aNameIm2);
     aSet = aIt->second;
 }
@@ -223,7 +223,7 @@ void  cPhotogrammetricProjectMemory::ReadMultipleTiePFromFolder(const std::strin
     if (aIt == mMulTiePMap.end())
     {
         if (SVP) return;
-        MMVII_UserError(eTyUEr::eUnClassedError,
+        MMVII_UserError(eTyUEr::eMissingInput,
                         "cPhotogrammetricProjectMemory: no multiple tie-points for image " + aNameIm);
     }
     aVPm = aIt->second;

@@ -570,7 +570,7 @@ cSensorCamPC * cSensorImage::UserGetSensorCamPC()
 {
    if (!IsSensorCamPC())
    {
-      MMVII_UnclasseUsEr("Camera " +  NameImage() + " was not central perspective");
+      MMVII_UserError(eTyUEr::eNotAvailable,"the sensor of image [" +  NameImage() + "] is not a central perspective camera, required here");
    }
    return GetSensorCamPC();
 }

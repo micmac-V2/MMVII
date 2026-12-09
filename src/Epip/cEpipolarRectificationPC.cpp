@@ -46,7 +46,7 @@ const cSensorCamPC & cEpipMappingPC::Cam() const
 void cEpipMappingPC::SetSourceSensor(const cSensorImage & aSensor)
 {
     mCam = aSensor.GetSensorCamPC();
-    MMVII_INTERNAL_ASSERT_User(mCam!=nullptr,eTyUEr::eUnClassedError,"The epipolar model needs a central perspective camera for image " + aSensor.NameImage());
+    MMVII_INTERNAL_ASSERT_User(mCam!=nullptr,eTyUEr::eNotAvailable,"The epipolar model needs a central perspective camera for image " + aSensor.NameImage());
 }
 
 void cEpipMappingPC::AddData(const cAuxAr2007 &anAux)
@@ -206,7 +206,7 @@ cEpipModelPC cEpipolarRectificationPC::Compute()
             }
         }
     }
-    MMVII_INTERNAL_ASSERT_User(aNbDX>0,eTyUEr::eUnClassedError,"Epipolar rectification: no point of image 1 in the Z interval is seen by image 2");
+    MMVII_INTERNAL_ASSERT_User(aNbDX>0,eTyUEr::eDegenerateData,"Epipolar rectification: no point of image 1 in the Z interval is seen by image 2");
     const tREAL8 aDX = aSumDX / aNbDX;
 
 

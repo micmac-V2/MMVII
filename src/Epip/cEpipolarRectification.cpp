@@ -211,7 +211,7 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
     aRes.mP1 = cPt2di(std::min(aSzS.x(),round_up(aXRange.y())+1+aMargin), aMasterP1.y());
     aRes.mDispRange = aDRange;
     aRes.mMeanParallax = aSumParallax / std::max(1,aNbParallax);
-    MMVII_INTERNAL_ASSERT_User(aRes.mP0.x() < aRes.mP1.x(), eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(aRes.mP0.x() < aRes.mP1.x(), eTyUEr::eDegenerateData,
         "The master region " + ToStr(aMasterP0) + " " + ToStr(aMasterP1) + " has no counterpart in the other image for the Z interval "
         + ToStr(aZIntv) + " (do the two images overlap over this Z interval ?)");
     return aRes;
@@ -224,7 +224,7 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
 
 std::vector<std::pair<int,int>> EpipTiles1D(int aK0,int aK1,int aSz,int aOverlap)
 {
-    MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eUnClassedError, "Empty region to tile");
+    MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eDegenerateData, "Empty region to tile");
     MMVII_INTERNAL_ASSERT_User((aOverlap>=0) && (aSz>aOverlap), eTyUEr::eBadOptParam,
         "Tile size must be larger than the overlap (non negative) : size " + ToStr(aSz) + ", overlap " + ToStr(aOverlap));
     if (aK1-aK0 <= aSz)
@@ -869,7 +869,7 @@ cPt2dr EpipEffectiveZInterval(const cEpipolarRectification::cParams & aParams,co
     }
     else
     {
-        MMVII_INTERNAL_ASSERT_User(aCamM.HasIntervalZ(), eTyUEr::eUnClassedError,
+        MMVII_INTERNAL_ASSERT_User(aCamM.HasIntervalZ(), eTyUEr::eMissingInput,
             "Sensor has no Z validity interval (no RPC); provide ZIntv=[Zmin,Zmax] or TieP=<dir>");
         aResult = aCamM.GetIntervalZ();
     }

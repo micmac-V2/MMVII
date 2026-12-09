@@ -220,7 +220,7 @@ static std::string MMVII_RequiredEnv(const char * aName,bool aSVP)
     MMVII_INTERNAL_ASSERT_User
     (
         aSVP,
-        eTyUEr::eUnClassedError,
+        eTyUEr::eMissingInput,
         std::string("Environment variable ") + aName + " is required to locate the MMVII user profile"
     );
     return "";

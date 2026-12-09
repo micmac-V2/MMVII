@@ -133,7 +133,7 @@ int cAppli_CatVideo::Exe()
          mVideoMode = true;
        else
        {
-          MMVII_UnclasseUsEr("Uncataloged media extension, cannot detemine video mode");
+          MMVII_UserError(eTyUEr::eBadFileFormat,"unknown media file extension: cannot determine if it is a video or an image");
        }
    }
 

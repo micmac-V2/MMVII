@@ -468,7 +468,7 @@ int cAppli_BlockInstrInitClino::Exe()
         else if (aDOF==5)  AddResult(N_Vert2O,5,true,true);
         else
         {
-            MMVII_UnclasseUsEr("Bad value in degree of freedom");
+            MMVII_UserError(eTyUEr::eBadOptParam,"Bad value in degree of freedom");
         }
     }
 

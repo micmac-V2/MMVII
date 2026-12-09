@@ -154,7 +154,7 @@ int cAppli_EcartometrySimul::Exe()
     mPhProj.FinishInit();
 
     const std::vector<std::string> & aVNames = VectMainSet(0);
-    MMVII_INTERNAL_ASSERT_User(!aVNames.empty(),eTyUEr::eUnClassedError,"No image");
+    MMVII_INTERNAL_ASSERT_User(!aVNames.empty(),eTyUEr::eNotEnoughData,"no image selected");
     SetIfNotInit(mNameRefIm,aVNames.at(0));
     mNameRefIm = FileOfPath(mNameRefIm,false);
 

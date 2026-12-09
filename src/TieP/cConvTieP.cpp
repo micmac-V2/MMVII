@@ -287,7 +287,7 @@ int cAppli_TiePConvert::Exe()
    }
    else
    {
-       MMVII_UnclasseUsEr("unknown tie point format: only MMV1 and Colmap can be imported");
+       MMVII_UserError(eTyUEr::eBadFileFormat,"unknown tie point format: only MMV1 and Colmap can be imported");
    }
 
 

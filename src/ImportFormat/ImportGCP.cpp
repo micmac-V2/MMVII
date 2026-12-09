@@ -138,7 +138,7 @@ int cAppli_ImportGCP::Exe()
     // too complicate to handle partiall case of fixing sigma, and btw, not pertinent ?
     MMVII_INTERNAL_ASSERT_User((wSigmaX==wSigmaY)&&(wSigmaY==wSigmaZ),eTyUEr::eBadOptParam,"Sigma xyz, must have all or none");
     // no sens to have both individual and global sigma
-    MMVII_INTERNAL_ASSERT_User((wSigmaX+wSigmaXYZ+IsInit(&mDefSigma) <=1 ),eTyUEr::eUnClassedError,"Must choose between :  individual sigma,global sigma, default sigma");
+    MMVII_INTERNAL_ASSERT_User((wSigmaX+wSigmaXYZ+IsInit(&mDefSigma) <=1 ),eTyUEr::eBadOptParam,"give only one of : individual sigmas, global sigma, default sigma");
 
 
 /*  => JMM, JO : would be better to make a centralized check in "MatchRegex" ?

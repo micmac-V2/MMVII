@@ -74,7 +74,7 @@ void cSetMeasureClino::Add1Mesures(const cOneMesureClino & aMes)
    else  // else, check size coherence between different clino values
    {
        if (mSetMeasures.back().Angles().size() != aMes.Angles().size())
-           MMVII_UnclasseUsEr("Variable size in name clino");
+           MMVII_UserError(eTyUEr::eInconsistentData,"Variable size in name clino");
    }
    mSetMeasures.push_back(aMes);
 }
@@ -304,11 +304,11 @@ int cAppli_ImportClino::Exe()
 
     if ((aNbSigma!=0) && (aNbSigma!=aNbAngle))
     {
-        MMVII_UnclasseUsEr("Nb sigma must equal nb angle or 0");
+        MMVII_UserError(eTyUEr::eBadOptParam,"the number of sigmas must be 0 or equal to the number of angles");
     }
     if ((aNbNameC!=0) && (aNbNameC!=aNbAngle))
     {
-        MMVII_UnclasseUsEr("Nb name clino must equal nb angle or 0");
+        MMVII_UserError(eTyUEr::eBadOptParam,"the number of clino names must be 0 or equal to the number of angles");
     }
 
     // Create set,

@@ -271,11 +271,11 @@ bool cDirsPhProj::CheckDirExists(bool In, bool DoError) const
 
 void cDirsPhProj::AssertDirInIsInit()    const
 {
-     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirIn),eTyUEr::eUnClassedError,"Input-Dir " + mPrefix  +" required non init");
+     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirIn),eTyUEr::eBadOptParam,"the input directory of the project data [" + mPrefix + "] is required: give it");
 }
 void cDirsPhProj::AssertDirOutIsInit()    const
 {
-     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirOut),eTyUEr::eUnClassedError,"Output-Dir " + mPrefix  +" required non init");
+     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirOut),eTyUEr::eBadOptParam,"the output directory of the project data [" + mPrefix + "] is required: give it");
 }
 
 bool cDirsPhProj::DirInIsInit() const

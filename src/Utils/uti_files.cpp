@@ -196,7 +196,7 @@ template<class Type> inline Type GetV(std::istringstream & iss)
     iss >> aNum;
     if ( iss.rdstate())
     {
-       MMVII_UnclasseUsEr("Bad reading at line  " + ToStr(CurLine) + " of file [" + CurFile + "] , rdstate=" + ToStr((size_t)iss.rdstate()));
+       MMVII_UserError(eTyUEr::eReadFile,"cannot read a value at line " + ToStr(CurLine) + " of file [" + CurFile + "] (not a number, or missing field)");
     }
     return aNum;
 }

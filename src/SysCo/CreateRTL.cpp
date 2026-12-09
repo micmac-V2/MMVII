@@ -195,7 +195,7 @@ int cAppli_CreateRTL::Exe()
 
     if (! IsInit(&mOrigin))
     {
-        MMVII_INTERNAL_ASSERT_User(isInitSens||isInitGCP,eTyUEr::eUnClassedError,"No data for init center");
+        MMVII_INTERNAL_ASSERT_User(isInitSens||isInitGCP,eTyUEr::eMissingInput,"No data for init center");
 
         const cWeightAv<tREAL8,cPt3dr>	 &  aAvgXY  = isInitSens ? aAvgSens : aAvgGCP ;
         const cWeightAv<tREAL8,cPt3dr>	 &  aAvgZ   = isInitGCP ?  aAvgGCP  : aAvgSens;

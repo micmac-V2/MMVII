@@ -2224,7 +2224,7 @@ cIm2D<tU_INT1> cTLS::projectIntensityFrom(const cTLS& aFrom) const
     cIm2D<tU_INT1> aProj(Sz(),nullptr,eModeInitImage::eMIA_Null);
     if (!aFrom.GetRasterIntensity())
     {
-        MMVII_UserError(eTyUEr::eUnClassedError, std::string("Error, no intensity for scan \"") + aFrom.NameImage() + "\": ");
+        MMVII_UserError(eTyUEr::eMissingInput, std::string("Error, no intensity for scan \"") + aFrom.NameImage() + "\": ");
         return aProj;
     }
 

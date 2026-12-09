@@ -311,7 +311,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::FromFile(const std::string & aName,bool
     {
         StdOut() << "File:" << aNameWithFile << " Tag:" << aCalib->Name() << "\n";
         StdOut() << "Fullname:" << aName << "\n";
-        MMVII_UnclasseUsEr("Name of calib differs between file and tags");
+        MMVII_UserError(eTyUEr::eInconsistentData,"the calibration name written in the file differs from its tag (file renamed by hand ?)");
     }
 
     return aCalib;
@@ -750,7 +750,7 @@ int cPerspCamIntrCalib::IndParamDistFromName(const std::string& aName,bool SVP) 
                 return aK;
     if (! SVP)
     {
-        MMVII_UnclasseUsEr("Invalid  distorsion param :"+aName);
+        MMVII_UserError(eTyUEr::eBadOptParam,"[" + aName + "] is not a valid distortion parameter name");
     }
     return -1;
 }

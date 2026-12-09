@@ -74,11 +74,11 @@ int cAppli_Ecartometry::Exe()
     mDirOriB = mPhProj.NewDPIn(eTA2007::Orient,mOriB);
 
     const std::vector<std::string> & aVNames = VectMainSet(0);
-    MMVII_INTERNAL_ASSERT_User((mKRef>=0) && (mKRef<int(aVNames.size())),eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User((mKRef>=0) && (mKRef<int(aVNames.size())),eTyUEr::eBadOptParam,
                                "Bad rank of reference image " + ToStr(mKRef));
 
     tPoseR aPBA0 = tPoseR::Identity();
-    MMVII_INTERNAL_ASSERT_User(PoseBA(aVNames.at(mKRef),aPBA0),eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(PoseBA(aVNames.at(mKRef),aPBA0),eTyUEr::eMissingInput,
                                "No pose for reference image " + aVNames.at(mKRef));
 
     // Motion of B in the frame of A, between each image and the reference one
@@ -112,7 +112,7 @@ int cAppli_Ecartometry::Exe()
             aAvgDir.Add(aVWeight.back(),aVDir.back());
         }
     }
-    MMVII_INTERNAL_ASSERT_User(!aVRank.empty(),eTyUEr::eUnClassedError,"No image with pose other than the reference");
+    MMVII_INTERNAL_ASSERT_User(!aVRank.empty(),eTyUEr::eNotEnoughData,"No image with pose other than the reference");
     cPt3dr aDirAvg = VUnit(aAvgDir.Average());
 
     cWeightAv<tREAL8> aAvgL;

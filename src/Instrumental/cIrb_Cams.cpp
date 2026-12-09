@@ -37,7 +37,7 @@ void cIrbComp_Cam1::Init(cSensorCamPC * aCamPC,bool Adopt)
                  << Color::end <<  mCamPC->NameImage()
                  << Color::descr << " VS "
                  << Color::end <<  aCamPC->NameImage() << "\n";
-        MMVII_UnclasseUsEr("Multiple init in cIrbComp_Cam1 for  ");
+        MMVII_UserError(eTyUEr::eInconsistentData,"Multiple init in cIrbComp_Cam1 for  ");
     }
     mCamPC = aCamPC;
     mAdoptCam = Adopt;

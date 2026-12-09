@@ -456,13 +456,13 @@ tREAL8  cMetaDataImage::FocalMMEqui35(bool SVP) const
 
 tREAL8  cMetaDataImage::FocalPixel(bool SVP) const
 {
-   MMVII_INTERNAL_ASSERT_User((mFocalPixel>0) || SVP ,eTyUEr::eUnClassedError,"Focal Pixel is not init for " + mNameImage);
+   MMVII_INTERNAL_ASSERT_User((mFocalPixel>0) || SVP ,eTyUEr::eMissingInput,"Focal Pixel is not init for " + mNameImage);
    return mFocalPixel;
 }
 
 cPt2dr  cMetaDataImage::PPPixel(bool SVP) const
 {
-   MMVII_INTERNAL_ASSERT_User((mPPPixel.x()>0) || SVP ,eTyUEr::eUnClassedError,"Principal Point Pixel is not init for " + mNameImage);
+   MMVII_INTERNAL_ASSERT_User((mPPPixel.x()>0) || SVP ,eTyUEr::eMissingInput,"Principal Point Pixel is not init for " + mNameImage);
    return mPPPixel;
 }
 

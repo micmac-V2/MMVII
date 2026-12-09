@@ -204,11 +204,11 @@ void cBA_Topo::FromData(cPhotogrammetricProject *aPhProj)
         if (!aTopoPt.isInit())
             aPtsNamesUninit += aName + " ";
     }
-    MMVII_INTERNAL_ASSERT_User(aPtsNamesUninit.empty(), eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(aPtsNamesUninit.empty(), eTyUEr::eMissingInput,
                                "topometry: the coordinates of these points could not be initialized (no ground point, no usable observation chain): "+aPtsNamesUninit)
     for (auto & aSet: mAllObsSets)
     {
-        MMVII_INTERNAL_ASSERT_User(aSet->isInit(), eTyUEr::eUnClassedError,
+        MMVII_INTERNAL_ASSERT_User(aSet->isInit(), eTyUEr::eMissingInput,
                                    "topometry: a set of observations could not be initialized, first one is [" + aSet->getObs(0)->toString() + "] (points unknown or not linked to initialized points ?)")
     }
     mIsReady = true;

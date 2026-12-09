@@ -25,7 +25,7 @@ std::string ArithmReplace(const std::string & aStrIn0,const std::regex& aPat,con
     if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
     {
      //   StdOut() << " PAT=" << <<"\n";
-         MMVII_UnclasseUsEr("In ARITHMETIC replace : num of expr incompatible with pattern : " );
+         MMVII_UserError(eTyUEr::eBadOptParam,"In ARITHMETIC replace : num of expr incompatible with pattern : " );
     }
 
     // auto aMatch  = aBoundMatch[aKExpr];
@@ -43,7 +43,7 @@ std::string ArithmReplace(const std::string & aStrIn0,const std::regex& aPat,con
        aNum %= aOffset;
     else
     {
-       MMVII_UnclasseUsEr("Bad operand in arithmetic : " + aVArg[0]);
+       MMVII_UserError(eTyUEr::eBadOptParam,"invalid operand in the arithmetic expression : " + aVArg[0]);
     }
 
     int aNbDig = (aVArg.size()> 3) ? cStrIO<int>::FromStr(aVArg[3]) : aStrNumIn.size();
@@ -215,7 +215,7 @@ int cAppli_DicoRename::Exe()
     bool  isInitMTP = mPhProj.DPMulTieP().DirInIsInit();
     if (isInitMTP)
     {
-       MMVII_INTERNAL_ASSERT_User(mPhProj.DPMulTieP().DirOutIsInit(),eTyUEr::eUnClassedError,"MulTieP In w/o Out");
+       MMVII_INTERNAL_ASSERT_User(mPhProj.DPMulTieP().DirOutIsInit(),eTyUEr::eBadOptParam,"MulTieP input directory given without output directory");
     }
     tNameSet aSetIn;
     tNameSet aSetOut;
@@ -247,7 +247,7 @@ int cAppli_DicoRename::Exe()
 
     if (mPhProj.DPGndPt2D().DirInIsInit())
     {
-       MMVII_INTERNAL_ASSERT_User(mPhProj.DPGndPt2D().DirOutIsInit(),eTyUEr::eUnClassedError,"Measure In w/o Out");
+       MMVII_INTERNAL_ASSERT_User(mPhProj.DPGndPt2D().DirOutIsInit(),eTyUEr::eBadOptParam,"measure input directory given without output directory");
        for (const auto & aPair :  aDico)
        {
            if (ExistFile(mPhProj.NameMeasureGCPIm(aPair.first,true)))
@@ -359,7 +359,7 @@ void cAppli_Rename::TestSet(const std::string & aNameOut)
 {
     if (BoolFind(mSetOut,aNameOut))
     {
-        MMVII_UnclasseUsEr("the replacement would give the same new name to several files");
+        MMVII_UserError(eTyUEr::eBadOptParam,"the replacement would give the same new name to several files");
     }
     mSetOut.insert(aNameOut);
 }
@@ -459,7 +459,7 @@ int cAppli_Rename::Exe()
                 StdOut() << " * "<< aOut << " <=== " << aIn << "\n";
             }
         }
-        MMVII_UnclasseUsEr("the renaming would overwrite an existing file");
+        MMVII_UserError(eTyUEr::eBadOptParam,"the renaming would overwrite an existing file");
     }
 
     if (mDoReplace)
@@ -533,7 +533,7 @@ int cAppli_Rename::OldExe()
 
              if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
              {
-                  MMVII_UnclasseUsEr("Num of expr incompatible with pattern : " + mArithmReplace[2]);
+                  MMVII_UserError(eTyUEr::eBadOptParam,"Num of expr incompatible with pattern : " + mArithmReplace[2]);
              }
 
              // auto aMatch  = aBoundMatch[aKExpr];
@@ -549,7 +549,7 @@ int cAppli_Rename::OldExe()
                 aNum %= aOffset;
              else
              {
-                MMVII_UnclasseUsEr("Bad operand in arithmetic : " + mArithmReplace[0]);
+                MMVII_UserError(eTyUEr::eBadOptParam,"invalid operand in the arithmetic expression : " + mArithmReplace[0]);
              }
 
              int aNbDig = (mArithmReplace.size()> 3) ? cStrIO<int>::FromStr(mArithmReplace[3]) : aStrNumIn.size();
@@ -583,7 +583,7 @@ int cAppli_Rename::OldExe()
        auto aStrOut = aPair.second;
        if (ExistFile(aStrOut) && (! BoolFind(mSetOut,aStrOut)))
        {
-           MMVII_UnclasseUsEr("the target file already exists");
+           MMVII_UserError(eTyUEr::eBadOptParam,"the target file already exists");
        }
     }
     //StdOut() << " NbFiles= " << aVInOut.size() << "\n";

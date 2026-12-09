@@ -245,7 +245,7 @@ bool cTopoObsSetStation::initialize()
     // set origin
     std::string aOriginName;
 
-    MMVII_INTERNAL_ASSERT_User(getAllObs().size()>0, eTyUEr::eUnClassedError, "topometry: a set of observations is empty")
+    MMVII_INTERNAL_ASSERT_User(getAllObs().size()>0, eTyUEr::eMissingInput, "topometry: a set of observations is empty")
     aOriginName = getObs(0)->getPointName(0);
     // check that every obs goes from the same point
     for (auto &aObs : getAllObs())

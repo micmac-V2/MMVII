@@ -226,7 +226,7 @@ cInterpolator1D * cInterpolator1D::AllocFromNames(const std::vector<std::string>
      if (aK != aVName.size())
      {
         delete aRes;
-        MMVII_UnclasseUsEr("Too many strings while parsing interpolator " + ToStr(aVName));
+        MMVII_UserError(eTyUEr::eBadOptParam,"Too many strings while parsing interpolator " + ToStr(aVName));
      }
      return aRes;
 }
