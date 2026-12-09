@@ -1,5 +1,6 @@
 #include "cMMVII_Appli.h"
 #include "MMVII_Sys.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_DeclareCste.h"
 #include "MMVII_Tpl_ElemStrToVal.h"
 #include "MMVII_Sensor.h"
@@ -785,14 +786,17 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
                     // Same name was used several time
                     if (aSpec->NbMatch() > 0 && (!aSpec->HasType(eTA2007::CanRepeat) || !aSpec->IsVector()))
                     {
-                        MMVII_UserError(eTyUEr::eMulOptParam,"\""+aName +"\" was used multiple time, but not vector");
+                        MMVII_UserError(eTyUEr::eMulOptParam,"optional argument \""+aName +"\" is given several times, only a repeatable vector argument may be");
                     }
                     aSpec->IncrNbMatch();
                  }
              }
              // Name does not correspond to spec
              MMVII_INTERNAL_ASSERT_User
-             (  aNbSpecGot!=0  ,eTyUEr::eBadOptParam,"\""+aName +"\" is not a valide optionnal value");
+             (  aNbSpecGot!=0  ,eTyUEr::eBadOptParam,
+                "\""+aName +"\" is not an optional argument of command " + mSpecs.Name()
+                + " (name misspelled, or a mandatory argument is missing before it ?); run MMVII "
+                + mSpecs.Name() + " without argument to list the arguments");
 
              aVValues.push_back(aValue);
           }
@@ -816,10 +820,14 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
          GenerateHelp();
          return;
       }
+      std::string aExpected;  // the mandatory arguments, in order
+      for (const auto & aSpec : mArgObl.Vec())
+          aExpected += "\n   - " + aSpec->Com() + " (" + aSpec->NameType() + ")";
       MMVII_UserError
       (
           eTyUEr::eInsufNbParam,
-          "Not enough Arg, expecting " + ToS(aNbObl)  + " , Got only " +  ToS(aNbArgGot)
+          "Not enough arguments for command " + mSpecs.Name() + ": expecting " + ToS(aNbObl)
+          + " mandatory, got only " +  ToS(aNbArgGot) + ". Expected, in order :" + aExpected
       );
   }
   MMVII_INTERNAL_ASSERT_always(aNbArgTot==aVSpec.size(),"Interncl check size Value/Spec");
@@ -873,6 +881,13 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
   //  Initialize the paramaters
   for (size_t aK=0 ; aK<aNbArgTot; aK++)
   {
+      // Parsing errors are reported with the argument concerned
+      MMVII_ERR_CONTEXT
+      (
+          (aVSpec[aK]->Name().empty() ? "mandatory argument " + ToS(int(aK+1)) + " (" + aVSpec[aK]->Com() + ")"
+                                      : "optional argument " + aVSpec[aK]->Name())
+          + ", value given : [" + aVValues[aK] + "]"
+      );
       aVSpec[aK]->InitParam(aVValues[aK],! IsInit(aVSpec[aK]->AdrParam()));
       mSetInit.Add(aVSpec[aK]->AdrParam()); ///< Memorize this value was initialized
   }
@@ -1041,7 +1056,12 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
                 }
                 else
                 {
-                    MMVII_UserError(eTyUEr::eEmptyPattern,"Specified set of files was empty for [" +aVValues[aK] + "]");
+                    MMVII_UserError
+                    (
+                       eTyUEr::eEmptyPattern,
+                       "No file matches [" +aVValues[aK] + "] (searched in project directory [" + mDirProject
+                       + "]); check the name or pattern, and the directory of the data"
+                    );
                 }
             } else if (mVMainSets.at(aNum).size() == 1){
                 // If only 1 file matches the pattern, we replace the pattern in this arg by the matched file

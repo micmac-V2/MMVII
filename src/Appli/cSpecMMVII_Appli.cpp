@@ -1,4 +1,5 @@
 #include "MMVII_DeclareAllCmd.h"
+#include "MMVII_ErrContext.h"
 #include <algorithm>
 
 namespace MMVII
@@ -53,6 +54,9 @@ int cSpecMMVII_Appli::AllocExecuteDestruct(const std::vector<std::string> & aVAr
    aCptCallIntern++;
    if (TheCmdArgs.size() == 0)
        TheCmdArgs = aVArgs;
+
+   // Errors raised while this command runs are reported with its name
+   MMVII_ERR_CONTEXT("command " + mName);
 
    int aNbObjLive = cMemCheck::NbObjLive();
    // Add this one to check  destruction with unique_ptr

@@ -851,7 +851,16 @@ void cMMVII_BundleAdj::SetGaugeRelPause(const cParamFixGauge & aParam)
         }
     }
 
-    MMVII_INTERNAL_ASSERT_always(aWMaxInd.IsInit(),"Cannot compute relative gauge");
+    int aNbCamPC = 0;  // only used in the message below
+    for (const auto & aCam : mVSCPC)
+        if (aCam) aNbCamPC++;
+    MMVII_INTERNAL_ASSERT_User
+    (
+        aWMaxInd.IsInit(),
+        eTyUEr::eConstraintsError,
+        "Cannot compute the relative gauge: it needs a pair of perspective cameras (so at least 2 images), "
+        "the ones given for the gauge if any; perspective cameras available : " + ToS(aNbCamPC)
+    );
 
     cPt3di aIndMax = aWMaxInd.IndexExtre();
 

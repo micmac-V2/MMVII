@@ -1,6 +1,7 @@
 #include "MMVII_PCSens.h"
 #include "MMVII_DeclareCste.h"
 #include "MMVII_Sys.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_Radiom.h"
 #include "MMVII_2Include_Serial_Tpl.h"
 #include "MMVII_BlocRig.h"
@@ -130,6 +131,7 @@ std::string cDirsPhProj::ComputeFullDir(const std::string& aDirIn) const
 
 void cDirsPhProj::Finish()
 {
+    MMVII_ERR_CONTEXT("initialization of the project data [" + mPrefix + "]");
     //  Allow user to specify indiferrently short name of full name, will extract short name
     // for ex :   "MMVII-PhgrProj/Orient/Test/" ,  "Test/",  "Test" ...  =>   "Test"
     //
@@ -146,7 +148,12 @@ void cDirsPhProj::Finish()
     {
         if (! IsDirectory(mFullDirIn) )
         {
-            MMVII_UserError(eTyUEr::eDirInDoesntExist,"for dir in : "+mDirIn + " Type=" + E2Str(mMode));
+            MMVII_UserError
+            (
+                eTyUEr::eDirInDoesntExist,
+                "input " + E2Str(mMode) + " [" + mDirIn + "] not found, expected directory [" + mFullDirIn
+                + "]; check the name given, and the project directory (option " + GOP_DirProj + ")"
+            );
 //            StdOut()  << " mFullDirIn "  << mFullDirIn  << " " << IsDirectory(mFullDirIn) << "\n";
         }
     }
@@ -808,6 +815,7 @@ cSensorCamPC * cPhotogrammetricProject::ReadCamPC(const cDirsPhProj & aDP,const 
     }
     // Modif MPD : if we want to delete it ourself (ToDeleteAuto=false) it must not be a remanent object
     // cSensorCamPC * aCamPC =  cSensorCamPC::FromFile(aNameCam,!ToDelete);
+    MMVII_ERR_CONTEXT("reading the camera of image [" + aNameIm + "] from file [" + aNameCam + "]");
     cSensorCamPC * aCamPC =  cSensorCamPC::FromFile(aNameCam,ToDeleteAutom);
 
     if (ToDeleteAutom)
@@ -895,11 +903,12 @@ void cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,cSensorImag
 
      if (!SVP)
      {
-         std::string aErrorMessage = "Cannot get sensor for image " + aNameIm;
+         std::string aErrorMessage = "No orientation (sensor) found for image [" + aNameIm + "]";
          if (mDPOrient.DirInIsInit())
          {
-             aErrorMessage += " in Ori " + mDPOrient.DirIn();
+             aErrorMessage += " in Ori [" + mDPOrient.DirIn() + "] (directory [" + mDPOrient.FullDirIn() + "])";
          }
+         aErrorMessage += "; check that this image was oriented, and that its name matches the orientation files";
          MMVII_UserError
          (
              eTyUEr::eUnClassedError,

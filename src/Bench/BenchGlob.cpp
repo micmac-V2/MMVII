@@ -1,6 +1,7 @@
 #include "SymbDer/SymbDer_Common.h"
 #include "MMVII_DeclareCste.h"
 #include "cMMVII_Appli.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_PhgrDist.h"
 #include "MMVII_Geom3D.h"
 #include "MMVII_Radiom.h"
@@ -472,6 +473,13 @@ static void ErrHanldOneAndOne(const std::string & aType,const std::string &  aMe
    StrTestErrHandling = aMes;
 }
 
+// Test of the error context stack : the handler memorizes the context seen at the time of the error
+static std::vector<std::string>  VTestErrContext;
+static void ErrHandlContext(const std::string &,const std::string &,const char *,int)
+{
+   VTestErrContext = cErrContext::Stack();
+}
+
 
 
 
@@ -485,6 +493,31 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
        MMVII_INTERNAL_ASSERT_bench((1+1)==3,MesUneAndUne); // Theoreme  pas tres fondamental de l'arithmetique
        MMVII_RestoreDefaultHandle();
        MMVII_INTERNAL_ASSERT_bench(StrTestErrHandling==MesUneAndUne,"Error handling");
+   }
+
+   // The error context stack is seen from the handler, outermost first, and popped when the scope ends
+   {
+       // The bench itself runs inside a command, the stack is not empty
+       const size_t aNb0 = cErrContext::Stack().size();
+       MMVII_SetErrorHandler(ErrHandlContext);
+       {
+           MMVII_ERR_CONTEXT("outer");
+           {
+               MMVII_ERR_CONTEXT("inner");
+               MMVII_UserError(eTyUEr::eUnClassedError,"bench context");
+           }
+           const std::vector<std::string> aTwoLevels = VTestErrContext;
+           MMVII_UserError(eTyUEr::eUnClassedError,"bench context");
+           const std::vector<std::string> aOneLevel = VTestErrContext;
+           MMVII_RestoreDefaultHandle();
+           MMVII_INTERNAL_ASSERT_bench
+           (
+               (aTwoLevels.size()==aNb0+2) && (aTwoLevels[aNb0]=="outer") && (aTwoLevels[aNb0+1]=="inner"),
+               "Error context, two levels"
+           );
+           MMVII_INTERNAL_ASSERT_bench((aOneLevel.size()==aNb0+1) && (aOneLevel[aNb0]=="outer"),"Error context, inner popped");
+       }
+       MMVII_INTERNAL_ASSERT_bench(cErrContext::Stack().size()==aNb0,"Error context, outer popped");
    }
 
    // Begin with purging directory

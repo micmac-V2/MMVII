@@ -624,7 +624,13 @@ int cAppliBundlAdj::Exe()
 
     if (mCheckMeasureAdded)
     {
-        MMVII_INTERNAL_ASSERT_User(mMeasureAdded,eTyUEr::eUnClassedError,"Not any measure added");
+        MMVII_INTERNAL_ASSERT_User
+        (
+            mMeasureAdded,
+            eTyUEr::eUnClassedError,
+            "No measure for the adjustment; give at least one of : tie points (TPDir, AddTieP), ground points (GCP3D), "
+            "image points (GCP2D), topometric measures (TopoDirIn), LidarPhotogra, TLSTLS"
+        );
     }
 
     if (IsInit(&mParamShow_UK_UC))
