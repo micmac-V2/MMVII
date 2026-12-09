@@ -462,7 +462,7 @@ tREAL8  cMetaDataImage::FocalPixel(bool SVP) const
 
 cPt2dr  cMetaDataImage::PPPixel(bool SVP) const
 {
-   MMVII_INTERNAL_ASSERT_User((mPPPixel.x()>0) || SVP ,eTyUEr::eMissingInput,"Principal Point Pixel is not init for " + mNameImage);
+   MMVII_INTERNAL_ASSERT_tiny((mPPPixel.x()>0) || SVP ,"Principal Point Pixel is not init for " + mNameImage);
    return mPPPixel;
 }
 

@@ -210,7 +210,7 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         else
         {
            if ((aCam==nullptr) || (aCam->mSzPixel_Micron.x()<=0))
-              MMVII_UserError(eTyUEr::eNoFocale,"cannot determine the focal length in pixels of image [" + aNameIm + "] : no focal in its metadata, and no pixel size in the camera database");
+              MMVII_UserError(eTyUEr::eNoFocale,"cannot determine the focal length in pixels of image [" + aNameIm + "] : neither a focal in pixels nor a 35mm-equivalent focal in its metadata, and no pixel size for its camera in the database");
            cPt2dr aSzPMicron = aCam->mSzPixel_Micron;
            if (aSzPMicron.x() != aSzPMicron.y())
               MMVII_UserError(eTyUEr::eNotAvailable,"non-square pixels are not handled");
@@ -479,7 +479,7 @@ int cAppli_AddCamInDataBase::Exe()
     {
         if (!IsInit(&mParamCam))
         {
-             MMVII_UserError(eTyUEr::eBadOptParam,"option Param is required to add or overwrite a camera, and it could not be deduced from an image Exif");
+             MMVII_UserError(eTyUEr::eBadOptParam,"option Param is required to add or overwrite a camera, unless it can be deduced from the Exif of the given image");
         }
         aNewElem.mName = mNameCamera;
         aNewElem.mSzPixel_Micron = cPt2dr(mParamCam.at(0),mParamCam.at(1));

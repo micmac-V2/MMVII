@@ -349,7 +349,7 @@ int cAppli_SelectPairOriRel::Exe()
 
             if (aNbInit==0)
             {
-                MMVII_UserError(eTyUEr::eNoTiePOrEquiv,"no tie point source given: give one of the tie point directory options");
+                MMVII_UserError(eTyUEr::eMissingInput,"no tie point found between images [" + aV1.Attr().mNameIm + "] and [" + aV2.Attr().mNameIm + "] in the given tie point directories");
             }
 
             if ((int) anAS.mCpleH.NbH()  >= mNbMinHom)
