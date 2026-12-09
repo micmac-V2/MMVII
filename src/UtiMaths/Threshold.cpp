@@ -11,7 +11,7 @@ cVarThreshold::cVarThreshold(double aThresholdInit, double aThresholdFinal,
     mPartShrinking(aPartShrinking), mIsLinear(aIsLinear)
 {
     MMVII_INTERNAL_ASSERT_User((mPartShrinking>=0.)&&(mPartShrinking<=1.),
-                               eTyUEr::eUnClassedError,"PartShrinking must be in [0,1], got "+ToStr(mPartShrinking));
+                               eTyUEr::eBadOptParam,"PartShrinking must be in [0,1], got "+ToStr(mPartShrinking));
 
     //mThresholdInit = (aThresholdInit<0) ? INFINITY : aThresholdInit;
     //mThresholdFinal = (aThresholdFinal<0) ? INFINITY : aThresholdFinal;

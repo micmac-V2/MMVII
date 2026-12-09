@@ -386,7 +386,7 @@ int  cAppliGenerateEncoding::Exe()
    MMVII_INTERNAL_ASSERT_User
    (
         (mSpec.mBase4Name>=2)&&(mSpec.mBase4Name<=36),
-        eTyUEr::eUnClassedError,
+        eTyUEr::eBadOptParam,
         "Base shoulde be in [2 36]"
    );
 

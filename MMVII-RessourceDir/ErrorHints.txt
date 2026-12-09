@@ -3,7 +3,7 @@
 #   <Id>.doc : <documentation>     optional pointer to the documentation
 # Lines starting with # are ignored. Keep each hint on one line.
 DirInDoesntExist : the name is that of a folder inside MMVII-PhgrProj/<kind>/, not a path; if the project is elsewhere, give DirProj=<folder containing MMVII-PhgrProj>.
-BadOptP : optional arguments are written Name=Value (case does not matter); run MMVII <command> without argument to list the arguments of the command.
+BadOptP : optional arguments are written Name=Value (case does not matter), and their values must be consistent with each other; run MMVII <command> without argument to list the arguments of the command, and check the values given.
 BadOptP.doc : general documentation, section "Error BadOptP"
 MultOptP : an optional argument can be given several times only when it is a repeatable vector argument; see the help of the command.
 MultOptP.doc : general documentation, section "Error MultOptP"

@@ -225,7 +225,7 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
 std::vector<std::pair<int,int>> EpipTiles1D(int aK0,int aK1,int aSz,int aOverlap)
 {
     MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eUnClassedError, "Empty region to tile");
-    MMVII_INTERNAL_ASSERT_User((aOverlap>=0) && (aSz>aOverlap), eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User((aOverlap>=0) && (aSz>aOverlap), eTyUEr::eBadOptParam,
         "Tile size must be larger than the overlap (non negative) : size " + ToStr(aSz) + ", overlap " + ToStr(aOverlap));
     if (aK1-aK0 <= aSz)
         return {{aK0,aK1}};

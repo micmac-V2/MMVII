@@ -228,7 +228,7 @@ int cMDLB_AppliFormatTDEDM::Exe()
         break;
 
         default :
-              MMVII_UserError(eTyUEr::eUnClassedError,"Year specified not avalaible");
+              MMVII_UserError(eTyUEr::eBadOptParam,"Year specified not avalaible");
         break;
    }
 

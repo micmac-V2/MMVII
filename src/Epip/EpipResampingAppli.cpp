@@ -47,7 +47,7 @@ static std::array<cEpipCropMaskOpts,2> EpipPairCropOpts(const cEpipCropMaskOpts 
     std::array<cEpipCropMaskOpts,2> aRes{anOpt,anOpt};
     if ((! anOpt.mHasCrop) && (! aWriteInfo))
         return aRes;
-    MMVII_INTERNAL_ASSERT_User((anOpt.mMaster==1) || (anOpt.mMaster==2), eTyUEr::eUnClassedError, "Master must be 1 or 2");
+    MMVII_INTERNAL_ASSERT_User((anOpt.mMaster==1) || (anOpt.mMaster==2), eTyUEr::eBadOptParam, "Master must be 1 or 2");
 
     const int aKM = anOpt.mMaster - 1;   // master and slave indices in 0..1
     const cEpipolarMapping * aMaps[2] = {&aMap1,&aMap2};
@@ -154,7 +154,7 @@ void ResampleEpipImage(const cEpipCropMaskOpts & anOpt,
     const cPt2dr aCropP1 = anOpt.mHasCrop ? ToR(anOpt.mCropP1) : ToR(anEpipMap.EpipImSz());
     cEpipCropMapping aResampMap(anEpipMap, aCropP0);
     const cPt2di aOutSz( round_ni(aCropP1.x() - aCropP0.x()), round_ni(aCropP1.y() - aCropP0.y()) );
-    MMVII_INTERNAL_ASSERT_User((aOutSz.x() > 0) && (aOutSz.y() > 0), eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User((aOutSz.x() > 0) && (aOutSz.y() > 0), eTyUEr::eBadOptParam,
         "CropP1 must be strictly above/right of CropP0");
 
     const std::string anOutName = aOutDir + aOutBaseName;
@@ -283,7 +283,7 @@ int cAppli_EpipRectification::Exe()
 {
     mPhProj.FinishInit();
 
-    MMVII_INTERNAL_ASSERT_User(! mOutNamePat.empty(), eTyUEr::eUnClassedError, "OutName must not be empty");
+    MMVII_INTERNAL_ASSERT_User(! mOutNamePat.empty(), eTyUEr::eBadOptParam, "OutName must not be empty");
     // Names of the written images need an extension (GDAL chooses the format from it)
     mOutNamePat = EpipNameWithExtension(mOutNamePat);
     mCropMask.mMaskName = EpipNameWithExtension(mCropMask.mMaskName);
@@ -333,7 +333,7 @@ int cAppli_EpipRectification::Exe()
     aParams.mZMargin = mZMargin;
     aParams.mTiePMinNbRatio = mTiePMinNbRatio;
     aParams.mTiePMinNbFloor = mTiePMinNbFloor;
-    MMVII_INTERNAL_ASSERT_User(!(mPhProj.DPTieP().DirInIsInit() && mPhProj.DPMulTieP().DirInIsInit()),eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(!(mPhProj.DPTieP().DirInIsInit() && mPhProj.DPMulTieP().DirInIsInit()),eTyUEr::eBadOptParam,
         "TieP and MulTieP cannot be used together, give only one of them");
     if (mPhProj.DPTieP().DirInIsInit())
     {
@@ -387,17 +387,17 @@ int cAppli_EpipRectification::Exe()
         StdOut() << "W2 errors sigma (indep, px) : " << Color::info << aW2ResidIndep << Color::end << std::endl;
         if (aV1V2ResidIndep > mMaxResid)
         {
-            MMVII_UserError(eTyUEr::eUnClassedError,
+            MMVII_UserError(eTyUEr::eInconsistentData,
                 "Independent V1/V2 residual too high (" + ToStr(aV1V2ResidIndep) + " > " + ToStr(mMaxResid) + ")");
         }
         if (aW1ResidIndep > mMaxResid)
         {
-            MMVII_UserError(eTyUEr::eUnClassedError,
+            MMVII_UserError(eTyUEr::eInconsistentData,
                 "Independent W1 residual too high (" + ToStr(aW1ResidIndep) + " > " + ToStr(mMaxResid) + ")");
         }
         if (aW2ResidIndep > mMaxResid)
         {
-            MMVII_UserError(eTyUEr::eUnClassedError,
+            MMVII_UserError(eTyUEr::eInconsistentData,
                 "Independent W2 residual too high (" + ToStr(aW2ResidIndep) + " > " + ToStr(mMaxResid) + ")");
         }
 
@@ -569,7 +569,7 @@ int cAppli_EpipResampling::Exe()
     mPhProj.FinishInit();
     auto aModel = cEpipPairModel::FromFile(mNameModel);
 
-    MMVII_INTERNAL_ASSERT_User(! mOutNamePat.empty(), eTyUEr::eUnClassedError, "OutName must not be empty");
+    MMVII_INTERNAL_ASSERT_User(! mOutNamePat.empty(), eTyUEr::eBadOptParam, "OutName must not be empty");
     // Names of the written images need an extension (GDAL chooses the format from it)
     mOutNamePat = EpipNameWithExtension(mOutNamePat);
     mCropMask.mMaskName = EpipNameWithExtension(mCropMask.mMaskName);
@@ -580,7 +580,7 @@ int cAppli_EpipResampling::Exe()
         mOutDir += "/";
     CreateDirectories(mOutDir);
 
-    MMVII_INTERNAL_ASSERT_User(IsInit(&mCropMask.mCropP0) == IsInit(&mCropMask.mCropP1), eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(IsInit(&mCropMask.mCropP0) == IsInit(&mCropMask.mCropP1), eTyUEr::eBadOptParam,
         "CropP0 and CropP1 must be given together");
     mCropMask.mHasCrop = IsInit(&mCropMask.mCropP0);
     mCropMask.mMaskOn = mCropMask.mMask || IsInit(&mCropMask.mMaskName);
@@ -637,10 +637,10 @@ int cAppli_EpipResampling::Exe()
 
 int cAppli_EpipResampling::ExeTiles(const cEpipPairModel & aModel)
 {
-    MMVII_INTERNAL_ASSERT_User((mCropMask.mMaster==1) || (mCropMask.mMaster==2), eTyUEr::eUnClassedError, "Master must be 1 or 2");
-    MMVII_INTERNAL_ASSERT_User((mSzTiles.x()>0) && (mSzTiles.y()>0), eTyUEr::eUnClassedError, "SzTiles must be positive");
+    MMVII_INTERNAL_ASSERT_User((mCropMask.mMaster==1) || (mCropMask.mMaster==2), eTyUEr::eBadOptParam, "Master must be 1 or 2");
+    MMVII_INTERNAL_ASSERT_User((mSzTiles.x()>0) && (mSzTiles.y()>0), eTyUEr::eBadOptParam, "SzTiles must be positive");
     MMVII_INTERNAL_ASSERT_User((mSzOverL.x()>=0) && (mSzOverL.y()>=0) && (mSzOverL.x()<mSzTiles.x()) && (mSzOverL.y()<mSzTiles.y()),
-        eTyUEr::eUnClassedError, "SzOverL must be non negative and smaller than SzTiles");
+        eTyUEr::eBadOptParam, "SzOverL must be non negative and smaller than SzTiles");
 
     // Region of the master epipolar frame : all of it, or the given crop
     cPt2di aR0(0,0), aR1 = aModel.Map(mCropMask.mMaster).EpipImSz();

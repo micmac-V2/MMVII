@@ -62,7 +62,7 @@ int cAppli_ImportOBS::Exe()
     {
         aAllTopoDataIn.InsertCompObsFile( mNameObsFile );
     } else {
-        MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eUnClassedError,
+        MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eBadOptParam,
                                    "Error: obs file has not the correct \".obs\" extension")
     }
     std::string aInputFileDir;
