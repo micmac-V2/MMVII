@@ -215,7 +215,7 @@ void cAppli_ImportTLS::computeLineCol()
         if (mSL_importer.NoMiss())
             aCurrLine++;
         else
-            aCurrLine = (aPtAng.y()-mSL_importer.mPhiStart)/fabs(mPhiStepApprox);
+            aCurrLine = (aPtAng.y()-mSL_importer.mPhiStart)/mPhiStepApprox+0.5;
 
         if (-(aPtAng.y()-previousPhi)/mPhiStepApprox > aColChangeDetectorInPhistep)
         {
@@ -400,9 +400,9 @@ void cAppli_ImportTLS::computeAngStartStep()
         if (mSL_importer.AllPointsReturn())
         {
             mSL_importer.mPhiStart = mSL_importer.mVectPtsTPD.at(0).y();
-            mSL_importer.mThetaStart = NAN; // do it when line/col computed
+            mSL_importer.mThetaStart = mSL_importer.mVectPtsTPD.at(0).x();
             mSL_importer.mPhiStep = mSL_importer.mVectPtsTPD.at(1).y() - mSL_importer.mVectPtsTPD.at(0).y();
-            mSL_importer.mThetaStep = NAN;
+            mSL_importer.mThetaStep = mThetaStepApprox; // keep previous estimation
             StdOut() << "computeAngStartStep3 phistep "<<mSL_importer.mPhiStep<<"\n";
         } else {
             // only phi, for 2 existant successive points (hope this is not on a change of col)
