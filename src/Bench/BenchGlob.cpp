@@ -667,6 +667,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         BenchEpipolarZ(aParam);
         BenchEpipolarPC(aParam);
         BenchEpipolarPCCmd(aParam);
+        BenchErrorReport(aParam);
 
         Bench_HBA(aParam);
 

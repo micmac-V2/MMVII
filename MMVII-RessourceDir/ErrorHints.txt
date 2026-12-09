@@ -1,0 +1,52 @@
+# Hints shown under an error report. Format, one entry per line :
+#   <Id> : <hint>                  Id is the reference printed as ERROR [Id]
+#   <Id>.doc : <documentation>     optional pointer to the documentation
+# Lines starting with # are ignored. Keep each hint on one line.
+DirInDoesntExist : the name is that of a folder inside MMVII-PhgrProj/<kind>/, not a path; if the project is elsewhere, give DirProj=<folder containing MMVII-PhgrProj>.
+BadOptP : optional arguments are written Name=Value (case does not matter); run MMVII <command> without argument to list the arguments of the command.
+BadOptP.doc : general documentation, section "Error BadOptP"
+MultOptP : an optional argument can be given several times only when it is a repeatable vector argument; see the help of the command.
+MultOptP.doc : general documentation, section "Error MultOptP"
+InsufP : mandatory arguments are positional and come first; the message lists them in order. Quote values containing * or spaces so that the shell does not expand them.
+InsufP.doc : general documentation, section "Error InsufP"
+EmptyPattern : a pattern is a regular expression (for example '.*\.tif', not '*.tif') or the name of one file; quote it, and remember it is searched in the project directory (DirProj).
+BadBool : a boolean is one of 0, 1, false, true (case does not matter).
+BadBool.doc : general documentation, section "Error BadBool"
+BadInt : a number written without unit was expected for this argument; the help of the command gives its type.
+BadEnum : only the values listed in the message are accepted, spelled exactly as listed.
+BadEnum.doc : general documentation, section "Error BadEnum"
+ParseError : a vector or a structure is written between brackets, with commas and without space, like [a,b] (nested : [a,[b,c]]); see the help of the command for its fields.
+BadSize4Vector : a vector or a structure has a wrong number of fields; see the help of the command for the expected fields.
+OpenFile : check that the file exists, that its path is right relative to the current directory, and the access rights; for a file to write, that its directory exists and that the disk is not full.
+OpenFile.doc : general documentation, section "Error OpenFile"
+ReadFile : the file exists but cannot be read to its end; check that it is complete and that you have read rights.
+WriteFile : check the access rights on the folder and that the disk is not full.
+FileSetN : the file exists but is not a valid set of names in MMVII (V1 or V2 xml format).
+FileSetN.doc : general documentation, section "Error FileSetN"
+IntWithoutS.doc : general documentation, section "Error IntWithoutS"
+ConstraintsError : check that every unknown is constrained by enough well distributed measures, freeze or release parameters accordingly, and look for degenerate data (identical points, aligned points, missing overlap)
+JSonBadPunct : the JSON file is malformed; check commas, colons, braces and brackets near the position of the error (a JSON validator helps).
+ParseBadClose : a bracket, brace or tag is not closed or is closed by another one; check the file near the position of the error.
+XmlTopTag : the file is not an xml file of the expected kind; check that it is the right file and that its first tag is the expected one.
+FileRelN : the file exists but is not a valid relation between names in MMVII (xml format, or text with two names per line).
+BadPattern : the regular expression is invalid; remember it is a full-match pattern, not a shell wildcard (use .* and not *).
+MkDir : the directory cannot be created; check the rights and the free space of the target location.
+RmFile : the file or directory cannot be removed; check that it is not in use and that you have write rights.
+NoModeInEditRel : give one of the edit modes of the command, see its help.
+MultiModeInEditRel : only one edit mode may be given at a time.
+NoFocale : the focal length is not in the image metadata; give it explicitly, or use a calibration, or add the camera to the camera database.
+NoFocaleEqui35 : the 35mm-equivalent focal length is not in the image metadata; give the focal explicitly or use a calibration.
+NoAperture : the aperture is not in the image metadata.
+NoNumberPixel : the image size could not be determined; check that the image file is readable.
+NoCameraName : the camera name is not in the image metadata; give it explicitly.
+NoTieP_MulTiep_ObjMesInstr : give at least one source of measures, by its directory option (see the help of the command).
+SysCo : check the coordinate system definition (PROJ string, EPSG code, or MMVII local system) and the spelling of its name; see the command SysCo help.
+BadPostifx : the file extension is not supported by this command; see the help for the accepted formats.
+UnexpetedEmptyData : the data required by the command is empty; check the input files and directories.
+MissingInput : an input expected by the command was not found; check the project directory, the names given for the input directories, and that the previous step of the processing was run.
+NotEnoughData : there are too few measures for this computation; check that the points are measured (or matched) in enough images and that the filters or thresholds are not too strict.
+DegenerateData : the geometry of the data does not allow the computation (aligned or coplanar points, no baseline, no overlap, ...); check the data and the options of the command.
+UnknownName : the name is not known to the command (point, image, camera, interpolator, ...); check its spelling and that it exists in the input data.
+BadFileFormat : the content or the name of the file does not follow the expected format; check the format option and a few lines of the file.
+NotAvailable : this feature is not available in this case or in this build of MMVII.
+InconsistentData : the input data contradict each other (sizes, names, coordinate systems, ...); check that they come from the same project and processing.

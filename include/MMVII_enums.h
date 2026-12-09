@@ -281,6 +281,13 @@ enum class eTyUEr
               eMultipleTargetInOneImage,
               eSysCo,
               eConstraintsError,
+              eMissingInput,
+              eNotEnoughData,
+              eDegenerateData,
+              eUnknownName,
+              eBadFileFormat,
+              eNotAvailable,
+              eInconsistentData,
               eUnClassedError,
               eNbVals
            };

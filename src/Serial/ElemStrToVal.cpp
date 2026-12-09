@@ -273,6 +273,13 @@ template<> cE2Str<eTyUEr>::tMapE2Str cE2Str<eTyUEr>::mE2S
                 {eTyUEr::eMultipleTargetInOneImage,"MultipleTargetInOneImage,"},
                 {eTyUEr::eSysCo,"SysCo"},
                 {eTyUEr::eConstraintsError,"ConstraintsError"},
+                {eTyUEr::eMissingInput,"MissingInput"},
+                {eTyUEr::eNotEnoughData,"NotEnoughData"},
+                {eTyUEr::eDegenerateData,"DegenerateData"},
+                {eTyUEr::eUnknownName,"UnknownName"},
+                {eTyUEr::eBadFileFormat,"BadFileFormat"},
+                {eTyUEr::eNotAvailable,"NotAvailable"},
+                {eTyUEr::eInconsistentData,"InconsistentData"},
                 {eTyUEr::eUnClassedError,"UnClassedError"}
            };
 

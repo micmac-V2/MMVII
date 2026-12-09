@@ -108,6 +108,7 @@ void BenchEpipolar(cParamExeBench & aParam);
 void BenchEpipolarCrop(cParamExeBench & aParam); ///< Crop, mask, slave crop and tiles of the epipolar resampling
 void BenchEpipolarZ(cParamExeBench & aParam); ///< Z interval of the epipolar rectification: sensor, tie points, ZIntv
 void BenchEpipolarPC(cParamExeBench & aParam); ///< Closed-form epipolar rectification of central perspective cameras, compared with the generic one
+void BenchErrorReport(cParamExeBench & aParam); ///< Report of failing commands : reference, cause, context, hint
 void BenchEpipolarPCCmd(cParamExeBench & aParam); ///< EpipRectification and EpipResampling on central perspective cameras
 
 void BenchCloudEpipProjectOnGround(cParamExeBench & aParam); ///< Project a cloud on ground, using epipolar pairs, a disparity map and camera orientations
