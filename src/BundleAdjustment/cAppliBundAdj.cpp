@@ -628,8 +628,9 @@ int cAppliBundlAdj::Exe()
         (
             mMeasureAdded,
             eTyUEr::eMissingInput,
-            "No measure for the adjustment; give at least one of : tie points (TPDir, AddTieP), ground points (GCP3D), "
-            "image points (GCP2D), topometric measures (TopoDirIn), LidarPhotogra, TLSTLS"
+            std::string("No measure for the adjustment; give at least one of : tie points (TPDir, AddTieP), ground points (GCP3D) "
+            "with their image measures (GCP2D), topometric measures (TopoDirIn), LidarPhotogra, TLSTLS")
+            + (mGCP3D.empty() ? "" : ". GCP3D was given, but ground points alone are not measures: they need image measures GCP2D")
         );
     }
 
