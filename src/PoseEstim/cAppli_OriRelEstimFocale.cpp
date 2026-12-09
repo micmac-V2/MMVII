@@ -306,7 +306,7 @@ int cAppli_OriRelEstimFocale::Exe()
             break;
 
             default :
-                 MMVII_UnclasseUsEr("Unhandled type of projection");
+                 MMVII_UserError(eTyUEr::eNotAvailable,"Unhandled type of projection");
             break;
         }
 

@@ -170,7 +170,7 @@ tPtrSysCo  cPhotogrammetricProject::CurSysCo(const cDirsPhProj & aDP,bool SVP, b
     if (! ExistFile(aPath))
     {
        if (! SVP)
-           MMVII_UnclasseUsEr("CurSysCo does not exist : " + aPath);
+           MMVII_UnclasseUsEr("the coordinate system file [" + aPath + "] does not exist (is the current system defined for this project ?)");
        return tPtrSysCo(nullptr);
     }
 

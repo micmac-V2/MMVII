@@ -95,7 +95,7 @@ const cInterpolSpec * cInterpolSpec::OfName(const std::string & aName,bool aSVP)
            return aSpec;
 
     if (! aSVP)
-       MMVII_UnclasseUsEr("Unknown interpolator [" + aName + "], expecting one of " + StrAllNames());
+       MMVII_UserError(eTyUEr::eUnknownName,"Unknown interpolator [" + aName + "], expecting one of " + StrAllNames());
     return nullptr;
 }
 

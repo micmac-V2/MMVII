@@ -627,7 +627,7 @@ int cAppliBundlAdj::Exe()
         MMVII_INTERNAL_ASSERT_User
         (
             mMeasureAdded,
-            eTyUEr::eUnClassedError,
+            eTyUEr::eMissingInput,
             "No measure for the adjustment; give at least one of : tie points (TPDir, AddTieP), ground points (GCP3D), "
             "image points (GCP2D), topometric measures (TopoDirIn), LidarPhotogra, TLSTLS"
         );

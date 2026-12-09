@@ -527,7 +527,7 @@ bool   cSensorCamPC::HasImageAndDepth() const {return true;}
 cSensorImage * cSensorCamPC::CropSensor(const cPt2di & aP0,const cPt2di & aSz) const
 {
     // The image loops on its width (360 degrees), a crop is not a simple shift
-    MMVII_INTERNAL_ASSERT_User(mInternalCalib->TypeProj()!=eProjPC::eEquiRect,eTyUEr::eUnClassedError,"CropSensor: not implemented for EquiRect cameras");
+    MMVII_INTERNAL_ASSERT_User(mInternalCalib->TypeProj()!=eProjPC::eEquiRect,eTyUEr::eNotAvailable,"CropSensor: not implemented for EquiRect cameras");
     auto * aCalib = mInternalCalib->CropCalib(aP0,aSz,mInternalCalib->Name() + "_Crop");
     cMMVII_Appli::AddObj2DelAtEnd(aCalib);  // a sensor never owns its calib
     return new cSensorCamPC(NameImage(),Pose(),aCalib);

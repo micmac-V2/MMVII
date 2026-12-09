@@ -794,9 +794,11 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
              // Name does not correspond to spec
              MMVII_INTERNAL_ASSERT_User
              (  aNbSpecGot!=0  ,eTyUEr::eBadOptParam,
-                "\""+aName +"\" is not an optional argument of command " + mSpecs.Name()
-                + " (name misspelled, or a mandatory argument is missing before it ?); run MMVII "
-                + mSpecs.Name() + " without argument to list the arguments");
+                aValue.empty() && (std::string(aArgK).find('=')==std::string::npos) ?
+                  "unexpected argument [" + aName + "] for command " + mSpecs.Name() + ": it takes " + ToS(aNbObl)
+                  + " mandatory arguments, any further one must be written Name=Value"
+                : "\""+aName +"\" is not an optional argument of command " + mSpecs.Name()
+                  + " (misspelled, or a mandatory argument is missing before it ?)");
 
              aVValues.push_back(aValue);
           }
@@ -1059,8 +1061,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
                     MMVII_UserError
                     (
                        eTyUEr::eEmptyPattern,
-                       "No file matches [" +aVValues[aK] + "] (searched in project directory [" + mDirProject
-                       + "]); check the name or pattern, and the directory of the data"
+                       "No file matches [" +aVValues[aK] + "] (searched in project directory [" + mDirProject + "])"
                     );
                 }
             } else if (mVMainSets.at(aNum).size() == 1){

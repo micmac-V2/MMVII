@@ -183,7 +183,7 @@ bool IsFileGivenTag(bool Is2007,const std::string & aNameFile,const std::string 
 void cSerialFileParser::Error(const std::string & aMesLoc)
 {
     std::string aMesGlob =   aMesLoc + "\n"
-                           + "while processing file=" +  mMMIs.Name() + " at char " + ToS(int(Ifs().tellg()));
+                           + "in file [" +  mMMIs.Name() + "], at character " + ToS(int(Ifs().tellg()));
 
     MMVII_UnclasseUsEr(aMesGlob);
 }
@@ -445,33 +445,33 @@ void cJsonSerialTokenParser::CheckOnClose(const cSerialTree & aTree,const std::s
      // other  case are user error
 
      //  case open dont match close
-     MMVII_INTERNAL_ASSERT_User((aIndOpen==aIndClose),eTyUEr::eParseBadClose,"Bad open/close : \"" + aTree.Value() +"/" + aStr + "\" ");
+     MMVII_INTERNAL_ASSERT_User((aIndOpen==aIndClose),eTyUEr::eParseBadClose,"badly matched brackets in a JSON file: [" + aTree.Value() + "] closed by [" + aStr + "]");
 
 
      size_t aSz = aTree.Sons().size();
      if (aIndOpen==0) // we are in  a stuff like "{ "a":1 , ...}"
      {
              // test punctuations
-         MMVII_INTERNAL_ASSERT_User((aSz==0) || (aSz%4==3),eTyUEr::eJSonBadPunct,"Bad size inside a json \"{...}\"");
+         MMVII_INTERNAL_ASSERT_User((aSz==0) || (aSz%4==3),eTyUEr::eJSonBadPunct,"malformed JSON: wrong number of elements between the braces/brackets (missing or extra comma, colon or value ?)");
 
          for (size_t aKS=0 ; aKS<aSz ; aKS+=4)
          {
              std::string aS = aTree.Sons().at(aKS+1).Value() ;
-             MMVII_INTERNAL_ASSERT_User(aS==":",eTyUEr::eJSonBadPunct,"Got \""+ aS + "\" instead of \":\"");
+             MMVII_INTERNAL_ASSERT_User(aS==":",eTyUEr::eJSonBadPunct,"malformed JSON: found [" + aS + "] where a colon is expected");
              if (aKS+3<aSz)
              {
                   aS = aTree.Sons().at(aKS+3).Value() ;
-                  MMVII_INTERNAL_ASSERT_User(aS==",",eTyUEr::eJSonBadPunct,"Got \""+ aS + "\" instead of \",\"");
+                  MMVII_INTERNAL_ASSERT_User(aS==",",eTyUEr::eJSonBadPunct,"malformed JSON: found [" + aS + "] where a comma is expected");
              }
          }
      }
      else if (aIndOpen==1)
      {
-         MMVII_INTERNAL_ASSERT_User((aSz==0) || (aSz%2==1),eTyUEr::eJSonBadPunct,"Bad size inside a json \"{...}\"");
+         MMVII_INTERNAL_ASSERT_User((aSz==0) || (aSz%2==1),eTyUEr::eJSonBadPunct,"malformed JSON: wrong number of elements between the braces/brackets (missing or extra comma, colon or value ?)");
          for (size_t aKS=1 ; aKS<aSz ; aKS+=2)
          {
              std::string aS = aTree.Sons().at(aKS).Value() ;
-             MMVII_INTERNAL_ASSERT_User(aS==",",eTyUEr::eJSonBadPunct,"Got \""+ aS + "\" instead of \",\"");
+             MMVII_INTERNAL_ASSERT_User(aS==",",eTyUEr::eJSonBadPunct,"malformed JSON: found [" + aS + "] where a comma is expected");
          }
      }
 }
@@ -655,7 +655,7 @@ cSerialTree::cSerialTree(cSerialGenerator & aGenerator,const std::string & aValu
 // if (DEBUG) StdOut() << "cSerialTree::cSerialTree " << __LINE__ << std::endl;
             if (aDepth!=0)
             {
-               MMVII_UnclasseUsEr("cSerialTree unexpected EOF");
+               MMVII_UnclasseUsEr("unexpected end of file: a bracket, brace or tag is not closed");
             }
             return;
         }

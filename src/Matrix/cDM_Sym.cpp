@@ -63,7 +63,7 @@ void OnEigenNoSucc(const  char * aMesg,int aLine,const char * aFile)
 
     if (VEigenDoTestSucces.back() == eLevelCheck::Error)
     {
-        MMVII_INTERNAL_ERROR("Unhandled error in Eigen operation");
+        MMVII_UserError(eTyUEr::eConstraintsError,std::string("a linear system could not be solved (") + aMesg + "): it is probably singular or ill-conditioned, e.g. unknowns not constrained by the data (too few or badly distributed measures), degenerate geometry, or invalid (NaN) values in the input");
     }
 }
 

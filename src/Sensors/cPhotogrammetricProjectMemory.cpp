@@ -178,7 +178,7 @@ tPoseR  cPhotogrammetricProjectMemory::ReadPoseCamPC(const std::string & aNameIm
 
 void  cPhotogrammetricProjectMemory::SaveSensor(const cSensorImage &) const
 {
-    MMVII_UserError(eTyUEr::eUnClassedError, "cPhotogrammetricProjectMemory::SaveSensor: not supported in memory mode");
+    MMVII_UserError(eTyUEr::eNotAvailable, "cPhotogrammetricProjectMemory::SaveSensor: not supported in memory mode");
 }
 
 void  cPhotogrammetricProjectMemory::SaveCamPC(const cSensorCamPC & aCam) const
@@ -191,7 +191,7 @@ void  cPhotogrammetricProjectMemory::SaveCamPC(const cSensorCamPC & aCam) const
 
 void  cPhotogrammetricProjectMemory::SaveCalibPC(const cPerspCamIntrCalib &) const
 {
-    MMVII_UserError(eTyUEr::eUnClassedError, "cPhotogrammetricProjectMemory::SaveCalibPC: not supported in memory mode");
+    MMVII_UserError(eTyUEr::eNotAvailable, "cPhotogrammetricProjectMemory::SaveCalibPC: not supported in memory mode");
 }
 
 void  cPhotogrammetricProjectMemory::ReadHomol(cSetHomogCpleIm & aSet,
@@ -211,7 +211,7 @@ void  cPhotogrammetricProjectMemory::SaveHomol(const cSetHomogCpleIm &,
                                                const std::string &,
                                                const std::string &) const
 {
-    MMVII_UserError(eTyUEr::eUnClassedError, "cPhotogrammetricProjectMemory::SaveHomol: not supported in memory mode");
+    MMVII_UserError(eTyUEr::eNotAvailable, "cPhotogrammetricProjectMemory::SaveHomol: not supported in memory mode");
 }
 
 void  cPhotogrammetricProjectMemory::ReadMultipleTiePFromFolder(const std::string & /*aFolder*/,

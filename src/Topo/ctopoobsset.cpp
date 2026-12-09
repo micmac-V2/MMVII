@@ -245,12 +245,12 @@ bool cTopoObsSetStation::initialize()
     // set origin
     std::string aOriginName;
 
-    MMVII_INTERNAL_ASSERT_User(getAllObs().size()>0, eTyUEr::eUnClassedError, "Error: Obs Set without obs.")
+    MMVII_INTERNAL_ASSERT_User(getAllObs().size()>0, eTyUEr::eUnClassedError, "topometry: a set of observations is empty")
     aOriginName = getObs(0)->getPointName(0);
     // check that every obs goes from the same point
     for (auto &aObs : getAllObs())
     {
-        MMVII_INTERNAL_ASSERT_User(aObs->getPointName(0)==aOriginName, eTyUEr::eUnClassedError, "Error: Obs Set with several origins")
+        MMVII_INTERNAL_ASSERT_User(aObs->getPointName(0)==aOriginName, eTyUEr::eInconsistentData, "topometry: the observations of one set must all start from the same origin point")
     }
     setOrigin(aOriginName); // use 1st from name as station name
 

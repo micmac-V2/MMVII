@@ -359,7 +359,7 @@ void cAppli_Rename::TestSet(const std::string & aNameOut)
 {
     if (BoolFind(mSetOut,aNameOut))
     {
-        MMVII_UnclasseUsEr("Proposed replacement would create a conflict");
+        MMVII_UnclasseUsEr("the replacement would give the same new name to several files");
     }
     mSetOut.insert(aNameOut);
 }
@@ -459,7 +459,7 @@ int cAppli_Rename::Exe()
                 StdOut() << " * "<< aOut << " <=== " << aIn << "\n";
             }
         }
-        MMVII_UnclasseUsEr("Renaming woul lead to lost file");
+        MMVII_UnclasseUsEr("the renaming would overwrite an existing file");
     }
 
     if (mDoReplace)
@@ -583,7 +583,7 @@ int cAppli_Rename::OldExe()
        auto aStrOut = aPair.second;
        if (ExistFile(aStrOut) && (! BoolFind(mSetOut,aStrOut)))
        {
-           MMVII_UnclasseUsEr("File already exist");
+           MMVII_UnclasseUsEr("the target file already exists");
        }
     }
     //StdOut() << " NbFiles= " << aVInOut.size() << "\n";

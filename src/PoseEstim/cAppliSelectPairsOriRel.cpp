@@ -349,7 +349,7 @@ int cAppli_SelectPairOriRel::Exe()
 
             if (aNbInit==0)
             {
-                MMVII_UnclasseUsEr("No homologous source indicated");
+                MMVII_UserError(eTyUEr::eNoTiePOrEquiv,"no tie point source given: give one of the tie point directory options");
             }
 
             if ((int) anAS.mCpleH.NbH()  >= mNbMinHom)

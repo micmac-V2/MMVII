@@ -440,7 +440,7 @@ cAffin2D<tREAL8> cAppliCloudProjectOnGround::ReadTFW(const std::string & aNameTF
     }
     aFtfw.close();
 
-    MMVII_INTERNAL_ASSERT_User(acontent.size() >= 6,eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(acontent.size() >= 6,eTyUEr::eBadFileFormat,
         "ReadTFW : expected at least 6 lines in TFW file " + aNameTFW);
 
     // TFW layout matches GenTFW : VX.x VX.y VY.x VY.y Tr.x Tr.y

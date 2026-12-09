@@ -131,7 +131,7 @@ int cAppli_GCPAbsOri::Exe()
     }
 
     //we need at least 3 correspondences
-    MMVII_INTERNAL_ASSERT_User(aInPts.size()>= 3, eTyUEr::eUnClassedError, "Not enough points (the minimum is 3 points with 2 views)!");
+    MMVII_INTERNAL_ASSERT_User(aInPts.size()>= 3, eTyUEr::eNotEnoughData, "not enough ground points to orient (need at least 3 points, each seen in at least 2 images)");
 
     //estimate 3d similarity
    // mSim = mSim.StdGlobEstimate(aInPts,aOutPts,&mRes2,nullptr,cParamCtrlOpt::Default());

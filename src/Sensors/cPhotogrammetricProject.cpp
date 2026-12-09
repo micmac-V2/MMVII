@@ -152,7 +152,7 @@ void cDirsPhProj::Finish()
             (
                 eTyUEr::eDirInDoesntExist,
                 "input " + E2Str(mMode) + " [" + mDirIn + "] not found, expected directory [" + mFullDirIn
-                + "]; check the name given, and the project directory (option " + GOP_DirProj + ")"
+                + "]"
             );
 //            StdOut()  << " mFullDirIn "  << mFullDirIn  << " " << IsDirectory(mFullDirIn) << "\n";
         }
@@ -615,7 +615,7 @@ bool cPhotogrammetricProject::AtLeastOneTiePModeIsInit() const
 
 void cPhotogrammetricProject::AssertAtLeastOneTiePModeIsInit() const
 {
-    MMVII_INTERNAL_ASSERT_User(AtLeastOneTiePModeIsInit(),eTyUEr::eNoTiePOrEquiv,"None of possible tie points source was init");
+    MMVII_INTERNAL_ASSERT_User(AtLeastOneTiePModeIsInit(),eTyUEr::eNoTiePOrEquiv,"no tie point source given: give one of the tie point directory options");
 }
 
 
@@ -660,7 +660,7 @@ cCalibRadiomIma * cPhotogrammetricProject::ReadCalibRadiomIma(const std::string 
     if (ExistFile(aNameFile))
        return cCalRadIm_Pol::FromFile(aNameFile);
 
-   MMVII_UserError(eTyUEr::eUnClassedError,"Cannot determine Image RadiomCalib  for :" + aNameIm + " in " + mDPRadiomModel.DirIn());
+   MMVII_UserError(eTyUEr::eMissingInput,"Cannot determine Image RadiomCalib  for :" + aNameIm + " in " + mDPRadiomModel.DirIn());
    return nullptr;
 }
 
@@ -1135,7 +1135,7 @@ void cPhotogrammetricProject::LoadGCP3D(cSetMesGndPt& aSetMes,cMes3DDirInfo * aM
    MMVII_INTERNAL_ASSERT_User
    (
        !aListFileGCP.empty(),
-       eTyUEr::eUnClassedError,
+       eTyUEr::eMissingInput,
        "no ground control point file found in [" + mDPGndPt3D.FullDirIn() + "] (or none matches the filter)"
    );
 
@@ -1344,7 +1344,7 @@ void  cPhotogrammetricProject::ReadMultipleTieP(cVecTiePMul& aVPm,const std::str
 
    if (! ExistFile(aNameFile))
    {
-     MMVII_INTERNAL_ASSERT_User(SVP,eTyUEr::eUnClassedError,"Cannot find Multi Tie Points for " + aNameIm);
+     MMVII_INTERNAL_ASSERT_User(SVP,eTyUEr::eMissingInput,"Cannot find Multi Tie Points for " + aNameIm);
    }
    else
        ReadFromFile(aVPm.mVecTPM,aNameFile);
@@ -1658,7 +1658,7 @@ std::vector<cDataSolOriTriplet> cPhotogrammetricProject::ReadAllTriplets(const s
     }
     if (aRes.empty() && (!OkEmpty))
     {
-        MMVII_UserError(eTyUEr::eUnExpectedEmptyData,"Empty set of triplet");
+        MMVII_UserError(eTyUEr::eUnExpectedEmptyData,"the set of image triplets is empty (no triplet file, or no triplet in it)");
     }
     return aRes;
 }

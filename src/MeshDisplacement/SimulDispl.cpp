@@ -142,7 +142,7 @@ namespace MMVII
             if (aPair.first == mInterpName)
                aParamDef = aPair.second;
 
-        MMVII_INTERNAL_ASSERT_User(!aParamDef.empty(), eTyUEr::eUnClassedError,
+        MMVII_INTERNAL_ASSERT_User(!aParamDef.empty(), eTyUEr::eUnknownName,
                                    "Unknown interpolator name [" + mInterpName + "], expecting one of " + StrInterNames());
 
         return cDiffInterpolator1D::AllocFromNames( IsInit(&mInterpParams) ? mInterpParams : aParamDef);

@@ -362,7 +362,7 @@ bool cTLSImporter::read(const std::string & aName, bool OkNone,
     {
         if (! OkNone)
         {
-           MMVII_UnclasseUsEr("Cannot read cloud for " + aName);
+           MMVII_UserError(eTyUEr::eMissingInput,"cannot read the point cloud of scan [" + aName + "]");
         }
         return false;
     }

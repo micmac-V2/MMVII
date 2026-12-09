@@ -111,7 +111,7 @@ cAnalyseTSOF::cAnalyseTSOF(const std::string& aNameFile,bool SVP) :
         }
     }
     if (! SVP)
-       MMVII_UnclasseUsEr("AnalyseFileSensor dont recognize : " + aNameFile);
+       MMVII_UserError(eTyUEr::eBadFileFormat,"the file [" + aNameFile + "] is not recognized as a sensor file (not a known RPC, DIMAP or MMVII format)");
     return ;
 }
 

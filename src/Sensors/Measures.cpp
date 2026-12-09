@@ -680,7 +680,7 @@ void cSetMesPtOf1Im::AddMeasureIfNew(const cMesIm1Pt & aNewM,tREAL8 aTolDupl)
             else
             {
                 StdOut() << "PTS=" << aM.mPt << " " << aNewM.mPt << "\n";
-                MMVII_UnclasseUsEr("Duplicate measure added for point : " + aM.mNamePt + " in Image " +mNameIm);
+                MMVII_UnclasseUsEr("point [" + aM.mNamePt + "] is measured twice in image [" + mNameIm + "]");
             }
          }
     }

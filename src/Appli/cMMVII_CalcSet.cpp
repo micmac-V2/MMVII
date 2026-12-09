@@ -585,7 +585,7 @@ int cAppli_EditRel::Exe()
    {
       if (m2Set)
       {
-         MMVII_UserError(eTyUEr::e2PatInModeLineEditRel,"In mode Line, cannot use multiple pattern in edit rel");
+         MMVII_UserError(eTyUEr::e2PatInModeLineEditRel,"EditRel in mode Line takes a single pattern, several were given");
       }
 
       std::vector<const std::string *> aV1;
@@ -613,11 +613,11 @@ int cAppli_EditRel::Exe()
    {
        if (mNbMode==0)
        {
-           MMVII_UserError(eTyUEr::eNoModeInEditRel,"No edit mode selected");
+           MMVII_UserError(eTyUEr::eNoModeInEditRel,"EditRel: no edit mode selected, choose one of the modes");
        }
        if (mNbMode>1)
        {
-           MMVII_UserError(eTyUEr::eMultiModeInEditRel,"Multi edit mode :"+mModeUsed);
+           MMVII_UserError(eTyUEr::eMultiModeInEditRel,"EditRel: several edit modes selected (at least [" + mModeUsed + "] and another), choose only one");
        }
    }
 

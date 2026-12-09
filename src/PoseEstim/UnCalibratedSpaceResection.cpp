@@ -757,7 +757,7 @@ void cAppli_UncalibSpaceResection::DoMedianCalib()
          else
          {
              // No reason dont exit
-             MMVII_UserError(eTyUEr::eOpenFile,"No calib file found");
+             MMVII_UserError(eTyUEr::eOpenFile,"no calibration file found for the images (check the input Calib directory)");
          }
      }
      bool isRecursGAIP = false;

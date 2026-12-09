@@ -70,7 +70,7 @@ cPt2dr cEpipMappingPC::ValueInDomain(const cPt2dr& aPt) const
 {
     // direction of the bundle in the frame of the virtual camera, then pinhole projection
     const cPt3dr aDir = mRot.Inverse(Cam().Image2Bundle(aPt).V12());
-    MMVII_INTERNAL_ASSERT_User(aDir.z()>0,eTyUEr::eUnClassedError,"Epipolar rectification: a bundle is behind the virtual camera, the pair is too convergent for a common pinhole rectification");
+    MMVII_INTERNAL_ASSERT_User(aDir.z()>0,eTyUEr::eDegenerateData,"Epipolar rectification: a bundle is behind the virtual camera, the pair is too convergent for a common pinhole rectification");
     return cPt2dr(aDir.x(),aDir.y()) * (mFocal/aDir.z()) + mCamPP - ToR(mEpipImFrame.P0());
 }
 
@@ -119,11 +119,11 @@ cEpipModelPC cEpipolarRectificationPC::Compute()
 {
     // A 360 degrees image has bundles in every direction, no pinhole virtual camera can receive them
     for (const cSensorCamPC * aCam : {&mCam1,&mCam2})
-        MMVII_INTERNAL_ASSERT_User(aCam->InternalCalib()->TypeProj()!=eProjPC::eEquiRect,eTyUEr::eUnClassedError,
+        MMVII_INTERNAL_ASSERT_User(aCam->InternalCalib()->TypeProj()!=eProjPC::eEquiRect,eTyUEr::eNotAvailable,
             "Closed form epipolar rectification is not implemented for EquiRect (360 degrees) cameras, image " + aCam->NameImage());
 
     // X axis : baseline
-    MMVII_INTERNAL_ASSERT_User(Norm2(mCam2.Center()-mCam1.Center())>1e-12,eTyUEr::eUnClassedError,"Epipolar rectification: the two cameras have the same centre");
+    MMVII_INTERNAL_ASSERT_User(Norm2(mCam2.Center()-mCam1.Center())>1e-12,eTyUEr::eDegenerateData,"Epipolar rectification: the two cameras have the same centre");
 
     cPt2di aSzIm = PtSupEq(mCam1.Sz(),mCam2.Sz());
 
@@ -169,7 +169,7 @@ cEpipModelPC cEpipolarRectificationPC::Compute()
     int aSzY= round_ni(aYMax-aYMin);
 
     MMVII_INTERNAL_ASSERT_User( (aSzY>0), 
-                                eTyUEr::eUnClassedError,
+                                eTyUEr::eDegenerateData,
                                 "Epipolar rectification: the two images have no common rows (no overlap in the epipolar frame), check the orientations");
 
     aMap1 = std::make_unique<cEpipMappingPC>(mCam1,
@@ -215,7 +215,7 @@ cEpipModelPC cEpipolarRectificationPC::Compute()
 
     int aSzX= round_ni(std::min(aBoxEp1.Sz().x()-aDX1,aBoxEp2.Sz().x()-aDX2));
 
-    MMVII_INTERNAL_ASSERT_User((aSzX>0), eTyUEr::eUnClassedError , "Epipolar rectification: no common columns after aligning the mean disparity, check the Z interval (ZIntv=)");
+    MMVII_INTERNAL_ASSERT_User((aSzX>0), eTyUEr::eDegenerateData , "Epipolar rectification: no common columns after aligning the mean disparity, check the Z interval (ZIntv=)");
 
     // Final Epipolar Mappings
     aMap1 = std::make_unique<cEpipMappingPC>(mCam1,

@@ -205,11 +205,11 @@ void cBA_Topo::FromData(cPhotogrammetricProject *aPhProj)
             aPtsNamesUninit += aName + " ";
     }
     MMVII_INTERNAL_ASSERT_User(aPtsNamesUninit.empty(), eTyUEr::eUnClassedError,
-                               "Error: Initialization has failed for points: "+aPtsNamesUninit)
+                               "topometry: the coordinates of these points could not be initialized (no ground point, no usable observation chain): "+aPtsNamesUninit)
     for (auto & aSet: mAllObsSets)
     {
         MMVII_INTERNAL_ASSERT_User(aSet->isInit(), eTyUEr::eUnClassedError,
-                                   "Error: Obs Set initialization failed: \""+aSet->getObs(0)->toString()+"\"")
+                                   "topometry: a set of observations could not be initialized, first one is [" + aSet->getObs(0)->toString() + "] (points unknown or not linked to initialized points ?)")
     }
     mIsReady = true;
 }
@@ -301,7 +301,7 @@ const cTopoPoint & cBA_Topo::getPoint(std::string name) const
 {
     if (mAllPts.count(name)==0)
     {
-        MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eUnClassedError, "Error: unknown point "+name)
+        MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eUnknownName, "topometry: point [" + name + "] is not known (neither a ground point nor in the topometry observations)")
     }
     return mAllPts.at(name);
 }

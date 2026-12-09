@@ -1019,7 +1019,7 @@ void cAppli_InitTLS::poseFromGCP()
     if (aVectPtsInstr.size()< 3)
     {
         MMVII_INTERNAL_ASSERT_User
-            (false,eTyUEr::eUnClassedError,"Not enough points pairs for space resection!");
+            (false,eTyUEr::eNotEnoughData,"Not enough points pairs for space resection!");
     }
 
     auto anIso = RobustIsometry(aVectPtsInstr, aVectPtsGnd);

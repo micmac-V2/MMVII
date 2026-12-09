@@ -221,7 +221,7 @@ int CptSameOccur(const std::string & aStr,const std::string & aStr0)
     {
          int aR2 = CptOccur(aStr,*aC0);
          Fake4ReleaseUseIt(aR2);
-         MMVII_INTERNAL_ASSERT_tiny(aR2==aRes,"Not same counting of " + aStr0);
+         MMVII_INTERNAL_ASSERT_User(aR2==aRes,eTyUEr::eUnClassedError,"in [" + aStr + "], the characters of [" + aStr0 + "] must all appear the same number of times");
     }
     return aRes;
 }

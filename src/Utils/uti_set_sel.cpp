@@ -1088,7 +1088,7 @@ tNameSet SetNameFromString(const std::string & aName,bool AllowPat,bool WithDir)
    // If we are here, we accept  file as empty set, but not file of bad format
    if (ExistFile(aName))
    {
-      MMVII_UserError(eTyUEr::eBadFileSetName,"Set from string, file has bad format for :" +aName);
+      MMVII_UserError(eTyUEr::eBadFileSetName,"the file [" +aName + "] is not a valid set of names (expected an xml set, or a text file with one name per line)");
    }
    return  tNameSet(); // emty set mode US
 }
@@ -1164,7 +1164,7 @@ tNameRel  RelNameFromFile (const std::string& aNameFile)
 
    if (ExistFile(aNameFile))
    {
-      MMVII_UserError(eTyUEr::eBadFileRelName,"Rel from string, file has bad format for :" +aNameFile);
+      MMVII_UserError(eTyUEr::eBadFileRelName,"the file [" +aNameFile + "] is not a valid relation between names (expected an xml relation, or a text file with two names per line)");
    }
    return  tNameRel(); // emty rel mode US
 }

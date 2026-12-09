@@ -164,7 +164,7 @@ cPt2dr EpipPairZInterval(const cEpipolarMapping & aMap1, const cEpipolarMapping 
     const cPt2dr aZ1 = aMap1.ZInterval();
     const cPt2dr aZ2 = aMap2.ZInterval();
     const cPt2dr aRes(std::max(aZ1.x(),aZ2.x()),std::min(aZ1.y(),aZ2.y()));
-    MMVII_INTERNAL_ASSERT_User(aRes.x() < aRes.y(), eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(aRes.x() < aRes.y(), eTyUEr::eDegenerateData,
         "The Z intervals of the two images of the pair do not intersect : " + ToStr(aZ1) + " and " + ToStr(aZ2));
     return aRes;
 }
@@ -203,7 +203,7 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
             aSumParallax += aDMax - aDMin;
             aNbParallax++;
         }
-    MMVII_INTERNAL_ASSERT_User(aNbOk>0, eTyUEr::eUnClassedError, "The master region " + ToStr(aMasterP0) + " " + ToStr(aMasterP1) + " has no point inside the master image");
+    MMVII_INTERNAL_ASSERT_User(aNbOk>0, eTyUEr::eDegenerateData, "The master region " + ToStr(aMasterP0) + " " + ToStr(aMasterP1) + " has no point inside the master image");
 
     const cPt2di aSzS = aMapS.EpipImSz();
     cEpipSlaveCrop aRes;
@@ -753,7 +753,7 @@ void cEpipolarRectification::GenerateData(const cSensorImage &aCamM,
         MMVII_USER_WARNING("Small overlap between the images : " + aOverlapMes);
     aOutCenterM = aOutCenterM * (1.0 / nCentroid);
     // Sum of unit displacements is null if none was kept or they cancel : cannot normalize
-    MMVII_INTERNAL_ASSERT_User(SqN2(aOutDirS) > 1e-16, eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(SqN2(aOutDirS) > 1e-16, eTyUEr::eDegenerateData,
                                "Epipolar direction undefined (no usable Z displacement in the slave image)");
     aOutDirS = VUnit(aOutDirS);
 }
@@ -829,11 +829,11 @@ static cPt2dr ZIntervalFromHomolPts(const cEpipolarRectification::cParams & aPar
     const cPt2dr aSz = aCam1.PixelDomain().Box().Sz();
     const int aMinNb = std::max(aParams.mTiePMinNbFloor,
                                  (int)std::ceil(aParams.mTiePMinNbRatio * std::sqrt(aSz.x() * aSz.y())));
-    MMVII_INTERNAL_ASSERT_User(aNbKept >= aMinNb, eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User(aNbKept >= aMinNb, eTyUEr::eNotEnoughData,
         "Not enough tie points after residual filtering to infer Z interval (" + ToStr(aNbKept)
         + " < " + ToStr(aMinNb) + "); provide ZIntv=[Zmin,Zmax], relax TiePMaxRes/TiePMinNb*, or add tie points");
 
-    MMVII_INTERNAL_ASSERT_User((aZmax - aZmin) > 1e-6, eTyUEr::eUnClassedError,
+    MMVII_INTERNAL_ASSERT_User((aZmax - aZmin) > 1e-6, eTyUEr::eDegenerateData,
         "Tie points give a degenerate (near-flat) Z interval [" + ToStr(aZmin) + "," + ToStr(aZmax)
         + "]; provide ZIntv=[Zmin,Zmax] explicitly for this scene");
 

@@ -177,7 +177,7 @@ void cAppliTestTLSRevEng::CreatePointSphere()
    }
    else
    {
-      MMVII_UnclasseUsEr("No data found in " + mFullNameInputScan);
+      MMVII_UserError(eTyUEr::eMissingInput,"no data found in the scan file [" + mFullNameInputScan + "]");
    }
 
    // the segmentation in line using data, does not work,so 4 now, let be very conservative

@@ -1,5 +1,6 @@
 #include "cMMVII_Appli.h"
 #include "MMVII_ReadFileStruct.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_Bench.h"
 #include "MMVII_2Include_Serial_Tpl.h"
 
@@ -103,7 +104,7 @@ void   cNewReadFilesStruct::SetFormat(const std::string & aFormat,const std::str
         mTypes.push_back(TypeOfName(aStr));
         if (mTypes.back() == eRFS_TypeField::eBla && (mTypes.size()!=mNameFields.size()))
         {
-           MMVII_UserError(eTyUEr::eUnClassedError,"\"Bla\" specification can only happen at end");
+           MMVII_UserError(eTyUEr::eBadFileFormat,"in the format, the field \"Bla\" (skip the rest of the line) can only be the last one");
         }
    }
 
@@ -166,8 +167,12 @@ void cNewReadFilesStruct::Check(std::map<std::string,size_t> & aMap1,std::map<st
                    {
                       MMVII_UserError
                       (
-                          eTyUEr::eUnClassedError,
-                          "dif between specif & format for token="+aStr1 + " Cpt1=" + ToStr(aCpt1) + " Cpt2=" + ToStr(aCpt2)
+                          eTyUEr::eBadFileFormat,
+                          RefIsI1 ?
+                          "format [" + mFormat + "] gives field [" + aStr1 + "] " + ToStr(aCpt2) + " time(s), the command requires it "
+                              + ToStr(aCpt1) + " time(s)"
+                        : "format [" + mFormat + "] gives field [" + aStr1 + "] " + ToStr(aCpt1) + " time(s), the command accepts it at most "
+                              + ToStr(aCpt2) + " time(s) (0 : it is not a field of this command)"
                      );
                    }
               }
@@ -239,7 +244,7 @@ void  cNewReadFilesStruct::ParseFormat(bool isSpec,const std::string & aFormat,s
         else
         {
              // token must begin with uper case
-             MMVII_UserError(eTyUEr::eUnClassedError,"Format is not reconized  :" +std::string(aC));
+             MMVII_UserError(eTyUEr::eBadFileFormat,"character [" + std::string(aC) + "] is not a valid field code in the file format");
         }
         std::string aNameField(aC0,size_t(aC-aC0));
 
@@ -250,7 +255,7 @@ void  cNewReadFilesStruct::ParseFormat(bool isSpec,const std::string & aFormat,s
             aC++;
             aMap[aNameField] = StaredNumber;
             if (!isSpec)
-                MMVII_UserError(eTyUEr::eUnClassedError,"No star allowed in format");
+                MMVII_UserError(eTyUEr::eBadFileFormat,"the format must not contain the character *");
         }
         else
            aMap[aNameField] ++;
@@ -276,9 +281,10 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
     mMapString.clear();
 
     mNameFile = aNameFile;
+    MMVII_ERR_CONTEXT("reading the file [" + mNameFile + "]");
     if (! ExistFile(mNameFile))
     {
-       MMVII_UserError(eTyUEr::eOpenFile,std::string("For file ") + mNameFile);
+       MMVII_UserError(eTyUEr::eOpenFile,"file [" + mNameFile + "] does not exist (or is not readable)");
     }
     std::ifstream infile(mNameFile);
 
@@ -297,6 +303,8 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
 
          if ((aNumL>=aParam.L0()) && ((aNumL< aParam.LLast()) || (aParam.LLast()<0))   && (!toSkip4Dupl) )
          {
+             // Lazy : the text is built only if an error is reported for this line
+             MMVII_ERR_CONTEXT([&]() {return "line " + ToStr(aNumL+1) + " : [" + line + "]";});
              const char * aC = line.c_str();
              bool  GoOn = true;
              size_t aNbToken = 0;
@@ -308,7 +316,7 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
                      GoOn= false;
                      if ((aNbToken!=0) &&  (aNbToken != mTypes.size()))
                      {
-                         MMVII_UserError(eTyUEr::eUnClassedError,"Bad nb token at line " + ToStr(aNumL) + " of file " + mNameFile);
+                         MMVII_UserError(eTyUEr::eReadFile,"Bad number of fields at line " + ToStr(aNumL+1) + " of file " + mNameFile + " : " + ToStr(aNbToken) + " instead of " + ToStr(mTypes.size()));
                      }
                  }
                  else
@@ -317,7 +325,7 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
                       {
                          StdOut() << "\n\n    *  In Line [" << line  << "]\n";
                          StdOut() << "\n\n    *  stil to process Line [" << std::string(aC)  << "]\n";
-                         MMVII_UserError(eTyUEr::eUnClassedError,"Too much token ");
+                         MMVII_UserError(eTyUEr::eReadFile,"too many fields on a line of the file (more than the format describes)");
                       }
                       const char * aC0 = aC;
                       while (*aC && (!isspace(*aC)) && (*aC!=aParam.Comment())  && (*aC!=','))

@@ -49,11 +49,11 @@ cSetMesGnd3D ImportMesGCPV1(const std::string & aNameFileMesGCPV1,const std::str
 #else //  MMVII_KEEP_LIBRARY_MMV1
 void ImportMesImV1(std::list<cSetMesPtOf1Im>  & aResult,const std::string & aNameFileMesImV1)
 {
-    MMVII_INTERNAL_ERROR("No ImportMesImV1 ");
+    MMVII_UserError(eTyUEr::eNotAvailable,"importing V1 image measures needs an MMVII build with the MicMac V1 compatibility library, not available in this build");
 }
 cSetMesGnd3D ImportMesGCPV1(const std::string & aNameFileMesGCPV1,const std::string & aNameSet)
 {
-    MMVII_INTERNAL_ERROR("No ImportMesGCPV1");
+    MMVII_UserError(eTyUEr::eNotAvailable,"importing V1 ground points needs an MMVII build with the MicMac V1 compatibility library, not available in this build");
     return cSetMesGnd3D  (aNameSet);
 }
 #endif //  MMVII_KEEP_LIBRARY_MMV1

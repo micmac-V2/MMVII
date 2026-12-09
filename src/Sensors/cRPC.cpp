@@ -1183,7 +1183,7 @@ static tMapTxtRPC ReadRPCTxt(const std::string & aNameFile)
         if (SplitTxtRPCLine(aLine,aKey,aVal))
         {
            if (aRes.find(aKey) != aRes.end())
-              MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameFile + ": duplicated key " + aKey);
+              MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + aNameFile + ": duplicated key " + aKey);
            aRes[aKey] = aVal;
         }
     }
@@ -1210,7 +1210,7 @@ void cRPCSens::InitFromTxt(const std::string & aNameTxt,const cPt2di & aSzIm)
     {
         const double * aV = aFind(aKeys);
         if (aV==nullptr)
-           MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameTxt + ": missing key " + aKeys.at(0));
+           MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + aNameTxt + ": missing key " + aKeys.at(0));
         return aV ? *aV : 0.0;
     };
 
@@ -1252,14 +1252,14 @@ void cRPCSens::InitFromTxt(const std::string & aNameTxt,const cPt2di & aSzIm)
            return nullptr;
         }
         if (aNbFound != 4*TheNbRPCoeff)
-           MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameTxt + ": incomplete model (" + std::to_string(aNbFound) + " coefficients out of 80) for " + aPrefX.at(0));
+           MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + aNameTxt + ": incomplete model (" + std::to_string(aNbFound) + " coefficients out of 80) for " + aPrefX.at(0));
         return aModel;
     };
     mInverseRPC = aReadModel({"LINE"},{"SAMP"});
     mDirectRPC  = aReadModel({"LAT"},{"LONG","LON"});
 
     if ((mInverseRPC==nullptr) && (mDirectRPC==nullptr))
-       MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameTxt + ": neither the LINE/SAMP nor the LAT/LONG coefficients");
+       MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + aNameTxt + ": neither the LINE/SAMP nor the LAT/LONG coefficients");
     if ((mInverseRPC==nullptr) || (mDirectRPC==nullptr))
        FitMissingModel();
 
@@ -1342,7 +1342,7 @@ void cRPCSens::FitMissingModel()
                         }
                     }
             if (aVIm.size() < 100)
-               MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + mNameRPC + ": the footprint of the image covers too little of the validity domain of the RPC to fit the direct model");
+               MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + mNameRPC + ": the footprint of the image covers too little of the validity domain of the RPC to fit the direct model");
         }
         else
         {
@@ -1369,7 +1369,7 @@ void cRPCSens::FitMissingModel()
         if (aMaxRes <= TheRPCFitMaxResPx)
            return;
     }
-    MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + mNameRPC + ": the fit of the missing model failed on all grids (last max round trip residual "
+    MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + mNameRPC + ": the fit of the missing model failed on all grids (last max round trip residual "
                     + std::to_string(aMaxRes) + " px > " + std::to_string(TheRPCFitMaxResPx) + " px)");
 }
 

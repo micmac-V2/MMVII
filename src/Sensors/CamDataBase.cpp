@@ -96,7 +96,7 @@ const cElemCamDataBase *  cPhotogrammetricProject::GetCamFromNameCam(const std::
     {
         if (! SVP)
         {
-            MMVII_UnclasseUsEr("Cannot get camera in data base for " + aNameCam);
+            MMVII_UserError(eTyUEr::eUnknownName,"camera [" + aNameCam + "] is not in the camera database (check the camera name in the image metadata, or add it to the database)");
         }
         return nullptr;
     }
@@ -188,7 +188,7 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         {
             // else try to get the number of pixel from the camera
             if (aNbPixCam.x() <=0)
-                MMVII_UnclasseUsEr("Cannot compute number of pixel for " + aNameIm);
+                MMVII_UnclasseUsEr("cannot determine the number of pixels of image [" + aNameIm + "] (no metadata, not in the camera database)");
              aNbPix = aNbPixCam;
         }
     }
@@ -210,10 +210,10 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         else
         {
            if ((aCam==nullptr) || (aCam->mSzPixel_Micron.x()<=0))
-              MMVII_UnclasseUsEr("Cannot compute focal in pixel for : " + aNameIm);
+              MMVII_UnclasseUsEr("cannot determine the focal length in pixels of image [" + aNameIm + "] (focal or sensor size missing in its metadata and in the camera database)");
            cPt2dr aSzPMicron = aCam->mSzPixel_Micron;
            if (aSzPMicron.x() != aSzPMicron.y())
-              MMVII_UnclasseUsEr("Non squared pixel non handled for now");
+              MMVII_UserError(eTyUEr::eNotAvailable,"non-square pixels are not handled");
     
            aFocPix = (aMTD.FocalMM() / (aDownScaleIm*aSzPMicron.x())) * 1000.0;
         }

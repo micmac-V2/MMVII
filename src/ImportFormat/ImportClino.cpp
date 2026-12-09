@@ -68,7 +68,7 @@ void cSetMeasureClino::Add1Mesures(const cOneMesureClino & aMes)
        }
        else if (mNamesClino.size() !=  aMes.Angles().size()) // else check coherence
        {
-           MMVII_UnclasseUsEr("Incoherence between number of angles and name");
+           MMVII_UserError(eTyUEr::eInconsistentData,"Incoherence between number of angles and name");
        }
    }
    else  // else, check size coherence between different clino values
