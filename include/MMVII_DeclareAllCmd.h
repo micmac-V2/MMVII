@@ -70,6 +70,7 @@ extern cSpecMMVII_Appli  TheSpecTestCovProp;
 extern cSpecMMVII_Appli  TheSpec_OriConvV1V2;
 extern cSpecMMVII_Appli  TheSpec_OriUncalibSpaceResection;
 extern cSpecMMVII_Appli  TheSpec_OriCalibratedSpaceResection;
+extern cSpecMMVII_Appli  TheSpec_OriPoseEstimComplete;
 extern cSpecMMVII_Appli  TheSpec_OriCheckGCPDist;
 extern cSpecMMVII_Appli  TheSpec_GCPSplit;
 extern cSpecMMVII_Appli  TheSpec_OriRel2Im;

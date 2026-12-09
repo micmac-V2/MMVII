@@ -837,16 +837,22 @@ void cOriTriplets::OneIterSol(const cComputeMergeMulTieP& aMTP,cOneSolOriTriplet
          // we make a softer penalization, because else, in some complicated case
          // with few outlayer it select the bad solution
 
-          tREAL8 aWScore =  std::pow(aNbIm,4.0) / (1.0 + std::sqrt(aRes1/(4.0*mBestScoreInit)));
-          tREAL8 aWBA =   aNbIm / (1.0 + Square(aRes1/(4.0*mBestScoreInit)));
+          if (aRes1 <0)
+          {
+              // conventionnaly, res can be <0 is intersction is vey unstable
 
-          tREAL8 aRes2 = anEBA.AddHom_NCam(aConf,aPtrPts,aPGr,aWBA);
-          aResWAvg.Add(aWScore,aRes2);
+          }
+          else
+          {
+             tREAL8 aWScore =  std::pow(aNbIm,4.0) / (1.0 + std::sqrt(aRes1/(4.0*mBestScoreInit)));
+             tREAL8 aWBA =   aNbIm / (1.0 + Square(aRes1/(4.0*mBestScoreInit)));
+
+             tREAL8 aRes2 = anEBA.AddHom_NCam(aConf,aPtrPts,aPGr,aWBA);
+             aResWAvg.Add(aWScore,aRes2);
+          }
 
       }
   }
-
-
 
   anEBA.OneIter(1e-5);
   aSol.mScore = aResWAvg.Average();
