@@ -1127,7 +1127,7 @@ cSensorImage * cSensorImage::GenerateSensorRPC(const cDataInvertibleMapping<tREA
         delete aRPCSens;
         TheRPCFitNbRetry++;   // a retry is a fallback, not a problem : only the failure of every grid is reported
     }
-    MMVII_UserError(eTyUEr::eUnClassedError,"The RPC fit failed on all " + std::to_string(TheRPCFitGrids.size()) + " grids (last max residual " + std::to_string(aMaxRes)
+    MMVII_UserError(eTyUEr::eDegenerateData,"The RPC fit failed on all " + std::to_string(TheRPCFitGrids.size()) + " grids (last max residual " + std::to_string(aMaxRes)
                     + " px > " + std::to_string(TheRPCFitMaxResPx) + " px)");
     return nullptr;
 }

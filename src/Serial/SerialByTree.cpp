@@ -122,7 +122,7 @@ cSerialFileParser *  cSerialFileParser::Alloc(const std::string & aName,eTypeSer
          default : {}
     }
 
-    MMVII_UnclasseUsEr("Bad enum for cSerialFileParser::Alloc");
+    MMVII_UserError(eTyUEr::eBadFileFormat,"file [" + aName + "]: its format [" + E2Str(aTypeS) + "] cannot be read as a tagged file (expected xml or json)");
     return nullptr;
 }
 
@@ -185,7 +185,7 @@ void cSerialFileParser::Error(const std::string & aMesLoc)
     std::string aMesGlob =   aMesLoc + "\n"
                            + "in file [" +  mMMIs.Name() + "], at character " + ToS(int(Ifs().tellg()));
 
-    MMVII_UnclasseUsEr(aMesGlob);
+    MMVII_UserError(eTyUEr::eBadFileFormat,aMesGlob);
 }
 
 int cSerialFileParser::GetNotEOF()
@@ -285,7 +285,7 @@ std::string  cSerialFileParser::GetQuotedString()
 bool  cSerialFileParser::BeginPonctuation(char aC) const {return false;}
 cResLex cSerialFileParser::AnalysePonctuation(char aC)
 {
-    MMVII_UnclasseUsEr("No cSerialFileParser::AnalysePonctuation");
+    MMVII_INTERNAL_ERROR("AnalysePonctuation not overloaded by a parser that uses punctuation");
     return cResLex("",eLexP::eEnd,eTAAr::eUndef);
 }
 
@@ -655,7 +655,7 @@ cSerialTree::cSerialTree(cSerialGenerator & aGenerator,const std::string & aValu
 // if (DEBUG) StdOut() << "cSerialTree::cSerialTree " << __LINE__ << std::endl;
             if (aDepth!=0)
             {
-               MMVII_UnclasseUsEr("unexpected end of file: a bracket, brace or tag is not closed");
+               MMVII_UserError(eTyUEr::eParseBadClose,"unexpected end of file: a bracket, brace or tag is not closed");
             }
             return;
         }

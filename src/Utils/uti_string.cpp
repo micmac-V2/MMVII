@@ -757,7 +757,7 @@ void CreateLink(const std::filesystem::path & aFileTarget,const std::filesystem:
          {
              StdOut() << "\n\n   ****** FOR WINDOW SYMBLOLIC LINK REQUIRE ADMIN or DEVELOPPER PRIVILEGE; ask BILL WHY !!!\n\n";
          }
-         MMVII_UnclasseUsEr("Cannot create required symbolic link");
+         MMVII_UserError(eTyUEr::eWriteFile,"cannot create the symbolic link [" + aLink2Create.string() + "] to [" + aFileTarget.string() + "] : " + anErrorCode.message());
     }
 }
 

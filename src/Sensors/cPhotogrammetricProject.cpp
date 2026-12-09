@@ -74,8 +74,9 @@ std::string SuppressDirFromNameFile(const std::string & aDir,const std::string &
      {
          MMVII_UserError
          (
-             eTyUEr::eUnClassedError,
-             "SuppressDirFromNameFile:No match for subdir, with name=" + aName + " Dir=" + aDir
+             eTyUEr::eBadFileFormat,
+             "the file name [" + aName + "] does not have the expected form for the project directory [" + aDir
+             + "] (allowed characters in the name: letters, digits, _ . -)"
          );
      }
      std::string aRes =  ReplacePattern(aPat,"$2",aName);
@@ -911,7 +912,7 @@ void cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,cSensorImag
          aErrorMessage += "; check that this image was oriented, and that its name matches the orientation files";
          MMVII_UserError
          (
-             eTyUEr::eUnClassedError,
+             eTyUEr::eMissingInput,
              aErrorMessage
          );
      }
@@ -1092,7 +1093,7 @@ void cPhotogrammetricProject::SaveGCP3D(const cSetMesGnd3D & aMGCP3D, const std:
 
             if (aDoExportSigmas) // update all points sigmas
             {
-                MMVII_INTERNAL_ASSERT_User(aBA, eTyUEr::eUnClassedError, "SaveGCP3D tries to exports sigmas but no BA given");
+                MMVII_INTERNAL_ASSERT_tiny(aBA, "SaveGCP3D tries to exports sigmas but no BA given");
                 for (auto & aMesGnd : aSetMesGnd3D.Measures())
                     aMesGnd.SetSigma2(aBA->GetGCP_UC_UK(aMesGnd.mNamePt));
             }

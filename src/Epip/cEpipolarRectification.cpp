@@ -746,7 +746,7 @@ void cEpipolarRectification::GenerateData(const cSensorImage &aCamM,
                                     + ToStr((int)aNbSampled) + " sampled points of the first (over the Z interval " + ToStr(aZInterval)
                                     + ") are visible in the second";
     MMVII_INTERNAL_ASSERT_User(
-        (aOutPairsTrain.size() > mParams.mMinNbPairs) && (aOutPairsTest.size() > mParams.mMinNbPairs), eTyUEr::eUnClassedError,
+        (aOutPairsTrain.size() > mParams.mMinNbPairs) && (aOutPairsTest.size() > mParams.mMinNbPairs), eTyUEr::eNotEnoughData,
         "The images do not overlap enough (" + ToStr((int)mParams.mMinNbPairs) + " points needed in each pool) : " + aOverlapMes
         + ". Check the images, the orientations and the Z interval (ZIntv)");
     if ((aNbSeen < 0.2 * aNbSampled) && !mParams.mNoWarnings)

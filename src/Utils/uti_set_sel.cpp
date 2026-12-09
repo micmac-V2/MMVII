@@ -474,7 +474,7 @@ cPatternTransfo::cPatternTransfo(const std::vector<std::string> & aVec) :
 {
     // JOE
     if ( (aVec.size()!=0) && (aVec.size() != 2))
-       MMVII_UnclasseUsEr("cPatternTransfo bad size");
+       MMVII_UserError(eTyUEr::eBadOptParam,"a pattern transformation is [Pattern,Substitution] (or empty), got " + ToStr(int(aVec.size())) + " element(s)");
 }
 
 

@@ -479,7 +479,7 @@ int cAppli_AddCamInDataBase::Exe()
     {
         if (!IsInit(&mParamCam))
         {
-             MMVII_UnclasseUsEr("ParamCam must be initialized in write modes");
+             MMVII_UserError(eTyUEr::eBadOptParam,"to add the camera to the database, give Param=[SzPix.x,SzPix.y,SzSens.x,SzSens.y,SzIm.x,SzIm.y]: the Exif of the image does not give enough information to compute it");
         }
         aNewElem.mName = mNameCamera;
         aNewElem.mSzPixel_Micron = cPt2dr(mParamCam.at(0),mParamCam.at(1));

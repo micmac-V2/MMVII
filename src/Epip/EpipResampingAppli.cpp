@@ -710,8 +710,8 @@ int cAppli_EpipResampling::ExeTiles(const cEpipPairModel & aModel)
         anEntry.mInfoFile = FileOfPath(aInfoNames[aKT],false);
         anIndex.mTiles.push_back(anEntry);
     }
-    MMVII_INTERNAL_ASSERT_User(aFailed.empty(), eTyUEr::eUnClassedError, "Tiles (row,col) without result, no tile index written :" + aFailed);
-    MMVII_INTERNAL_ASSERT_User(aResult==EXIT_SUCCESS, eTyUEr::eUnClassedError, "A command of the tiling failed, no tile index written");
+    MMVII_INTERNAL_ASSERT_User(aFailed.empty(), eTyUEr::eUnClassedError, "no tile index written: these tiles (row,col) produced no result, their sub-command failed (see the errors above) :" + aFailed);
+    MMVII_INTERNAL_ASSERT_User(aResult==EXIT_SUCCESS, eTyUEr::eUnClassedError, "no tile index written: a sub-command of the tiling failed (see the errors above)");
     anIndex.mDispRange = aDisp;
 
     const std::string anIndexName = mOutDir + LastPrefix(EpipOutBaseName(mOutNamePat,aNameMaster,aNameSlave)) + ".EpipTiles." + GlobTaggedNameDefSerial();

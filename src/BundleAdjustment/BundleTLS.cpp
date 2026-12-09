@@ -242,7 +242,7 @@ void cBA_TLS_photometry::InitEq(bool aScanPoseUk)
         mEq = EqEqLidarImCorrel(true,1, aScanPoseUk,true);
     else
     {
-        MMVII_UnclasseUsEr("Bad enum for cBA_LidarPhotogra");
+        MMVII_INTERNAL_ERROR("Bad enum for cBA_LidarPhotogra");
     }
 }
 

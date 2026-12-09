@@ -770,7 +770,7 @@ int cAppli_EditCalcMetaDataImage::Exe()
          }
          else
          {
-              MMVII_UnclasseUsEr("Bad rank for Modif");
+              MMVII_UserError(eTyUEr::eBadOptParam,"Modif: the rank [" + mModif.at(2) + "] is not valid, expected a number >=0, or -1 (front), -2 (replace), -3 (back)");
          }
     }
 

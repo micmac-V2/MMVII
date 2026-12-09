@@ -833,7 +833,7 @@ void cPerspCamIntrCalib::CheckBeforeInverse(const tPtOut & aPOut ) const
         std::string aMesg = "Suspicious point for inversion, Pt=" + ToStr(aPOut) + " SzIma=" + ToStr(SzPix()) ;
         if (aOutness<aThreshLow)
         {
-           MMVII_UnclasseUsEr(aMesg);
+           MMVII_UserError(eTyUEr::eDegenerateData,aMesg + " : the point is too far outside the image to invert the distortion; check the calibration and the measures");
         }
         else
         {

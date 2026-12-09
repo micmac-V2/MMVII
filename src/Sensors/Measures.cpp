@@ -515,7 +515,7 @@ void cSetMesGndPt::ExtractMes1Im(cSet2D3D&  aS23,const std::string &aNameIm,bool
 void cSetMesGndPt::AsserGCPFinished() const
 {
   if (! mPhaseGCPFinished)
-     MMVII_UnclasseUsEr("cSetMesImGCP : use with no image file");
+     MMVII_INTERNAL_ERROR("cSetMesGndPt used before the end of the GCP phase");
 }
 
 int cSetMesGndPt::GetNbImMesForPoint(const std::string & aGCPName, bool SVP) const
@@ -679,8 +679,8 @@ void cSetMesPtOf1Im::AddMeasureIfNew(const cMesIm1Pt & aNewM,tREAL8 aTolDupl)
             }
             else
             {
-                StdOut() << "PTS=" << aM.mPt << " " << aNewM.mPt << "\n";
-                MMVII_UnclasseUsEr("point [" + aM.mNamePt + "] is measured twice in image [" + mNameIm + "]");
+                MMVII_UserError(eTyUEr::eInconsistentData,"point [" + aM.mNamePt + "] is measured twice in image [" + mNameIm
+                                + "] at different positions " + ToStr(aM.mPt) + " and " + ToStr(aNewM.mPt));
             }
          }
     }
