@@ -35,6 +35,9 @@ std::string ErrContextString();
 /// Full text of the report of an error (reference, cause, context, hint), as printed by the default handler
 std::string MMVII_ErrorReport(const std::string & aType,const std::string & aMes,const char * aFile,int aLine);
 
+/// In a user error message, the text after this marker is a hint specific to the site, shown on its own "Hint" line
+#define MMVII_ERR_HINT "@@Hint: "
+
 #define MMVII_ERR_CONTEXT_CAT2(a,b) a##b
 #define MMVII_ERR_CONTEXT_CAT(a,b)  MMVII_ERR_CONTEXT_CAT2(a,b)
 /// Declares a context valid until the end of the current scope

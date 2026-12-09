@@ -798,7 +798,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
                   "unexpected argument [" + aName + "] for command " + mSpecs.Name() + ": it takes " + ToS(aNbObl)
                   + " mandatory arguments, any further one must be written Name=Value"
                 : "\""+aName +"\" is not an optional argument of command " + mSpecs.Name()
-                  + " (misspelled, or a mandatory argument is missing before it ?)");
+                  + MMVII_ERR_HINT "the name may be misspelled, or a mandatory argument may be missing before it");
 
              aVValues.push_back(aValue);
           }

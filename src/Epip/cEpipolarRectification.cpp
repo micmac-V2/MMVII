@@ -1,4 +1,5 @@
 #include "cEpipolarRectification.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_Error.h"
 #include "MMVII_Geom2D.h"
 #include "MMVII_Sensor.h"
@@ -213,7 +214,7 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
     aRes.mMeanParallax = aSumParallax / std::max(1,aNbParallax);
     MMVII_INTERNAL_ASSERT_User(aRes.mP0.x() < aRes.mP1.x(), eTyUEr::eDegenerateData,
         "The master region " + ToStr(aMasterP0) + " " + ToStr(aMasterP1) + " has no counterpart in the other image for the Z interval "
-        + ToStr(aZIntv) + " (do the two images overlap over this Z interval ?)");
+        + ToStr(aZIntv) + MMVII_ERR_HINT "check that the two images overlap over this Z interval");
     return aRes;
 }
 
@@ -224,7 +225,7 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
 
 std::vector<std::pair<int,int>> EpipTiles1D(int aK0,int aK1,int aSz,int aOverlap)
 {
-    MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eBadOptParam, "The region to tile is empty : [" + ToStr(aK0) + "," + ToStr(aK1) + "[ (check CropP0 and CropP1)");
+    MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eBadOptParam, "The region to tile is empty : [" + ToStr(aK0) + "," + ToStr(aK1) + "["+ MMVII_ERR_HINT + "check CropP0 and CropP1");
     // Callers validate the tile size and overlap beforehand
     MMVII_INTERNAL_ASSERT_strong((aOverlap>=0) && (aSz>aOverlap),
         "Tile size must be larger than the overlap (non negative) : size " + ToStr(aSz) + ", overlap " + ToStr(aOverlap));
@@ -749,7 +750,7 @@ void cEpipolarRectification::GenerateData(const cSensorImage &aCamM,
     MMVII_INTERNAL_ASSERT_User(
         (aOutPairsTrain.size() > mParams.mMinNbPairs) && (aOutPairsTest.size() > mParams.mMinNbPairs), eTyUEr::eDegenerateData,
         "The images do not overlap enough (" + ToStr((int)mParams.mMinNbPairs) + " points needed in each pool) : " + aOverlapMes
-        + ". Check the images, the orientations and the Z interval (ZIntv)");
+        + MMVII_ERR_HINT "check the images, the orientations and the Z interval (ZIntv)");
     if ((aNbSeen < 0.2 * aNbSampled) && !mParams.mNoWarnings)
         MMVII_USER_WARNING("Small overlap between the images : " + aOverlapMes);
     aOutCenterM = aOutCenterM * (1.0 / nCentroid);
@@ -832,11 +833,11 @@ static cPt2dr ZIntervalFromHomolPts(const cEpipolarRectification::cParams & aPar
                                  (int)std::ceil(aParams.mTiePMinNbRatio * std::sqrt(aSz.x() * aSz.y())));
     MMVII_INTERNAL_ASSERT_User(aNbKept >= aMinNb, eTyUEr::eNotEnoughData,
         "Not enough tie points after residual filtering to infer Z interval (" + ToStr(aNbKept)
-        + " < " + ToStr(aMinNb) + "); provide ZIntv=[Zmin,Zmax], relax TiePMaxRes/TiePMinNb*, or add tie points");
+        + " < " + ToStr(aMinNb) + ")" MMVII_ERR_HINT "provide ZIntv=[Zmin,Zmax], relax TiePMaxRes/TiePMinNb*, or add tie points");
 
     MMVII_INTERNAL_ASSERT_User((aZmax - aZmin) > 1e-6, eTyUEr::eDegenerateData,
         "Tie points give a degenerate (near-flat) Z interval [" + ToStr(aZmin) + "," + ToStr(aZmax)
-        + "]; provide ZIntv=[Zmin,Zmax] explicitly for this scene");
+        + "]" MMVII_ERR_HINT "provide ZIntv=[Zmin,Zmax] explicitly for this scene");
 
     const tREAL8 aMargin = aParams.mZMargin * (aZmax - aZmin);
     aCache = cPt2dr(aZmin - aMargin, aZmax + aMargin);
@@ -871,7 +872,7 @@ cPt2dr EpipEffectiveZInterval(const cEpipolarRectification::cParams & aParams,co
     else
     {
         MMVII_INTERNAL_ASSERT_User(aCamM.HasIntervalZ(), eTyUEr::eMissingInput,
-            "Sensor has no Z validity interval (no RPC); provide ZIntv=[Zmin,Zmax] or TieP=<dir>");
+            "Sensor has no Z validity interval (no RPC)" MMVII_ERR_HINT "provide ZIntv=[Zmin,Zmax] or TieP=<dir>");
         aResult = aCamM.GetIntervalZ();
     }
 

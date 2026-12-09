@@ -88,8 +88,18 @@ std::string MMVII_ErrorReport(const std::string & aType,const std::string & aMes
         errorMsg = "INTERNAL ERROR (incoherence in MMVII, report the complete message)\n";
     else
         errorMsg = "ERROR [" + aType + "]\n";
-    errorMsg +=  "  Cause : " + aMes + "\n";
+    // The text after the marker is a hint specific to the site, the rest is the cause
+    std::string aCause = aMes,aSiteHint;
+    const std::string aMarker = MMVII_ERR_HINT;
+    const size_t aPosHint = aMes.find(aMarker);
+    if (aPosHint != std::string::npos)
+    {
+        aCause    = aMes.substr(0,aPosHint);
+        aSiteHint = aMes.substr(aPosHint+aMarker.size());
+    }
+    errorMsg +=  "  Cause : " + aCause + "\n";
     errorMsg +=  ErrContextString();
+    if (!aSiteHint.empty()) errorMsg += "  Hint  : " + aSiteHint + "\n";
     if (aType.compare(0,aPrefUser.size(),aPrefUser) == 0)
     {
         std::string aHint,aDoc;
@@ -214,6 +224,10 @@ void BenchErrorReport(cParamExeBench & aParam)
         // the bench itself runs inside the command Bench : the stack is not empty
         MMVII_ERR_CONTEXT("bench level 1");
         MMVII_ERR_CONTEXT("bench level 2");
+        // A message carrying a site hint is split into a cause and its own hint line
+        const std::string aRepSite = MMVII_ErrorReport("UserEr:BadBool",std::string("bench cause") + MMVII_ERR_HINT + "bench site hint",nullptr,-1);
+        MMVII_INTERNAL_ASSERT_bench(BenchHasPart(aRepSite,"\n  Cause : bench cause\n") && BenchHasPart(aRepSite,"\n  Hint  : bench site hint\n"),"ErrorReport : site hint");
+        MMVII_INTERNAL_ASSERT_bench(! BenchHasPart(aRepSite,"@@"),"ErrorReport : site hint marker is not printed");
         const std::string aRep = MMVII_ErrorReport("UserEr:BadBool","bench cause",nullptr,-1);
         MMVII_INTERNAL_ASSERT_bench(aRep.compare(0,15,"ERROR [BadBool]")==0,"ErrorReport : reference");
         MMVII_INTERNAL_ASSERT_bench(BenchHasPart(aRep,"\n  Cause : bench cause\n"),"ErrorReport : cause");

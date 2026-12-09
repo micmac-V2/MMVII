@@ -1,4 +1,5 @@
 #include "cEpipolarRectification.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_Error.h"
 #include "MMVII_Sensor.h"
 #include "MMVII_PCSens.h"
@@ -170,7 +171,7 @@ cEpipModelPC cEpipolarRectificationPC::Compute()
 
     MMVII_INTERNAL_ASSERT_User( (aSzY>0), 
                                 eTyUEr::eDegenerateData,
-                                "Epipolar rectification: the two images have no common rows (no overlap in the epipolar frame), check the orientations");
+                                "Epipolar rectification: the two images have no common rows (no overlap in the epipolar frame)" MMVII_ERR_HINT "check the orientations");
 
     aMap1 = std::make_unique<cEpipMappingPC>(mCam1,
                                             aRot,
@@ -215,7 +216,7 @@ cEpipModelPC cEpipolarRectificationPC::Compute()
 
     int aSzX= round_ni(std::min(aBoxEp1.Sz().x()-aDX1,aBoxEp2.Sz().x()-aDX2));
 
-    MMVII_INTERNAL_ASSERT_User((aSzX>0), eTyUEr::eDegenerateData , "Epipolar rectification: no common columns after aligning the mean disparity, check the Z interval (ZIntv=)");
+    MMVII_INTERNAL_ASSERT_User((aSzX>0), eTyUEr::eDegenerateData , "Epipolar rectification: no common columns after aligning the mean disparity" MMVII_ERR_HINT "check the Z interval (ZIntv=)");
 
     // Final Epipolar Mappings
     aMap1 = std::make_unique<cEpipMappingPC>(mCam1,

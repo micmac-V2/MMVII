@@ -1,4 +1,5 @@
 #include "MMVII_PCSens.h"
+#include "MMVII_ErrContext.h"
 #include "MMVII_DeclareCste.h"
 #include "MMVII_BundleAdj.h"
 #include "MMVII_DeclareAllCmd.h"
@@ -293,7 +294,7 @@ int cAppli_TiePConvert::Exe()
 
    if (aNbExist==0)
    {
-       MMVII_UserError(eTyUEr::eMissingInput,"no tie point imported: no file found (with MMV1 format, maybe try the other dat/txt option) or no pair of images with common points");
+       MMVII_UserError(eTyUEr::eMissingInput,"no tie point imported: no file found, or no pair of images with common points" MMVII_ERR_HINT "with the MMV1 format, try the other of the dat/txt options");
    }
 
    delete aIIH;

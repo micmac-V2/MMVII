@@ -1,4 +1,5 @@
 #include "MMVII_Interpolators.h"
+#include "MMVII_ErrContext.h"
 
 namespace MMVII
 {
@@ -241,7 +242,7 @@ cDiffInterpolator1D * cDiffInterpolator1D::AllocFromNames(const std::vector<std:
      {
         const std::string aName = aRes->VNames().empty() ? std::string("?") : aRes->VNames().at(0);
         delete aRes;
-        MMVII_UserError(eTyUEr::eBadOptParam,"Interpolator [" + aName + "] is not differentiable, tabulate it with ["
+        MMVII_UserError(eTyUEr::eBadOptParam,"Interpolator [" + aName + "] is not differentiable" MMVII_ERR_HINT "tabulate it with ["
                            + cTabulatedDiffInterpolator::TheNameInterpol + "]");
      }
      return aDiff;
