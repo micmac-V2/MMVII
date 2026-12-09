@@ -221,7 +221,7 @@ int CptSameOccur(const std::string & aStr,const std::string & aStr0)
     {
          int aR2 = CptOccur(aStr,*aC0);
          Fake4ReleaseUseIt(aR2);
-         MMVII_INTERNAL_ASSERT_User(aR2==aRes,eTyUEr::eBadFileFormat,"in [" + aStr + "], the characters of [" + aStr0 + "] must all appear the same number of times");
+         MMVII_INTERNAL_ASSERT_User(aR2==aRes,eTyUEr::eBadOptParam,"in the format [" + aStr + "], each of the letters [" + aStr0 + "] must appear the same number of times");
     }
     return aRes;
 }

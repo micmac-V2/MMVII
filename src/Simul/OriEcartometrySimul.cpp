@@ -111,7 +111,7 @@ tPoseR cAppli_EcartometrySimul::InitPlate
     cSet2D3D aSet23;
     aSetMes.ExtractMes1Im(aSet23,mNameRefIm);
     MMVII_INTERNAL_ASSERT_User(aSet23.NbPair()>3,eTyUEr::eNotEnoughData,
-                               "Not enough 3D-2D pairs for space resection, got " + ToStr(aSet23.NbPair()));
+                               "Image [" + mNameRefIm + "]: not enough 3D-2D pairs for space resection (4 or more needed), got " + ToStr(aSet23.NbPair()));
 
     aVTarget.clear();
     for (const auto & aMes : aSetMes.MesImOfPt())
@@ -154,7 +154,7 @@ int cAppli_EcartometrySimul::Exe()
     mPhProj.FinishInit();
 
     const std::vector<std::string> & aVNames = VectMainSet(0);
-    MMVII_INTERNAL_ASSERT_User(!aVNames.empty(),eTyUEr::eNotEnoughData,"no image selected");
+    MMVII_INTERNAL_ASSERT_User(!aVNames.empty(),eTyUEr::eEmptyPattern,"the pattern selects no image");
     SetIfNotInit(mNameRefIm,aVNames.at(0));
     mNameRefIm = FileOfPath(mNameRefIm,false);
 
@@ -162,7 +162,7 @@ int cAppli_EcartometrySimul::Exe()
     for (int aK=0 ; aK<int(aVNames.size()) ; aK++)
         if (FileOfPath(aVNames.at(aK),false) == mNameRefIm)
             aKRef = aK;
-    MMVII_INTERNAL_ASSERT_User(aKRef>=0,eTyUEr::eUnknownName,"Reference image not in the list : " + mNameRefIm);
+    MMVII_INTERNAL_ASSERT_User(aKRef>=0,eTyUEr::eUnknownName,"reference image [" + mNameRefIm + "] is not among the selected images");
 
     cDirsPhProj * aDirGCP3D_B = mPhProj.NewDPIn(eTA2007::ObjCoordWorld,mDirGCP3D_B);
     cDirsPhProj * aDirMes2D_B = mPhProj.NewDPIn(eTA2007::ObjMesInstr,mDirMes2D_B);

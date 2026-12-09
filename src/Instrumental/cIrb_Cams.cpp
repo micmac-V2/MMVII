@@ -37,7 +37,7 @@ void cIrbComp_Cam1::Init(cSensorCamPC * aCamPC,bool Adopt)
                  << Color::end <<  mCamPC->NameImage()
                  << Color::descr << " VS "
                  << Color::end <<  aCamPC->NameImage() << "\n";
-        MMVII_UserError(eTyUEr::eInconsistentData,"Multiple init in cIrbComp_Cam1 for  ");
+        MMVII_UserError(eTyUEr::eInconsistentData,"images [" + mCamPC->NameImage() + "] and [" + aCamPC->NameImage() + "] have the same time stamp and the same camera of the block");
     }
     mCamPC = aCamPC;
     mAdoptCam = Adopt;

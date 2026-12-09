@@ -510,7 +510,7 @@ int cAppli_CheckGCPDist::Exe()
     // For now this case woul be probably not coherent , but I dont see how avoid it before, so test it now
     if (mUseGCP!=mSaveMeasures)
     {
-        MMVII_UserError(eTyUEr::eBadOptParam,"Must save measure iff have CERN Pannel");
+        MMVII_UserError(eTyUEr::eBadOptParam,"options CERNFilter and DirFiltered must be given together or not at all");
     }
 
 

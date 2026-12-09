@@ -224,8 +224,9 @@ cEpipSlaveCrop EpipSlaveCrop(const cEpipolarMapping & aMapM, const cEpipolarMapp
 
 std::vector<std::pair<int,int>> EpipTiles1D(int aK0,int aK1,int aSz,int aOverlap)
 {
-    MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eDegenerateData, "Empty region to tile");
-    MMVII_INTERNAL_ASSERT_User((aOverlap>=0) && (aSz>aOverlap), eTyUEr::eBadOptParam,
+    MMVII_INTERNAL_ASSERT_User(aK1>aK0, eTyUEr::eBadOptParam, "The region to tile is empty : [" + ToStr(aK0) + "," + ToStr(aK1) + "[ (check CropP0 and CropP1)");
+    // Callers validate the tile size and overlap beforehand
+    MMVII_INTERNAL_ASSERT_strong((aOverlap>=0) && (aSz>aOverlap),
         "Tile size must be larger than the overlap (non negative) : size " + ToStr(aSz) + ", overlap " + ToStr(aOverlap));
     if (aK1-aK0 <= aSz)
         return {{aK0,aK1}};
@@ -746,7 +747,7 @@ void cEpipolarRectification::GenerateData(const cSensorImage &aCamM,
                                     + ToStr((int)aNbSampled) + " sampled points of the first (over the Z interval " + ToStr(aZInterval)
                                     + ") are visible in the second";
     MMVII_INTERNAL_ASSERT_User(
-        (aOutPairsTrain.size() > mParams.mMinNbPairs) && (aOutPairsTest.size() > mParams.mMinNbPairs), eTyUEr::eNotEnoughData,
+        (aOutPairsTrain.size() > mParams.mMinNbPairs) && (aOutPairsTest.size() > mParams.mMinNbPairs), eTyUEr::eDegenerateData,
         "The images do not overlap enough (" + ToStr((int)mParams.mMinNbPairs) + " points needed in each pool) : " + aOverlapMes
         + ". Check the images, the orientations and the Z interval (ZIntv)");
     if ((aNbSeen < 0.2 * aNbSampled) && !mParams.mNoWarnings)

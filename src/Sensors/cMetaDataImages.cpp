@@ -456,7 +456,7 @@ tREAL8  cMetaDataImage::FocalMMEqui35(bool SVP) const
 
 tREAL8  cMetaDataImage::FocalPixel(bool SVP) const
 {
-   MMVII_INTERNAL_ASSERT_User((mFocalPixel>0) || SVP ,eTyUEr::eMissingInput,"Focal Pixel is not init for " + mNameImage);
+   MMVII_INTERNAL_ASSERT_User((mFocalPixel>0) || SVP ,eTyUEr::eNoFocale,"Focal Pixel is not init for " + mNameImage);
    return mFocalPixel;
 }
 

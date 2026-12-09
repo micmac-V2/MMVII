@@ -133,7 +133,7 @@ int cAppli_CatVideo::Exe()
          mVideoMode = true;
        else
        {
-          MMVII_UserError(eTyUEr::eBadFileFormat,"unknown media file extension: cannot determine if it is a video or an image");
+          MMVII_UserError(eTyUEr::eBadPostfix,"unknown extension [" + aPost + "] of [" + mNameResult + "]: cannot determine the media mode (video or not)");
        }
    }
 

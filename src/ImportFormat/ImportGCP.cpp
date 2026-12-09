@@ -136,9 +136,9 @@ int cAppli_ImportGCP::Exe()
     bool wSigmaXYZ      = aNRFS.FieldIsKnown(mFieldSxyz);
 
     // too complicate to handle partiall case of fixing sigma, and btw, not pertinent ?
-    MMVII_INTERNAL_ASSERT_User((wSigmaX==wSigmaY)&&(wSigmaY==wSigmaZ),eTyUEr::eBadOptParam,"Sigma xyz, must have all or none");
+    MMVII_INTERNAL_ASSERT_User((wSigmaX==wSigmaY)&&(wSigmaY==wSigmaZ),eTyUEr::eBadFileFormat,"in the format, the fields " + mFieldSx + ", " + mFieldSy + " and " + mFieldSz + " must be all given or all absent");
     // no sens to have both individual and global sigma
-    MMVII_INTERNAL_ASSERT_User((wSigmaX+wSigmaXYZ+IsInit(&mDefSigma) <=1 ),eTyUEr::eBadOptParam,"give only one of : individual sigmas, global sigma, default sigma");
+    MMVII_INTERNAL_ASSERT_User((wSigmaX+wSigmaXYZ+IsInit(&mDefSigma) <=1 ),eTyUEr::eBadOptParam,"only one of these can be given : individual sigmas (format fields " + mFieldSx + mFieldSy + mFieldSz + "), global sigma (format field " + mFieldSxyz + "), option Sigma");
 
 
 /*  => JMM, JO : would be better to make a centralized check in "MatchRegex" ?

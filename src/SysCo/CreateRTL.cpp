@@ -195,7 +195,7 @@ int cAppli_CreateRTL::Exe()
 
     if (! IsInit(&mOrigin))
     {
-        MMVII_INTERNAL_ASSERT_User(isInitSens||isInitGCP,eTyUEr::eMissingInput,"No data for init center");
+        MMVII_INTERNAL_ASSERT_User(isInitSens||isInitGCP,eTyUEr::eMissingInput,"no orientation or ground points available to compute the center of the RTL system, and Origin is not given");
 
         const cWeightAv<tREAL8,cPt3dr>	 &  aAvgXY  = isInitSens ? aAvgSens : aAvgGCP ;
         const cWeightAv<tREAL8,cPt3dr>	 &  aAvgZ   = isInitGCP ?  aAvgGCP  : aAvgSens;

@@ -155,7 +155,7 @@ void ResampleEpipImage(const cEpipCropMaskOpts & anOpt,
     cEpipCropMapping aResampMap(anEpipMap, aCropP0);
     const cPt2di aOutSz( round_ni(aCropP1.x() - aCropP0.x()), round_ni(aCropP1.y() - aCropP0.y()) );
     MMVII_INTERNAL_ASSERT_User((aOutSz.x() > 0) && (aOutSz.y() > 0), eTyUEr::eBadOptParam,
-        "CropP1 must be strictly above/right of CropP0");
+        "CropP1 must be greater than CropP0 in both x and y");
 
     const std::string anOutName = aOutDir + aOutBaseName;
     const cDataFileIm2D aDFSrc = cDataFileIm2D::Create(aNameIm,eForceGray::Yes);

@@ -462,11 +462,11 @@ cSysCoLEuc::cSysCoLEuc(const std::string &aDef, bool aDebug) :
 
     auto tokens = SplitString(mDef, SysCoDefSep);
     MMVII_INTERNAL_ASSERT_User(tokens.size()>0, eTyUEr::eSysCo,
-                               "invalid LEuc coordinate system definition [" + mDef + "]: expected fields (separated by the SysCo separator): LEuc, X, Y, Z of the origin (geocentric), then 3 angles")
+                               "invalid LEuc coordinate system definition [" + mDef + "] : expected LEuc*X*Y*Z*Omega*Phi*Kappa (origin in geocentric coordinates, then 3 angles)")
     if (tokens[0]==MMVII_SysCoLEuc)
     {
         MMVII_INTERNAL_ASSERT_User(tokens.size()==7, eTyUEr::eSysCo,
-                                   "invalid LEuc coordinate system definition [" + mDef + "]: expected fields (separated by the SysCo separator): LEuc, X, Y, Z of the origin (geocentric), then 3 angles")
+                                   "invalid LEuc coordinate system definition [" + mDef + "] : expected LEuc*X*Y*Z*Omega*Phi*Kappa (origin in geocentric coordinates, then 3 angles)")
         mTranfo2GeoC.Tr() = {std::stod(tokens[1]), std::stod(tokens[2]), std::stod(tokens[3])};
         tPt aOmegaPhiKappa(std::stod(tokens[4]), std::stod(tokens[5]), std::stod(tokens[6]));
         mTranfo2GeoC.SetRotation(cRotation3D<tREAL8>::RotFromWPK(aOmegaPhiKappa));
@@ -479,7 +479,7 @@ cSysCoLEuc::cSysCoLEuc(const std::string &aDef, bool aDebug) :
     else
     {
         MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eSysCo,
-                                   "invalid LEuc coordinate system definition [" + mDef + "]: expected fields (separated by the SysCo separator): LEuc, X, Y, Z of the origin (geocentric), then 3 angles")
+                                   "invalid LEuc coordinate system definition [" + mDef + "] : expected LEuc*X*Y*Z*Omega*Phi*Kappa (origin in geocentric coordinates, then 3 angles)")
     }
 }
 
@@ -518,7 +518,7 @@ cSysCoRTL::cSysCoRTL(const std::string &aDef, bool aDebug) :
 
     auto tokens = SplitString(mDef, SysCoDefSep);
     MMVII_INTERNAL_ASSERT_User(tokens.size()>0, eTyUEr::eSysCo,
-                               "invalid RTL coordinate system definition [" + mDef + "]: expected fields (separated by the SysCo separator): RTL, X, Y, Z of the origin, then the definition of the base system")
+                               "invalid RTL coordinate system definition [" + mDef + "] : expected RTL*X*Y*Z*<definition of the base system>")
     if (tokens[0]==MMVII_SysCoRTL)
     {
         if (tokens.size()==1)
@@ -528,7 +528,7 @@ cSysCoRTL::cSysCoRTL(const std::string &aDef, bool aDebug) :
             return;
         }
         MMVII_INTERNAL_ASSERT_User(tokens.size()==5, eTyUEr::eSysCo,
-                                   "invalid RTL coordinate system definition [" + mDef + "]: expected fields (separated by the SysCo separator): RTL, X, Y, Z of the origin, then the definition of the base system")
+                                   "invalid RTL coordinate system definition [" + mDef + "] : expected RTL*X*Y*Z*<definition of the base system>")
         tPt anOrigin(std::stod(tokens[1]), std::stod(tokens[2]), std::stod(tokens[3]));
         std::string aInDef = tokens[4];
         computeRTL(anOrigin, aInDef);
@@ -536,7 +536,7 @@ cSysCoRTL::cSysCoRTL(const std::string &aDef, bool aDebug) :
     else
     {
         MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eSysCo,
-                                   "invalid RTL coordinate system definition [" + mDef + "]: expected fields (separated by the SysCo separator): RTL, X, Y, Z of the origin, then the definition of the base system")
+                                   "invalid RTL coordinate system definition [" + mDef + "] : expected RTL*X*Y*Z*<definition of the base system>")
     }
 }
 

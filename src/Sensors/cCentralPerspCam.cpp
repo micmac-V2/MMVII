@@ -311,7 +311,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::FromFile(const std::string & aName,bool
     {
         StdOut() << "File:" << aNameWithFile << " Tag:" << aCalib->Name() << "\n";
         StdOut() << "Fullname:" << aName << "\n";
-        MMVII_UserError(eTyUEr::eInconsistentData,"the calibration name written in the file differs from its tag (file renamed by hand ?)");
+        MMVII_UserError(eTyUEr::eInconsistentData,"calibration file [" + aName + "] contains the calibration name [" + aCalib->Name() + "], different from the one in its file name [" + aNameWithFile + "]");
     }
 
     return aCalib;
@@ -750,7 +750,7 @@ int cPerspCamIntrCalib::IndParamDistFromName(const std::string& aName,bool SVP) 
                 return aK;
     if (! SVP)
     {
-        MMVII_UserError(eTyUEr::eBadOptParam,"[" + aName + "] is not a valid distortion parameter name");
+        MMVII_INTERNAL_ERROR("[" + aName + "] is not a distortion parameter name of this calibration");
     }
     return -1;
 }
@@ -833,7 +833,7 @@ void cPerspCamIntrCalib::CheckBeforeInverse(const tPtOut & aPOut ) const
         std::string aMesg = "Suspicious point for inversion, Pt=" + ToStr(aPOut) + " SzIma=" + ToStr(SzPix()) ;
         if (aOutness<aThreshLow)
         {
-           MMVII_UserError(eTyUEr::eDegenerateData,aMesg + " : the point is too far outside the image to invert the distortion; check the calibration and the measures");
+           MMVII_UserError(eTyUEr::eInconsistentData,aMesg + " : the point is too far outside the image domain to invert the distortion");
         }
         else
         {

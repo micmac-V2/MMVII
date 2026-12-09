@@ -1342,7 +1342,7 @@ void cRPCSens::FitMissingModel()
                         }
                     }
             if (aVIm.size() < 100)
-               MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + mNameRPC + ": the footprint of the image covers too little of the validity domain of the RPC to fit the direct model");
+               MMVII_UserError(eTyUEr::eInconsistentData,"RPC text file " + mNameRPC + ": the footprint of the image covers too little of the validity domain of the RPC to fit the direct model");
         }
         else
         {
@@ -1369,7 +1369,7 @@ void cRPCSens::FitMissingModel()
         if (aMaxRes <= TheRPCFitMaxResPx)
            return;
     }
-    MMVII_UserError(eTyUEr::eBadFileFormat,"RPC text file " + mNameRPC + ": the fit of the missing model failed on all grids (last max round trip residual "
+    MMVII_UserError(eTyUEr::eDegenerateData,"RPC text file " + mNameRPC + ": the fit of the missing model failed on all grids (last max round trip residual "
                     + std::to_string(aMaxRes) + " px > " + std::to_string(TheRPCFitMaxResPx) + " px)");
 }
 

@@ -68,13 +68,13 @@ void cSetMeasureClino::Add1Mesures(const cOneMesureClino & aMes)
        }
        else if (mNamesClino.size() !=  aMes.Angles().size()) // else check coherence
        {
-           MMVII_UserError(eTyUEr::eInconsistentData,"Incoherence between number of angles and name");
+           MMVII_UserError(eTyUEr::eInconsistentData,"measure [" + aMes.Ident() + "] has " + ToStr(aMes.Angles().size()) + " angles, but " + ToStr(mNamesClino.size()) + " clinometer names are defined");
        }
    }
    else  // else, check size coherence between different clino values
    {
        if (mSetMeasures.back().Angles().size() != aMes.Angles().size())
-           MMVII_UserError(eTyUEr::eInconsistentData,"Variable size in name clino");
+           MMVII_UserError(eTyUEr::eInconsistentData,"measure [" + aMes.Ident() + "] has " + ToStr(aMes.Angles().size()) + " angles, the previous ones have " + ToStr(mSetMeasures.back().Angles().size()));
    }
    mSetMeasures.push_back(aMes);
 }
@@ -127,7 +127,7 @@ void cSetMeasureClino::Merge(const cSetMeasureClino& anOld)
 {
     if (mNamesClino != anOld.mNamesClino)
     {
-         MMVII_UnclasseUsEr ("Different names in cSetMeasureClino::Merge");
+         MMVII_UserError(eTyUEr::eInconsistentData,"merging with the existing measures: they do not have the same clinometer names as the imported ones");
     }
     for (const auto & anOldM : anOld.SetMeasures())
     {

@@ -176,7 +176,7 @@ int cAppli_ImportOri::Exe()
             auto anIt = aDicoChName.find(aNameIm);
             if (anIt == aDicoChName.end())
             {
-                MMVII_UserError(eTyUEr::eUnknownName,"image [" + aNameIm + "] is not in the name dictionary of the import (check the image names in the orientation file)");
+                MMVII_UserError(eTyUEr::eUnknownName,"image [" + aNameIm + "] is not in the name dictionary [" + mNameDicoName + "]");
             }
             aNameIm = anIt->second;
          }

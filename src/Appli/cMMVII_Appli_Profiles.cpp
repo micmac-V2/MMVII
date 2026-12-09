@@ -600,7 +600,7 @@ int cAppli_EditProfile::Exe()
     MMVII_INTERNAL_ASSERT_User
     (
         ! mDirUserProfile.empty(),
-        eTyUEr::eMissingInput,
+        eTyUEr::eNotAvailable,
         "Cannot use the user profile : " + TheProfileFailure
     );
 

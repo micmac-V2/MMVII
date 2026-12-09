@@ -285,7 +285,7 @@ cReadMTP_Std::cReadMTP_Std
 
      if (!GotSomething)
      {
-         MMVII_UserError(eTyUEr::eMissingInput,"no multiple tie points could be read for the given images in the directory [" + aPhProj.MulTiePDirIn() + "] (files missing for these images, empty, or not in the expected format)");
+         MMVII_UserError(eTyUEr::eMissingInput,"no multiple tie points found for the given images in the directory [" + aPhProj.MulTiePDirIn() + "]");
      }
 
      while ( GetNextConfig()) ;

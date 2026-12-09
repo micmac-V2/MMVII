@@ -254,7 +254,7 @@ void cAppli_GCPReport::AddProjPt(bool isDetected,const cMes1Gnd3D & aGCP, cSenso
         return;
     if (! aSensIm->IsSensorCamPC())
     {
-        MMVII_UserError(eTyUEr::eNotAvailable,"Central Perspective Sensor required for AddProjPt");
+        MMVII_UserError(eTyUEr::eNotAvailable,"the sensor of image [" + aSensIm->NameImage() + "] is not a central perspective camera, required for the detailed projection report");
     }
 
     const cSensorCamPC * aPC = aSensIm->GetSensorCamPC();

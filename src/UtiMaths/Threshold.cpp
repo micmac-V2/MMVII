@@ -10,8 +10,8 @@ cVarThreshold::cVarThreshold(double aThresholdInit, double aThresholdFinal,
     mThresholdInit(aThresholdInit), mThresholdFinal(aThresholdFinal),
     mPartShrinking(aPartShrinking), mIsLinear(aIsLinear)
 {
-    MMVII_INTERNAL_ASSERT_User((mPartShrinking>=0.)&&(mPartShrinking<=1.),
-                               eTyUEr::eBadOptParam,"PartShrinking must be in [0,1], got "+ToStr(mPartShrinking));
+    MMVII_INTERNAL_ASSERT_always((mPartShrinking>=0.)&&(mPartShrinking<=1.),
+                               "PartShrinking must be in [0,1], got "+ToStr(mPartShrinking));
 
     //mThresholdInit = (aThresholdInit<0) ? INFINITY : aThresholdInit;
     //mThresholdFinal = (aThresholdFinal<0) ? INFINITY : aThresholdFinal;

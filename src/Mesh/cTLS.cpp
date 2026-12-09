@@ -362,7 +362,7 @@ bool cTLSImporter::read(const std::string & aName, bool OkNone,
     {
         if (! OkNone)
         {
-           MMVII_UserError(eTyUEr::eMissingInput,"cannot read the point cloud of scan [" + aName + "]");
+           MMVII_UserError(eTyUEr::eBadPostfix,"scan [" + aName + "]: unsupported extension [" + aPost + "] (ply, e57 or ptx expected)");
         }
         return false;
     }
@@ -2224,7 +2224,7 @@ cIm2D<tU_INT1> cTLS::projectIntensityFrom(const cTLS& aFrom) const
     cIm2D<tU_INT1> aProj(Sz(),nullptr,eModeInitImage::eMIA_Null);
     if (!aFrom.GetRasterIntensity())
     {
-        MMVII_UserError(eTyUEr::eMissingInput, std::string("Error, no intensity for scan \"") + aFrom.NameImage() + "\": ");
+        MMVII_UserError(eTyUEr::eMissingInput, "scan [" + aFrom.NameImage() + "] has no intensity image");
         return aProj;
     }
 

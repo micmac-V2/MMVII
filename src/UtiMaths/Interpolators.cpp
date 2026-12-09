@@ -195,7 +195,7 @@ std::pair<tREAL8,tREAL8>   cDiffInterpolator1D::WAndDiff(tREAL8  anX) const
 cInterpolator1D * cInterpolator1D::AllocFromNames(const std::vector<std::string> & aVName,size_t & aK)
 {
      if (aK >= aVName.size())
-        MMVII_UserError(eTyUEr::eUnknownName,"Missing interpolator name while parsing " + ToStr(aVName)
+        MMVII_UserError(eTyUEr::eBadOptParam,"Missing interpolator name while parsing " + ToStr(aVName)
                            + ", expecting one of " + cInterpolSpec::StrAllNames());
 
      const cInterpolSpec & aSpec = *cInterpolSpec::OfName(aVName.at(aK),false);
@@ -204,7 +204,7 @@ cInterpolator1D * cInterpolator1D::AllocFromNames(const std::vector<std::string>
      //  the parameters of the interpolator, then, for a wrapper, the interpolator it wraps
      const size_t aNbP = aSpec.Params().size();
      if ((aK+aNbP) > aVName.size())
-        MMVII_UserError(eTyUEr::eUnknownName,"Interpolator [" + aSpec.Name() + "] expects " + ToStr(int(aNbP))
+        MMVII_UserError(eTyUEr::eBadOptParam,"Interpolator [" + aSpec.Name() + "] expects " + ToStr(int(aNbP))
                            + " parameter(s), got only " + ToStr(int(aVName.size()-aK)));
      cInterpolParams aParams(std::vector<std::string>(aVName.begin()+aK,aVName.begin()+aK+aNbP));
      aK += aNbP;
@@ -241,7 +241,7 @@ cDiffInterpolator1D * cDiffInterpolator1D::AllocFromNames(const std::vector<std:
      {
         const std::string aName = aRes->VNames().empty() ? std::string("?") : aRes->VNames().at(0);
         delete aRes;
-        MMVII_UserError(eTyUEr::eUnknownName,"Interpolator [" + aName + "] is not differentiable, tabulate it with ["
+        MMVII_UserError(eTyUEr::eBadOptParam,"Interpolator [" + aName + "] is not differentiable, tabulate it with ["
                            + cTabulatedDiffInterpolator::TheNameInterpol + "]");
      }
      return aDiff;

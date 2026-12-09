@@ -387,7 +387,7 @@ int  cAppliGenerateEncoding::Exe()
    (
         (mSpec.mBase4Name>=2)&&(mSpec.mBase4Name<=36),
         eTyUEr::eBadOptParam,
-        "Base shoulde be in [2 36]"
+        "Base4N must be in [2,36], got " + ToStr(mSpec.mBase4Name)
    );
 
    //  Set the prefix usigng complicated defaut rule

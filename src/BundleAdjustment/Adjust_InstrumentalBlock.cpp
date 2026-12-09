@@ -738,7 +738,7 @@ void cBA_BlockInstr::SaveSigma()
     else
     {
         // To do later, an evaluation based on var/covar
-        MMVII_UserError(eTyUEr::eBadOptParam,"Unhandled value for SaveSigma ");
+        MMVII_UserError(eTyUEr::eBadOptParam,"BOI: unsupported value [" + ToStr(mModeSaveSigma) + "] for SaveSig (0 or 1 expected)");
     }
 }
 
@@ -777,7 +777,7 @@ void cMMVII_BundleAdj::AddClinoBlokcInstr(const cParamClinoBOI & aParam)
         }
     }
 
-    MMVII_UserError(eTyUEr::eMissingInput,"Could not find bloc in Clino-Adjust");
+    MMVII_UserError(eTyUEr::eBadOptParam,"ClinoBOI: block [" + aNameBlock + "] is not one of the blocks declared with BOI");
 }
 
 
@@ -785,7 +785,7 @@ void cMMVII_BundleAdj::AddBlockInstr(const cParamBOI & aParam)
 {
     if (! mPhProj->DPBlockInstr().DirInIsInit())
     {
-        MMVII_UserError(eTyUEr::eBadOptParam,"Dir for bloc of instrument not init with parameter for BOI/Compensation");
+        MMVII_UserError(eTyUEr::eBadOptParam,"the BOI option requires the input directory of the instrumental blocks");
     }
 
      std::string aNameBlock = GetNameBlock(aParam.Pair.Bloc);

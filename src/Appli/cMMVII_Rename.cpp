@@ -25,7 +25,7 @@ std::string ArithmReplace(const std::string & aStrIn0,const std::regex& aPat,con
     if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
     {
      //   StdOut() << " PAT=" << <<"\n";
-         MMVII_UserError(eTyUEr::eBadOptParam,"In ARITHMETIC replace : num of expr incompatible with pattern : " );
+         MMVII_UserError(eTyUEr::eBadOptParam,"AR option: expression number " + aVArg[2] + " is not a sub-expression of the pattern" );
     }
 
     // auto aMatch  = aBoundMatch[aKExpr];
@@ -459,7 +459,7 @@ int cAppli_Rename::Exe()
                 StdOut() << " * "<< aOut << " <=== " << aIn << "\n";
             }
         }
-        MMVII_UserError(eTyUEr::eBadOptParam,"the renaming would overwrite an existing file");
+        MMVII_UserError(eTyUEr::eBadOptParam,"the replacement would give the same new name to several files");
     }
 
     if (mDoReplace)
@@ -533,7 +533,7 @@ int cAppli_Rename::OldExe()
 
              if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
              {
-                  MMVII_UserError(eTyUEr::eBadOptParam,"Num of expr incompatible with pattern : " + mArithmReplace[2]);
+                  MMVII_UserError(eTyUEr::eBadOptParam,"AR option: expression number " + mArithmReplace[2] + " is not a sub-expression of the pattern");
              }
 
              // auto aMatch  = aBoundMatch[aKExpr];
@@ -583,7 +583,7 @@ int cAppli_Rename::OldExe()
        auto aStrOut = aPair.second;
        if (ExistFile(aStrOut) && (! BoolFind(mSetOut,aStrOut)))
        {
-           MMVII_UserError(eTyUEr::eBadOptParam,"the target file already exists");
+           MMVII_UserError(eTyUEr::eBadOptParam,"the target file [" + aStrOut + "] already exists");
        }
     }
     //StdOut() << " NbFiles= " << aVInOut.size() << "\n";

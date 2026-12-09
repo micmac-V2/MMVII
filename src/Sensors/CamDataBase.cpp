@@ -96,7 +96,7 @@ const cElemCamDataBase *  cPhotogrammetricProject::GetCamFromNameCam(const std::
     {
         if (! SVP)
         {
-            MMVII_UserError(eTyUEr::eUnknownName,"camera [" + aNameCam + "] is not in the camera database (check the camera name in the image metadata, or add it to the database)");
+            MMVII_UserError(eTyUEr::eUnknownName,"camera [" + aNameCam + "] is not in the camera database");
         }
         return nullptr;
     }
@@ -188,7 +188,7 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         {
             // else try to get the number of pixel from the camera
             if (aNbPixCam.x() <=0)
-                MMVII_UserError(eTyUEr::eMissingInput,"cannot determine the number of pixels of image [" + aNameIm + "] (no metadata, not in the camera database)");
+                MMVII_UserError(eTyUEr::eNoNumberPixel,"cannot determine the number of pixels of image [" + aNameIm + "] : file not found, no pixel count in its metadata nor in the camera database");
              aNbPix = aNbPixCam;
         }
     }
@@ -210,7 +210,7 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         else
         {
            if ((aCam==nullptr) || (aCam->mSzPixel_Micron.x()<=0))
-              MMVII_UserError(eTyUEr::eMissingInput,"cannot determine the focal length in pixels of image [" + aNameIm + "] (focal or sensor size missing in its metadata and in the camera database)");
+              MMVII_UserError(eTyUEr::eNoFocale,"cannot determine the focal length in pixels of image [" + aNameIm + "] : no focal in its metadata, and no pixel size in the camera database");
            cPt2dr aSzPMicron = aCam->mSzPixel_Micron;
            if (aSzPMicron.x() != aSzPMicron.y())
               MMVII_UserError(eTyUEr::eNotAvailable,"non-square pixels are not handled");
@@ -479,7 +479,7 @@ int cAppli_AddCamInDataBase::Exe()
     {
         if (!IsInit(&mParamCam))
         {
-             MMVII_UserError(eTyUEr::eBadOptParam,"to add the camera to the database, give Param=[SzPix.x,SzPix.y,SzSens.x,SzSens.y,SzIm.x,SzIm.y]: the Exif of the image does not give enough information to compute it");
+             MMVII_UserError(eTyUEr::eBadOptParam,"option Param is required to add or overwrite a camera, and it could not be deduced from an image Exif");
         }
         aNewElem.mName = mNameCamera;
         aNewElem.mSzPixel_Micron = cPt2dr(mParamCam.at(0),mParamCam.at(1));

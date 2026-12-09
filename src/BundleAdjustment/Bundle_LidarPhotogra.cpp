@@ -79,7 +79,7 @@ cBA_LidarPhotograTri::cBA_LidarPhotograTri(cPhotogrammetricProject * aPhProj,
                                eTyUEr::eBadOptParam,"Only 1 point per patch in "+ToStr(eImatchCrit::eDifRad)+" mode");
 
     MMVII_INTERNAL_ASSERT_User(UCaseEqual(LastPostfix(aPlyFile),"ply"),
-                               eTyUEr::eBadOptParam,"Lidar PLY file mandatory in triangulation mode, got \"" + aPlyFile + "\"");
+                               eTyUEr::eBadPostfix,"in triangulation mode the lidar file must be a PLY file, got \"" + aPlyFile + "\"");
     mTri = new cTriangulation3D<tREAL4>(aPlyFile);
 
     if (mModeSim!=eImatchCrit::eDifRad)

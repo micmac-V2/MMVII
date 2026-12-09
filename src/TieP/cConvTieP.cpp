@@ -27,7 +27,7 @@ std::map<int, std::vector<std::pair<std::string, tPt2dr>>> ReadColmapImagesTxt(c
     // make sure the file exists
     if (! ExistFile(aFilePath))
     {
-        MMVII_UserError(eTyUEr::eOpenFile,"cannot open the tie points file [" + aFilePath + "] (does it exist ?)");
+        MMVII_UserError(eTyUEr::eOpenFile,"the tie points file [" + aFilePath + "] does not exist");
     }
     cMMVII_Ifs aInFile(aFilePath, eFileModeIn::Text);
 
@@ -287,13 +287,13 @@ int cAppli_TiePConvert::Exe()
    }
    else
    {
-       MMVII_UserError(eTyUEr::eBadFileFormat,"unknown tie point format: only MMV1 and Colmap can be imported");
+       MMVII_UserError(eTyUEr::eNotAvailable,"tie point import is not available for format " + E2Str(mFormat) + ": only MMV1 and Colmap can be imported");
    }
 
 
    if (aNbExist==0)
    {
-       MMVII_UserError(eTyUEr::eMissingInput,"no tie point file found (with MMV1 format, try the other of the dat/txt options)");
+       MMVII_UserError(eTyUEr::eMissingInput,"no tie point imported: no file found (with MMV1 format, maybe try the other dat/txt option) or no pair of images with common points");
    }
 
    delete aIIH;

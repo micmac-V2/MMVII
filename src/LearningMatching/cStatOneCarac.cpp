@@ -256,7 +256,7 @@ void cStatAllVecCarac::AddCr(const cFileVecCaracMatch & aFVCM1,const cFileVecCar
     MMVII_INTERNAL_ASSERT_strong(mWithCr,"No WithCr in cStatAllVecCarac::AddCr");
     const std::vector<cVecCaracMatch> & aVec1 =  aFVCM1.VVCM();
     const std::vector<cVecCaracMatch> & aVec2 =  aFVCM2.VVCM();
-    MMVII_INTERNAL_ASSERT_User(aVec1.size()==aVec2.size(),eTyUEr::eInconsistentData,"Incompatible files in AddCr");
+    MMVII_INTERNAL_ASSERT_User(aVec1.size()==aVec2.size(),eTyUEr::eInconsistentData,"the two files compared do not have the same number of vectors : " + ToStr(int(aVec1.size())) + " and " + ToStr(int(aVec2.size())));
 
     
     for (int aKLab=0; aKLab<int(eModeCaracMatch::eNbVals) ; aKLab++)

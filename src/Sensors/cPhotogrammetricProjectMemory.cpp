@@ -115,7 +115,7 @@ cPerspCamIntrCalib *  cPhotogrammetricProjectMemory::InternalCalibFromStdName(co
 {
     auto aIt = mGLOB_CalibMap.find(aNameIm);
     if (aIt == mGLOB_CalibMap.end())
-        MMVII_UserError(eTyUEr::eMissingInput, "cPhotogrammetricProjectMemory: no calib for image " + aNameIm);
+        MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory: no calib for image " + aNameIm);
 
    return DupCamAndAddDel(aIt->first,aIt->second);
 }
@@ -152,7 +152,7 @@ cSensorCamPC *  cPhotogrammetricProjectMemory::ReadCamPC(const std::string & aNa
     if (aIt == mSensorMap.end())
     {
         if (SVP) return nullptr;
-        MMVII_UserError(eTyUEr::eMissingInput, "cPhotogrammetricProjectMemory: no sensor for image " + aNameIm);
+        MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory: no sensor for image " + aNameIm);
     }
     return aIt->second;
 }
@@ -178,7 +178,7 @@ tPoseR  cPhotogrammetricProjectMemory::ReadPoseCamPC(const std::string & aNameIm
 
 void  cPhotogrammetricProjectMemory::SaveSensor(const cSensorImage &) const
 {
-    MMVII_UserError(eTyUEr::eNotAvailable, "cPhotogrammetricProjectMemory::SaveSensor: not supported in memory mode");
+    MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory::SaveSensor: not supported in memory mode");
 }
 
 void  cPhotogrammetricProjectMemory::SaveCamPC(const cSensorCamPC & aCam) const
@@ -191,7 +191,7 @@ void  cPhotogrammetricProjectMemory::SaveCamPC(const cSensorCamPC & aCam) const
 
 void  cPhotogrammetricProjectMemory::SaveCalibPC(const cPerspCamIntrCalib &) const
 {
-    MMVII_UserError(eTyUEr::eNotAvailable, "cPhotogrammetricProjectMemory::SaveCalibPC: not supported in memory mode");
+    MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory::SaveCalibPC: not supported in memory mode");
 }
 
 void  cPhotogrammetricProjectMemory::ReadHomol(cSetHomogCpleIm & aSet,
@@ -201,8 +201,7 @@ void  cPhotogrammetricProjectMemory::ReadHomol(cSetHomogCpleIm & aSet,
 {
     auto aIt = mHomolMap.find({aNameIm1, aNameIm2});
     if (aIt == mHomolMap.end())
-        MMVII_UserError(eTyUEr::eMissingInput,
-                        "cPhotogrammetricProjectMemory: no homol for pair " + aNameIm1 + "/" + aNameIm2);
+        MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory: no homol for pair " + aNameIm1 + "/" + aNameIm2);
     aSet = aIt->second;
 }
 
@@ -211,7 +210,7 @@ void  cPhotogrammetricProjectMemory::SaveHomol(const cSetHomogCpleIm &,
                                                const std::string &,
                                                const std::string &) const
 {
-    MMVII_UserError(eTyUEr::eNotAvailable, "cPhotogrammetricProjectMemory::SaveHomol: not supported in memory mode");
+    MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory::SaveHomol: not supported in memory mode");
 }
 
 void  cPhotogrammetricProjectMemory::ReadMultipleTiePFromFolder(const std::string & /*aFolder*/,
@@ -223,8 +222,7 @@ void  cPhotogrammetricProjectMemory::ReadMultipleTiePFromFolder(const std::strin
     if (aIt == mMulTiePMap.end())
     {
         if (SVP) return;
-        MMVII_UserError(eTyUEr::eMissingInput,
-                        "cPhotogrammetricProjectMemory: no multiple tie-points for image " + aNameIm);
+        MMVII_INTERNAL_ERROR("cPhotogrammetricProjectMemory: no multiple tie-points for image " + aNameIm);
     }
     aVPm = aIt->second;
 }

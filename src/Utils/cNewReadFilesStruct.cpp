@@ -211,7 +211,7 @@ eRFS_TypeField cNewReadFilesStruct::TypeOfName(const std::string & aName)
      if (contains(aBeginI,aName.at(0))  )
         return eRFS_TypeField::eInt;
 
-     MMVII_INTERNAL_ERROR("Cannot compile type of : " + aName);
+     MMVII_UserError(eTyUEr::eBadFileFormat,"field [" + aName + "] of the format has an unknown type (fields begin with one of XYZWPKF, ANI or E; or are ? or Bla)");
      return eRFS_TypeField::eUnused;
 }
 
@@ -244,7 +244,7 @@ void  cNewReadFilesStruct::ParseFormat(bool isSpec,const std::string & aFormat,s
         else
         {
              // token must begin with uper case
-             MMVII_UserError(eTyUEr::eBadFileFormat,"character [" + std::string(aC) + "] is not a valid field code in the file format");
+             MMVII_UserError(eTyUEr::eBadFileFormat,"character [" + std::string(1,*aC) + "] is not a valid start of a field in the format [" + aFormat + "]");
         }
         std::string aNameField(aC0,size_t(aC-aC0));
 
@@ -294,6 +294,8 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
     mNbLineRead = 0;
     bool  endByBla = (mTypes.back() == eRFS_TypeField::eBla);
 
+    // one context for the whole file; the lambda reads the current line only when an error is reported
+    MMVII_ERR_CONTEXT([&]() {return "line " + ToStr(aNumL+1) + " : [" + line + "]";});
     while (std::getline(infile, line))
     {
          size_t aHashCode = HashValue(line,true);
@@ -304,7 +306,6 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
          if ((aNumL>=aParam.L0()) && ((aNumL< aParam.LLast()) || (aParam.LLast()<0))   && (!toSkip4Dupl) )
          {
              // Lazy : the text is built only if an error is reported for this line
-             MMVII_ERR_CONTEXT([&]() {return "line " + ToStr(aNumL+1) + " : [" + line + "]";});
              const char * aC = line.c_str();
              bool  GoOn = true;
              size_t aNbToken = 0;
@@ -316,7 +317,7 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
                      GoOn= false;
                      if ((aNbToken!=0) &&  (aNbToken != mTypes.size()))
                      {
-                         MMVII_UserError(eTyUEr::eReadFile,"Bad number of fields at line " + ToStr(aNumL+1) + " of file " + mNameFile + " : " + ToStr(aNbToken) + " instead of " + ToStr(mTypes.size()));
+                         MMVII_UserError(eTyUEr::eBadFileFormat,"bad number of fields at line " + ToStr(aNumL+1) + " of file " + mNameFile + " : " + ToStr(aNbToken) + " instead of " + ToStr(mTypes.size()));
                      }
                  }
                  else
@@ -325,7 +326,7 @@ void cNewReadFilesStruct::ReadFile(const std::string & aNameFile,const  cNRFS_Pa
                       {
                          StdOut() << "\n\n    *  In Line [" << line  << "]\n";
                          StdOut() << "\n\n    *  stil to process Line [" << std::string(aC)  << "]\n";
-                         MMVII_UserError(eTyUEr::eReadFile,"too many fields on a line of the file (more than the format describes)");
+                         MMVII_UserError(eTyUEr::eBadFileFormat,"too many fields on a line of the file (more than the format describes)");
                       }
                       const char * aC0 = aC;
                       while (*aC && (!isspace(*aC)) && (*aC!=aParam.Comment())  && (*aC!=','))

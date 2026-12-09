@@ -858,8 +858,8 @@ void cMMVII_BundleAdj::SetGaugeRelPause(const cParamFixGauge & aParam)
     (
         aWMaxInd.IsInit(),
         eTyUEr::eConstraintsError,
-        "Cannot compute the relative gauge: it needs a pair of perspective cameras (so at least 2 images), "
-        "the ones given for the gauge if any; perspective cameras available : " + ToS(aNbCamPC)
+        "cannot compute the relative gauge: no pair of perspective cameras (restricted to the images named for the gauge, if any); "
+        "perspective cameras available : " + ToS(aNbCamPC)
     );
 
     cPt3di aIndMax = aWMaxInd.IndexExtre();

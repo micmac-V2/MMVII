@@ -27,7 +27,7 @@ cCalibRadiomSensor * cCalibRadiomSensor::FromFile(const std::string & aNameFile)
    if (starts_with(FileOfPath(aNameFile),PrefixCalRadRad))
       return cRadialCRS::FromFile(aNameFile);
 
-   MMVII_UserError(eTyUEr::eBadFileFormat,"Cannot determine radiom-file mode for :" + aNameFile);
+   MMVII_UserError(eTyUEr::eBadFileFormat,"radiometric calibration file [" + aNameFile + "]: its name does not start with a known prefix, so its kind cannot be determined");
    return nullptr;
 }
 

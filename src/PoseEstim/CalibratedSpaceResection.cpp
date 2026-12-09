@@ -789,7 +789,7 @@ int cAppli_CalibratedSpaceResection::Exe()
     if (mSet23.NbPair()<=3)
     {
         MMVII_INTERNAL_ASSERT_User
-        (false,eTyUEr::eNotEnoughData,"Not enouh 3-2 pair for space resection, need>3, got "+ToStr(mSet23.NbPair()));
+        (false,eTyUEr::eNotEnoughData,"not enough 3D-2D correspondences for the space resection of image [" + mNameIm + "], need more than 3, got "+ToStr(mSet23.NbPair()));
     }
     cPerspCamIntrCalib *   aCal = mPhProj.InternalCalibFromStdName(mNameIm);
 
@@ -828,7 +828,7 @@ int cAppli_CalibratedSpaceResection::Exe()
            StdOut() << " ============================================================" << std::endl;
            StdOut() << " median error on residual seems too High " << aMedErr << std::endl;
            StdOut() << " check data or eventutally change value of [MaxErr] (now =" << mMaxErrOK << ")" << std::endl;
-           MMVII_INTERNAL_ASSERT_User(false,eTyUEr::eDegenerateData,"space resection failed: check that the 3D points and their image measures correspond, and are not aligned or coplanar with the camera center");
+           MMVII_INTERNAL_ASSERT_User(false,eTyUEr::eInconsistentData,"space resection of image [" + mNameIm + "]: median residual " + ToStr(aMedErr) + " is above MaxErr=" + ToStr(mMaxErrOK));
         }
     }
 

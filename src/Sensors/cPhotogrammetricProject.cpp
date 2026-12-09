@@ -74,9 +74,9 @@ std::string SuppressDirFromNameFile(const std::string & aDir,const std::string &
      {
          MMVII_UserError
          (
-             eTyUEr::eBadFileFormat,
-             "the file name [" + aName + "] does not have the expected form for the project directory [" + aDir
-             + "] (allowed characters in the name: letters, digits, _ . -)"
+             eTyUEr::eBadOptParam,
+             "the directory name [" + aName + "] is not valid for the project directory [" + aDir
+             + "]: it must be made of letters, digits, _ . - (optionally preceded by the project directory)"
          );
      }
      std::string aRes =  ReplacePattern(aPat,"$2",aName);
@@ -262,7 +262,7 @@ bool cDirsPhProj::CheckDirExists(bool In, bool DoError) const
     bool aExists = IsDirectory(aPath);
     if (DoError)
     {
-        MMVII_INTERNAL_ASSERT_User(aExists, eTyUEr::eOpenFile, "directory [" + aPath + "] of the project data [" + mPrefix + "] does not exist");
+        MMVII_INTERNAL_ASSERT_User(aExists, eTyUEr::eDirInDoesntExist, "directory [" + aPath + "] of the project data [" + mPrefix + "] does not exist");
     }
     return aExists;
 }
@@ -272,11 +272,11 @@ bool cDirsPhProj::CheckDirExists(bool In, bool DoError) const
 
 void cDirsPhProj::AssertDirInIsInit()    const
 {
-     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirIn),eTyUEr::eBadOptParam,"the input directory of the project data [" + mPrefix + "] is required: give it");
+     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirIn),eTyUEr::eBadOptParam,"the input directory of the project data [" + mPrefix + "] is not given");
 }
 void cDirsPhProj::AssertDirOutIsInit()    const
 {
-     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirOut),eTyUEr::eBadOptParam,"the output directory of the project data [" + mPrefix + "] is required: give it");
+     MMVII_INTERNAL_ASSERT_User(mAppli.IsInit(&mDirOut),eTyUEr::eBadOptParam,"the output directory of the project data [" + mPrefix + "] is not given");
 }
 
 bool cDirsPhProj::DirInIsInit() const
@@ -616,7 +616,7 @@ bool cPhotogrammetricProject::AtLeastOneTiePModeIsInit() const
 
 void cPhotogrammetricProject::AssertAtLeastOneTiePModeIsInit() const
 {
-    MMVII_INTERNAL_ASSERT_User(AtLeastOneTiePModeIsInit(),eTyUEr::eNoTiePOrEquiv,"no tie point source given: give one of the tie point directory options");
+    MMVII_INTERNAL_ASSERT_User(AtLeastOneTiePModeIsInit(),eTyUEr::eNoTiePOrEquiv,"none of the tie point directory options is given");
 }
 
 
@@ -661,7 +661,7 @@ cCalibRadiomIma * cPhotogrammetricProject::ReadCalibRadiomIma(const std::string 
     if (ExistFile(aNameFile))
        return cCalRadIm_Pol::FromFile(aNameFile);
 
-   MMVII_UserError(eTyUEr::eMissingInput,"Cannot determine Image RadiomCalib  for :" + aNameIm + " in " + mDPRadiomModel.DirIn());
+   MMVII_UserError(eTyUEr::eMissingInput,"no radiometric calibration file for image [" + aNameIm + "] in [" + mDPRadiomModel.FullDirIn() + "]");
    return nullptr;
 }
 
@@ -909,7 +909,6 @@ void cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,cSensorImag
          {
              aErrorMessage += " in Ori [" + mDPOrient.DirIn() + "] (directory [" + mDPOrient.FullDirIn() + "])";
          }
-         aErrorMessage += "; check that this image was oriented, and that its name matches the orientation files";
          MMVII_UserError
          (
              eTyUEr::eMissingInput,
@@ -1345,7 +1344,7 @@ void  cPhotogrammetricProject::ReadMultipleTieP(cVecTiePMul& aVPm,const std::str
 
    if (! ExistFile(aNameFile))
    {
-     MMVII_INTERNAL_ASSERT_User(SVP,eTyUEr::eMissingInput,"Cannot find Multi Tie Points for " + aNameIm);
+     MMVII_INTERNAL_ASSERT_User(SVP,eTyUEr::eMissingInput,"no multiple tie points file for image [" + aNameIm + "] in [" + mDPMulTieP.FullDirIn() + "]");
    }
    else
        ReadFromFile(aVPm.mVecTPM,aNameFile);
