@@ -32,7 +32,7 @@ std::string ErrContextString()
 {
     std::string aRes;
     for (const auto & aWhat : ThreadErrStack())
-        aRes += (aRes.empty() ? "While : " : "      > ") + aWhat + "\n";
+        aRes += (aRes.empty() ? "  While : " : "        > ") + aWhat + "\n";
     return aRes;
 }
 
@@ -47,11 +47,19 @@ void Default_MMVII_Error(const std::string & aType,const std::string &  aMes,con
     ErrOut().SetSilent(false);
     StdOut().flush();
     ErrOut() << "\n\n ######################################""\n" << std::endl;
-    std::string errorMsg = "Level=[" + aType + "]\n";
-    errorMsg +=  "Mes=[" + aMes + "]\n";
+    // User error : reference of the error, no source location. Internal error : source location kept.
+    static const std::string aPrefUser = "UserEr:";
+    std::string errorMsg;
+    if (aType.compare(0,aPrefUser.size(),aPrefUser) == 0)
+        errorMsg = "ERROR [" + aType.substr(aPrefUser.size()) + "]\n";
+    else if (aType == "Internal Error")
+        errorMsg = "INTERNAL ERROR (incoherence in MMVII, report the complete message)\n";
+    else
+        errorMsg = "ERROR [" + aType + "]\n";
+    errorMsg +=  "  Cause : " + aMes + "\n";
     errorMsg +=  ErrContextString();
     if (aFile)
-        errorMsg += "at line  " + std::to_string(aLine) + " of file "  + aFile  + "\n";
+        errorMsg += "  At    : line " + std::to_string(aLine) + " of file "  + aFile  + "\n";
     ErrOut() << Color::error << errorMsg << Color::end;
     ErrOut().flush();
 

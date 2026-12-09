@@ -406,8 +406,8 @@ There may be a lot of cryptic messages and some **"##   - Nb Warning "** at the 
  specifically  **does not** end with a message of the form:
 ```
 	######################################
-	Level=[UserEr:xxxxxxx]
-	Mes=[xxxxxxx xxxxxxxxxx xxxxxx xxxxxx]
+	ERROR [xxxxxxx]
+	  Cause : xxxxxxx xxxxxxxxxx xxxxxx xxxxxx
 	========= ARGS OF COMMAND ==========
 	C:\pgms\MMVII\bin\MMVII.exe Bench 1	
 ```

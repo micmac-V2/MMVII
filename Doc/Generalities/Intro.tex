@@ -570,14 +570,14 @@ corresponds to this.
 
 When a command fails, it generates an error message and generally wait for 
 the user to press "return key".
-The first part of the message contains the type of error, it can be :
+The first line of the message contains the type of error, it can be :
 
 \begin{itemize}
-   \item {\tt Level=[Internal Error]} : this mean that some incoherence in \PPP was encontered,
+   \item {\tt INTERNAL ERROR} : this mean that some incoherence in \PPP was encontered,
          probably in this case user cannot do many thing but report to forum or devlopping team
          mentionning the complete message;
 
-   \item {\tt Level=[UserEr:XXXX]} : this means that the error is probably due to a bad
+   \item {\tt ERROR [XXXX]} : this means that the error is probably due to a bad
         manipulation of the user, where {\tt XXX}  is the reference of the error;
 \end{itemize}
 
@@ -586,18 +586,23 @@ For example :
 \begin{verbatim}
 MMVII EditSet File.xml = "F.*txt" ShowAll=tru
 
-Level=[UserEr:BadBool]
-Mes=[Bad value for boolean :[tru]]
+ERROR [BadBool]
+  Cause : Bad value for boolean :[tru]
+  While : command EditSet
+        > optional argument ShowAll, value given : [tru]
 \end{verbatim}
 
 Let comment the message :
 
 \begin{itemize}
-   \item {\tt Mes=[Bad value for boolean :[tru]] } : this as short message, which will be generally
+   \item {\tt Cause : Bad value for boolean :[tru]} : this as short message, which will be generally
          sufficient to analyse the error, here the error occured because {\tt ShowAll} is of type
          boolean and {\tt tru} is not a valide string to create a boolean;
 
-   \item {\tt Level=[UserEr:BadBool] } : this line indicate the reference of the error,
+   \item {\tt While : ...} : what the command was doing when the error occured, from the most general
+         to the most precise (here, the analysis of the optional argument {\tt ShowAll});
+
+   \item {\tt ERROR [BadBool] } : this line indicate the reference of the error,
          this reference can be used , if the short message is unsufficient, as an entry in this
          documentation to get more information on the error;
 
