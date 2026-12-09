@@ -81,7 +81,7 @@ namespace MMVII
         void GenTFW(const cAffin2D<tREAL8> & anAff, const std::string & aNameTFW);
         static cAffin2D<tREAL8> ReadTFW(const std::string & aNameTFW);
         cBox2di  BoxUtile(cIm2D<tU_INT1> & anImMasq);
-        std::vector<cOneHelpSampleCmp> Samples() const;
+        std::vector<cOneHelpSampleCmp> Samples() const override;
         void MergeResults();
 };
 
