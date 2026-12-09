@@ -261,7 +261,7 @@ bool cDirsPhProj::CheckDirExists(bool In, bool DoError) const
     bool aExists = IsDirectory(aPath);
     if (DoError)
     {
-        MMVII_INTERNAL_ASSERT_User(aExists, eTyUEr::eOpenFile, aPath+" is not a directory!");
+        MMVII_INTERNAL_ASSERT_User(aExists, eTyUEr::eOpenFile, "directory [" + aPath + "] of the project data [" + mPrefix + "] does not exist");
     }
     return aExists;
 }
@@ -1130,8 +1130,14 @@ void cPhotogrammetricProject::LoadGCP3D(cSetMesGndPt& aSetMes,cMes3DDirInfo * aM
     if (mDPGndPt3D.DirIn()==MMVII_NONE) // allow no input
         return;
 
+   MMVII_ERR_CONTEXT("loading the ground control points from [" + mDPGndPt3D.FullDirIn() + "]");
    std::vector<std::string> aListFileGCP = ListFileGCP(aArgPatFiltr);
-   MMVII_INTERNAL_ASSERT_User(!aListFileGCP.empty(),eTyUEr::eUnClassedError,"No file found in LoadGCP");
+   MMVII_INTERNAL_ASSERT_User
+   (
+       !aListFileGCP.empty(),
+       eTyUEr::eUnClassedError,
+       "no ground control point file found in [" + mDPGndPt3D.FullDirIn() + "] (or none matches the filter)"
+   );
 
    for (const auto  & aNameFile : aListFileGCP)
    {
@@ -1244,6 +1250,7 @@ void cPhotogrammetricProject::LoadImFromFolder
      ) const
 {
     cAutoChgRestoreDefFolder  aCRDF(aFolder,DPGndPt2D(), true); // Chg Folder and restore at destruction
+    MMVII_ERR_CONTEXT("loading the image points of [" + aNameIm + "] from [" + DPGndPt2D().FullDirIn() + "]");
     DPGndPt2D().CheckDirExists(true, true);
     LoadIm(aSetMes,aNameIm,aMesDirInfo,aSIm,SVP);
 }

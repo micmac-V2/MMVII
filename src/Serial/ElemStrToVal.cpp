@@ -1229,7 +1229,7 @@ void Str2VecAlgo(const std::string & aStrGlob, bool ExceptionOnError,
 // StdOut() <<  "aStrGlobaStrGlobaStrGlob =" << aStrGlob << "\n";
    const char * aC=aStrGlob.c_str();
    if (*aC!='[') {
-       ExceptionOrError(ExceptionOnError,eTyUEr::eParseError,"expected [ at beging of vect");
+       ExceptionOrError(ExceptionOnError,eTyUEr::eParseError,"a vector or structure value must be written between brackets, like [a,b], got [" + aStrGlob + "]");
    }
    aC++;
    int aLevel = 1;  // level in the parenthesis language, if Lev>1 we dont consider [,] as poncutation
@@ -1280,7 +1280,7 @@ void Str2VecAlgo(const std::string & aStrGlob, bool ExceptionOnError,
    }
 
    if (aLevel!=0) {
-       ExceptionOrError(ExceptionOnError,eTyUEr::eParseError,"unexpected end of string , bad match in []");
+       ExceptionOrError(ExceptionOnError,eTyUEr::eParseError,"unbalanced brackets in the value [" + aStrGlob + "]");
    }
 }
 
