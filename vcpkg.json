@@ -16,6 +16,10 @@
     "vmmvii": {
       "description": "Build VMMVII",
       "dependencies": [ "qt5" ]
+    },
+    "pdal": {
+      "description": "PDAL (LAS/LAZ reading)",
+      "dependencies": [ "pdal" ]
     }
   },
   "builtin-baseline": "94a50e8c1357d423840e22451e122f56d62b5c20"
