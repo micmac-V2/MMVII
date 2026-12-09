@@ -44,7 +44,7 @@ void AddData(const  cAuxAr2007 & anAux,cSetSaveNPoint&);
 
 /* =================================================== */
 /*                                                     */
-/*                cSaveNPoint                          */
+/*                cSetSaveNPoint                       */
 /*                                                     */
 /* =================================================== */
 
@@ -71,7 +71,7 @@ const  std::vector<cSaveNPoint> & cSetSaveNPoint::VecSaveNP()const
 
 /* =================================================== */
 /*                                                     */
-/*             cSaveNPoint1Config                      */
+/*             cSaveNPoint                             */
 /*                                                     */
 /* =================================================== */
 
@@ -91,7 +91,7 @@ const std::vector<std::vector<cPt2dr>> &  cSaveNPoint::VVPts() const {return mVV
 
 void cSaveNPoint::AddPts(const std::vector<cPt2dr> & aVPts)
 {
-    MMVII_INTERNAL_ASSERT_medium(aVPts.size()==mVNames.size(),"cSaveNPoint1Config::AddPts");
+    MMVII_INTERNAL_ASSERT_medium(aVPts.size()==mVNames.size(),"cSaveNPoint::AddPts");
     mVVPts.push_back(aVPts);
 }
 
@@ -106,6 +106,39 @@ void AddData(const  cAuxAr2007 & anAux,cSaveNPoint& aSNP)
     aSNP.AddData(anAux);
 }
 
+/* =================================================== */
+/*                                                     */
+/*             cPairInitOfTriplet                      */
+/*                                                     */
+/* =================================================== */
+
+/**
+ * @brief The cPairInitOfTriplet class
+ *
+ * Small class for representing a pair inside a triplet, used for initialisation,
+ *
+ * We store the inital values (poses ...) and its position in vertex number like (0,1) (0,2) (1,2)
+ */
+
+class cPairInsideTriplet
+{
+    public :
+        cPairInsideTriplet(int aK0,int aK1);
+       // const std::vector<tPoseR> & Poses() const;
+
+        int                  mK0;  /// num of first image , given at construction
+        int                  mK1;  /// num of second image , given at construction
+        int                  mK2;  /// num of third image (deduced from 2 first one)
+        cCdtFinalPoseRel2Im  mCdt; /// initial value
+};
+
+cPairInsideTriplet::cPairInsideTriplet(int aK0,int aK1) :
+    mK0 (aK0),
+    mK1 (aK1),
+    mK2  (3-mK0-mK1)
+{
+}
+
 
 /**  Filter a set of homologous point on residual criteria assuming the images have been oriented.
  If there is several poses, the residual is the average weight by the inverse of the median
@@ -115,22 +148,22 @@ void AddData(const  cAuxAr2007 & anAux,cSaveNPoint& aSNP)
 void FilterHomOnPropResidualAng
      (
          cSetHomogCpleIm & aSetH, // Homologous point to filter
-         const std::vector<tPoseR> aVPoseRel2to1, // vector of pose, often 1
+         const  std::vector<cCdtPoseRel2Im> &  aVCdt, // vector of pose, often 1, but ther can exist multiple sol (planar case)
          const cPerspCamIntrCalib &aCam1,   // calibration of first image
          const cPerspCamIntrCalib &aCam2,   // calibraytion of second images
          tREAL8 aProp                       // proportion
      )
 {
-   size_t aNbPose = aVPoseRel2to1.size();
+   size_t aNbPose = aVCdt.size();
    std::vector<std::vector<tREAL8>> aVVA(aNbPose);
 
    // [1] Compute in VVA, for each pose, the vector of residual
    {
        // 1.1 make the pose interfaced for AnglesInterBundles (add Identity for first image)
       std::vector<std::vector<tPoseR>> aVVPoses;
-      for (const auto & aPose : aVPoseRel2to1)
+      for (const auto & aCdt : aVCdt)
       {
-         std::vector<tPoseR> aVP{tPoseR::Identity(),aPose};
+         std::vector<tPoseR> aVP{tPoseR::Identity(),aCdt.mPose};
          aVVPoses.push_back(aVP);
       }
 
@@ -139,7 +172,7 @@ void FilterHomOnPropResidualAng
       {
           const cHomogCpleIm & aCple = aSetH.KthHom(aKH);
           cPt3dr aDir1 = aCam1.DirBundle(aCple.mP1);
-          cPt3dr aDir2 = aCam1.DirBundle(aCple.mP2);
+          cPt3dr aDir2 = aCam2.DirBundle(aCple.mP2);
           std::vector aVDir{aDir1,aDir2};
 
           for (size_t aKP = 0 ; aKP<aNbPose ; aKP++ )
@@ -184,6 +217,7 @@ void FilterHomOnPropResidualAng
        if (aVAngles.at(aKH)<= aThresh)
           aNewSetH.Add(aSetH.KthHom(aKH));
    }
+   // StdOut()  << "SIZZZ " << aSetH.SetH().size() << " => " << aNewSetH.SetH().size() << "\n";
    aSetH = aNewSetH;
 }
 
@@ -206,20 +240,24 @@ class cOneSolOriTriplet : public cMemCheck,
                           public cDataSolOriTriplet
 {
       public :
-         cOneSolOriTriplet(const std::vector<tPoseR> & aVPose);
+         cOneSolOriTriplet(const std::string& aMsg, const std::vector<tPoseR> & aVPose);
          void SetPoses(tREAL8 aFocM,const std::vector<std::string>& aVN);
 
          cElemBA  mEBA;
+         std::string mMsg;
+
 
        //  tREAL8   mScore;  ///<  Score, Rank-Weighted
        //  std::optional<cPt2dr> mDistGT; ///< Distance to ground truth
 
       private :
          cOneSolOriTriplet(const cOneSolOriTriplet & ) = delete;
+
 };
 
-cOneSolOriTriplet::cOneSolOriTriplet(const std::vector<tPoseR> & aVPose) :
-    mEBA     (eModResBund::eAngle,aVPose)
+cOneSolOriTriplet::cOneSolOriTriplet(const std::string& aMsg,const std::vector<tPoseR> & aVPose) :
+    mEBA     (eModResBund::eAngle,aVPose),
+    mMsg     (aMsg)
   //,
    // mScore   (1e8),
    // mDistGT  (cPt2dr(-1.0,-1.0))
@@ -257,9 +295,51 @@ void AddData(const  cAuxAr2007 & anAux,cDataSolOriTriplet & aDSOT)
 /*                                              */
 /* ******************************************** */
 
+/**
+ * @brief The cOriTriplets class
+ *
+ *   [0] In constructor
+ *    Take as input :
+ *      * 3 images Im0,Im1,Im2,
+ *      * read 3 initial relative poses P01, P02, P12
+ *      * read 3 internal calibration
+ *      * read 3 set of tie point
+ *
+ *   [1]  In "ComputeSoslInit".
+*     Estimate an initial relative position (in constructor), for this two
+ *    relative position of pair are selected, for ex P01 and P02.   As the scale
+ *    of relative pose is undetermined, some stuff has to be done to have a global
+ *    coherent orientation.
+ *
+ *    For each point seen in 3 image (q0,q1,q2) , we can estimate the scale by the following
+ *    computation :
+ *     * using q0,q1 and P01, we can estimage the ground coordinate Q
+ *     * the bundle seeing Q in image 2, cross Q  and has a direction given by P02
+ *     * it "pseudo" insersect  the base of P02, at an absisce S, which is an estimation of the scale
+ *
+ *    We have to take care of the two pose that are used. It can happen that one of the pair has very
+ *    few point (or that they are located in the same region of the image), we must avoid this pair. It's
+ *    quite current with triplet of aerial acquisition.  The "GetPairUnused" compute the pair to be omitted
+ *    in this initialization.
+ *
+ *
+ *    [2] In "RefineSolsInit"
+ *    Make a refinement of all initial solution us, then compute the best solution.
+ *
+ *    [3] In "RefineBestSol"
+ *    Make a refinment of the best solution using growing sets of tie point.
+ *
+ */
+
+
 class cOriTriplets : public cMemCheck
 {
    public :
+            typedef std::vector<tPoseR>* tPtrVPoses;
+
+            /** during the construction select the best combination for inita
+             *  (there can be between 1 and 4 due number of sol in pairs) */
+
             cOriTriplets
             (
                  std::vector<std::string>,
@@ -267,20 +347,33 @@ class cOriTriplets : public cMemCheck
                  const cPt2dr& aRanTrR,
                  const std::vector<tPoseR> & aVPoseRef,
                  bool Show,
-                 cTimerSegm  *
-             );
+                 cTimerSegm  *,
+                int aOriInitUnused = -1
+            );
 
+
+            /// Compute the initial poses of different combinations
+            void ComputeSoslInit(const cPt2di & aForceKP);
+
+            /// Make  adjusment with small set on all initial solution
+            void RefineSolsInit(int aNbIterInit);
+
+            /// Once Best sol is initialised make several adjusment
+            void RefineBestSol(int aNbFull);
+
+            /// Several memory to free
             ~cOriTriplets();
-            typedef std::vector<tPoseR>* tPtrVPoses;
 
-            const cOneSolOriTriplet * BestSol() const;
-            const tREAL8 BestScore() const {return mBestScore;}
-
-            const cComputeMergeMulTieP * TiepMFull() const;
-            const cComputeMergeMulTieP * TiepMAvg() const;
-
-            const cPerspCamIntrCalib* Calib(int) const;
-             cPerspCamIntrCalib* Calib(int) ;
+            /// Accessor
+            const cOneSolOriTriplet * BestSol() const {return mBestSol;}
+            /// Accessor
+            tREAL8 BestScore() const {return  mBestSol->mScore;}
+            /// Accessor
+            const cComputeMergeMulTieP * TiepMFull() const {return  mTiepMFull;}
+           /// Accessor
+            const cPerspCamIntrCalib* Calib(int aK) const  {  return mVCalibs[aK];}
+            /// Accessor
+            cPerspCamIntrCalib* Calib(int aK) {  return mVCalibs[aK];}
 
 
 
@@ -288,62 +381,90 @@ class cOriTriplets : public cMemCheck
 
             cOriTriplets(const cOriTriplets &) = delete;
 
+            /// If >=0 return value "forced", else return value with minimmal tie-p
+            int GetPairUnused(int aValue) const;
+
             /// Compute Dir bundles in PGrounds, retunr triple point bundles
-            const std::vector<cPt3dr> * ComputeDirBundles(cComputeMergeMulTieP * );
-            void TestSol(const tPoseR& aPose0,const tPoseR&aPose1,const tPoseR& aPose2);
+            const std::vector<cPt3dr> * ComputeDirBundles(cComputeMergeMulTieP * ) const;
 
-            std::vector<tPoseR> *  ReadPoseRel(int aK1,int aK2);
+            /// Add a sollution corresponding to relative poses
+            void Add1SolInitial(const std::string & aMsg,const tPoseR& aPose0,const tPoseR&aPose1,const tPoseR& aPose2);
 
-            void ComputeLambdaFrom3P(const std::vector<tPoseR> &,const cPt3dr& ,const cPt3dr&,const cPt3dr&);
+            /// read pose estimation on disk, and add its nums in the triplet
+            cPairInsideTriplet *  ReadPoseRel(int aK1,int aK2) const;
 
-            void OneIterSol(cComputeMergeMulTieP&,cOneSolOriTriplet &);
+            /// given a triplet point compute the scale of a pose coherent to have a 3 intersection
+            tREAL8 ComputeLambdaFrom3P(const std::vector<tPoseR> &,const cPt3dr* aTab3Pt) const;
 
-            std::vector<std::string>           mVNames;
-            const cPhotogrammetricProject&     mPhProj;
+            /// make the refine (BA) of one solution with one tie-p
+            void OneIterSol(const cComputeMergeMulTieP&,cOneSolOriTriplet &) const;
+
+            const cPhotogrammetricProject&      mPhProj;
+
+            std::vector<std::string>            mVNames;  ///< Names of 3 images
+            std::vector<cPairInsideTriplet *>   mVVPoses; ///< 3 Pair of initial sol
+
+
+            /// Num of the pair unused for init 0<-> 01,  1 <-> 02,  2 <->12
+            int                                mNumPairUnused ;
+
+            const cPairInsideTriplet *         mVPA; /// Firt pair used for init
+            const cPairInsideTriplet *         mVPB; /// Second pair used for init
+
+            /// Vector of calibration associated to each image
             std::vector<cPerspCamIntrCalib*>   mVCalibs;
 
+            /// Full set of tie points, used for final refinement
             cComputeMergeMulTieP *             mTiepMFull;
+            /// Average, use for intermediar refinement
             cComputeMergeMulTieP *             mTiepMAvg;
+            /// Small used for selection of combination, and first iteration
             cComputeMergeMulTieP *             mTiepMSmall;
 
 
-            std::map<cPt2di,tPtrVPoses>        mMapPoses;
-            tPtrVPoses                         mVPoses01;
-            tPtrVPoses                         mVPoses02;
-            tPtrVPoses                         mVPoses12;
+            tREAL8                             mFocMoy;   ///< Avg foc, used for printing residuak in ~ pixrl
+            tREAL8                             mBestScoreInit; ///< Best Score after init, used for weighting
 
-            std::vector<tREAL8>                mVLambda2;
-            tREAL8                             mFocMoy;
-            tREAL8                             mBestScore;
-            cOneSolOriTriplet *                mBestSol;
+            /// store all the solution (before selection of the "best")
             std::vector<cOneSolOriTriplet*>    mVSols;
-            cPt2dr                             mRandTrR;
-            const std::vector<cPt3dr> *        mVP3;
-            std::vector<tPoseR>                mVPosesRef;
-            bool                               mWithPoseRef;
-            bool                               mShow;
-            cTimerSegm*                        mTimeSegm;
+
+            /** Best solution , init at end of constructor, after first iteration of bundle with "small" set ,
+             *   selecte among possible multiple init , then refined */
+            cOneSolOriTriplet *                mBestSol;
+
+            cPt2dr                             mRandTrR;  ///< Randomization of solution (tuning)
+            const std::vector<cPt3dr> *        mVP3;      ///< Vector of 3 point, used for scale estimation
+            std::vector<tPoseR>                mVPosesRef;   ///< possible reference poses (tuning)
+            bool                               mWithPoseRef;  ///< Do we have refernce poses
+            bool                               mShow;         ///< Do we print detail
+            cTimerSegm*                        mTimeSegm;     ///< Timing
 };
 
 
 
 cOriTriplets::cOriTriplets
 (
-        std::vector<std::string> aVNames,
+        std::vector<std::string> aVN,
         const cPhotogrammetricProject & aPhProj,
         const cPt2dr & aRanTrR,
         const std::vector<tPoseR> & aVPoseRef,
         bool                        Show,
-        cTimerSegm  *               aTimeS
+        cTimerSegm  *               aTimeS,
+    //    int                         ,// aNbIterInit,
+    //    const cPt2di    &           ,// aForceKP,
+        int                         aDefOriInitUnused
 
 ) :
-    mVNames    (aVNames),
-    mPhProj    (aPhProj),
-    mVPoses01  (ReadPoseRel(0,1)),
-    mVPoses02  (ReadPoseRel(0,2)),
-    mVPoses12  (ReadPoseRel(1,2)),
+    mPhProj        (aPhProj),
+    mVNames        (aVN),
+    mVVPoses       ({ReadPoseRel(0,1),ReadPoseRel(0,2),ReadPoseRel(1,2)}),
+    mNumPairUnused (GetPairUnused(aDefOriInitUnused)),
+    mVPA           (mVVPoses.at((mNumPairUnused+1)%3)),
+    mVPB           (mVVPoses.at((mNumPairUnused+2)%3)),
+
+
     mFocMoy    (0.0),
-    mBestScore (1e10),
+    mBestScoreInit (1e10),
     mBestSol   (nullptr),
     mRandTrR   (aRanTrR),
     mVP3       (nullptr),
@@ -352,6 +473,12 @@ cOriTriplets::cOriTriplets
     mShow        (Show),
     mTimeSegm    (aTimeS)
 {
+
+    if (mShow)
+        StdOut() << "NumPair unused at init=" << mNumPairUnused
+                // << std::vector<cPt2di>{{0,1},{0,2}}[1]
+                 << "\n";
+
     //  ---------------- Read internal calibs & compute avg foc ------------------
     for (const auto & aName :  mVNames)
     {
@@ -360,31 +487,28 @@ cOriTriplets::cOriTriplets
     }
     mFocMoy /= mVCalibs.size();
 
-    cAutoTimerSegm aTSFH(mTimeSegm,"FilterHom");
+    cAutoTimerSegm aTSFH(mTimeSegm,"InitHom");
     // ----- read homologous points by pair, and filter them of pose residual -------------
     cMemoryInterfImportHom aMIIH;
-    for (size_t aK1=0 ; aK1< mVNames.size() ; aK1++)
+
+
+    for (const auto & aPairInit : mVVPoses)
     {
-        const std::string & aN1 = mVNames.at(aK1);
-        for (size_t aK2=aK1+1 ; aK2<mVNames.size() ; aK2++)
-        {
-            const std::string & aN2 = mVNames.at(aK2);
-            cSetHomogCpleIm aSetH;
+        const std::string & aN1 = mVNames.at(aPairInit->mK0);
+        const std::string & aN2 = mVNames.at(aPairInit->mK1);
 
-            int aNbInit;
-            mPhProj.ReadHomolMultiSrce(aNbInit,aSetH,aN1,aN2);
-            MMVII_INTERNAL_ASSERT_always(aNbInit!=0,"No source for homologous point");
+        cSetHomogCpleIm aSetH;
+        int aNbInit;
+        mPhProj.ReadHomolMultiSrce(aNbInit,aSetH,aN1,aN2);
 
-            FilterHomOnPropResidualAng(aSetH,*mMapPoses[cPt2di(aK1,aK2)], *mVCalibs.at(aK1),*mVCalibs.at(aK2),0.85);
-
-            MMVII_INTERNAL_ASSERT_always(aNbInit,"No Data for homol in cOriTriplets\n");
-            aMIIH.Add(aSetH,aN1,aN2);
-        }
+        MMVII_INTERNAL_ASSERT_always(aNbInit!=0,"No source for homologous point");
+        FilterHomOnPropResidualAng(aSetH,aPairInit->mCdt.mVCdt, *mVCalibs.at(aPairInit->mK0),*mVCalibs.at(aPairInit->mK1),0.85);
+        aMIIH.Add(aSetH,aN1,aN2);
     }
 
     cAutoTimerSegm aTS_RH(mTimeSegm,"ReduceHom");
 
-    mTiepMFull = new cComputeMergeMulTieP(aVNames,&aMIIH); // full tie point
+    mTiepMFull = new cComputeMergeMulTieP(mVNames,&aMIIH); // full tie point
     mTiepMAvg    = new cComputeMergeMulTieP(*mTiepMFull,2000); // filter 2000 on random
     mTiepMSmall    = new cComputeMergeMulTieP(500,*mTiepMAvg);  // filter 500 on spatial homogeneity
 
@@ -402,53 +526,125 @@ cOriTriplets::cOriTriplets
     }
 
     MMVII_INTERNAL_ASSERT_always((mVP3->size()%3)==0,"Bad size for aVP3 in cOriTriplets ");
+}
 
+void cOriTriplets::ComputeSoslInit(const cPt2di & aForceKP)
+{
     cAutoTimerSegm aTS_IS(mTimeSegm,"InitSol");
 
-    for (const auto & aPose01 : *mVPoses01)
+    //  Now compute the initial solution using the two set of pair selected
+
+    for (size_t aKSolA=0 ; aKSolA<mVPA->mCdt.mVCdt.size() ; aKSolA++)
     {
-        // 2 options for selection of  pair used at initialisation
-        //  was expected to be useful in the case where there is only  two pair
-        if (1)
+        for (size_t aKSolB=0 ; aKSolB<mVPB->mCdt.mVCdt.size() ; aKSolB++)
         {
-            for (const auto & aPose02 : *mVPoses02)
-            {
-                TestSol(tPoseR::Identity(),aPose01,aPose02);
-            }
+             if (   (!IsInit(&aForceKP)) || (aForceKP == cPt2di(aKSolA,aKSolB)) )
+             {
+                const tPoseR & aPoseA = mVPA->mCdt.mVCdt.at(aKSolA).mPose;
+                const tPoseR & aPoseB = mVPB->mCdt.mVCdt.at(aKSolB).mPose;
+                std::string aMsg = "KP_AB:" + ToStr(aKSolA) +  ToStr(aKSolB);
+
+                if (mNumPairUnused==0)
+                {
+                    //  0->1  is unused for init
+                    // We have A=0->2  and B=1->2
+                    // We set Im2  to identity
+                    // Pose of Im0 is computed by inverting  A=0->2
+                    // Pose of Im1 is computed by inverting  B=1->2
+
+                    Add1SolInitial(aMsg,aPoseA.MapInverse(),aPoseB.MapInverse(),tPoseR::Identity());   //
+                }
+                else if (mNumPairUnused==1)
+                {
+                    // 0->2  is unused for init
+                    // We have  A=1->2 and B=0->1
+                    // we set Im1 to identity
+                    // Pose of Im0 is computed by inverting  B=0->1
+                    // Pose of Im2 is given by A=1->2
+
+                    Add1SolInitial(aMsg,aPoseB.MapInverse(),tPoseR::Identity(),aPoseA);
+                }
+                else if (mNumPairUnused==2)
+                {
+                    //  1->2 is unused for init
+                    // We have A=0->1   B=0->2
+                    // We set Im0 to identity
+                    // Pose of Im1 is given by A=0->1
+                    // Pose of Im2 is given by B=0->2
+
+                    Add1SolInitial(aMsg,tPoseR::Identity(),aPoseA,aPoseB);
+                }
+             }
         }
-        else
-        {
-            for (const auto & aPose12 : *mVPoses12)
-            {
-                TestSol(aPose01.MapInverse(),tPoseR::Identity(),aPose12);
-            }
-        }
+
     }
 
 
+    MMVII_INTERNAL_ASSERT_always(!mVSols.empty(),"No Sol in cOriTriplets");
+}
+
+void cOriTriplets::RefineSolsInit( int aNbIterInit)
+{
+
+    // Now make some iteration with "small" set of tie-p and select the best solution
+    // of possible multiple init
+
     cAutoTimerSegm aTS_BA(mTimeSegm,"BundleAdj");
-    for (int aNbIter=0 ; aNbIter<4 ; aNbIter++)
+
+    if (mShow)
+       StdOut() << Color::title <<  "\n---------  Begin Iter all sol, TieP Small ---------------------------\n" << Color::end;
+
+    cWhichMin<cOneSolOriTriplet*,tREAL8> aWMin;
+
+    for (int aNbIter=0 ; aNbIter<aNbIterInit ; aNbIter++)
     {
-        cWhichMin<cOneSolOriTriplet*,tREAL8> aWMin;
-        for (auto & aPtrSol : mVSols)
+        aWMin.Reset();
+        if (mShow)
+           StdOut() << Color::sub_title <<  "---------   One Iter ---------------------------\n" << Color::end;
+       // cWhichMin<cOneSolOriTriplet*,tREAL8> aWMin;
+        for (const auto & aPtrSol : mVSols)
         {
             OneIterSol(*mTiepMSmall,*aPtrSol);
             aWMin.Add(aPtrSol,aPtrSol->mScore);
         }
-        mBestSol = aWMin.IndexExtre();
-        mBestScore = mBestSol->mScore;
-        if (mShow)
-           StdOut() << "------------------------------------\n";
+    }
+    mBestSol = aWMin.IndexExtre();
+}
+
+
+void cOriTriplets::RefineBestSol(int aNbFull)
+{
+    cAutoTimerSegm aTS_BA(mTimeSegm,"RefineBA");
+
+    if (mShow)
+       StdOut() << Color::title <<  "\n\n---------  Begin  Refine --------------------------\n" << Color::end;
+
+    if (mShow)
+       StdOut() <<  Color::sub_title <<  "\n---------TieP Small--------------------------\n" << Color::end;
+    for (int aNbIter=0 ; aNbIter<2 ; aNbIter++)
+    {
+        OneIterSol(*mTiepMSmall,*mBestSol);
     }
 
+    if (mShow)
+       StdOut() <<  Color::sub_title << "\n--------- TieP Avg---------------------------\n" <<  Color::end;
     for (int aNbIter=0 ; aNbIter<2 ; aNbIter++)
-        OneIterSol(*mTiepMSmall,*mBestSol);
-    for (int aNbIter=0 ; aNbIter<2 ; aNbIter++)
+    {
         OneIterSol(*mTiepMAvg,*mBestSol);
+    }
 
-    OneIterSol(*mTiepMFull,*mBestSol);
-    mBestSol->SetPoses(mFocMoy,aVNames);
+    if (mShow)
+       StdOut()  <<  Color::sub_title  << "\n---------  TieP Full ---------------------------\n"  <<  Color::end; ;
+
+    for (int aNbIter=0 ; aNbIter<aNbFull ; aNbIter++)
+    {
+        OneIterSol(*mTiepMFull,*mBestSol);
+    }
+
+    mBestSol->SetPoses(mFocMoy,mVNames);
 }
+
+
 
 cOriTriplets::~cOriTriplets()
 {
@@ -457,38 +653,23 @@ cOriTriplets::~cOriTriplets()
     delete mTiepMSmall;
 
     DeleteAllAndClear(mVSols);
-
-    for (auto [aP,aVect] : mMapPoses)
-        delete aVect;
+    DeleteAllAndClear(mVVPoses);
 }
 
-const cOneSolOriTriplet * cOriTriplets::BestSol() const
+int cOriTriplets::GetPairUnused(int aDef) const
 {
-    return mBestSol;
-}
+    if (aDef>=0)
+        return aDef;
 
-const cComputeMergeMulTieP * cOriTriplets::TiepMFull() const
-{
-    return mTiepMFull;
-}
+    cWhichMin<int,tREAL8> aWMax;
+    for (size_t aK3 = 0 ; aK3<mVVPoses.size() ; aK3++)
+        aWMax.Add(aK3,mVVPoses.at(aK3)->mCdt.mNbPts);
 
-const cComputeMergeMulTieP * cOriTriplets::TiepMAvg() const
-{
-    return mTiepMAvg;
-}
-
-const cPerspCamIntrCalib* cOriTriplets::Calib(int aK) const
-{
-    return mVCalibs[aK];
+    return aWMax.IndexExtre();
 }
 
 
- cPerspCamIntrCalib* cOriTriplets::Calib(int aK)
-{
-    return mVCalibs[aK];
-}
-
-const std::vector<cPt3dr> * cOriTriplets::ComputeDirBundles(cComputeMergeMulTieP * aMTP )
+const std::vector<cPt3dr> * cOriTriplets::ComputeDirBundles(cComputeMergeMulTieP * aMTP ) const
 {
     const std::vector<cPt3dr> * aVP3 = nullptr;
     for ( auto & [aConf,aPts] : aMTP->Pts())
@@ -500,8 +681,8 @@ const std::vector<cPt3dr> * cOriTriplets::ComputeDirBundles(cComputeMergeMulTieP
 
         for (size_t aKPts =0 ; aKPts <aNbPts ; aKPts++)
         {
-            int aKIm = aKPts%aNbIm;
-            aPts.mVPGround.push_back(mVCalibs.at(aKIm)->DirBundle(aPts.mVPIm.at(aKPts)));
+            int aKIm = aKPts%aNbIm; //  mVCalibs.at(aConf.at(aKIm)).
+            aPts.mVPGround.push_back(mVCalibs.at(aConf.at(aKIm))->DirBundle(aPts.mVPIm.at(aKPts)));
         }
         if (aConf.size()==3)
             aVP3 = & aPts.mVPGround;
@@ -511,51 +692,50 @@ const std::vector<cPt3dr> * cOriTriplets::ComputeDirBundles(cComputeMergeMulTieP
 
 
 
-std::vector<tPoseR>*  cOriTriplets::ReadPoseRel(int aK1,int aK2)
+ cPairInsideTriplet *  cOriTriplets::ReadPoseRel(int aK1,int aK2) const
 {
-    std::string aName =  mPhProj.OriRel_NameOriPair2Images(mVNames.at(aK1),mVNames.at(aK2),true);
-    cCdtFinalPoseRel2Im aSetCdt;
-    ReadFromFile(aSetCdt,aName);
-    //std::vector<tPoseR>*
-    tPtrVPoses aResult = new std::vector<tPoseR> ;
+    std::string aNI1 = mVNames.at(aK1);
+    std::string aNI2 = mVNames.at(aK2);
+    MMVII_INTERNAL_ASSERT_always(aNI1<aNI2,"ReadPoseRel non ordered");
 
-    for (const auto & aCdt : aSetCdt.mVCdt)
-        aResult->push_back(aCdt.mPose);
 
-    mMapPoses[cPt2di(aK1,aK2)] = aResult;
+    std::string aName =  mPhProj.OriRel_NameOriPair2Images(aNI1,aNI2,true);
+
+    cPairInsideTriplet * aResult = new cPairInsideTriplet(aK1,aK2);
+    ReadFromFile(aResult->mCdt,aName);
 
     return aResult;
 }
 
 
-void cOriTriplets::ComputeLambdaFrom3P
+tREAL8 cOriTriplets::ComputeLambdaFrom3P
     (
             const std::vector<tPoseR> & aVPose,
-            const cPt3dr& aP0,
-            const cPt3dr& aP1,
-            const cPt3dr & aP2
-    )
+            const cPt3dr* aDataPt
+    ) const
 {
-     tSeg3dr aBund0(cPt3dr(0,0,0),aP0);
+     int aK0 = mVPA->mK0;
+     int aK1 = mVPA->mK1;
 
-     tSeg3dr aBund1(aVPose.at(1).Tr(),aVPose.at(1).Value(aP1));
-     cPt3dr aCoeff;
-
-     cPt3dr aPGround = BundleInters(aCoeff,aBund0,aBund1);
+     tSeg3dr aBund0(aVPose.at(aK0).Tr(),aVPose.at(aK0).Value(aDataPt[aK0]));
+     tSeg3dr aBund1(aVPose.at(aK1).Tr(),aVPose.at(aK1).Value(aDataPt[aK1]));
+     cPt3dr aPGround = BundleInters(aBund0,aBund1);
 
      // X TR2 + Y R2(P2) = PGround
-     tSeg3dr aBund2(cPt3dr(0,0,0),aVPose.at(2).Tr());
+     int aK2 = mVPA->mK2;
+     tSeg3dr aBund2(cPt3dr(0,0,0),aVPose.at(aK2).Tr());
+     tSeg3dr aBund3(aPGround,aPGround+aVPose.at(aK2).Rot().Value(aDataPt[aK2]));
 
-     tSeg3dr aBund3(aPGround,aPGround+aVPose.at(2).Rot().Value(aP2));
+     cPt3dr aCoeff;
+     BundleInters(aCoeff,aBund2,aBund3);
+    // mVLambda2.push_back(aCoeff.x());
 
-     aPGround = BundleInters(aCoeff,aBund2,aBund3);
-
-     mVLambda2.push_back(aCoeff.x());
-    // StdOut() << " CooEfff=" << aCoeff  << "\n";
+     return aCoeff.x();
 }
 
-void cOriTriplets::TestSol
+void cOriTriplets::Add1SolInitial
      (
+            const std::string & aMsg,
             const tPoseR& aPose0,
             const tPoseR&aPose1,
             const tPoseR& aPose2
@@ -569,27 +749,30 @@ void cOriTriplets::TestSol
             aPose = aPose * tPoseR(cPt3dr::PRandC()*mRandTrR.x(),tRotR::RandomRot(mRandTrR.y()));
     }
 
-    NormalizePosesRef(aVPose);
-
-
     // compute all the possible lambdas
+    std::vector<tREAL8> aVLambda;
     for (size_t aKPt=0 ; aKPt<mVP3->size() ; aKPt+=3 )
     {
-         ComputeLambdaFrom3P(aVPose,mVP3->at(aKPt),mVP3->at(aKPt+1),mVP3->at(aKPt+2));
+         aVLambda.push_back(ComputeLambdaFrom3P(aVPose,mVP3->data()+aKPt));
     }
 
     // estimate lambda and set the value of Pose(2)
-    tREAL8 aL2 = NonConstMediane(mVLambda2);
-    aVPose.at(2) = tPoseR(aVPose.at(2).Tr()*aL2,aVPose.at(2).Rot());
+    tREAL8 aL2 = NonConstMediane(aVLambda);
+    aVPose.at(mVPA->mK2) = tPoseR(aVPose.at(mVPA->mK2).Tr()*aL2,aVPose.at(mVPA->mK2).Rot());
+
+    // Make P0=Id en base=1 (used to be required by bundle)
+    NormalizePosesRef(aVPose);
+
 
     // Add a new solution
-    mVSols.push_back(new cOneSolOriTriplet(aVPose));
+    mVSols.push_back(new cOneSolOriTriplet(aMsg,aVPose));
     cOneSolOriTriplet & aSol = * mVSols.back();
-    cElemBA & anEBA = aSol.mEBA;
+    const cElemBA & anEBA = aSol.mEBA;
 
+    int aNbNeg=0;
     // ---- compute the vector of residual ------------------------------
     std::vector<tREAL8> aVRes;
-    for ( auto & [aConf,aPts] : mTiepMSmall->Pts())
+    for ( const auto & [aConf,aPts] : mTiepMSmall->Pts())
     {
         size_t aNbPts = aPts.mVPIm.size();
         int aNbIm = aConf.size();
@@ -603,46 +786,79 @@ void cOriTriplets::TestSol
             {
                aVRes.push_back(aRes);
             }
+            else
+            {
+                aNbNeg++;
+            }
         }
     }
+   // StdOut() << "NBNEG=" << aNbNeg << "\n";
+
     // memorize the residual of thi sol, and update best residus
     aSol.mScore =  RankWeigthedAverage(aVRes,1.0,false);
     aSol.mNbPts3  = int(aVRes.size());
-    UpdateMin(mBestScore,aSol.mScore );
+    UpdateMin(mBestScoreInit,aSol.mScore );
 }
 
 
 
-void cOriTriplets::OneIterSol(cComputeMergeMulTieP& aMTP,cOneSolOriTriplet & aSol)
+void cOriTriplets::OneIterSol(const cComputeMergeMulTieP& aMTP,cOneSolOriTriplet & aSol) const
 {
-
-
   cElemBA & anEBA = aSol.mEBA;
   cWeightAv<tREAL8> aResWAvg;
 
-  for ( auto & [aConf,aPts] : aMTP.Pts())
+  int aNb3 = 0;
+  int aNb2 = 0;
+
+  for (const  auto & [aConf,aPts] : aMTP.Pts())
   {
       size_t aNbPts = aPts.mVPIm.size();
       int aNbIm = aConf.size();
+
+      if (aNbIm==2) aNb2+=aNbPts;
+      else if (aNbIm==3) aNb3+=aNbPts;
+      else
+      {
+          MMVII_INTERNAL_ERROR("Bad numer of points : " + ToStr(aNbPts));
+      }
+
+      // tREAL8 aWNb = 1.0; // std::pow(aNbIm,4.0);
+
 
       for (size_t aKPts =0 ; aKPts <aNbPts ; aKPts+=aNbIm)
       {
           const cPt3dr* aPtrPts = aPts.mVPGround.data()+aKPts;
           auto [aRes1,aPGr] = anEBA.InterBundles(aConf,aPtrPts,1e-6);
-          tREAL8 aW = 1.0 / (1.0 + Square(aRes1/(4.0*mBestScore)));
-          tREAL8 aRes2 = anEBA.AddHom_NCam(aConf,aPtrPts,aPGr,aW);
-          aResWAvg.Add(aW,aRes2);
+
+         // tREAL8 aW =   aWNb / (1.0 + Square(aRes1/(4.0*mBestScore)));
+
+         // We separate the weight of scoring and the weight of adjustment,
+         //  for adjsutement we are rather strict with outlayer, for average
+         // we make a softer penalization, because else, in some complicated case
+         // with few outlayer it select the bad solution
+
+          tREAL8 aWScore =  std::pow(aNbIm,4.0) / (1.0 + std::sqrt(aRes1/(4.0*mBestScoreInit)));
+          tREAL8 aWBA =   aNbIm / (1.0 + Square(aRes1/(4.0*mBestScoreInit)));
+
+          tREAL8 aRes2 = anEBA.AddHom_NCam(aConf,aPtrPts,aPGr,aWBA);
+          aResWAvg.Add(aWScore,aRes2);
+
       }
   }
+
+
 
   anEBA.OneIter(1e-5);
   aSol.mScore = aResWAvg.Average();
 
   if (mShow)
   {
-      StdOut() << "OneIterSol ;; "
-              << " Best:"  << mBestScore * mFocMoy
-              << " Avg:"  << aResWAvg.Average() * mFocMoy;
+      StdOut() << "   * "
+              << "OneIterSol  "  << aSol.mMsg
+              << " Best:"  << mBestScoreInit * mFocMoy
+              << " Avg:"  << aResWAvg.Average() * mFocMoy
+              << " %3/T=" <<  (aNb3*100.0) /(aNb3+aNb2)
+     ;
   }
   if (mWithPoseRef)
   {
@@ -690,7 +906,7 @@ class cAppli_OriRelTripletsOfIm : public cMMVII_Appli
         void DoTripletOf1Image();
         void DoAllTriplet();
 
-        void GenerateVirtualTieP(const cOriTriplets*,cSaveNPoint&);
+        void GenerateVirtualTieP(const cOriTriplets*,cSaveNPoint&) const;
 
 
         int                       mModeCompute;
@@ -705,6 +921,10 @@ class cAppli_OriRelTripletsOfIm : public cMMVII_Appli
         cTimerSegm  *             mTimeSegm ;
         bool                      mGenVirtTP;  ///< Generate Virtual Tie poin (if MulTiePoint Out)
         eDistrVirTPs              mDistribVirTPs;
+        int                       mNbIterInit;
+        cPt2di                    mForceKP;
+        int                       mOriInitUnused;
+        int                       mNbFull;
 };
 
 cAppli_OriRelTripletsOfIm::cAppli_OriRelTripletsOfIm
@@ -720,7 +940,11 @@ cAppli_OriRelTripletsOfIm::cAppli_OriRelTripletsOfIm
     mUseOri4GT    (false),
     mShow         (mModeCompute==0),
     mGenVirtTP    (false),
-    mDistribVirTPs(eDistrVirTPs::e5Pts)
+    mDistribVirTPs(eDistrVirTPs::e5Pts),
+    mNbIterInit   (4),
+    mForceKP      (-1,-1),
+    mOriInitUnused (-1),
+    mNbFull         (1)
 {
 }
 
@@ -774,8 +998,12 @@ cCollecSpecArg2007 & cAppli_OriRelTripletsOfIm::ArgOpt(cCollecSpecArg2007 & anAr
             <<  AOpt2007(mRanTrR,"RanTrR","Random for Trans&Rot (test & tune)",{eTA2007::HDV})
             <<  AOpt2007(mShow,"Show","Show details of result",{eTA2007::HDV})
             <<  AOpt2007(mUseOri4GT,"UseOriGT","Set if orientation contains also exterior as a ground truth",{eTA2007::HDV})
-            <<  AOpt2007(mFolderOriGT,"OriGT","If ground truth ori != calib");
-   ;
+            <<  AOpt2007(mFolderOriGT,"OriGT","If ground truth ori != calib")
+            <<  AOpt2007(mNbIterInit,"NbIt0","Number of iteration with multipl sole",{eTA2007::Tuning})
+            <<  AOpt2007(mForceKP,"ForceKP","Force KthSol init of 2 pairs",{eTA2007::Tuning})
+            <<  AOpt2007(mOriInitUnused,"OriInitUnused","Force which oriente is used",{eTA2007::Tuning})
+            <<  AOpt2007(mNbFull,"NbIF","Number of iter full resol",{eTA2007::HDV})
+    ;
 }
 
 cOriTriplets * cAppli_OriRelTripletsOfIm::Do1Triplet(const std::vector<std::string> & a3Names)
@@ -797,14 +1025,16 @@ cOriTriplets * cAppli_OriRelTripletsOfIm::Do1Triplet(const std::vector<std::stri
         NormalizePosesRef(aVPoseRef);
     }
 
-    cOriTriplets * anOri3 = new cOriTriplets(a3Names,mPhProj,mRanTrR,aVPoseRef,mShow,mTimeSegm);
-
+    cOriTriplets * anOri3 = new cOriTriplets(a3Names,mPhProj,mRanTrR,aVPoseRef,mShow,mTimeSegm,mOriInitUnused);
+    anOri3->ComputeSoslInit(mForceKP);
+    anOri3->RefineSolsInit(mNbIterInit);
+    anOri3->RefineBestSol(mNbFull);
 
     if (mPhProj.DPOrient().DirOutIsInit())
     {
         const cOneSolOriTriplet* aBSol = anOri3->BestSol();
 
-        if (mShow) StdOut() << "OUT=" << mPhProj.DPOrient().DirOut() << "\n";
+      //  if (mShow) StdOut() << "OUT=" << mPhProj.DPOrient().DirOut() << "\n";
 
         cSensorCamPC aCam1(a3Names.at(0),aBSol->mP0,anOri3->Calib(0));
         mPhProj.SaveCamPC(aCam1);
@@ -889,7 +1119,7 @@ void cAppli_OriRelTripletsOfIm::DoAllTriplet()
     //StdOut() <<  mArgv << "\n";
 
 }
-void cAppli_OriRelTripletsOfIm::GenerateVirtualTieP(const cOriTriplets* aOri3,cSaveNPoint& aSaveNP)
+void cAppli_OriRelTripletsOfIm::GenerateVirtualTieP(const cOriTriplets* aOri3,cSaveNPoint& aSaveNP) const
 {
     const cOneSolOriTriplet* aBSol = aOri3->BestSol();
     const cElemBA & aEBA = aBSol->mEBA;

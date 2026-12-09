@@ -749,6 +749,7 @@ template <class TypeIndex,class TypeVal,const bool IsMin> class cWhichExtrem
          }
          const TypeIndex & IndexExtre() const {AssertIsInit();return mIndexExtre;}
          const TypeVal   & ValExtre  () const {AssertIsInit();return mValExtre;}
+         void Reset() {mIsInit = false;}
      private :
          void  AssertIsInit() const
          {
