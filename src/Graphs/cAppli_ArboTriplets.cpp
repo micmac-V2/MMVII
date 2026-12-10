@@ -2247,6 +2247,21 @@ void cMakeArboTriplet::ComputeArbor()
    cAlgoSP<t3G3_Graph>  anAlgo;
    anAlgo.MinimumSpanningForest(aForest,mGTriC,mGTriC.AllVertices(),aWeighting);
    
+   if (aForest.VTrees().size()>1)
+   {
+       StdOut() << "Found "<<aForest.VTrees().size()<<" forests:\n";
+       for (auto &aTree: aForest.VTrees())
+       {
+           for (auto &aVert: aTree.Vertices())
+           {
+               for (auto &aName: aVert->Attr().mT0->mVNames)
+                   StdOut()<<aName.substr(5,3)<<" ";
+               StdOut()<<"  ";
+           }
+           StdOut()<<"\n\n";
+       }
+   }
+
    // dont handle 4 now the multiple connected components
    MMVII_INTERNAL_ASSERT_tiny(aForest.VTrees().size()==1,"Not single forest");// litle checj
    const auto & aGlobalTree = *(aForest.VTrees().begin());
