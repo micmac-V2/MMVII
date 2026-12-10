@@ -9,6 +9,8 @@
 namespace MMVII
 {
 
+
+
 /* ==================================================== */
 /*                                                      */
 /*          cAppli_OriPoseEstimComplete                 */
@@ -22,6 +24,9 @@ namespace MMVII
  *  increases the counters of the remaining images, and so on until no image can be oriented.
  *  The poses of A are never modified, and the calibrations are frozen.
  */
+
+// Put "small" local struct  not exported in a namespace to avoid possible clash if name used outside
+namespace  struct_cAppli_OriPoseEstimComplete{
 
 /**  One multiple tie-point : access to its observations and, when computed, its 3D position */
 struct cPtMulComplete
@@ -58,6 +63,9 @@ struct cIndexImToOrient
     static void SetIndex(cImToOrient * aIm,tINT4 anInd) {aIm->mHeapIndex = anInd;}
     static int  GetIndex(const cImToOrient * aIm) {return aIm->mHeapIndex;}
 };
+} //  namespace  struct_cAppli_OriPoseEstimComplete
+
+using namespace  struct_cAppli_OriPoseEstimComplete;
 
 /// Command orienting incrementally a set of images B from an already oriented set A, using multiple tie-points
 class cAppli_OriPoseEstimComplete : public cMMVII_Appli
@@ -69,6 +77,7 @@ class cAppli_OriPoseEstimComplete : public cMMVII_Appli
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override;
+         std::vector<cOneHelpSampleCmp>  Samples() const override;
 
      private :
         /// Try to compute the 3D point from the oriented images; true if success
@@ -139,18 +148,35 @@ cCollecSpecArg2007 & cAppli_OriPoseEstimComplete::ArgObl(cCollecSpecArg2007 & an
 cCollecSpecArg2007 & cAppli_OriPoseEstimComplete::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
     return    anArgOpt
+
+           << cHeaderSectionArg("Triangulated point control")
            << AOpt2007(mMinNbPts,"MinNbPts","Min number of 3D-2D correspondences to try orienting an image",{eTA2007::HDV})
            << AOpt2007(mMaxResTri,"MaxResTri","Max residual (pixel) to accept a triangulated point",{eTA2007::HDV})
            << AOpt2007(mMinAngle,"MinAngle","Min angle (radian) between bundles to accept a triangulated point",{eTA2007::HDV})
+
+           << cHeaderSectionArg("Ransac & Adjustment parameters")
            << AOpt2007(mNbTriplets,"NbTriplets","Number max of triplets tested in Ransac",{eTA2007::HDV})
            << AOpt2007(mNbIterBundle,"NbIterBund","Number of refinement iterations after Ransac",{eTA2007::HDV})
            << AOpt2007(mMaxMedErr,"MaxMedErr","Max median residual (pixel) after Ransac, else the image is rejected",{eTA2007::HDV})
+
+           << cHeaderSectionArg("Output control")
            << AOpt2007(mErrIfNotOri,"ErrIfNotOri","Error (else warning) if some images cannot be oriented",{eTA2007::HDV})
            << AOpt2007(mNameSetOri,"SetOri","Name of the output set of oriented images",{eTA2007::HDV})
            << AOpt2007(mNameSetNotOri,"SetNotOri","Name of the output set of not oriented images",{eTA2007::HDV})
            << AOpt2007(mShow,"Show","Show progress",{eTA2007::HDV})
     ;
 }
+
+std::vector<cOneHelpSampleCmp>  cAppli_OriPoseEstimComplete::Samples() const
+{
+    return
+    {
+        {
+            " MMVII OriPoseEstimComplete \".*JPG\" BA24 V1 InitAll"
+        }
+   };
+}
+
 
 bool cAppli_OriPoseEstimComplete::Triangulate(cPtMulComplete & aPt) const
 {
