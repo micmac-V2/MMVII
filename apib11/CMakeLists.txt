@@ -1,4 +1,8 @@
 cmake_minimum_required(VERSION 3.15)
+
+# Same provider of the dependencies as MMVII (MMVII_DEPS=conda|system), before project()
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/MMVIIDeps.cmake)
+
 project(pyMMVII LANGUAGES CXX)
 
 set(PYBIND11_FINDPYTHON ON)

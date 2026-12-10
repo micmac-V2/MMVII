@@ -3,12 +3,10 @@
 #######################################################
 cmake_minimum_required(VERSION 3.15)
 
-# VCPKG_MANIFEST_FEATURES must be set before project()
-# It will trigger download and install of QT5 via vcpkg.json if needed
-option(vMMVII_BUILD "Build vMMVII application (require Qt5)" OFF)
-if(vMMVII_BUILD)
-  list(APPEND VCPKG_MANIFEST_FEATURES "vmmvii")
-endif()
+option(vMMVII_BUILD "Build vMMVII application (require Qt)" OFF)
+
+# Provider of the dependencies (MMVII_DEPS=conda|system), shared with apib11
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/MMVIIDeps.cmake)
 
 project(MMVII VERSION 1.0)
 
@@ -256,7 +254,11 @@ if (vMMVII_BUILD)
       add_subdirectory(vMMVII)
     endif()
   else()
-    message(WARNING "Qt not found. vMMVII will not be compiled")
+    if(MMVII_DEPS STREQUAL "conda")
+      message(WARNING "Qt not found. vMMVII will not be compiled: conda install qt6-main, then reconfigure")
+    else()
+      message(WARNING "Qt not found. vMMVII will not be compiled")
+    endif()
   endif()
 else()
   message(STATUS "vMMVII will not be compiled (config option)")

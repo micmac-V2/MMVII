@@ -1,0 +1,19 @@
+# conda-forge dependencies of MMVII, for -DMMVII_DEPS=conda, the default (Linux, macOS, Windows).
+#   conda env create -f environment.yml && conda activate mmvii
+# Options, in the same environment:
+#   vMMVII : conda install qt6-main
+#   apib11 : conda install python pip doxygen
+#   OpenMP with clang (macOS) : conda install llvm-openmp
+name: mmvii
+channels:
+  - conda-forge
+dependencies:
+  # compilers of conda-forge: same C++ runtime as the libraries (Windows: activates the installed MSVC)
+  - c-compiler
+  - cxx-compiler
+  - cmake
+  - ninja
+  - pkg-config
+  - gdal
+  - proj
+  - xerces-c
