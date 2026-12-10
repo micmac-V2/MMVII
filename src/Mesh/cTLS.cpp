@@ -1691,6 +1691,11 @@ void cTLS::SaveRasters(const cTLSImporter & aSL_importer, const std::string &aPh
 #endif
 }
 
+std::string cTLS::IdFromStationAndScan(const std::string & aStationName,const std::string & aScanName)
+{
+    return aStationName + "-" + aScanName + GetIdSuffix();
+}
+
 std::string cTLS::NameFromId(const std::string &aIdName, bool getOriName)
 {
     if (!IsNameTLS(aIdName))
@@ -1701,6 +1706,15 @@ std::string cTLS::NameFromId(const std::string &aIdName, bool getOriName)
         return NameOri_From_PrefixAndImage(PrefixName(),aNameImage);
     else
         return aNameImage;
+}
+
+std::string cTLS::AllScansFromStationRegex(const std::string &aIdName, const cPhotogrammetricProject & aPhProj)
+{
+    auto aTLSOriFile = aPhProj.DirTLSRasters() +  cTLS::NameFromId(aIdName,true);
+    auto aLidar = cTLS::FromFile(aTLSOriFile, aPhProj.DirTLSRasters(), false);
+    std::string aStationName = aLidar->mStationName;
+    delete aLidar;
+    return IdFromStationAndScan(aStationName, ".*");
 }
 
 bool cTLS::IsNameTLS(const std::string &aImageName)

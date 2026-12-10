@@ -184,7 +184,9 @@ public :
     static std::string RasterIntensityPath(const cPhotogrammetricProject & aPhProj, const std::string & aImIDName); ///< base name should be Station-scan
     void FillRasters(const cTLSImporter & aSL_importer);
     void SaveRasters(const cTLSImporter & aSL_importer, const std::string &aPhProjDirOut);
+    static std::string IdFromStationAndScan(const std::string & aStation, const std::string & aScanName);
     static std::string NameFromId(const std::string &aIdName, bool getOriName);
+    static std::string AllScansFromStationRegex(const std::string &aIdName, const cPhotogrammetricProject &aPhProj);
     static bool IsNameTLS(const std::string &aImageName);
 
     cCalculator<double> * CreateEqColinearity(bool WithDerives, int aSzBuf, bool ReUse) override; // colinearity with fixed F and PP
