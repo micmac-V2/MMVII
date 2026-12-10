@@ -31,7 +31,8 @@ enum class eTA2007
                 FileImage,     ///< File containing an image
                 FileTLS,       ///< File containing a TLS identifiant
                 FileDmp,       ///< File ending by ".dmp"
-                FileCloud,     ///< File containing a cloud file (ply ?)
+                FileCloud,     ///< Point cloud or mesh read by cTriangulation3D (ply, las, laz)
+                FileTLSImport, ///< Scan file imported as TLS by cTLSImporter (ply, e57, ptx)
                 File3DRegion,  ///< File containing a 3D region
                 FileTagged,    ///< File containing a "xml"  or "json" extension
                 FileTxt,       ///< Text file, no extension specified

@@ -84,7 +84,7 @@ cAppli_ImportTLS::cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const
 cCollecSpecArg2007 & cAppli_ImportTLS::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
     return anArgObl
-           <<  Arg2007(mNameFile ,"Name of Input File",{eTA2007::FileCloud})
+           <<  Arg2007(mNameFile ,"Name of Input File",{eTA2007::FileTLSImport})
            <<  Arg2007(mStationName ,"Station name",{eTA2007::Topo}) // TODO: change type to future station
            <<  Arg2007(mScanName ,"Scan name",{eTA2007::Topo}) // TODO: change type to future scan
         ;

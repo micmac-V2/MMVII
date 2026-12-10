@@ -50,7 +50,8 @@ static const std::map<eTA2007,std::vector<std::string>> & fileList()
     {
         {eTA2007::FileImage,VecImageExtensions()},
         {eTA2007::FileTLS,{cTLS::GetIdSuffix()}},
-        {eTA2007::FileCloud,{".ply",".e57",".ptx"}},
+        {eTA2007::FileCloud,{".ply",".las",".laz"}},
+        {eTA2007::FileTLSImport,{".ply",".e57",".ptx"}},
         {eTA2007::FileDmp,{"."+PostF_DumpFiles}},
         {eTA2007::File3DRegion,{""}},
         {eTA2007::XmlOfTopTag,{".xml",".json"}},
