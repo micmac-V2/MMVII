@@ -207,7 +207,7 @@ tResAiconConv cAiconCamera::GenMMVIICam(int aNbXY,int aNbZ,const std::string & a
     }
 
     cStdStatRes aStatRes;
-    for (const auto aPair : aSet23.Pairs())
+    for (const auto & aPair : aSet23.Pairs())
         aStatRes.Add(Norm2(aPair.mP2 - aCam.Ground2Image(aPair.mP3)));
 
     return tResAiconConv(aRes,aStatRes);
