@@ -4,11 +4,12 @@
 - [Description](#description)
 - [Getting Started](#getting-started)
 - [Installation from binary (Windows only)](#installation-from-binary-windows-only)
-- [Installation from sources (Linux/Windows)](#installation-from-sources)
+- [Installation from sources (Linux/Windows/Mac)](#installation-from-sources)
 	- [Prerequisites](#prerequisites)
 	- [Linux Ubuntu distribution](#linux-ubuntu-distribution)
  	- [Windows](#windows)
  	- [Mac](#mac)
+	- [Python API (apib11)](#python-api-apib11)
 	- [Additionnal notes](#additionnal-notes)
 		- [Compilation details](#compilation-details)
 		- [Compilation with MicMac V1 API](#compilation-with-micmac-v1-api)
@@ -61,126 +62,97 @@ Compilation procedure is described below for:
 
 ## Prerequisites
 Compilation tools are required to build **MMVII**:
-- **C++ compiler (g++ or clang on Linux, MSVC++ on Windows)**
+- **C++17 compiler** (g++ or clang on Linux, Apple clang on macOS, MSVC on Windows)
 - **[Git](https://git-scm.com/)** to clone the repository
-- **[CMake](https://cmake.org/)** to generate build files
-- **[make or ninbja](http://www.gnu.org/software/make)** to build executable (**Linux only**)
-- **[ccache](https://ccache.dev/)** for recompilation optimization (**Linux only** optional)
-- **[vcpkg](https://github.com/microsoft/vcpkg/blob/master/README.md)** C/C++ library manager (**Windows only**)
-- **[OpenMP](https://www.openmp.org/)** multi-platform parallel programming (optionnal)
-- **[Doxygen](https://www.doxygen.nl/)** documentation generator (optional)
+- **[CMake](https://cmake.org/)** (>= 3.15) and **[Ninja](https://ninja-build.org/)** (recommended) to build
+- **[OpenMP](https://www.openmp.org/)** multi-platform parallel programming (optional)
 
-Some external libraries need to be present on your system (installation is described bellow for each platform):
-- **[PROJ](http://trac.osgeo.org/proj/)** for coordinate system conversion and coordinate reference system transformation
-- **[PROJ additional data](https://download.osgeo.org/proj/)** grids for coordinates tranformations (optional, see doc)
-- **[GDAL](https://gdal.org/)** for image files handling
+The external libraries are **[GDAL](https://gdal.org/)** (image files), **[PROJ](https://proj.org/)**
+(coordinate systems), **[PDAL](https://pdal.io/)** (LAS/LAZ point clouds) and
+**[libE57Format](https://github.com/asmaloney/libE57Format)** (E57 scans, with Xerces-C).
+They come pre-built from **[conda-forge](https://conda-forge.org/)**, with the compilers, as listed in `environment.yml`
+(PDAL is not packaged by Ubuntu 24.04 and later, hence no `apt` recipe). The CMake option **`MMVII_DEPS`** selects them:
+
+| `MMVII_DEPS` | Libraries from | Requires |
+|---|---|---|
+| `conda` (default) | a conda environment made from `environment.yml` | that environment activated at the first configuration of the build directory |
+| `system` | your own installation | `CMAKE_PREFIX_PATH` pointing to it |
+
+The conda environment of a build directory is recorded at its first configuration: later builds, and the
+reconfigurations they trigger, work outside the environment (a new environment needs a new build directory).
+
+Optional parts have their own prerequisites, given in each section below:
+**[vMMVII](#graphical-user-interface-vmmvii)** (Qt) and the **[Python API](#python-api-apib11)** (Python, doxygen).
 
 ## Linux Ubuntu distribution
+Tested on Ubuntu 24.04 and 26.04.
 
-- Open a terminal
-
-- Install dependancies specific to MMVII:
-	```bash
-	sudo apt install cmake pkg-config libproj-dev libgdal-dev libxerces-c-dev
-	```
-
-- Access the folder:
+- Install `git` (`sudo apt install git`) and [Miniforge](https://github.com/conda-forge/miniforge) (or micromamba).
+  No other `apt` package is needed: the compilers come from conda-forge.
+- Configure and compile **MMVII**:
 	```bash
 	cd MMVII
+	conda env create -f environment.yml
+	conda activate mmvii
+	cmake -S . -B build -G Ninja
+	cmake --build build --target full
 	```
-- Create a directory for building intermediate files and access it:
-	```bash
-	mkdir build && cd build
-	```
-- Configure CMAKE and generate makefiles:
-	```bash
-	cmake ..
-	```
-- Compile **MMVII**:
-	```bash
-	make full -j8   
-	```
-	- in general, you can run "make -jNUM"  where NUM is the number of CPUs on the machine and can be retrieved by typing `nproc --all`, or use "NUM-2" if you want to use the computer while compiling
-        
-
 - Add binaries to the `PATH` (**adapt the path**):
 	```bash
-	echo 'export PATH=/home/src/MMVII/bin:$PATH' >> ~/.bashrc
+	echo 'export PATH=$HOME/src/MMVII/bin:$PATH' >> ~/.bashrc
 	```
 
 ## Windows
-
-### Install vcpkg 
-- Open a **Git Bash** terminal
-- In another working directory, clone the repository:
-	```bash
-	git clone  https://github.com/microsoft/vcpkg.git
-	```
-- Access the folder:
-	```bash
-	cd vcpkg
-	```
-- Setup vcpkg:
-	```bash
-	./bootstrap-vcpkg.bat
-	```
-	```bash
-	vcpkg.exe integrate install
-	```
-	
-### Install MMVII
-- Open a **Git Bash** terminal
-- Access the folder:
+- Install **Visual Studio 2022** (or its Build Tools) with the workload *Desktop development with C++* (the conda
+  compiler package uses its MSVC), **[Git for Windows](https://git-scm.com/)** and [Miniforge](https://github.com/conda-forge/miniforge).
+- In a **Miniforge Prompt**:
 	```bash
 	cd MMVII
+	conda env create -f environment.yml
+	conda activate mmvii
+	cmake -S . -B build -G Ninja
+	cmake --build build --target full
 	```
-- Create a directory for building intermediate files and access it:
-	```bash
-	mkdir build && cd build
-	```
-- Configure cmake and generate Makefiles:
-	```bash
-	"[CMAKE_DIR]/cmake.exe" .. "-DCMAKE_TOOLCHAIN_FILE=[VCPKG_DIR]/vcpkg/scripts/buildsystems/vcpkg.cmake"
-	```
-- Compile **MMVII**:
-	```bash
-	"[CMAKE_DIR]/cmake.exe" --build . --target full --config Release
-	```
+	Run MMVII from the activated environment (it gives the `PATH` to the DLLs).
 - Add binaries to Windows `PATH` environment variable via **Advanced system settings** menu. Example of path (**adapt the path**):
 	```bash
 	"C:\src\MMVII\bin"
 	```
 
 ## Mac
-
-- Install dependencies 
-	```bash
-    brew install cmake proj gdal xerces-c
-	```
-- Clone MMVII repository
-	```bash
-	git clone https://github.com/micmac-V2/MMVII.git
-	```
-- Change directory to MMVII
+- Install the command line tools of Xcode (`xcode-select --install`) and [Miniforge](https://github.com/conda-forge/miniforge), then:
 	```bash
 	cd MMVII
-	```
-- Build and compile
-	```bash
-	mkdir build && cd build
-    cmake .. -DCMAKE_CXX_FLAGS="-Wno-deprecated-declarations"
-    make full -j$(sysctl -n hw.logicalcpu)
+	conda env create -f environment.yml
+	conda activate mmvii
+	conda install llvm-openmp          # optional: OpenMP
+	cmake -S . -B build -G Ninja -DCMAKE_CXX_FLAGS="-Wno-deprecated-declarations"
+	cmake --build build --target full
 	```
 - Add to PATH
 	```bash
-	echo 'export PATH=/Users/your_username/MMVII/bin:$PATH' >> ~/.zshrc
-    source ~/.zshrc
+	echo 'export PATH=$HOME/MMVII/bin:$PATH' >> ~/.zshrc
+	source ~/.zshrc
 	```
 - Run benchmarks
 	```bash
-    MMVII Bench 1
+	MMVII Bench 1
 	```
 Bench passes if it does not end with a fatal error block.
+
+## Python API (apib11)
+The Python module is built as a wheel, against the library of an MMVII build made **with the same `MMVII_DEPS`**.
+It needs Python (>= 3.7) and **doxygen**, which generates its documentation (`help()` in Python).
+
+- In the `mmvii` environment:
+	```bash
+	conda install python pip doxygen
+	cmake --build build --target P2007 MMVII
+	cd apib11
+	pip wheel . --no-deps -w dist/
+	pip install --force-reinstall dist/mmvii*.whl
+	```
+	pybind11 and numpy are installed by `pip` itself. See [apib11/README.md](apib11/README.md) for the use of the module.
 
 ## Building in a container image
 
@@ -244,21 +216,15 @@ For those who really need it, you can reactivate use of the MicMac V1 lib  :
 
 ### Graphical User Interface vMMVII
 The **vMMVII** tool provides a convenient graphical user interface (GUI) for writing **MMVII** commands.
-To compile it, add "**-DvMMVII_BUILD=ON**" on then cmake configure command line.
+To compile it, add "**-DvMMVII_BUILD=ON**" on the cmake configure command line. It needs Qt (5.12.8 or later, or Qt 6):
 
-For Ubuntu 22.04, you can install the necessary QT5 package with the following command:
-```bash
-sudo apt install qtbase5-dev
-```
-For windows, it will be automatically downloaded and compiled (may take a very long time the first time)
+In the `mmvii` environment: `conda install qt6-main`.
 
 To use **vMMVII**, simply type `vMMVII` in a terminal in your working directory.
 
 Please note:
 - Currently, there is no documentation available.
 - The tool is in beta, so some MMVII parameters may be misinterpreted or may not have the appropriate File Dialog helper.
-
-
 
 # Running MMVII from a container image
 

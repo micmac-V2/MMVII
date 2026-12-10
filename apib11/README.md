@@ -5,23 +5,27 @@ MicMac v2 Python3 API
 Dependencies
 ------------
 
-As admin:
+Python (>= 3.7) and doxygen (generates the documentation of the module), see "Python API (apib11)" in the main README.md:
 
-    apt install python3-pip doxygen clang-tools llvm-dev
+    conda install python pip doxygen      (in the mmvii environment)
 
-In the Python virtual environment used for compilation:
-
-    pip3 install pybind11[global] setuptools build
+pybind11 and numpy are installed by pip itself when building the wheel.
 
 
 Compilation
 -----------
 
-First, compile MMv2.
+First, compile MMv2 and its library, with the dependency provider (MMVII_DEPS) you will use here:
 
-Then, in 'apib11' directory and the correct Python virtual environment:
+    cmake --build build --target P2007 MMVII
+
+Then, in 'apib11' directory and the conda environment:
 
     pip wheel . --no-deps -w dist/
+
+With MMVII_DEPS=system, give it to CMake:
+
+    CMAKE_ARGS="-DMMVII_DEPS=system" pip wheel . --no-deps -w dist/
 
 
 Installation
@@ -37,6 +41,7 @@ The file dist/MMVII-*.whl, created at compilation, can be distributed to machine
 
 This file contains all the necessary files to run the module:
 MMVII does not have to be installed on the machine to use the python module.
+Not yet true: the module loads shared libraries (PDAL, and with conda all of them) from the build machine, so the wheel only runs where it was built.
 
 It can be installed with:
 
