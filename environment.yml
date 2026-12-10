@@ -17,4 +17,4 @@ dependencies:
   - gdal
   - proj
   - pdal
-  - xerces-c
+  - libe57format
