@@ -466,6 +466,8 @@ cPt3dr BundleInter(const tPairTiePMult &,size_t aKPts,const std::vector<cSensorI
 void   MakePGround(tPairTiePMult &,const std::vector<cSensorImage *>&,std::vector<tREAL8>* aVDistAdd=nullptr);
 void   MakePGroundFromBundles(tPairTiePMult &,const std::vector<cSensorImage *> &);
 
+std::vector<cSensorImage *> VSIOfConf(const std::vector<cSensorImage *> & aVSI,const tConfigIm & aVInd);
+
 
 /**   This class store multiple homologous point,
  *    it can be created (initially) after fusion of    points computed by pair of images in folder "TieP"
