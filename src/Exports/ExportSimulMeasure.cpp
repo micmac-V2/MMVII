@@ -166,7 +166,7 @@ int cAlloc_ExportSimulMeasures::Exe()
         else
         {
             std::vector<cPair2D3D> aV32;
-            for (const auto aPair : aSet32.Pairs())
+            for (const auto & aPair : aSet32.Pairs())
                 aV32.push_back(aPair);
             SaveInFile(aV32,NameFileSauv(aCImage ));
         }

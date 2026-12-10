@@ -32,18 +32,22 @@ class cComputeMergeMulTieP;
 class cMes2DDirInfo;
 class cMes3DDirInfo;
 
+// optional GCP distance and its sigma
+typedef std::optional<std::pair<tREAL4,tREAL4>>  tOptPairR;
+
 
 /** class for representing  a 3D point paired with it 2d image projection */
 
 struct  cPair2D3D
 {
      public :
-          cPair2D3D(const cPt2dr &,const cPt3dr &);
+          cPair2D3D(const cPt2dr &,const cPt3dr &, const tOptPairR &aOptDist={});
 
          cPair2D3D();
 
           cPt2dr mP2;
           cPt3dr mP3;
+          tOptPairR mOptDist;
 };
 void AddData(const  cAuxAr2007 & anAux, cPair2D3D  &  aPair);
 
@@ -51,24 +55,22 @@ void AddData(const  cAuxAr2007 & anAux, cPair2D3D  &  aPair);
 struct  cWeightedPair2D3D : public cPair2D3D
 {
      public :
-          cWeightedPair2D3D(const cPair2D3D&,double aWeight=1.0);
-          cWeightedPair2D3D(const cPt2dr&,const cPt3dr&,double aWeight=1.0);
+          cWeightedPair2D3D(const cPair2D3D&, double aWeight=1.0, const tOptPairR &aOptDist={});
+          cWeightedPair2D3D(const cPt2dr&,const cPt3dr&,double aWeight=1.0, const tOptPairR &aOptDist={});
 
           double mWeight;
 };
 
 
-typedef std::optional<std::pair<tREAL4,tREAL4>>  tOptPairR;
-
 /**  class for representing  set of pairs 2-3  */
 struct cSet2D3D : public cMemCheck
 {
      public :
-         typedef cWeightedPair2D3D                tPair;
+         typedef cWeightedPair2D3D    tPair;
          typedef std::vector<tPair>   tCont2D3D;
 
          void AddPair(const tPair &);
-         void AddPair(const cPt2dr&,const cPt3dr&,double aWeight=1.0);
+         void AddPair(const cPt2dr&, const cPt3dr&, double aWeight=1.0, const tOptPairR &aOptDist={});
 
          const tCont2D3D &  Pairs() const;
           tCont2D3D &  Pairs() ;
@@ -229,6 +231,9 @@ class cMultipleImPt
 
     ///  Return if any the point of one image
     const cPt2dr * PtOfIm(int) const;
+
+    ///  Return distance for point of one image
+    tOptPairR PtDistOfIm(int aIndIm) const;
 
     const std::vector<cPt2dr> & VMeasures() const;  ///< Accessor
     const std::vector<int>    & VImages()   const;  ///< Accessor
