@@ -59,6 +59,15 @@
             </V>
          </Pair>
          <Pair>
+            <K>"Canon EOS 5D Mark IV"</K>
+            <V>
+               <Name>"Canon EOS 5D Mark IV"</Name>
+               <SzPix_micron>5.35 5.35</SzPix_micron>
+               <SzSensor_mm>36 24</SzSensor_mm>
+               <NbPixels>6720 4480</NbPixels>
+            </V>
+         </Pair>
+         <Pair>
             <K>"Canon EOS R5"</K>
             <V>
                <Name>"Canon EOS R5"</Name>
