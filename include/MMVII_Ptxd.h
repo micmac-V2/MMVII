@@ -641,6 +641,10 @@ template <class tContPts>  class cComputeCentroids
 
        static tPts   LinearWeigtedCentroids(const tContPts &,const std::vector<tEl>* =nullptr);
 
+       // return the avge quare dist to barry taking into account degre of redundance, fail if 0
+       static tREAL8 StdDev(const tContPts &,const tREAL8&aDef);
+
+
 };
 
 

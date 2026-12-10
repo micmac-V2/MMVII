@@ -158,6 +158,24 @@ template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::MedianSigma(const
    return SigmaDist(aContPts,MedianCentroids(aContPts),0.5);
 }
 
+template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::StdDev(const tContPts & aVPt,const tREAL8&aDef)
+{
+    size_t aNb = aVPt.size();
+    if (aNb<2)
+        return aDef;
+
+    cPtxd<tREAL8,tPts::TheDim>  aC = Centroid(aVPt);
+    tREAL8 aSomD2=0.0;
+    for (const auto & aPt :  aVPt)
+    {
+        aSomD2+= SqN2(aC-ToR(aPt));
+    }
+
+    aSomD2 /= tREAL8(aNb-1.0);
+    return std::sqrt(aSomD2);
+
+}
+
 
 
 

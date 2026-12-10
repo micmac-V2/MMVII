@@ -152,7 +152,7 @@ cCollecSpecArg2007 & cAppli_OriPoseEstimComplete::ArgOpt(cCollecSpecArg2007 & an
            << cHeaderSectionArg("Triangulated point control")
            << AOpt2007(mMinNbPts,"MinNbPts","Min number of 3D-2D correspondences to try orienting an image",{eTA2007::HDV})
            << AOpt2007(mMaxResTri,"MaxResTri","Max residual (pixel) to accept a triangulated point",{eTA2007::HDV})
-           << AOpt2007(mMinAngle,"MinAngle","Min angle (radian) between bundles to accept a triangulated point",{eTA2007::HDV})
+           << AOpt2007(mMinAngle,"MinAngle","Min dispersion (std-dev of unit directions, ~radian) of bundles to accept a triangulated point",{eTA2007::HDV})
 
            << cHeaderSectionArg("Ransac & Adjustment parameters")
            << AOpt2007(mNbTriplets,"NbTriplets","Number max of triplets tested in Ransac",{eTA2007::HDV})
@@ -197,18 +197,13 @@ bool cAppli_OriPoseEstimComplete::Triangulate(cPtMulComplete & aPt) const
     if (aVSeg.size() < 2)
        return false;  // not enough oriented images to intersect
 
-    // check that the configuration of bundles is not degenerated : the max angle between
-    // two bundles must be large enough, else the depth is too poorly determined
-    tREAL8 aMaxAngle = 0.0;
-    for (size_t aK1=0 ; aK1<aVSeg.size() ; aK1++)
-    {
-        for (size_t aK2=aK1+1 ; aK2<aVSeg.size() ; aK2++)
-        {
-            tREAL8 aScal = Scal(VUnit(aVSeg[aK1].V12()),VUnit(aVSeg[aK2].V12()));
-            aMaxAngle = std::max(aMaxAngle,std::acos(std::max(-1.0,std::min(1.0,aScal))));
-        }
-    }
-    if (aMaxAngle < mMinAngle)
+    // check that the configuration of bundles is not degenerated : the dispersion of the
+    // directions of bundles must be large enough, else the depth is too poorly determined
+    std::vector<cPt3dr> aVDir;
+    for (const auto & aSeg : aVSeg)
+        aVDir.push_back(VUnit(aSeg.V12()));
+    tREAL8 aDisp = cComputeCentroids<std::vector<cPt3dr>>::StdDev(aVDir,0.0);
+    if (aDisp < mMinAngle)
        return false;
 
     // least-square intersection of the bundles

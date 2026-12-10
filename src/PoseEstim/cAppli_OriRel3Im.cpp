@@ -769,7 +769,7 @@ void cOriTriplets::Add1SolInitial
     cOneSolOriTriplet & aSol = * mVSols.back();
     const cElemBA & anEBA = aSol.mEBA;
 
-    int aNbNeg=0;
+    //int aNbNeg=0;
     // ---- compute the vector of residual ------------------------------
     std::vector<tREAL8> aVRes;
     for ( const auto & [aConf,aPts] : mTiepMSmall->Pts())
@@ -788,7 +788,7 @@ void cOriTriplets::Add1SolInitial
             }
             else
             {
-                aNbNeg++;
+               // aNbNeg++;
             }
         }
     }
