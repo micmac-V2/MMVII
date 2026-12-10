@@ -138,7 +138,7 @@ int cAppli_VisuPoseStr3D::Exe()
     if (mPhProj.DPMulTieP().DirInIsInit())
     {
         aTPts = AllocStdFromMTPFromFolder(
-                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,false,true);
+                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,true,true);
     }
     else if (mPhProj.DPGndPt2D().DirInIsInit())
     {
@@ -175,6 +175,8 @@ int cAppli_VisuPoseStr3D::Exe()
         {
             mCamScale = mEstimmLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimmLengthPyrCam.mProp);
             StdOut()  << "Camera scal fixed to " << mCamScale << "\n";
+
+            StdOut() << "EPFL " <<  mEstimmLengthPyrCam.mMult << " " << mEstimmLengthPyrCam.mProp << "\n";
         }
        // StdOut()  << " VDIST-SZ=" << aVDist.size() << " CS=" << mCamScale << "\n";
     }

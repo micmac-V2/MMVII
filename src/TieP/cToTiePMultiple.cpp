@@ -131,8 +131,17 @@ cPt3dr BundleDirInter(const tPairTiePMult & aPair,size_t aKPts,const std::vector
     return aResInter;
 }
 
-void MakePGround(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSI,std::vector<tREAL8>* aVDistAdd)
+std::vector<cSensorImage *> VSIOfConf(const std::vector<cSensorImage *> & aVSI,const tConfigIm & aVInd)
 {
+    std::vector<cSensorImage *> aRes;
+    for (int anInd : aVInd)
+        aRes.push_back(aVSI.at(anInd));
+    return aRes;
+}
+
+void MakePGround(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSIAll,std::vector<tREAL8>* aVDistAdd)
+{
+//    std::vector<cSensorImage *> aVSIOfConf = VSIOfConf(aVSIAll,aPair.first);
     std::vector<cPt3dr> & aVPts = Val(aPair).mVPGround;
 
     aVPts.clear();
@@ -140,8 +149,10 @@ void MakePGround(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSI,
 
     for (size_t aKP=0 ; aKP<aNbPts; aKP++)
     {
-        aVPts.push_back(BundleInter(aPair,aKP,aVSI,aVDistAdd));
+        aVPts.push_back(BundleInter(aPair,aKP,aVSIAll,aVDistAdd));
     }
+
+    //StdOut() << "MxxAKEPGR "<< aPair.first.size() << " " << aVSI.size() << "\n";
 }
 
 void MakePGroundFromBundles(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSI)
