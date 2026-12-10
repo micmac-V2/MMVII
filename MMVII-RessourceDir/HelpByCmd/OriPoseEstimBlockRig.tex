@@ -1,0 +1,124 @@
+\documentclass[a4paper]{article}
+\usepackage{MMVII}
+
+\newcommand{\TheCmd}{OriPoseEstimBlockRig}
+
+\begin{document}
+
+\CmdTitle
+
+\tableofcontents
+
+ %=================================================================================
+
+\SecDescr
+
+This command estimates the absolute pose of a calibrated rigid block of cameras (for example a stereo rig),
+from ground control points (GCP) measured in the images. The block has been calibrated before: the internal
+calibration of each camera and its pose in the frame of the block are known (see
+\FileSty{BlockInstrInitCam}). The only unknowns are, for each time stamp, the position and the orientation
+of the block in the ground frame.
+
+The images are grouped by time stamp (all the images taken at the same instant by the cameras of the block).
+For each time stamp, one single pose is estimated for the block, and the pose of each image is deduced from it
+using the calibration. Since the relative orientations are imposed by the calibration, a time stamp is
+solved even if each camera sees only a few GCP.
+
+ %=================================================================================
+
+\section{Methodology}
+
+\subsection{Principle}
+
+For a time stamp, let $C_i$ be the cameras of the block, with poses $P_i$ (camera to block frame) known by calibration.
+The block frame is metric, as the GCP are, so the unknown $\Gamma$ (block to ground frame) is an isometry (rotation
+and translation, no scale factor). The pose of image $i$ in the ground frame is
+$$ \Gamma \circ P_i .$$
+
+\subsection{Estimation}
+
+For each time stamp, the following steps are made:
+\begin{enumerate}
+  \item the measures of the GCP are loaded for all the images of the time stamp, the cameras being expressed
+        in the block frame;
+  \item each GCP seen in at least two images is intersected in the block frame (robust bundle intersection);
+        its position in the block frame is then paired with its known ground position;
+  \item a Ransac is made on the isometry $\Gamma$: samples of three pairs of points are randomly selected
+        (nearly aligned triplets are rejected) and give a candidate isometry;
+  \item each candidate is scored by image reprojection: all the GCP (also those seen once) are moved to the block
+        frame, projected in their camera, and the angular residual, converted in pixels, is saturated by
+        $r' = r \,\sigma / (\sigma + r)$, where $\sigma$ is the option \Param{SigmaPix}. The score is the sum
+        of the $r'$ and the best candidate is kept.
+\end{enumerate}
+The estimation is not refined by a least square after the Ransac, and no bundle adjustment is made. The result can
+be used as an initial solution for \FileSty{OriBundleAdj}.
+
+A time stamp with less than three points seen twice, or with only aligned points, is skipped with a message.
+
+ %=================================================================================
+
+\section{Mandatory and optional parameters}
+
+\subsection{Mandatory parameters}
+
+The mandatory parameters are, in this order:
+
+\begin{itemize}
+  \item the images, as a pattern or a file of names; the time stamp of each image is deduced from its name
+        by the specification stored in the block (an image not belonging to the block is ignored);
+  \item the input orientation, containing the calibration of the cameras: the internal calibration and the pose
+        of each camera in the block;
+  \item the block of instruments (the directory created by \FileSty{BlockInstrInitCam});
+  \item the 3D coordinates of the GCP, in the ground frame;
+  \item the 2D measures of the GCP in the images;
+  \item the name of the output orientation.
+\end{itemize}
+
+\subsection{Optional parameters}
+
+\begin{itemize}
+  \item \Param{NameBloc} (default: the default name of the block): name of the block, to use if the
+        directory of instruments contains several blocks;
+  \item \Param{NbTest} (default 1000): number of samples of the Ransac;
+  \item \Param{SigmaPix} (default 2.0): saturation of the reprojection residual, in pixels, in the score of
+        the Ransac; it is also the threshold used to count the inliers in the console report;
+  \item \Param{Show} (default false): show the detail of each time stamp.
+\end{itemize}
+
+ %=================================================================================
+
+\section{Output}
+
+\begin{itemize}
+  \item an orientation directory with the pose of all the images of the successful time stamps, with the internal
+        calibration of the input; if the GCP have a coordinate system, it is copied in this orientation;
+  \item on the console, one line per time stamp with the number of points seen twice, the median of the
+        reprojection residual (pixels) and the number of inliers (residual $<$ \Param{SigmaPix}) among all the
+        measures; at the end, the number of time stamps estimated over the total.
+\end{itemize}
+
+The command fails (exit code different from $0$) when no time stamp could be estimated.
+A large median residual or a low rate of inliers reveals bad GCP measures, or an inaccurate calibration of the block.
+
+ %=================================================================================
+
+\section{Example}
+
+{\small
+\begin{verbatim}
+MMVII OriPoseEstimBlockRig "Cam[12]_.*.tif" CalibBlock BlockInstr GCP Mes OriBlock
+MMVII OriPoseEstimBlockRig "Cam[12]_.*.tif" CalibBlock BlockInstr GCP Mes OriBlock SigmaPix=1.0 NbTest=5000
+\end{verbatim}
+}
+
+ %=================================================================================
+
+\SecRelatedCmd
+
+\begin{itemize}
+   \item  \FileSty{BlockInstrInitCam} initialises the block and the poses of the cameras in the block;
+   \item  \FileSty{OriPoseEstimSpaceResection} estimates the pose of one image at a time, without block constraint;
+   \item  \FileSty{OriBundleAdj} can refine the poses computed by this command.
+\end{itemize}
+
+\end{document}
