@@ -1142,7 +1142,6 @@ void BenchCloudEpipProjectOnGround(cParamExeBench & aParam)
                 // get the ground truth height
                 tREAL4 aGTZ = aImGnd.DIm().GetV(aVPix[aK]);
                 tREAL4 aBascZ = Scal(aElev,aVW[aK]);
-                std::cout<<"diff between zgt and zbasc "<<aGTZ<<" "<<aBascZ<<std::endl;
                 MMVII_INTERNAL_ASSERT_bench(std::abs(aGTZ-aBascZ)<0.01, 
                             "Pixel inside triangle height does not match ground truth");
             }
