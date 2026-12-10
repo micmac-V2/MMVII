@@ -506,7 +506,7 @@ template <class Type> class cTriangulation3D : public cTriangulation<Type,3>
            typedef std::vector<tFace> tVFace;
 
            typedef cTriangulation3D<Type>  tTriangulation3D;
-           /// Constructor from file, include ply format, maybe later others (internals?)  if required
+           /// Constructor from file: ply, or a point cloud format read by PDAL (see IsPdalCloudFile)
            cTriangulation3D(const std::string &);
            cTriangulation3D(const tVPt&,const tVFace &);
            void WriteFile(const std::string &,bool isBinary) const;
@@ -528,7 +528,12 @@ template <class Type> class cTriangulation3D : public cTriangulation<Type,3>
            /// Read/Write in ply format using
            void PlyInit(const std::string &);
            void PlyWrite(const std::string &,bool isBinary) const;
+           /// Read all the points of a cloud with PDAL, in file order (no faces)
+           void PdalInit(const std::string &);
 };
+
+/// Is the file a point cloud read by PDAL in cTriangulation3D (from its postfix: las, laz) ?
+bool IsPdalCloudFile(const std::string & aName);
 
 
 class cPlane3D

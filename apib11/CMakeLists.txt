@@ -41,6 +41,9 @@ endif()
 # GDAL
 find_package(GDAL 3.4 REQUIRED)
 
+# PDAL
+find_package(PDAL REQUIRED)
+
 # Threads
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads)
@@ -86,7 +89,7 @@ pybind11_add_module(_MMVII "${mmv2_apipy_srcs}")
 
 # Specify include directories and link libraries for the target
 target_include_directories(_MMVII PRIVATE "${mmv2_include_dir}" "${EIGEN3_INCLUDE_PATH}" "${PROJ_INCLUDE_DIRS}" "${GDAL_INCLUDE_DIRS}" "${PROJECT_SOURCE_DIR}")
-target_link_libraries(_MMVII PRIVATE Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} ${mmv2_lib} ${libE57Format_lib})
+target_link_libraries(_MMVII PRIVATE Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} ${PDAL_LIBRARIES} ${mmv2_lib} ${libE57Format_lib})
 
 # Force parallel compilation with MSVC
 if(MSVC)

@@ -16,4 +16,5 @@ dependencies:
   - pkg-config
   - gdal
   - proj
+  - pdal
   - xerces-c

@@ -82,6 +82,9 @@ endif()
 # GDAL
 find_package(GDAL 3.4 REQUIRED)
 
+# PDAL (point clouds: LAS/LAZ)
+find_package(PDAL REQUIRED)
+
 # Threads
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads)
@@ -183,15 +186,15 @@ file(GLOB mmv2_headers "${mmv2_include_dir}/*.h" "${mmv2_include_dir}/*/*.h" "${
 #######################################################
 add_library(P2007_object OBJECT "${mmv2_libsrcs}" "${mmv2_headers}")
 
-target_include_directories(P2007_object PUBLIC "${mmv2_include_dir};${mmv1_include_dir};${EIGEN3_INCLUDE_PATH};${PROJ_INCLUDE_DIRS};${GDAL_INCLUDE_DIRS}")
-target_link_libraries(P2007_object PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES})
+target_include_directories(P2007_object PUBLIC "${mmv2_include_dir};${mmv1_include_dir};${EIGEN3_INCLUDE_PATH};${PROJ_INCLUDE_DIRS};${GDAL_INCLUDE_DIRS};${PDAL_INCLUDE_DIRS}")
+target_link_libraries(P2007_object PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} ${PDAL_LIBRARIES})
 
 target_link_libraries(P2007_object PUBLIC E57Format)
 add_dependencies(P2007_object E57Format)
 
 # Optional archive target: built only if explicitly requested
 add_library(P2007 STATIC EXCLUDE_FROM_ALL $<TARGET_OBJECTS:P2007_object>)
-target_link_libraries(P2007 PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} E57Format)
+target_link_libraries(P2007 PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} ${PDAL_LIBRARIES} E57Format)
 
 # Force parallel compilation with MSVC
 if(MSVC)

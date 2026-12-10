@@ -78,8 +78,8 @@ cBA_LidarPhotograTri::cBA_LidarPhotograTri(cPhotogrammetricProject * aPhProj,
     MMVII_INTERNAL_ASSERT_User((mModeSim!=eImatchCrit::eDifRad) || (mNbPointByPatch==1),
                                eTyUEr::eUnClassedError,"Only 1 point per patch in "+ToStr(eImatchCrit::eDifRad)+" mode");
 
-    MMVII_INTERNAL_ASSERT_User(UCaseEqual(LastPostfix(aPlyFile),"ply"),
-                               eTyUEr::eUnClassedError,"Lidar PLY file mandatory in triangulation mode, got \"" + aPlyFile + "\"");
+    MMVII_INTERNAL_ASSERT_User(UCaseEqual(LastPostfix(aPlyFile),"ply") || IsPdalCloudFile(aPlyFile),
+                               eTyUEr::eUnClassedError,"Lidar PLY, LAS or LAZ file mandatory in triangulation mode, got \"" + aPlyFile + "\"");
     mTri = new cTriangulation3D<tREAL4>(aPlyFile);
 
     if (mModeSim!=eImatchCrit::eDifRad)
