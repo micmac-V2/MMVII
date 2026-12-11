@@ -453,6 +453,8 @@ template <class Type>
                std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(*aSetTest);
 
               aScore = RankWeigthedAverage(aVRes,1.0,true);
+
+//              StdOut() << "ScorRobSesec " << aVRes << "\n";
 /*
                std::sort(aVRes.begin(),aVRes.end());
                cWeightAv<tREAL8,tREAL8> aWAvg;

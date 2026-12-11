@@ -16,7 +16,7 @@ tREAL8 RankWeigthedAverage(const std::vector<tREAL8>& aResInit,tREAL8 aPow,bool 
    for (size_t aK = 0 ; aK<aResSort.size(); aK++)
    {
        tREAL8 aRnk = (aK+0.5) / (aResSort.size());
-       tREAL8 aW = CosTransf ?  1+std::cos(M_PI*aRnk) : (1.0-aRnk);
+       tREAL8 aW = CosTransf ?  (1+std::cos(M_PI*aRnk)) : (1.0-aRnk);
        aWAvg.Add(aRkMin+std::pow(aW,aPow),aResSort.at(aK));
    }
    return aWAvg.Average();

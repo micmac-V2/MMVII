@@ -301,6 +301,66 @@ tREAL8 cAppli_OriPoseEstimComplete::RobustRefinePose(cSensorCamPC & aCam,const c
     return aRejec;
 }
 
+
+void SetDenseVect(cDenseVect<tREAL8> & aDV,int aK0,const cPt3dr &aPt)
+{
+   aDV.DIm().InitNull()   ;
+   for (int aK=0; aK<3 ; aK++)
+       aDV(aK0+aK) = aPt[aK];
+   aDV(aK0+3) = 1.0;
+}
+
+void TestHomogr(const cSet2D3D & aSet32Init)
+{
+    cLeasSqtAA<tREAL8> aSys(8);
+    cDenseVect<tREAL8> aDV(8);
+
+    cSet2D3D aSet32= aSet32Init;
+    if (1)
+    {
+        for ( auto & aPair : aSet32.Pairs())
+            aPair.mP2 = cPt2dr(123,987) + cPt2dr(3,2) * Proj(aPair.mP3) + cPt2dr(RandUnif_0_1(),190*aPair.mP3.z());
+    }
+
+
+    for (const auto & aPair : aSet32.Pairs())
+    {
+        SetDenseVect(aDV,0,aPair.mP3);
+        aSys.PublicAddObservation(1.0,aDV,aPair.mP2.x());
+        SetDenseVect(aDV,4,aPair.mP3);
+        aSys.PublicAddObservation(1.0,aDV,aPair.mP2.y());
+    }
+
+    cDenseVect<tREAL8> aSol = aSys.PublicSolve();
+    cWeightAv<tREAL8,tREAL8> aWAvg;
+
+    for (const auto & aPair : aSet32.Pairs())
+    {
+        SetDenseVect(aDV,0,aPair.mP3);
+        tREAL8 aRx = aSys.ResidualOf1Eq(aDV,1.0,aSol,aPair.mP2.x());
+    /*    StdOut()  <<  "   ----DV "
+                   << aDV
+                   << " DP=" << aSol.DotProduct(aDV) << " " <<   aPair.mP2.x()
+                   << "\n"; */
+
+
+        SetDenseVect(aDV,4,aPair.mP3);
+        tREAL8 aRy = aSys.ResidualOf1Eq(aDV,1.0,aSol,aPair.mP2.y());
+        aWAvg.Add(1.0,Square(aRx)+Square(aRy));
+
+        //StdOut()  <<  " DV " << aRx << " "<< aRy  << aDV  << aPair.mP3 << aPair.mP2 << "\n";
+    }
+
+    //StdOut() << " Sol= " << aSol << "\n";
+  //  StdOut() << " Sol= " << aSol << "\n";
+
+
+    StdOut() << "Redidu Cam Homogr= " << aWAvg.Average() << "\n";
+
+}
+
+
+
 cSensorCamPC * cAppli_OriPoseEstimComplete::ResectionOneIm(const cImToOrient & aIm)
 {
     const std::string & aNameIm = mVNames.at(aIm.mKIm);
@@ -326,10 +386,22 @@ cSensorCamPC * cAppli_OriPoseEstimComplete::ResectionOneIm(const cImToOrient & a
     std::sort(aVRes.begin(),aVRes.end());
     aVRes.erase(aVRes.begin(),aVRes.begin()+3);
     tREAL8 aMedErr = Cst_KthVal(aVRes,0.5);
+
+
+   // TestHomogr(aSet23);
     if (aMedErr > mMaxMedErr)
     {
+        bool mDebug = false;
+
        if (mShow)
           StdOut() << "  * " << aNameIm << " rejected, median error " << aMedErr << std::endl;
+
+       if (mDebug)
+       {
+          StdOut() << "FOC= " << aCal->F() << " NB=" << aVRes.size() << "\n";
+         // getchar();
+       }
+
        return nullptr;
     }
 
