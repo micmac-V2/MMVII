@@ -93,7 +93,11 @@ template <class Type>  cIm3D<Type>::cIm3D(const cPt3di & aSz) :
 template <class Type> Type  TestFuncXYZ(const cPt3di & aP)
 {
     double aVal =  aP.x() - aP.y() * 2.31 +  (3.0*aP.z())/(1.5+aP.x()+aP.z());
-    return Type(aVal);
+    // double -> narrow integer out of range is undefined (arm64 leaves the value outside the type): go through int
+    if constexpr (std::is_floating_point<Type>::value)
+        return Type(aVal);
+    else
+        return Type(int(aVal));
 }
 
 cPt2di   TestPtXYZ(const cPt2di & aP,const int aZ)
