@@ -516,7 +516,7 @@ cCdtFinalPoseRel2Im cEstimatePosRel2Im::MakeDecision(bool Show)
 
     for ( auto & aCdt : aVBest )
     {
-        // final refinement is kept only if it improves the score, both poses scored on the same set (average)
+        // if GUARD mode: final refinement is kept only if it improves the score, both poses scored on the same set (average)
         tPoseR aPoseRef   = BA_RefineOnePose(aCdt.mPose,mSetFullCpleDir,mNbIterFinal);
         tREAL8 aScoreInit = RnkW_ScorePose(aCdt.mPose,mSetAvgCpleDir);
         tREAL8 aScoreRef  = 0.0;
