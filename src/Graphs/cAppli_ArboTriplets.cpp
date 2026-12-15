@@ -1876,7 +1876,7 @@ void cMakeArboTriplet::ConvertTPtsToBundles()
 
 void cMakeArboTriplet::InitTPtsStruct(const std::string& aFolder, std::vector<std::string>& aVNames)
 {
-    mTPtsStruct = AllocStdFromMTPFromFolder(aFolder,aVNames,mPhProj,true,false,true);
+    mTPtsStruct = AllocStdFromMTPFromFolder(aFolder,aVNames,mPhProj,true,eTriBool::False,true);
     if (mCfg.mVerbose) StdOut() << "Nb tie points=" << mTPtsStruct->Pts().size() << std::endl;
     ConvertTPtsToBundles();
 }

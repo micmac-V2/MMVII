@@ -14,6 +14,118 @@
 
 namespace MMVII
 {
+
+
+cEstimOrthoGraphicProj::cEstimOrthoGraphicProj(const cSet2D3D& aSet32,int aNb0) :
+    mSet32   (aSet32),
+    mNb32    (mSet32.NbPair())
+{
+    MakeVTri(mVTriGenerator,aNb0);
+
+    cWhichMin<int,tREAL8> aMinCost;
+    for (size_t aKTri=0 ; aKTri<mVTriGenerator.size() ; aKTri++)
+    {
+        const auto & aTri = mVTriGenerator.at(aKTri);
+        tREAL8 aCost = RanascQualityTri(aTri,false);
+        aMinCost.Add(aKTri,aCost);
+
+    }
+    RanascQualityTri(mVTriGenerator.at(aMinCost.IndexExtre()),true);
+    StdOut() << " COST OTHOG MIN=" << aMinCost.ValExtre() << "\n";
+   // MakeVTri(mVTriValidation,aNb1);
+}
+
+void cEstimOrthoGraphicProj::MakeVTri(std::vector<cPt3di> & aResult,int aNbTri)
+{
+    //  [1] ============ Add (many) more random triangle than required ===========
+
+    std::vector<cSetIExtension>  aVecTriplet;
+    GenRanQsubCardKAmongN(aVecTriplet,4*aNbTri,3,mSet32.NbPair());
+    std::vector<cPt3di> aVTri;
+    for (const auto & aSet: aVecTriplet)
+    {
+         const auto &   aVE = aSet.mElems;
+         aVTri.push_back(cPt3di(aVE.at(0),aVE.at(1),aVE.at(2)));
+    }
+    aNbTri = std::min(aNbTri,(int)aVTri.size());
+
+
+    // [2] ================= select indexe of triangle with high surf  =======================
+    std::vector<cPt2dr> aVIndW;
+    for (size_t aKTri=0 ; aKTri<aVTri.size() ; aKTri++)
+    {
+        cPt3di aTri = aVTri.at(aKTri);
+        cPt2dr aP0 = mSet32.KthPair(aTri.x()).mP2;
+        cPt2dr aP1 = mSet32.KthPair(aTri.y()).mP2;
+        cPt2dr aP2 = mSet32.KthPair(aTri.z()).mP2;
+        tREAL8 aSurf = AbsSurfParalogram(aP1-aP0,aP2-aP0);
+        // The higher surfac the beter quality, but also a litlle radomize
+        aVIndW.push_back(cPt2dr(aKTri,-aSurf*RandUnif_0_1()));
+    }
+    std::sort(aVIndW.begin(),aVIndW.end(),[](const auto & aP1,const auto & aP2){return aP1.y()<aP2.y();});
+
+    // [3] ================  Uses indexes to make good tri =====================================
+    aResult.clear();
+    aResult.reserve(aNbTri);
+    for (int aK=0 ; aK<aNbTri ; aK++)
+        aResult.push_back(aVTri.at(round_ni(aVIndW.at(aK).x())));
+}
+
+tREAL8  cEstimOrthoGraphicProj::RanascQualityTri(const cPt3di & aTri,bool isFinish) const
+{
+
+    // compute trinagle 2d and 3D corresponding to triple
+    const cWeightedPair2D3D & aPairA = mSet32.KthPair(aTri.x());
+    const cWeightedPair2D3D & aPairB = mSet32.KthPair(aTri.y());
+    const cWeightedPair2D3D & aPairC = mSet32.KthPair(aTri.z());
+
+    tTri2dr aTri2(aPairA.mP2,aPairB.mP2,aPairC.mP2) ;
+    tTri3dr aTri3(aPairA.mP3,aPairB.mP3,aPairC.mP3) ;
+
+    // Estimate projection parameters
+    auto [aRot,aTriSim] =  ProjSimilarSameOrient(aTri3,aTri2);
+    tSim2dR aSim = AppLSQSim(aTriSim,aTri2);
+
+
+    cPt3dr aDirU = aRot.AxeI();
+    cPt3dr aDirV = aRot.AxeJ();
+
+    std::vector<tREAL8> aVDist;
+    for (const auto aPair : mSet32.Pairs())
+    {
+        cPt2dr aPProj(Scal(aDirU,aPair.mP3),Scal(aDirV,aPair.mP3));
+        tREAL8 aDist = Norm2(aSim.Value(aPProj)-aPair.mP2);
+        aVDist.push_back(aDist);
+
+    }
+
+    if (isFinish)
+    {
+        StdOut() <<" Cost Orthog proj " ;
+        for (const auto aProp : {0.3,0.5,0.7})
+        {
+            StdOut()  << " " << aProp  << " " <<   NC_KthVal(aVDist,aProp) ;
+        }
+        StdOut() << "\n";
+       /* std::sort(aVDist.begin(),aVDist.end());
+        for (int aK=0 ; aK<(int)aVDist.size() ; aK++)
+        {
+            StdOut() << "D=" << aVDist.at(aK) << " at " << aK << "\n";
+        }*/
+
+
+    }
+
+    tREAL8 aRes = RankWeigthedAverage(aVDist,1.0,false);
+
+   return aRes;
+
+}
+
+
+
+
+
    // cWhichMin<cIsometry3D<tREAL8>,tREAL8>  aWMin(cIsometry3D<tREAL8>::Identity(),1e10);
 
 template <class Type>  class cElemSpaceResection
@@ -450,7 +562,7 @@ template <class Type>
            }
            else
            {
-               std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(*aSetTest);
+             //  std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(*aSetTest);
 
               aScore = RankWeigthedAverage(aVRes,1.0,true);
 

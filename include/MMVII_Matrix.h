@@ -822,6 +822,8 @@ template <class Type> class cMatIner2Var
        Type StdDev1() const;
        Type StdDev2() const;
 
+       std::pair<Type,Type> EigenVal() const;
+
        /// [A B] as least-square solution of V1 = A V2 + B
        std::pair<Type,Type> FitLineDirect() const;
     private :

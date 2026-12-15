@@ -200,7 +200,7 @@ bool cParamCtrWeightedLSq::StabilityAfterNextError(double anErr)
     // not enough error
     if (aNb<mNbIterMin)
        return false;
-    
+
     if (GainRel(0,1)<mErrRelStop) // if error  almost stable (Ok)   or  increase (dangerous ...)
        return true;
 
@@ -258,7 +258,7 @@ template <class Type> void cComputeStdDev<Type>::Add(const Type & aW,const Type 
 template <class Type> void cComputeStdDev<Type>::SelfNormalize(const Type&  Epsilon)
 {
     MMVII_ASSERT_INVERTIBLE_VALUE(mSomW);
-     
+
     mSomWV  /= mSomW;
     mSomWV2  /= mSomW;
     mSomWV2 -= Square(mSomWV);
@@ -400,6 +400,34 @@ template <class Type> Type cMatIner2Var<Type>::Correl(const Type & aEps) const
    MMVII_ASSERT_STRICT_POS_VALUE(aSqDenominator);
 
    return aDup.mS12  / std::sqrt(aSqDenominator);
+}
+
+/*
+     (S11-L)(S22-L) - S12^2 =0
+     L^2 -(S11+S22)L + (S11*S22-S12^2) = 0
+*/
+template <class Type>  std::pair<Type,Type> cMatIner2Var<Type>::EigenVal() const
+{
+   cMatIner2Var<Type> aDup(*this);
+   aDup.Normalize();
+
+   // X2 + BX + C = 0
+   Type aB = -(aDup.mS11 + aDup.mS22) ;
+   Type aC = aDup.mS11 * aDup.mS22-Square(aDup.mS12);
+
+   // =>  X = (-B +- sqrt(B^2 - 4C)) /2
+   Type aDisc = Square(aB) - 4*aC;
+   MMVII_INTERNAL_ASSERT_tiny(aDisc>-1e-5,"cMatIner2Var EigenVal, Discr");
+   aDisc = sqrt(std::max(aDisc,Type(0)));
+
+   Type aL1 = (-aB + aDisc)/2;
+   Type aL2 = (-aB - aDisc)/2;
+
+   MMVII_INTERNAL_ASSERT_tiny(aL1>-1e-5,"cMatIner2Var EigenVal : L1");
+   MMVII_INTERNAL_ASSERT_tiny(aL2>-1e-5,"cMatIner2Var EigenVal : L2" );
+
+
+   return  std::pair<Type,Type> (std::max(Type(0),aL1),std::max(Type(0),aL2));
 }
 
 template <class Type> inline Type StdDev(const Type & aS0,const Type & aS1,const Type & aS11)
@@ -1018,7 +1046,7 @@ void BenchStat(cParamExeBench & aParam)
            // Check both formula are inverse of each others
            double aCheckS2 = Sigma2FromFactExp(aF);
            MMVII_INTERNAL_ASSERT_bench(std::abs( aS2 - aCheckS2 ) < 1e-5  ,"Sigma2FromFactExp")
-         
+
         }
         {
            // Check formula Sigma2FromFactExp on exponential filters

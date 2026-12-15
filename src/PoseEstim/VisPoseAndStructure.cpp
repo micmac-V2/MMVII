@@ -138,7 +138,7 @@ int cAppli_VisuPoseStr3D::Exe()
     if (mPhProj.DPMulTieP().DirInIsInit())
     {
         aTPts = AllocStdFromMTPFromFolder(
-                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,true,true);
+                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,eTriBool::True,true);
     }
     else if (mPhProj.DPGndPt2D().DirInIsInit())
     {
@@ -168,7 +168,7 @@ int cAppli_VisuPoseStr3D::Exe()
         std::vector<tREAL8> aVDist;
         for (auto & aPair : aTPts->Pts())
         {
-            MakePGround(aPair,aVSens,&aVDist);
+            MakePGroundOf1Pair(aPair,aVSens,&aVDist);
         }
 
         if (! aVDist.empty() && (!IsInit(&mCamScale)))

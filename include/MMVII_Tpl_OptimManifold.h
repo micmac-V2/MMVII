@@ -323,7 +323,8 @@ template <class tParamManif> class cTplOptDisc_OnManifold : public cDataMapping<
             for (size_t aKObj=0 ; aKObj<mNbOjDisc ; aKObj++)
             {
                 mVObjDisc.push_back(mManifDesc.KthObjDisc(aKObj));
-                mVScoreDisc.push_back(mScorer.Score(mVObjDisc.back()));
+                // Initial computation , Step=0
+                mVScoreDisc.push_back(mScorer.Score(mVObjDisc.back(),0));
                 mVObjIsFree.push_back(true);
             }
          }
@@ -332,7 +333,8 @@ template <class tParamManif> class cTplOptDisc_OnManifold : public cDataMapping<
          {
              tObj anObj = mManifDesc.GetObjFromTgSpace(*mDescTgtSp,aPt);
 
-             return cPt1dr(mScorer.Score(anObj));
+             //  Call back Value in refinement mode, Step=1
+             return cPt1dr(mScorer.Score(anObj,1));
          }
 
 

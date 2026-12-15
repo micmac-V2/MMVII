@@ -1358,7 +1358,22 @@ std::string  cPhotogrammetricProject::MulTiePDirIn() const
 }
 
 
+cComputeMergeMulTieP * cPhotogrammetricProject::AllocStdFromMTP(const std::vector<std::string> &aVNames,
+                            bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                      )
+{
+    return MMVII::AllocStdFromMTP(aVNames,*this,WithIndexPt,WithSensor,WithIndexImages);
+}
 
+
+cComputeMergeMulTieP * cPhotogrammetricProject::AllocStdFromMTPFromFolder
+                       (
+                            const std::string& aFolder,const std::vector<std::string> &aVNames,
+                            bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                      )
+{
+    return MMVII::AllocStdFromMTPFromFolder(aFolder,aVNames,*this,WithIndexPt,WithSensor,WithIndexImages);
+}
 
 
 bool cPhotogrammetricProject::HasNbMinMultiTiePoints(const std::string & aNameIm,size_t aNbMinTieP,bool AcceptNoDirIn ) const

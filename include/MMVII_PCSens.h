@@ -848,6 +848,43 @@ class cExportSimCampPC
 };
 void AddData(const  cAuxAr2007 & anAux, cExportSimCampPC  &  anExp);
 
+/**
+ * Class for estimate a linear projection 3D -> 2D.
+ *
+ * For a given triplet  of point:
+ *    - we have T3 and T2 the 3d and 2d triangles
+ *    - we compute the  orthogonal projection PI that make PI(T3) similar to T2
+ *    - we compute S be the 2 d similitude such that S(PI(T3)) = T2
+ *    - for all pair homologous  q3_k,q2_k we compute :
+ *
+ *           R(k) = || q2_k -  S(P(q3_k)) ||
+ *
+ *  Unachieved, because it seems than when very long focal fail, this one also (pb due to data,
+ *  non to method).  So not so usefull. To see ....
+ *
+ */
+
+class cEstimOrthoGraphicProj // :  public   cOptDiscScorer<cPt3dr>           // Compute 1 Clino
+
+{
+     public :
+        cEstimOrthoGraphicProj(const cSet2D3D&,int aNb0);
+       // tREAL8 Score(const cPt3dr&,int) const override;
+
+     private :
+          cEstimOrthoGraphicProj(const cEstimOrthoGraphicProj&) = delete;
+          int RandInd() const {return RandUnif_N(mNb32);}
+
+          void MakeVTri(std::vector<cPt3di> &,int aNb);
+
+          tREAL8  RanascQualityTri(const cPt3di &,bool Finish) const;
+
+          cSet2D3D                    mSet32;  ///< A copy of the 3D Pair
+          int                         mNb32;   ///< Number of pair
+          std::vector<cPt3di>         mVTriGenerator;  ///< Triplet of point used in fast/initial opt
+};
+
+
 };
 
 #endif  //  _MMVII_PCSENS_H_

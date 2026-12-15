@@ -378,6 +378,12 @@ template <class Type>  class cSim2D
           tPt mTr;
           tPt mSc;
 };
+typedef cSim2D<tREAL8> tSim2dR;
+tSim2dR AppLSQSim(const cPt2dr * In , const cPt2dr * Out,int aNb);
+tSim2dR AppLSQSim(const std::vector<cPt2dr> &,const std::vector<cPt2dr> &);
+tSim2dR AppLSQSim(const tTri2dr&,const tTri2dr&);
+
+
 
 /** Class for a rotation  2D , implemeted using similitude with ||Sc|| = 1 */
 

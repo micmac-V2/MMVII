@@ -919,6 +919,15 @@ class cPhotogrammetricProject : public cIPhProj
          std::string  MulTiePDirIn() const override;  ///< Returns DPMulTieP().DirIn()
          bool HasNbMinMultiTiePoints(const std::string & aNameIm,size_t aNbMin,bool AcceptNoDirIn =false) const;
 
+
+        // WithSensor = Maybe  -> read if exist, null ptr else
+         cComputeMergeMulTieP * AllocStdFromMTP(const std::vector<std::string> &aVNames,
+                                     bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                               );
+         cComputeMergeMulTieP * AllocStdFromMTPFromFolder(const std::string& aFolder,const std::vector<std::string> &aVNames,
+                                     bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                               );
+
          //===================================================================
          //==================    Coord Sys           =========================
          //===================================================================

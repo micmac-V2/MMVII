@@ -58,6 +58,25 @@ public:
 namespace MMVII
 {
 
+
+eTriBool  FromStdBool(bool isTrue)
+{
+    return isTrue ? eTriBool::True : eTriBool::False;
+}
+
+bool IsFalse(eTriBool a3B) {return  (a3B== eTriBool::False); }
+bool IsTrue(eTriBool a3B) {return  (a3B== eTriBool::True); }
+
+bool MayBeFalse(eTriBool a3B) {return  ! IsTrue(a3B);}
+bool MayBeTrue(eTriBool a3B) {return  ! IsFalse(a3B);}
+
+
+bool ToStdBool(eTriBool a3B)
+{
+    MMVII_INTERNAL_ASSERT_always(a3B!=eTriBool::Maybe,"Cannot convert Maybe to bool");
+    return  IsTrue(a3B);
+}
+
 static bool TheCmp4Op=false;
 
 template <class Type> const Type & cUnOrderedPair<Type>::Min4OP(const Type & aV1,const Type & aV2)

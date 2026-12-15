@@ -436,6 +436,7 @@ class cVal1ConfTPM
         std::vector<double>  mVPZ;     // optional, if mVPIm are bundles, the Z correponds to the 3rd coordinate
         std::vector<int>     mVIdPts;    // optionnal, done when construct from point +id
         std::vector<cPt3dr>  mVPGround;  // optionnal, done when used whith camera
+        std::vector<bool>    mVHasPG;    // optionnal, add with Pose-Complete, becaus not all config have points
 };
 
 class cPMulGCPIm
@@ -450,7 +451,7 @@ class cPMulGCPIm
 
 typedef std::pair<const std::vector<int>,cVal1ConfTPM>  tPairTiePMult;
 typedef std::map<tConfigIm,cVal1ConfTPM>  tMapTiePMult;
-
+typedef  std::list<std::pair<size_t,tPairTiePMult*>> tIndImTiePM;
 
 inline const std::vector<int> & Config(const tPairTiePMult & aPair) {return aPair.first;}
 inline const cVal1ConfTPM     & Val(const tPairTiePMult & aPair)    {return aPair.second;}
@@ -460,10 +461,10 @@ size_t NbPtsMul(const tPairTiePMult &) ;
 size_t Multiplicity(const tPairTiePMult&);
 cPt2dr  KthPt(const tPairTiePMult & aPair, int aKIm,int aKPt);
 
-/// If aVDistAdd!=0, the distance PGroun/Sensor are added, 4 now work only with stenope camera => 2 improve
-cPt3dr BundleInter(const tPairTiePMult &,size_t aKPts,const std::vector<cSensorImage *> &,std::vector<tREAL8>* aVDistAdd=nullptr);
+/// If aVDistAdd!=0, the distance PGroun/Sensor are added, 4 now work only with stenope camera => 2 improve, if Ang<Min no val
+std::optional<cPt3dr> BundleInter(const tPairTiePMult &,size_t aKPts,const std::vector<cSensorImage *> &,std::vector<tREAL8>* aVDistAdd=nullptr,tREAL8 aAngMin=-1);
 // Compute the 3d points of each
-void   MakePGround(tPairTiePMult &,const std::vector<cSensorImage *>&,std::vector<tREAL8>* aVDistAdd=nullptr);
+void   MakePGroundOf1Pair(tPairTiePMult &,const std::vector<cSensorImage *>&,std::vector<tREAL8>* aVDistAdd=nullptr,tREAL8 aAngMin=-1);
 void   MakePGroundFromBundles(tPairTiePMult &,const std::vector<cSensorImage *> &);
 
 std::vector<cSensorImage *> VSIOfConf(const std::vector<cSensorImage *> & aVSI,const tConfigIm & aVInd);
@@ -483,9 +484,14 @@ class cComputeMergeMulTieP : public cMemCheck
         (
              const  std::vector<std::string> & aVNames,
              cInterfImportHom * =nullptr,
+             eTriBool  WithSensor =  eTriBool::False,
              cIPhProj*  aPhP = nullptr,
              bool WithImageIndex = false
         );
+
+        void SetSensor(int aKIm,cSensorImage*,bool UpDatePGround = false);
+        void SetSensor(const  std::string & aNameIm,cSensorImage*,bool UpDatePGround = false);
+
 
         size_t NbPtsTot() const;
 
@@ -521,11 +527,16 @@ class cComputeMergeMulTieP : public cMemCheck
         //  comptactify each of the point vector
         void Shrink() ;
 
-        const std::vector<std::list<std::pair<size_t,tPairTiePMult*>>> & IndexesOfImages()  const;
-        const std::list<std::pair<size_t,tPairTiePMult*>> & IndexeOf1Image(size_t) const;
+        const std::vector<tIndImTiePM> & IndexesOfImages()  const;
+        const tIndImTiePM & IndexeOf1Image(size_t) const;
+         tIndImTiePM & IndexeOf1Image(size_t) ;
+
         void SetImageIndexe();
         /// compute the Ground coordinates
-        void SetPGround();
+        void SetPGround(tREAL8 aAngMin=-1);
+
+        void MakePGroundOf1Image(int aKIm,tREAL8 anAngMin = -1.0);
+        void MakePGroundOf1Image(const std::string & aNameIm,tREAL8 anAngMin = -1.0);
      private  :
         t2MapStrInt                            mDicoNames;
         // std::vector<std::string>               mVNames;    /// Vector of names of images
@@ -534,6 +545,7 @@ class cComputeMergeMulTieP : public cMemCheck
         /** Usefull if we need to recover for one image the configuration it belongs to, for image K
          *  mImageIndexes[K] will contain all its configuration + the number it has in this config*/
         std::vector<std::list<std::pair<size_t,tPairTiePMult*>>> mImageIndexes;
+         eTriBool  mWithSensor;
 };
 
 /** Class for parsing tiepoint & gcp identically as generating cPMulGCPIm */
@@ -566,7 +578,7 @@ cComputeMergeMulTieP * AllocStdFromMTP
                             const std::vector<std::string> & aVNames,
                             cPhotogrammetricProject & aPhProj,
                             bool  WithPtIndex,
-                            bool  WithSensor,
+                            eTriBool  WithSensor, //  Maybe  -> read if exist, null ptr else
                             bool  WithImageIndexe
                       );
 cComputeMergeMulTieP * AllocStdFromMTPFromFolder
@@ -575,7 +587,7 @@ cComputeMergeMulTieP * AllocStdFromMTPFromFolder
                             const std::vector<std::string> & aVNames,
                             cIPhProj & aPhProj,
                             bool  WithPtIndex,
-                            bool  WithSensor,
+                            eTriBool  WithSensor,
                             bool  WithImageIndexe
                       );
 

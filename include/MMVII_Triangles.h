@@ -91,6 +91,7 @@ template <class Type,const int Dim> class  cTriangle
        tPt KVect(int aK) const;   ///<   Pk->Pk+1
        cTplBox<Type,Dim>  BoxEngl() const;
        cTplBox<int,Dim>     BoxPixEngl() const;  // May be a bit bigger
+       const tPt * RawPt() const;
 
 
      protected :

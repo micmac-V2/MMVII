@@ -560,7 +560,7 @@ int cAppli_TiePReport::Exe()
 
    mSetNames = VectMainSet(0);
    // ...    bool  WithIndexPt,   bool  WithSensor,bool  WithIndexImages
-   mCMTP = AllocStdFromMTP(mSetNames,mPhProj,true,true,true);
+   mCMTP = AllocStdFromMTP(mSetNames,mPhProj,true,eTriBool::True,true);
    mCMTP->SetPGround();
 
    StdOut() << " NbPtsTot= " << mCMTP->NbPtsTot() << "\n";
