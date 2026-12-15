@@ -27,13 +27,16 @@ _mmvii_completion()
 
 # Resolve the interpreter once, here, and not on each completion: Ubuntu has provided
 # no "python" at all since 20.04 unless python-is-python3 is installed, while on Windows
-# only "python" exists, and it may be a python2 unable to run the completion script.
+# "python3" may be the Microsoft Store stub (found by command -v, but unable to run anything)
+# and "python" the real one, or a python2. Each candidate is therefore run, not just found.
 _MMVII_COMPLETION_INTERPRETER=
-if command -v python3 > /dev/null 2>&1 ; then
-  _MMVII_COMPLETION_INTERPRETER=python3
-elif command -v python > /dev/null 2>&1 && python -c 'import sys ; sys.exit(sys.version_info[0] < 3)' > /dev/null 2>&1 ; then
-  _MMVII_COMPLETION_INTERPRETER=python
-fi
+for _mmvii_candidate in python3 python ; do
+  if command -v ${_mmvii_candidate} > /dev/null 2>&1 && ${_mmvii_candidate} -c 'import sys ; sys.exit(sys.version_info[0] < 3)' > /dev/null 2>&1 ; then
+    _MMVII_COMPLETION_INTERPRETER=${_mmvii_candidate}
+    break
+  fi
+done
+unset _mmvii_candidate
 
 # Directory holding the output of the MMVII calls the completion would otherwise make,
 # so that it can complete without running MMVII at all. Left empty here: MMVII is on the
