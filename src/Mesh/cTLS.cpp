@@ -808,13 +808,24 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
         if (Scal(aNinstr,Image2Camera3D(aCenter))>0) // the plan normal may be in inverse dir from instr
             aNinstr = -aNinstr; //TODO il faut changer autre chose ?
         aD0 = -Scal(aNinstr,aPlane3D.P0()); // can't use -Scal(aNinstr, Image2Camera3D(aCenter)), since Image2Camera3D(aCenter) is not exactly on the plan
-        aDistPlan = -aD0/Scal(aNinstr,Image2Camera3D(aCenter)/Norm2(Image2Camera3D(aCenter)));
+
+        auto aImgCenterNormalized = Image2Camera3D(aCenter);
+        if (Norm2(aImgCenterNormalized)>0)
+        {
+            aImgCenterNormalized = aImgCenterNormalized / Norm2(aImgCenterNormalized);
+            aDistPlan = -aD0/Scal(aNinstr,aImgCenterNormalized);
+        }
+        else
+            aDistPlan = NAN;
+
         aDistSigma = (aRes+Sigma())/2.;
     }
 
     // gradient computation: finite diff
     auto DistPlanAt = [&](const cPt2dr& aP) -> double {
         cPt3dr aQ = Image2Camera3D(aP);
+        if (Norm2(aQ)==0.)
+            return NAN;
         cPt3dr u = aQ / Norm2(aQ);
         return -aD0 / Scal(aNinstr, u);
     };
@@ -860,7 +871,8 @@ std::pair<int, cDiffInterpolator1D *> cTLS::getNormalInterpolator(const cPt2dr &
         size_t i = 0;
         while ((i<mVInterpN.size()) && (aDist>std::get<0>(mVInterpN[i])))
             ++i;
-        aSelInt = mVInterpN.at(i-1);
+        if (i>0)
+            aSelInt = mVInterpN.at(i-1);
     }
 
     return {std::get<1>(aSelInt), std::get<2>(aSelInt)};
