@@ -96,7 +96,12 @@ cBA_ArboTriplets::cBA_ArboTriplets(cMakeArboTriplet* aPMAT, std::vector<cSolLocN
     for (auto & aSol : aLocSols)
     {
         std::string aImName = aPMAT->MapI2Str(aSol.mNumPose);
-        cPerspCamIntrCalib* aCal = aPMAT->PhProj().InternalCalibFromStdName(aImName, false);
+
+        cPerspCamIntrCalib* aShared = aPMAT->CalibOfIm(aSol.mNumPose);
+        cPerspCamIntrCalib* & aCal = mMapCalibs[aShared->Name()];
+        if (aCal==nullptr)
+            aCal = aShared->Duplicate();
+
         cIsometry3D<tREAL8> aPose(aSol.mPose.Tr(), aSol.mPose.Rot());
         mVCams.push_back(new cSensorCamPC(aImName, aPose, aCal));
         mVSens.push_back(mVCams.back());
@@ -531,6 +536,7 @@ cBA_ArboTriplets::~cBA_ArboTriplets()
 
     for (auto p : mVEqCol) delete p;
     for (auto p : mVCams)  delete p;
+    for (auto & [aName,aCal] : mMapCalibs) delete aCal;
 
     if (mOwnTPts) delete mTPts;
 }

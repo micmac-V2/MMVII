@@ -1831,10 +1831,11 @@ void cMakeArboTriplet::SaveGlobSol() const
 
 void cMakeArboTriplet::InitialiseCalibs()
 {
+    mVCalibs.clear();
     for (size_t aKIm=0 ; aKIm<mMapStrI.size() ; aKIm++)
     {
         cPerspCamIntrCalib *   aCal =InternalCalibFromNameImage(*mMapStrI.I2Obj(aKIm));
-        FakeUseIt(aCal);
+        mVCalibs.push_back(aCal); //FakeUseIt(aCal);
     }
 }
 
