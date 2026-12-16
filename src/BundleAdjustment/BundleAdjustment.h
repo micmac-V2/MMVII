@@ -897,7 +897,7 @@ class cBA_ArboTriplets
         cSetInterUK_MultipeObj<tREAL8>                     mSetIntervUK;
         std::vector<cSensorCamPC*>                         mVCams;
         std::vector<cSensorImage*>                         mVSens;
-        std::map<std::string,cPerspCamIntrCalib*>          mMapCalibs;  ///< private copies of the calibrations (one per name), owned
+        std::map<const cPerspCamIntrCalib*,cPerspCamIntrCalib*> mMapCalibs;  ///< private copies of the calibrations (one per shared calibration), owned
         std::vector<cCalculator<double>*>                  mVEqCol;
         cResolSysNonLinear<tREAL8>*                        mSys;
         cComputeMergeMulTieP*                              mTPts;   ///< local tie-points subset

@@ -98,7 +98,7 @@ cBA_ArboTriplets::cBA_ArboTriplets(cMakeArboTriplet* aPMAT, std::vector<cSolLocN
         std::string aImName = aPMAT->MapI2Str(aSol.mNumPose);
 
         cPerspCamIntrCalib* aShared = aPMAT->CalibOfIm(aSol.mNumPose);
-        cPerspCamIntrCalib* & aCal = mMapCalibs[aShared->Name()];
+        cPerspCamIntrCalib* & aCal = mMapCalibs[aShared];
         if (aCal==nullptr)
             aCal = aShared->Duplicate();
 
