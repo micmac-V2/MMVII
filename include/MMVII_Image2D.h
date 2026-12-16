@@ -290,6 +290,13 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
         const tPVal * ExtractRawData2D() const {return mRawData2D;}
 
 
+        void WriteLine(cDataIm1D<Type>&,int  anY) const;
+        void ReadLine(const cDataIm1D<Type>&,int  anY) ;
+        void WriteCol(cDataIm1D<Type>&,int  anX) const;
+        void ReadCol(const cDataIm1D<Type>&,int  anX) ;
+
+
+
    // public for used by cDataIm2D::AllocIm
         cDataIm2D(const cPt2di & aP0,const cPt2di & aP1,
                  Type * DataLin=nullptr,eModeInitImage=eModeInitImage::eMIA_NoInit); ///< Called by shared ptr (cIm2D)
@@ -534,6 +541,7 @@ template<class TypeEl> class  cAppliParseBoxIm
         cPt2di         mSzOverlap;  ///< Size of overlap between each tile
         bool           mParalTiles;   ///< Loaded image
         cPt2di         mIndBoxRecal;  ///< Index for box when recalling in paral
+        std::vector<std::string> mArgsRecall; ///< Extra args appended to each parallel-recall command (filled by inheriting appli to share values computed once by the master)
 
         cMMVII_Appli & mAppli;   ///< Ineriting appli ("daughter")
         eForceGray     mIsGray;  ///< Is it a gray file
@@ -558,6 +566,8 @@ class cRGBImage
 
         cRGBImage(const cPt2di & aSz,int aZoom=1);
         cRGBImage(const cPt2di & aSz,const cPt3di & aCoul,int aZoom=1);
+        cRGBImage(const cDataIm2D<tU_INT1>&); ///< Make Gray image
+
         cRGBImage Dup() const;
 
         void ToFile(const std::string & aName, const std::vector<std::string>& aOptions={}) const;
@@ -615,6 +625,10 @@ class cRGBImage
              );
 
 
+        // generate psudo random coul using "majic" formula with prime numbers
+        static cPt3di  KthRandomCol(int aNum);
+        // generate pseudo random coul with fixed gray "majic" formula with prime numbers
+        static cPt3di  KthRandomCol(tREAL8 aGray,int aNum,tREAL8 anAtten = 1.0);
 
 
         tIm1C  ImR(); ///< Accessor
@@ -663,6 +677,9 @@ class cRGBImage
 /// Hue Saturation Intensity -> RGB ,   [0.0,2PI]x[0.0,1.0]x[0.0,1.0] -> [0,255]^3
 cPt3di HSI_2_RGB(const cPt3dr & aHSI);
 cPt3dr RGB_2_HSI(const cPt3di & aRGB_MMV2);
+
+///  Make converstion  [0,255]^3 <-> [0,255]^3
+cPt3di LAB_2RGB(const cPt3dr & aLAB);
 
 
 class cImageVectorField

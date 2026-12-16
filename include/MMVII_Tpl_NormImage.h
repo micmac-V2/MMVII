@@ -76,8 +76,10 @@ template<class TOut,class TIn,int Dim>
                cDataTypedIm<TOut,Dim> & aRes,
                tREAL8 aTargetMin,
                tREAL8 aTargetMax,
+               tREAL8 aMulGV,   // multiplier of gaussian values
                const cDataTypedIm<TIn,Dim> & aIm,
                tREAL8 aEpsilon=1e-5
+
              )
 {
     aRes.AssertSameArea(aIm);
@@ -90,23 +92,23 @@ template<class TOut,class TIn,int Dim>
     for (int aK=0 ; aK<aIm.NbElem() ; aK++)
     {
         tREAL8 aV = aIm.GetRDL(aK);
-        aV = aCSD.NormalizedVal(aV);
-        aV = aVCenter + aDyn * std::erf(aV);
+        aV = aCSD.NormalizedVal(aV) * 0.707;  // 1/sqrt(2) to have uniform dist if initial dist is gaussian
+        aV = aVCenter + aDyn * std::erf(aV*aMulGV);
         aRes.GetRDL(aK) = tNumTrait<TOut>::Trunc(aV);
     }
 }
 
 template<class T,int Dim>
-      void Make8BByGaussModel(cDataTypedIm<tU_INT1,Dim> & aRes,const cDataTypedIm<T,Dim> & aIm,tREAL8 aEpsilon=1e-5)
+      void Make8BByGaussModel(cDataTypedIm<tU_INT1,Dim> & aRes,tREAL8 aMulGV,const cDataTypedIm<T,Dim> & aIm,tREAL8 aEpsilon=1e-5)
 {
-     FixDynByGaussModel(aRes,0,256,aIm,aEpsilon);
+     FixDynByGaussModel(aRes,0,256,aMulGV,aIm,aEpsilon);
 }
 
 
-template<class T> cIm2D<tU_INT1> Im2Make8BByGaussModel(const cDataIm2D<T> & aIm,tREAL8 aEpsilon=1e-5)
+template<class T> cIm2D<tU_INT1> Im2Make8BByGaussModel(tREAL8 aMulGV,const cDataIm2D<T> & aIm,tREAL8 aEpsilon=1e-5)
 {
      cIm2D<tU_INT1>  aRes(aIm.Sz());
-     Make8BByGaussModel(aRes.DIm(),aIm,aEpsilon);
+     Make8BByGaussModel(aRes.DIm(),aMulGV,aIm,aEpsilon);
      return aRes;
 }
 
@@ -218,12 +220,12 @@ template<class T>
  *  then use error function to map in [-1,1] -> [0,255]
  */
 
- template<class T,int Dim>
-      void Make8BByHistoEq(cDataTypedIm<tU_INT1,Dim> & aRes,const cDataTypedIm<T,Dim> & aIm,int aNbVal=100000,tREAL8 aEpsilon=1e-5)
+ template<class TIn,class TOut,int Dim>
+      void NormalizeByHistoEq(cDataTypedIm<TOut,Dim> & aRes,tREAL8 aMul01,const cDataTypedIm<TIn,Dim> & aIm,int aNbVal=100000,tREAL8 aEpsilon=1e-5)
  {
    aRes.AssertSameArea(aIm);
 
-   T aVMin,aVMax;
+   TIn aVMin,aVMax;
    GetBounds(aVMin,aVMax,aIm);
    tREAL8 aMul = aNbVal / std::max(aEpsilon,tREAL8(aVMax-aVMin));
 
@@ -233,7 +235,7 @@ template<class T>
    {
        tREAL8 aV = aIm.GetRDL(aK);
        aV = (aV-aVMin) *  aMul  ;
-       aHC.AddV(round_ni(aV),1.0);
+       aHC.AddV(aV,1.0);
    }
    aHC.MakeCumul();
 
@@ -241,15 +243,15 @@ template<class T>
    {
        tREAL8 aV = aIm.GetRDL(aK);
        aV = (aV-aVMin) *  aMul  ;
-       aV = 255.0 * aHC.PropCumul(aV);
-       aRes.GetRDL(aK) = tNumTrait<tU_INT1>::Trunc(aV);
+       aV = aMul01 * aHC.PropCumul(aV);
+       aRes.GetRDL(aK) = tNumTrait<TOut>::Trunc(aV);
    }
  }
 
 template<class T> cIm2D<tU_INT1> Im2Make8BByHistoEq(const cDataIm2D<T> & aIm,int aNbLine=100000,tREAL8 aEpsilon=1e-5)
 {
    cIm2D<tU_INT1>  aRes(aIm.Sz());
-   Make8BByHistoEq(aRes.DIm(),aIm,aNbLine,aEpsilon);
+   NormalizeByHistoEq(aRes.DIm(),256,aIm,aNbLine,aEpsilon);
    return aRes;
 }
 

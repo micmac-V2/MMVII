@@ -601,6 +601,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         // Test geometric basic
         BenchGeom(aParam);
 
+        BenchAutoCorrel(aParam);
+
         // Test mapping Buf/NotBuf  Jacob  Inverse ...
         BenchMapping(aParam);
         BenchManifold(aParam);
@@ -626,6 +628,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         Bench_ToHomMult(aParam);
         BenchLinearConstr(aParam);
 
+        BenchRPCTxt(aParam);
         BenchEpipolar(aParam);
         BenchEpipolarCrop(aParam);
         BenchEpipolarZ(aParam);
@@ -636,7 +639,11 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         Bench_SelecTripletsCoverage(aParam);
 
 
-       BenchCodedTarget(aParam);
+        BenchCodedTarget(aParam);
+
+        BenchCloudEpipProjectOnGround(aParam);
+        BenchRunCloudProjectOnGround(aParam);
+
 
     }
 

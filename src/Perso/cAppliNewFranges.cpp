@@ -4,7 +4,8 @@
 
 #include "cAppliNewFranges.h"
 
-
+#include "MMVII_Tpl_Graph_SubGraph.h"
+#include "MMVII_Tpl_GraphAlgo_SPCC.h"
 
 
 namespace MMVII
@@ -35,19 +36,20 @@ cAppliNewFrange::cAppliNewFrange(const std::vector<std::string> & aVArgs,const c
     mDImRed           (nullptr),
     mImRedBlur        (cPt2di(1,1)),
     mDImRedBlur       (nullptr),
+    mImFullBlurr      (cPt2di(1,1)),
+    mDImFullBlurr      (nullptr),
     mImGrad           (cPt2di(1,1)),
     mImTens           (cPt2di(1,1)),
-    /*
-    mImTx             (cPt2di(1,1)),
-    mDImTx            (nullptr),
-    mImTy             (cPt2di(1,1)),
-    mDImTy            (nullptr),*/
-    mImMaxHor         (cPt2di(1,1)),
-    mDImMaxHor        (nullptr),
-    mImMaxVert        (cPt2di(1,1)),
-    mDImMaxVert       (nullptr),
-    mImMaxLocTD        (cPt2di(1,1)),
-    mDImMaxLocTD       (nullptr),
+    mImFlagLabel      (cPt2di(1,1)),
+    mDImFlagLabel      (nullptr),
+    mImRegion          (cPt2di(1,1)),
+    mDImRegion         (nullptr),
+    mImLabelEnd        (cPt2di(1,1)),
+    mDImLabelEnd       (nullptr),
+    mImBin             (cPt2di(1,1)),
+    mDImBin            (nullptr),
+  //  mImMarqIn          (cPt2di(1,1)),
+  //  mDImMarqIn         (nullptr),
     mImCumNormT        (1),
     mDImCumNormT       (nullptr),
     mImTeta            (1),
@@ -57,13 +59,20 @@ cAppliNewFrange::cAppliNewFrange(const std::vector<std::string> & aVArgs,const c
     mYC                (-1),
     mImIntegr          (1),
     mDImIntegr         (nullptr),
-    mImSmoothTgt       (cPt2di(1,1)),
-    mDImSmoothTgt      (nullptr),
+    //mImSmoothTgt       (cPt2di(1,1)),
+    //mDImSmoothTgt      (nullptr),
     mImProjInt         (1),
     mDImProjInt        (nullptr),
     mRadiomBackGround   (-1e9),
+    mRadiomMin          (1e9),
+    mRadiomMax          (-1e9),
     mImRadFrange        (1),
-    mDImRadFrange       (nullptr)
+    mDImRadFrange       (nullptr),
+    mImThFrange         (1),
+    mDImThFrange        (nullptr),
+    mVirtExtVert        (nullptr),
+    mImGrayBG           (cPt2di(1,1)),
+    mImRgbBG            (cPt2di(1,1))
 {
 }
 
@@ -93,9 +102,15 @@ cCollecSpecArg2007 & cAppliNewFrange::ArgOpt(cCollecSpecArg2007 & anArgOpt)
               << AOpt2007(mDerFactZ1,"DericheF","Factor of deriche filter (for Zoom=1)" ,{eTA2007::HDV})
               << AOpt2007(mSigmaTensZ1,"SigmaTens","Sigma for avaragin tensor (Z=1)" ,{eTA2007::HDV})
               << AOpt2007(mDoSimul,"DoSimul","Make simulation/syntheic images : 1 parab, 2 circles" ,{eTA2007::HDV})
+
               << AOpt2007(mPatVisu,"PatVisu","Pattern for generating visualization" )
+              << AOpt2007(mParamVisu,"ParamVisu","Parameters of visualization" )
+
+
 
               << AOpt2007(mSigTensors ,"SigTens","Sigmas on tensors")
+              << AOpt2007(mSigBlurrInit ,"Sig0","Sigmas init on image at resol 1")
+
 
             //  << AOpt2007(aV1,"TestV1","Test vector int in once")
             //  << AOpt2007(aV2,"TestV2","Test vector int in once",{eTA2007::CanRepeat})
@@ -126,9 +141,12 @@ std::vector<cOneHelpSampleCmp>  cAppliNewFrange::Samples() const
    };
 }
 
+
+
 int cAppliNewFrange::Exe()
 {
     mPhProj.FinishInit();
+
 
    //  StdOut() << "VVV " << aV1 << " " << aV2 << "\n";
 
@@ -140,12 +158,45 @@ int cAppliNewFrange::Exe()
     return EXIT_SUCCESS;
 }
 
+
+
+
 /* =================================================== */
 /*              Specific functions                     */
 /* =================================================== */
 
+void  cAppliNewFrange::SetLabelOn(const cPt2di & aPix,const std::vector<eTypePix> & aVLabel)
+{
+   for (const auto aLab : aVLabel)
+       SetLabelOn(aPix,aLab);
+}
 
+void cAppliNewFrange::DoExport()
+{
+     std::string anIdExport = "Frange-MMVII-" + LastPrefix(mNameIm);
+     InitReportCSV (anIdExport,"csv",false,{"Label","X","Y","Weight"});
 
+     for (size_t aKCurve=0 ; aKCurve<mVMaxLoc.size() ; aKCurve++)
+     {
+         const auto & aCurve = mVMaxLoc.at(aKCurve);
+         for (size_t anY = 0 ; anY<aCurve.mCurve.size() ; anY++)
+         {
+            tREAL8 anX = aCurve.mCurve.at(anY);
+            if (anX>=0)
+            {
+                AddOneReportCSV
+                (
+                    anIdExport,
+                    {ToStr(aKCurve),ToStr(anX),ToStr(anY),ToStr(aCurve.mWCurve.at(anY))}
+                );
+            }
+         }
+     }
+
+    //   std::string IdExport = "Frange-MMVII-" + Prefix(mNameCurIm);
+
+   //    std::string aPref = mPhProj.DirVisuAppli() + mIdExport ;
+}
 
 
 void cAppliNewFrange::ComputeRadiomCste()
@@ -171,21 +222,29 @@ void cAppliNewFrange::ComputeRadiomCste()
     mImRadFrange = tIm1D(mSzRed.y());
     mDImRadFrange = &(mImRadFrange.DIm());
 
+   // mImThFrange  =   tIm1D(mSzRed.y());
+   // mDImThFrange = & (mImThFrange.DIm());
+
     for (int anY=0 ; anY<mSzRed.y() ; anY++)
     {
+        cStdStatRes  aStat;
         std::vector<tREAL8>   aVRad;
         for (int anX=0 ; anX<mSzRed.x() ; anX++)
         {
-            aVRad.push_back(mDImRedBlur->GetV(cPt2di(anX,anY)));
+            tREAL8 aRad = mDImRedBlur->GetV(cPt2di(anX,anY));
+            UpdateMin(mRadiomMin,aRad);
+            UpdateMax(mRadiomMax,aRad);
+            aStat.Add(aRad);
+            aVRad.push_back(aRad);
         }
-        tREAL8 aVal = IKthVal(aVRad,aVRad.size()-10);
-        // aVal = NC_KthVal(aVRad,1/3.0);
+        tREAL8 aVal = aStat.Avg() + aStat.DevStd();
+      //  tREAL8 aThrs = OtsuThresholdUnSortedListVal(aVRad);
+      //  mDImThFrange->SetV(anY,aThrs);
         mDImRadFrange->SetV(anY,aVal);
     }
 
-    ExpFilterOfStdDev(*mDImRadFrange,5,50.0);
+    ExpFilterOfStdDev(*mDImRadFrange,5,20.0);
 }
-
 
 
 void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
@@ -197,6 +256,9 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
     mImRed = mImZ1.BiCubicDeZoom(mZoomRed);
     mDImRed = &(mImRed.DIm());
     mSzRed = mDImRed->Sz();
+
+    mImFlagLabel =  cIm2D<tU_INT4> (mSzRed,nullptr,eModeInitImage::eMIA_Null);
+    mDImFlagLabel = &mImFlagLabel.DIm();
 
     if (mHasMask)
     {
@@ -210,18 +272,46 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
     if (mDoSimul)
         MakeImSimul();
 
+    mImFullBlurr = mImZ1.Dup();
+    mDImFullBlurr = & (mImFullBlurr.DIm());
+    ExpFilterOfStdDev(*mDImFullBlurr,5,mSigBlurrInit.mSigmaR1X,mSigBlurrInit.mSigmaR1Y);
+
     mImRedBlur = mImRed.Dup();
     mDImRedBlur = & (mImRedBlur.DIm());
-    ExpFilterOfStdDev(*mDImRedBlur,5,2.0,5.0);
+    ExpFilterOfStdDev(*mDImRedBlur,5,mSigBlurrInit.mSigmaR1X/mZoomRed,mSigBlurrInit.mSigmaR1Y/mZoomRed);
 
-    DoTensorProcessing();
-    ComputeRadiomCste();
 
-    MakeImageMaxLoc();
 
-    GraphCompute();
 
-    DoVisu();
+    int aNbIter = 2;
+    for (int aKIter=0 ; aKIter<aNbIter ; aKIter++)
+    {
+        DoTensorProcessing(aKIter==0,aKIter==(aNbIter-1));
+    }
+
+    ExtractTensorLines();
+
+    AnalyseCC();   // deprecated : only line tensor
+
+    MakeImageRegion();
+
+    tDIm* aDIm = mDImRedBlur;
+    tREAL8 aZoom = 1.0;
+
+    if (1)
+    {
+        aDIm = mDImFullBlurr;
+        aZoom = mZoomRed ;
+    }
+
+    MakeFinalAttribution(*aDIm  ,aZoom);
+
+    DoVisu(*aDIm  ,aZoom);
+
+    DoExport();
+
+
+    //DeleteAllAndClear(mVCMax);
 }
 
 

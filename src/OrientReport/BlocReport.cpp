@@ -136,6 +136,7 @@ class cAppli_ReportBlock : public cMMVII_Appli
 
         /// For a given name of point memorize the set of pair "Cam+Im Measure"
         std::map<std::string,std::vector<tPairCamPt>> mMapMatch;
+        bool    mInfoDetailledDebugNamePt;
 
 
 };
@@ -162,7 +163,8 @@ cAppli_ReportBlock::cAppli_ReportBlock
      mStrM2T        ("T"),
      mPercStat      {15,25,50,75,85},
      mSCFreeScale   (false),
-     mPatDistWire   ("CENTRE")
+     mPatDistWire   ("CENTRE"),
+     mInfoDetailledDebugNamePt (false)
 
 {
     FakeUseIt(mSCFreeScale);
@@ -203,6 +205,12 @@ cCollecSpecArg2007 & cAppli_ReportBlock::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
              << AOpt2007(mShow,"Show","Show details on results",{{eTA2007::HDV}})
              << AOpt2007(mParamReportShared,"SaveRem","Remanent save [File,Id in Csv,Do we Reset?]",{{eTA2007::ISizeV,"[3,3]"}})
+
+             << AOpt2007(mInfoDetailledDebugNamePt,
+                         "InfoDetailledDebugNamePt",
+                         "To understand \"NO Measure valide  for ...\"",
+                         {{eTA2007::HDV}}
+                )
 
     ;
 }
@@ -398,10 +406,15 @@ void cAppli_ReportBlock::TestPoint3D
                     aNbMesOK++;
                     mMapMatch[aMes.mNamePt].push_back(tPairCamPt(aCam,aMes));
                   }
+                 else if (mInfoDetailledDebugNamePt)
+                 {
+                     StdOut() << " NamePt=" <<  aMes.mNamePt << " Pat=" << mPatNameGCP << "\n";
+                 }
              }
              if (aNbMesOK==0)
              {
-                 StdOut() << "NO Measure valide  for " << aCam->NameImage() << "\n";
+                 StdOut() << "NO Measure valide  for " << aCam->NameImage()
+                          << " NbPtsInit="  <<   aSet.Measures().size() << "\n";
              }
          }
           else

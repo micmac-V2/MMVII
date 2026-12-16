@@ -1,10 +1,43 @@
 #include "MMVII_Linear2DFiltering.h"
 #include "MMVII_Geom2D.h"
+#include "HeatFilter1D.h"
 
 // #include <Eigen/Dense>
 
 namespace MMVII
 {
+
+
+// using namespace Claude_HeatFilter1D;
+
+cIm1D<tREAL8> HeatFilter1D(const cDataIm1D<tREAL8>& aImIn,const cDataIm1D<tREAL8>& aImSigma,int aNbStep)
+{
+    // sig ^2 = 2 K T
+    int aSz = aImIn.Sz();
+
+    cIm1D<tREAL8>  aRes   (aSz);
+    cIm1D<tREAL8> aImK (aSz);
+    aImSigma.DupIn(aImK.DIm());
+    tREAL8 * aKPtr = aImK.DIm().ExtractRawData1D();
+    for (int aP=0 ; aP<aSz ; aP++ )
+    {
+        aKPtr[aP] = Square(aKPtr[aP])/(2*aNbStep);
+    }
+
+    typename cHeatFilter1D<tREAL8>::Params aParam;
+    aParam.nbSteps = aNbStep;
+
+    HeatFilter1DApply
+    (
+        aImIn.ExtractRawData1D(),
+        aRes.DIm().ExtractRawData1D(),
+        aKPtr,
+        aSz,
+        aParam
+    );
+    return aRes;
+}
+
 
 
 /// Sigma of convol sqrt(A^2+B^2)
@@ -18,6 +51,13 @@ double DifSigm(double  aS1,double aS2)
 
 
 
+enum class eModeFiltrage
+{
+        eExp,      ///< MicMac-V1 format, can import Orient/Calib/
+        eSq0,      ///< For example, not suppoted for now
+        eSqAvg,    ///< For example, not suppoted for now
+        eNbVals    ///< Tag for number of value
+};
 
 /** We use a class essentially to be able to use typedef, most method will be static */
 template <class Type> class cLinearFilter
@@ -36,7 +76,7 @@ template <class Type> class cLinearFilter
                       const cRect2 &,
                       const tFl &aFx,
                       const  tFl &aFy,
-                      bool IsExp=true
+                      eModeFiltrage aMode =eModeFiltrage::eExp
                   );
 };
 
@@ -54,12 +94,12 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
        int anX0,
        int anX1,
        TyNorm * aDataNorm ,
-       bool    ModeExp
+       eModeFiltrage    aMode = eModeFiltrage::eExp
    )
 {
    for (int aKIter=0 ; aKIter<aNbIter ; aKIter++)
    {
-      if (ModeExp)
+      if (aMode== eModeFiltrage::eExp)
       {
           aDBuf[anX0] = 0;
           // left to right ,at end  aDBuf  contains "I  @ (Fx^|x| * x<0)"
@@ -80,7 +120,7 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
            // Not sure I want to handle these complicated case
            MMVII_INTERNAL_ASSERT_strong(anX0+aNbV<anX1-aNbV,"In Sq Avg, NbV too high");
           // specialized case for V=1 because (A) faster ? (B) that's what I need now and I am a lazy guy ...
-          if (aNbV==1)
+           if ((aNbV==1) && (aMode==eModeFiltrage::eSqAvg))
           {
              // save value at end / begin of line
               TIm aVRes0 =    (aLineIm[anX0] +  aLineIm[anX0+1])/2.0;
@@ -102,6 +142,17 @@ template <class TBuf,class TIm,class TFact,class TyNorm> void
           }
           else
           {
+              tREAL8 aPrec = aLineIm[anX0];
+              tREAL8 aS0   =  aPrec;
+              aDBuf[anX0] = aS0;
+              int aXEnd = anX0+2 * aNbV;
+              for (int anX= anX0+1; anX<=aXEnd ; anX++)
+              {
+                  aS0 += aLineIm[anX];
+                  aDBuf[anX] = aS0 / (anX0+1-anX);
+                  //aDBuf[anX]= aS0 /();
+              }
+
 /*
               tREAL8  aSPrec;
               int aXPrec = anX0;
@@ -129,7 +180,7 @@ template <class Type> Type * ImNormal(int aNbIter,cDataIm1D<Type> & aRes,Type aF
    aRes.InitCste(1.0);
 
    cIm1D<Type>  aBuf(aX0,aX1);
-   OneLineFilterExp(aNbIter,aBuf.DIm().ExtractRawData1D(),aRes.ExtractRawData1D(),aFact,aX0,aX1,(float *)nullptr,true);
+   OneLineFilterExp(aNbIter,aBuf.DIm().ExtractRawData1D(),aRes.ExtractRawData1D(),aFact,aX0,aX1,(float *)nullptr,eModeFiltrage::eExp);
  
    return aRes.ExtractRawData1D();
 }
@@ -142,7 +193,7 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
                                  const cRect2 & aRect,
                                  const tFl &aFx,
                                  const  tFl &aFy,
-                                 bool IsExp
+                                 eModeFiltrage  aMode
                             )
 {
 // StdOut() << "OneLineFilterExpOneLineFilterExp=======================================================\n";
@@ -167,11 +218,11 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
    if (aFx != 0)
    {
       tBase * aDBuf = aImBuf.DIm().RawDataLin()-anX0;
-      tFl * aDataNorm = (IsExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFx,anX0,anX1) : nullptr;
+      tFl * aDataNorm = (aMode== eModeFiltrage::eExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFx,anX0,anX1) : nullptr;
       
       for (int anY=anY0 ; anY<anY1 ; anY++)
       {
-           OneLineFilterExp(aNbIter,aDBuf,aDIm[anY],aFx,anX0,anX1,aDataNorm,IsExp);
+           OneLineFilterExp(aNbIter,aDBuf,aDIm[anY],aFx,anX0,anX1,aDataNorm,aMode);
       }
    }
        //  Filter the Column , I @  Fy^|y|
@@ -179,7 +230,7 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
    {
        tBase * aDBuf = aImBuf.DIm().RawDataLin()-anY0;
        tVal  * aDupCol = aBufDupCol.DIm().RawDataLin()-anY0;
-       tFl * aDataNorm = (IsExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFy,anY0,anY1) : nullptr;
+       tFl * aDataNorm = (aMode==eModeFiltrage::eExp && Normalise) ? ImNormal(aNbIter,aImNormal.DIm(),aFy,anY0,anY1) : nullptr;
        for (int anX=anX0 ; anX<anX1 ; anX++)
        {
           // Transferate Column X in line buf aDupCol
@@ -188,7 +239,7 @@ template <class Type> void  cLinearFilter<Type>::FilterExp
              aDupCol[anY] = aDIm[anY][anX];
           }
           // Filter dup col
-          OneLineFilterExp(aNbIter,aDBuf,aDupCol,aFy,anY0,anY1,aDataNorm,IsExp);
+          OneLineFilterExp(aNbIter,aDBuf,aDupCol,aFy,anY0,anY1,aDataNorm,aMode);
           // Inverse transfer
           for (int anY=anY0 ; anY<anY1 ; anY++)
           {
@@ -204,7 +255,7 @@ void  SquareAvgFilter(cDataIm2D<Type> & aDIm,int  aNbIt,int aSzX,int aSzY)
    if (aSzY<0)
       aSzY= aSzX;
 
-   cLinearFilter<Type>::FilterExp(false,aDIm,aNbIt,aDIm,aSzX,aSzY,false);
+   cLinearFilter<Type>::FilterExp(false,aDIm,aNbIt,aDIm,aSzX,aSzY,eModeFiltrage::eSqAvg);
 }
 
 template <class Type>
@@ -259,6 +310,32 @@ void  ExpFilterOfStdDev(cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev)
 {
     ExponentialFilter(aDI1,aNbIt,FactExpFromSigma2(Square(aStdDev)/aNbIt));
 }
+
+template <class Type> cIm1D<Type>  ComputeExpFilterOfStdDev(const cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev)
+{
+    cIm1D<Type> aRes = aDI1.Dup();
+    ExpFilterOfStdDev(aRes.DIm(),aNbIt,aStdDev);
+    return aRes;
+}
+
+template <class Type> std::pair<cIm1D<Type>,cIm1D<Type>> ComputeAvgAndDev(const cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev)
+{
+    cIm1D<Type> aIm2 = aDI1.Dup();
+    for (const auto & aP : aDI1)
+        aIm2.DIm().SetV(aP,Square( aDI1.GetV(aP)));
+
+   aIm2 = ComputeExpFilterOfStdDev(aIm2.DIm(),aNbIt,aStdDev);
+   cIm1D<Type> aIm1 = ComputeExpFilterOfStdDev(aDI1,aNbIt,aStdDev);
+
+   for (const auto & aP : aDI1)
+   {
+       Type & aV2 = aIm2.DIm().GetRDL(aP.x());
+       aV2 = std::sqrt(std::max(Type(0.0),aV2-Square(aIm1.DIm().GetV(aP))));
+   }
+
+   return std::pair<cIm1D<Type>,cIm1D<Type>>(aIm1,aIm2);
+}
+
 
 /* ========================== */
 /*       cImGrad              */
@@ -368,7 +445,7 @@ template void  ExpFilterOfStdDev(cDataIm2D<Type> & aIm,const cDataIm2D<Type> & a
 template void  ExponentialFilter(cDataIm1D<Type> & aDI1,int  aNbIt,double aFact);\
 template void  ExpFilterOfStdDev(cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev);\
 template void  ExpFilterOfStdDev(cDataIm2D<Type> & aIm,int   aNbIter,double aFactX,double aFactY);\
-template void  SquareAvgFilter(cDataIm2D<Type> & aDIm,int  aNbIt,int aSzX,int aSzY);
+template void  SquareAvgFilter(cDataIm2D<Type> & aDIm,int  aNbIt,int aSzX,int aSzY);\
 
 MACRO_INSTANTIATE_ExpoFilter(tREAL4);
 MACRO_INSTANTIATE_ExpoFilter(tREAL8);
@@ -376,6 +453,15 @@ MACRO_INSTANTIATE_ExpoFilter(tREAL16);
 MACRO_INSTANTIATE_ExpoFilter(tINT4);
 MACRO_INSTANTIATE_ExpoFilter(tINT2);
 MACRO_INSTANTIATE_ExpoFilter(tINT1);
+
+
+#define MACRO_INSTANTIATE_RealFilter(Type)\
+template  cIm1D<Type>  ComputeExpFilterOfStdDev(const cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev);\
+template  std::pair<cIm1D<Type>,cIm1D<Type>> ComputeAvgAndDev(const cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev);
+
+MACRO_INSTANTIATE_RealFilter(tREAL4)
+MACRO_INSTANTIATE_RealFilter(tREAL8)
+
 
 /*
 template class cDataTypedIm<aType,1>;\

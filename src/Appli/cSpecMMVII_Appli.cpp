@@ -217,6 +217,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_OriConvV1V2);
         TheVecAll.push_back(&TheSpec_OriUncalibSpaceResection);
         TheVecAll.push_back(&TheSpec_OriCalibratedSpaceResection);
+        TheVecAll.push_back(&TheSpec_OriPoseEstimComplete);
         TheVecAll.push_back(&TheSpec_OriCheckGCPDist);
         TheVecAll.push_back(&TheSpec_OriBundlAdj);
         TheVecAll.push_back(&TheSpec_GCPAbsOri);
@@ -237,6 +238,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpecMeshCheck);
         TheVecAll.push_back(&TheSpecProMeshImage);
         TheVecAll.push_back(&TheSpecMeshImageDevlp);
+        TheVecAll.push_back(&TheSpecCloudProjectOnGround);
         TheVecAll.push_back(&TheSpecRadiom2ImageSameMod);
         TheVecAll.push_back(&TheSpecRadiomCreateModel);
 
@@ -268,6 +270,9 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_ConvertV1V2_GCPIM);
         TheVecAll.push_back(&TheSpec_SpecSerial);
         TheVecAll.push_back(&TheSpec_PoseCmpReport);
+        TheVecAll.push_back(&TheSpec_Ecartometry);
+        TheVecAll.push_back(&TheSpec_EcartometrySimul);
+        TheVecAll.push_back(&TheSpec_BlockPoseEstim);
         TheVecAll.push_back(&TheSpec_CmpCalib_Local);
 
 

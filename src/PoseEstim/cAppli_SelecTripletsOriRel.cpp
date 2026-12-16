@@ -67,7 +67,7 @@ private :
     bool                      mShow;
 
     std::vector<std::string>                         mVNamesIm;       ///< all images of the OriRel folder
-    std::map<tPairNames,std::vector<tPoseR>>         mMapPoses;       ///< oriented pairs (Im1<Im2), all candidate poses Im2->Im1
+    std::map<tPairNames,std::vector<cCdtPoseRel2Im>> mMapPoses;       ///< oriented pairs (Im1<Im2), all candidate poses Im2->Im1
     std::map<std::string,std::set<std::string>>      mNeighbours;     ///< graph of oriented pairs
     std::map<tPairNames,std::set<std::string>>       mThirdsOfCycle;  ///< pool (ii) : pair -> third images of cycle triplets
     std::map<tPairNames,cSetHomogCpleIm>             mCacheHom;       ///< filtered tie points by stored pair
@@ -149,9 +149,8 @@ void cAppli_SelecTripletsOriRel::ReadOrientedPairs()
             if (aRes.mVCdt.empty())
                 continue;
             MMVII_INTERNAL_ASSERT_always(aRes.mIm1<aRes.mIm2,"ReadOrientedPairs : pair not ordered");
-            std::vector<tPoseR> & aVPose = mMapPoses[tPairNames(aRes.mIm1,aRes.mIm2)];
-            for (const auto & aCdt : aRes.mVCdt)
-                aVPose.push_back(aCdt.mPose);
+            std::vector<cCdtPoseRel2Im> & aVCdt = mMapPoses[tPairNames(aRes.mIm1,aRes.mIm2)];
+            aVCdt.insert(aVCdt.end(),aRes.mVCdt.begin(),aRes.mVCdt.end());
             mNeighbours[aRes.mIm1].insert(aRes.mIm2);
             mNeighbours[aRes.mIm2].insert(aRes.mIm1);
         }
@@ -190,8 +189,8 @@ bool cAppli_SelecTripletsOriRel::IsOriented(const std::string & aN1,const std::s
 tPoseR cAppli_SelecTripletsOriRel::PoseOfPair(const std::string & aN1,const std::string & aN2) const
 {
     if (aN1<aN2)
-        return mMapPoses.at(tPairNames(aN1,aN2)).at(0);
-    return mMapPoses.at(tPairNames(aN2,aN1)).at(0).MapInverse();
+        return mMapPoses.at(tPairNames(aN1,aN2)).at(0).mPose;
+    return mMapPoses.at(tPairNames(aN2,aN1)).at(0).mPose.MapInverse();
 }
 
 const cSetHomogCpleIm & cAppli_SelecTripletsOriRel::FilteredHom(const std::string & aN1,const std::string & aN2)

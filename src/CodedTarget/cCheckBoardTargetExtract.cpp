@@ -13,7 +13,7 @@
 */
 
 #include "cCheckBoardTargetExtract.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 namespace MMVII
 {
@@ -306,8 +306,8 @@ void cAppliCheckBoardTargetExtract::GenerateVisuFinal() const
       if ( contains(mStrShow,'J') || contains(mStrShow,'T')  )
       {
          std::string aImFileName = mNameIm;
-         if (cStaticLidar::IsNameTLS(mNameIm))
-             aImFileName = cStaticLidar::RasterIntensityPath(mPhProj,mNameIm);
+         if (cTLS::IsNameTLS(mNameIm))
+             aImFileName = cTLS::RasterIntensityPath(mPhProj,mNameIm);
          cRGBImage  aIm = cRGBImage::FromFile(aImFileName);
          aIm.ResetGray();
          for (auto & aCdt :  mVCdtMerged)
@@ -452,13 +452,16 @@ void cAppliCheckBoardTargetExtract::ComputeTopoSadles()
          // select 1 point in conected component
 
     cAutoTimerSegm aTSMaxCC(mTimeSegm,"2.1-MaxCCSad");
-    std::vector<cPt2di>  aVCC;
     const std::vector<cPt2di> & aV8 = Alloc8Neighbourhood();
 
     for (const auto& aPix : *mDImLabel)
     {
          if (mDImLabel->GetV(aPix)==eTopo0)
          {
+          //  StdOut() << "BEGIN ConnectedComponent\n";
+             std::vector<cPt2di>  aVCC;
+
+
              ConnectedComponent(aVCC,*mDImLabel,aV8,aPix,eTopo0,eTopoTmpCC);
              cWhichMax<cPt2di,tREAL8> aBestPInCC;
              for (const auto & aPixCC : aVCC)
@@ -468,6 +471,9 @@ void cAppliCheckBoardTargetExtract::ComputeTopoSadles()
 
              cPt2di aPCC = aBestPInCC.IndexExtre();
              SetLabel(ToR(aPCC),eTopoMaxOfCC);
+
+            // StdOut() << "BEGIN ConnectedComponent\n";
+
          }
     }
 }
@@ -573,14 +579,13 @@ void  cAppliCheckBoardTargetExtract::DoExport()
      std::vector<cSaveExtrEllipe>  aVSavE;
      cSetMesPtOf1Im  aSetM(FileOfPath(mNameIm));
 
-     cStaticLidar* aLidar = nullptr;
+     cTLS* aLidar = nullptr;
      // return to reduced size if TLS
      cPt2dr aImFactor(1.,1.);
-     if (cStaticLidar::IsNameTLS(mNameIm))
+     if (cTLS::IsNameTLS(mNameIm))
      {
-         auto aTLSOriFile = mPhProj.DirStaticLidarRasters() +  cStaticLidar::NameFromId(mNameIm,true);
-         aLidar = cStaticLidar::FromFile(aTLSOriFile, false);
-         aLidar->ReadRasters(mPhProj.DirStaticLidarRasters()); // to read distances
+         auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameIm,true);
+         aLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
          aImFactor =  RDivCByC(aLidar->PixelDomain().Sz(), mSzIm0);
      }
 
@@ -609,11 +614,11 @@ void  cAppliCheckBoardTargetExtract::DoExport()
                      auto aEllipseBBox = anEl.GetBoundingBox(aImFactor);
                      std::cout<< "Ellipse " << aCdtM.Code()->Name() << " "
                                << anEl.LGa() * anEl.VGa() << " " << anEl.LSa() * anEl.VSa() <<"\n";
-                     auto [aD,aS,aN] = aLidar->getDistSigmaNormalPlane(aMesIm.mPt,aEllipseBBox);
+                     auto [aD,aS,aNgnd,aGr] = aLidar->getDistSigmaNormalPlanGrad(aMesIm.mPt,aEllipseBBox);
                      std::cout<< "Diff " << aCdtM.Code()->Name() << " " << aD - aLidar->Image2Distance(aMesIm.mPt)<<"    "<<
                          aLidar->Image2Distance(aMesIm.mPt)<< " " <<
-                         aLidar->Image2NormalInstr(aMesIm.mPt) << " => "
-                               << aD <<" " << aS << " " << aN<<"\n";
+                         aLidar->Image2NormalInstr1Pt(aMesIm.mPt) << " => "
+                               << aD <<" " << aS << " " << aNgnd<<"\n";
 
                      aMesIm.mDistWithSigma.emplace( aD, aS );
                      break;
@@ -651,8 +656,8 @@ void cAppliCheckBoardTargetExtract::DoOneImage()
 
    // if TLS name, use intensity raster
    std::string aOriginalNameIm = mNameIm;
-   if (cStaticLidar::IsNameTLS(mNameIm))
-       mNameIm = cStaticLidar::RasterIntensityPath(mPhProj,mNameIm);
+   if (cTLS::IsNameTLS(mNameIm))
+       mNameIm = cTLS::RasterIntensityPath(mPhProj,mNameIm);
 
     mInterpol = new   cTabulatedDiffInterpolator(cSinCApodInterpolator(5.0,5.0));
 

@@ -3,10 +3,12 @@
 #include "MMVII_AimeTieP.h"
 #include "MMVII_2Include_Serial_Tpl.h"
 #include "MMVII_ImageInfoExtract.h"
+#include "MMVII_Tpl_ElemStrToVal.h"
 
 
 namespace MMVII
 {
+
 
 /** Map the interval [-1,1] to itself, the parameter :
     * Steep fix the derivate in 0

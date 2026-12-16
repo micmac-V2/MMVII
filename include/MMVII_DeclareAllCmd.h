@@ -70,6 +70,7 @@ extern cSpecMMVII_Appli  TheSpecTestCovProp;
 extern cSpecMMVII_Appli  TheSpec_OriConvV1V2;
 extern cSpecMMVII_Appli  TheSpec_OriUncalibSpaceResection;
 extern cSpecMMVII_Appli  TheSpec_OriCalibratedSpaceResection;
+extern cSpecMMVII_Appli  TheSpec_OriPoseEstimComplete;
 extern cSpecMMVII_Appli  TheSpec_OriCheckGCPDist;
 extern cSpecMMVII_Appli  TheSpec_GCPSplit;
 extern cSpecMMVII_Appli  TheSpec_OriRel2Im;
@@ -89,6 +90,7 @@ extern cSpecMMVII_Appli  TheSpec_OriPoseEstimRel;
 extern cSpecMMVII_Appli  TheSpecMeshCheck;
 extern cSpecMMVII_Appli  TheSpecProMeshImage;
 extern cSpecMMVII_Appli  TheSpecMeshImageDevlp;
+extern cSpecMMVII_Appli  TheSpecCloudProjectOnGround;
 extern cSpecMMVII_Appli  TheSpecRadiom2ImageSameMod;
 extern cSpecMMVII_Appli  TheSpecRadiomCreateModel;
 extern cSpecMMVII_Appli  TheSpecTopoComp;
@@ -124,6 +126,9 @@ extern cSpecMMVII_Appli  TheSpec_MesImReport;
 extern cSpecMMVII_Appli  TheSpec_TiePReport;
 extern cSpecMMVII_Appli  TheSpec_SegImReport;
 extern cSpecMMVII_Appli  TheSpec_PoseCmpReport;
+extern cSpecMMVII_Appli  TheSpec_Ecartometry;
+extern cSpecMMVII_Appli  TheSpec_EcartometrySimul;
+extern cSpecMMVII_Appli  TheSpec_BlockPoseEstim;
 extern cSpecMMVII_Appli  TheSpec_CmpCalib_Local;
 
 //extern cSpecMMVII_Appli  TheSpec_BlockCamInit;   // RIGIDBLOC

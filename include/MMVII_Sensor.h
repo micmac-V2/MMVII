@@ -39,7 +39,7 @@ class  cGlobCalculMetaDataProject;
 class  cBA_Topo;
 class  cBA_GCP;
 class  cDataSolOriTriplet;
-class  cStaticLidar;
+class  cTLS;
 class  cMMVII_BundleAdj;
 
 /**  helper for cPixelDomain, as the cPixelDomain must be serialisable we must separate the
@@ -300,6 +300,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
          cDataGenUnTypedIm<2> & LoadImage();
          /// Was the image already loaded
          bool ImageIsLoaded() const;
+         const cDataGenUnTypedIm<2> * GetGenImage() const;
          /// Accesors  to
          //  cDataGenUnTypedIm<2> & GetImage();
 
@@ -477,6 +478,7 @@ class cDirsPhProj : public cMemCheck
 
 
           void  SetDirIn(const std::string&) ; ///< Modifier, use in case many out params were saved in a xml,like with MeshImageDevlp
+          void  SetFullDirIn(const std::string & aFullDirIn); ///< Modifier, use in case we want to use external ori dir
           void  SetDirInIfNoInit(const std::string&) ; ///< do it only if not init in argopt
           const std::string & DirIn() const;   ///< Accessor
           const std::string & DirOut() const;   ///< Accessor
@@ -615,7 +617,7 @@ class cPhotogrammetricProject : public cIPhProj
         //  cDirsPhProj &   DPClinoMeters();    ///<  Accessor  // RIGIDBLOC
           cDirsPhProj &   DPTopoMes();    ///<  Accessor  // TOPO
           cDirsPhProj &   DPMeasuresClino();    ///<  Accessor  // RIGIDBLOC
-      cDirsPhProj &   DPStaticLidar();    ///<  Accessor  // STATIC LIDAR
+      cDirsPhProj &   DPTLS();    ///<  Accessor  // TLS
       cDirsPhProj &   DPOriRel() ;    ///<  Accessor
 
                                     
@@ -635,7 +637,7 @@ class cPhotogrammetricProject : public cIPhProj
           // const cDirsPhProj &   DPClinoMeters() const;    ///<  Accessor
           const cDirsPhProj &   DPTopoMes() const;    ///<  Accessor
           const cDirsPhProj &   DPMeasuresClino() const;    ///<  Accessor
-          const cDirsPhProj &   DPStaticLidar() const;    ///<  Accessor
+          const cDirsPhProj &   DPTLS() const;    ///<  Accessor
 
           const cDirsPhProj &   DPOriRel() const;    ///<  Accessor
 
@@ -661,7 +663,7 @@ class cPhotogrammetricProject : public cIPhProj
           ///         If we want to create a subdir inside the visu, to have visu splited
           void SetVisuSubDir(const std::string &);
           const std::string &   DirSysCo() const;   ///< Accessor
-      const std::string &   DirStaticLidarRasters() const;   ///< Accessor
+      const std::string &   DirTLSRasters() const;   ///< Accessor
           tPtrArg2007           ArgChSys(bool DefaultUndefined=false);
           /// To fix the "cur" sys co, its In,Out, or InOut, if both and diff use ArgChSys
           tPtrArg2007           ArgSysCo();
@@ -677,6 +679,7 @@ class cPhotogrammetricProject : public cIPhProj
           void SaveSensor(const cSensorImage &) const override; ///< Save camera using OutPut-orientation
           void SaveCamPC(const cSensorCamPC &) const override; ///< Save camera using OutPut-orientation
           void SaveCalibPC(const  cPerspCamIntrCalib & aCalib) const override;  ///< Save calibration using  OutPut-orientation
+          void SaveSensorIntermediate(const cSensorImage &, int aNumIter) const; ///< export of ori from current iteration
 
           cSensorCamPC * ReadCamPC(const std::string &,bool ToDeleteAutom,bool SVP=false) const override; ///< Create Camera using Input orientation
           cSensorCamPC * ReadCamPC(const cDirsPhProj&,const std::string &,bool ToDeleteAutom,bool SVP=false) const; ///< Create Camera using Input orientation
@@ -688,7 +691,7 @@ class cPhotogrammetricProject : public cIPhProj
 
           /// Load a sensor, try different type (will add RPC , and others ?) use autom delete (dont need to delete it)
           /// aReadData if heavy data reading is needed
-          void ReadSensor(const std::string &NameIm,cSensorImage* &,cSensorCamPC * &,bool ToDeleteAutom,bool SVP=false, bool aReadData=false) const;
+          void ReadSensor(const std::string &NameIm, cSensorImage* &, cSensorCamPC * &, bool ToDeleteAutom, bool SVP=false) const;
 
           /// return the generic sensor, use autom delete (dont need to delete it)
           cSensorImage* ReadSensor(const std::string  &aNameIm,bool ToDeleteAutom,bool SVP=false) const override;
@@ -1012,12 +1015,12 @@ class cPhotogrammetricProject : public cIPhProj
 
 
      //===================================================================
-     //==================   Static Lidar         =========================
+     //======================        TLS         =========================
      //===================================================================
 
 
-     cStaticLidar * ReadStaticLidar(const cDirsPhProj & aDP,const std::string &aScanName, bool ToDeleteAutom, bool SVP, bool LoadRasters) const; ///< Create Static Lidar
-     cStaticLidar * ReadStaticLidar(const std::string &aScanName, bool ToDeleteAutom, bool SVP, bool LoadRasters) const; ///< Create Static Lidar
+     cTLS * ReadTLS(const cDirsPhProj & aDP, const std::string &aScanName, bool ToDeleteAutom, bool SVP) const; ///< Create TLS
+     cTLS * ReadTLS(const std::string &aScanName, bool ToDeleteAutom, bool SVP) const; ///< Create TLS
          //==================   Camera Data Base     =========================
 
          void MakeCamDataBase();
@@ -1042,7 +1045,7 @@ class cPhotogrammetricProject : public cIPhProj
           std::string     mDirSimul;
           std::string     mDirSimulAppli;
 
-          std::string     mDirStaticLidarRasters;
+          std::string     mDirTLSRasters;
 
           std::string     mDirSysCo;        /// Folder where are stored System of coordinates
           std::string     mNameCurSysCo;      /// Data where we store the system In Or Out if given in std args
@@ -1067,7 +1070,7 @@ class cPhotogrammetricProject : public cIPhProj
         //  cDirsPhProj     mDPClinoMeters;      // +-  resulta of clino calib (boresight)
           cDirsPhProj     mDPMeasuresClino;     // measure (angles) of clino
           cDirsPhProj     mDPTopoMes;         // Topo
-          cDirsPhProj     mDPStaticLidar;         // Static Lidar
+          cDirsPhProj     mDPTLS;         // TLS
           cDirsPhProj     mDPOriRel;         // Relative orientation
                           //
 

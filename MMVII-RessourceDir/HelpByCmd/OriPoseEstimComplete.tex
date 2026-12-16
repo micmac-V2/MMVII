@@ -1,0 +1,184 @@
+\documentclass[a4paper]{article}
+\usepackage{MMVII}
+
+\newcommand{\TheCmd}{OriPoseEstimComplete}
+
+\begin{document}
+
+\CmdTitle
+
+\tableofcontents
+
+ %=================================================================================
+
+\SecDescr
+
+This command orients new images with respect to images that are already oriented, using multiple tie points.
+The images given to the command are split in two sets:
+\begin{itemize}
+  \item the set $A$ of the images having a pose in the input orientation;
+  \item the set $B$ of the other images, that have to be oriented.
+\end{itemize}
+The internal calibration of all the images ($A$ and $B$) must be present in the input orientation and is
+considered as exact: it is never modified. The poses of the images of $A$ are never modified either.
+
+The orientation is incremental: the image of $B$ that is the best connected to the oriented images is
+oriented first; once oriented, it allows to compute new 3D points, which makes the following images easier
+to orient, and so on. The command is more controllable than an automatic pipeline: the user decides which images
+are the reference ($A$), which are to be oriented ($B$), and the thresholds of the selection.
+
+No bundle adjustment is made at the end: the result is an initial solution that can be refined by
+\FileSty{OriBundleAdj}.
+
+ %=================================================================================
+
+\section{Methodology}
+
+\subsection{Principle}
+
+The multiple tie points are the only measures used. A tie point seen in at least two oriented images
+can be \emph{triangulated} (its 3D position is computed by intersection of the bundles). A tie point which has
+a 3D position and is seen in an image not yet oriented gives a \emph{2D-3D correspondence} for this image.
+When an image has enough correspondences, its pose can be computed by space resection.
+
+\subsection{Algorithm}
+
+\begin{enumerate}
+  \item \textbf{Triangulation.} Each tie point seen by at least two images of $A$ is triangulated by least square
+        intersection of the bundles. The point is rejected if:
+        \begin{itemize}
+          \item the maximal angle between two bundles is lower than \Param{MinAngle} (radians): the depth would be
+                badly determined;
+          \item the point is behind one of the cameras;
+          \item the reprojection residual in one of the images is greater than \Param{MaxResTri} (pixels).
+        \end{itemize}
+  \item \textbf{Choice of the image.} For each image of $B$, the number of 2D-3D correspondences is counted.
+        The image having the highest number is selected. When this number is lower than \Param{MinNbPts},
+        the process stops.
+  \item \textbf{Space resection.} The initial pose is computed by a Ransac on samples of three correspondences
+        (at most \Param{NbTriplets} samples). The median of the reprojection residuals (in pixels; the three
+        points of the sample, which are exactly fitted, are removed from the computation) must not exceed
+        \Param{MaxMedErr}, else the image is rejected.
+  \item \textbf{Robust refinement.} Unless \Param{NbIterBund} is $0$, the pose alone is refined (calibration frozen)
+        by \Param{NbIterBund} iterations of weighted least square. With $q$ the quantile $75\%$ of the current
+        residuals, the weight of a correspondence of residual $r$ is
+        $$ W(r) = \frac{1}{1+(r/\sigma)^2}, \quad \sigma = 1 + q, $$
+        and $W(r)=0$ if $r > 1+4q$ (residuals in pixels). This is the same weighting as in \FileSty{OriPoseEstimSpaceResection}.
+  \item \textbf{Acceptance.} After refinement, the number of inliers (residual lower than the rejection threshold
+        $1+4q$ of the last iteration; all the correspondences if there is no refinement) must be at least
+        \Param{MinNbPts}, else the image is rejected.
+  \item \textbf{Update.} An accepted image is added to the oriented ones: the tie points that it sees, and that
+        were not yet triangulated, are triangulated if possible, which increases the counters of the other
+        images. An image that has been rejected is tried again only if its number of correspondences has grown by
+        at least $\max(5, 20\%)$ since the failure.
+\end{enumerate}
+
+\subsection{Limits}
+
+\begin{itemize}
+  \item a point already triangulated is not computed again when new images see it: its position is the one
+        computed with the first oriented images;
+  \item there is no final bundle adjustment, the accuracy of the poses is the one of a space resection from
+        points whose errors are not propagated: use \FileSty{OriBundleAdj} afterwards;
+  \item the images of $B$ are oriented only through tie points connected to the images already oriented: an image
+        which is not connected (or with too few common points) stays not oriented.
+\end{itemize}
+
+ %=================================================================================
+
+\section{Mandatory and optional parameters}
+
+\subsection{Mandatory parameters}
+
+The mandatory parameters are, in this order:
+
+\begin{itemize}
+  \item the images ($A$ and $B$), as a pattern or a file of names; the images that have a pose in the input
+        orientation are $A$, the others are $B$;
+  \item the input orientation: poses of $A$, and internal calibration of $A$ \emph{and} of $B$;
+  \item the multiple tie points (see \FileSty{TieP2PMul} or \FileSty{ImportTiePMul});
+  \item the name of the output orientation.
+\end{itemize}
+
+\subsection{Optional parameters}
+
+The optional parameters are organized in three groups, as in the help of the command.
+
+\subsubsection*{Triangulated point control}
+
+\begin{itemize}
+  \item \Param{MinNbPts} (default 20): minimal number of 2D-3D correspondences to try to orient an image, and
+        minimal number of inliers to accept it; it must be at least $6$;
+  \item \Param{MaxResTri} (default 3.0): maximal reprojection residual, in pixels, to accept a triangulated point;
+  \item \Param{MinAngle} (default 0.02): minimal angle, in radians, between the bundles to accept a
+        triangulated point.
+\end{itemize}
+
+\subsubsection*{Ransac and adjustment parameters}
+
+\begin{itemize}
+  \item \Param{NbTriplets} (default 500): maximal number of triplets tested by the Ransac of the space resection;
+  \item \Param{NbIterBund} (default 6): number of iterations of the robust refinement of the pose;
+        $0$ suppresses the refinement;
+  \item \Param{MaxMedErr} (default 10.0): maximal median residual, in pixels, after the Ransac, else the image
+        is rejected.
+\end{itemize}
+
+\subsubsection*{Output control}
+
+\begin{itemize}
+  \item \Param{ErrIfNotOri} (default false): if true, an error is raised when some images could not be oriented,
+        else only a warning is emitted;
+  \item \Param{SetOri} (default \FileSty{SetImOriented.xml}): name of the output set of the oriented images
+        ($A$ and the images of $B$ that have been oriented);
+  \item \Param{SetNotOri} (default \FileSty{SetImNotOriented.xml}): name of the output set of the images that
+        could not be oriented;
+  \item \Param{Show} (default true): show the progress, one line for each image tried.
+\end{itemize}
+
+ %=================================================================================
+
+\section{Output}
+
+\begin{itemize}
+  \item an orientation directory with the poses of all the oriented images ($A$ unchanged, and the images of $B$
+        that succeeded); if the input orientation has a coordinate system, it is copied;
+  \item two sets of images (\Param{SetOri} and \Param{SetNotOri}), usable as pattern of images in the following
+        commands;
+  \item on the console, with \Param{Show}, one line for each image tried:
+        ``\texttt{+ Im oriented, n/N inliers, median error m}'' or ``\texttt{* Im rejected, ...}'' (median error too
+        large, or not enough inliers); at the end, the number of oriented images (and the initial number)
+        and the number of images not oriented.
+\end{itemize}
+
+When some images are not oriented, the command ends with a warning (or an error with \Param{ErrIfNotOri=true}),
+and the names of these images are in \Param{SetNotOri}. A frequent cause is a lack of connection with the oriented
+images; the thresholds \Param{MinNbPts}, \Param{MaxResTri}, \Param{MaxMedErr} can be relaxed, with care.
+
+ %=================================================================================
+
+\section{Example}
+
+{\small
+\begin{verbatim}
+MMVII OriPoseEstimComplete ".*JPG" BA24 V1 InitAll
+MMVII OriPoseEstimComplete ".*JPG" BA24 V1 InitAll \
+      MinNbPts=30 MaxMedErr=5 ErrIfNotOri=true
+\end{verbatim}
+}
+
+The first line orients, from the orientation \FileSty{BA24} and the multiple tie points \FileSty{V1}, all the images
+of the pattern that have no pose in \FileSty{BA24}, and saves the result in \FileSty{Ori-InitAll}.
+
+ %=================================================================================
+
+\SecRelatedCmd
+
+\begin{itemize}
+   \item  \FileSty{TieP2PMul} and \FileSty{ImportTiePMul} produce the multiple tie points used by this command;
+   \item  \FileSty{OriPoseEstimSpaceResection} orients one image at a time from 3D points given by the user
+          (same Ransac and refinement);
+   \item  \FileSty{OriBundleAdj} refines the result, and the calibration if needed.
+\end{itemize}
+
+\end{document}

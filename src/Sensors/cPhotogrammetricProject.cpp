@@ -338,6 +338,12 @@ void cDirsPhProj::SetDirIn(const std::string & aDirIn)
     Finish();
 }
 
+void cDirsPhProj::SetFullDirIn(const std::string & aFullDirIn)
+{
+    // In case we want to load oris from another directory
+     mFullDirIn = aFullDirIn;
+}
+
 void cDirsPhProj::SetDirInIfNoInit(const std::string & aDirIn)
 {
     if (! DirInIsInit())
@@ -391,7 +397,7 @@ cPhotogrammetricProject::cPhotogrammetricProject(cMMVII_Appli & anAppli) :
 //    mDPClinoMeters    (eTA2007::Clino,*this),
     mDPMeasuresClino  (eTA2007::MeasureClino,*this),
     mDPTopoMes        (eTA2007::Topo,*this),  // Topo
-    mDPStaticLidar    (eTA2007::StaticLidar,*this),  // StaticLidar
+    mDPTLS    (eTA2007::TLS,*this),  // TLS
     mDPOriRel         (eTA2007::OriRel,*this),
     mGlobCalcMTD      (nullptr)
 {
@@ -407,7 +413,7 @@ void cPhotogrammetricProject::FinishInit()
     mDirVisu  = mDirPhp + "VISU" + StringDirSeparator();
     mDirVisuAppliInit  = mDirVisu + mAppli.Specs().Name()  + StringDirSeparator();
     mDirVisuAppliFinal = mDirVisuAppliInit;
-    mDirStaticLidarRasters = mDirPhp + "StaticLidarRasters" + StringDirSeparator();
+    mDirTLSRasters = mDirPhp + "TLSRasters" + StringDirSeparator();
     mDirSysCo = mDirPhp + E2Str(eTA2007::SysCo) + StringDirSeparator();
     mDirImportInitOri =  mDirPhp + "InitialOrientations" + StringDirSeparator();
 
@@ -420,7 +426,7 @@ void cPhotogrammetricProject::FinishInit()
         CreateDirectories(mDirVisuAppliInit);
         CreateDirectories(mDirSysCo);
         CreateDirectories(mDirImportInitOri);
-        CreateDirectories(mDirStaticLidarRasters);
+        CreateDirectories(mDirTLSRasters);
         CreateDirectories(mDirSimul);
         CreateDirectories(mDirSimulAppli);
     }
@@ -442,7 +448,7 @@ void cPhotogrammetricProject::FinishInit()
     // mDPClinoMeters.Finish() ;
     mDPMeasuresClino.Finish() ;
     mDPTopoMes.Finish() ; // TOPO
-    mDPStaticLidar.Finish() ;
+    mDPTLS.Finish() ;
     mDPOriRel.Finish() ;
 
 
@@ -548,7 +554,7 @@ cDirsPhProj &   cPhotogrammetricProject::DPBlockInstr() {return mDPBlockInstr;}
 //cDirsPhProj &   cPhotogrammetricProject::DPClinoMeters() {return mDPClinoMeters;}
 cDirsPhProj &   cPhotogrammetricProject::DPMeasuresClino() {return mDPMeasuresClino;}
 cDirsPhProj &   cPhotogrammetricProject::DPTopoMes() {return mDPTopoMes;} // TOPO
-cDirsPhProj &   cPhotogrammetricProject::DPStaticLidar() {return mDPStaticLidar;}
+cDirsPhProj &   cPhotogrammetricProject::DPTLS() {return mDPTLS;}
 cDirsPhProj &   cPhotogrammetricProject::DPOriRel() {return mDPOriRel;}
 
 
@@ -573,7 +579,7 @@ const cDirsPhProj &   cPhotogrammetricProject::DPTopoMes() const {return mDPTopo
 const std::string &   cPhotogrammetricProject::DirPhp() const   {return mDirPhp;}
 const std::string &   cPhotogrammetricProject::DirVisu() const  {return mDirVisu;}
 const std::string &   cPhotogrammetricProject::DirVisuAppli() const  {return mDirVisuAppliFinal;}
-const std::string &   cPhotogrammetricProject::DirStaticLidarRasters() const  {return mDirStaticLidarRasters;}
+const std::string &   cPhotogrammetricProject::DirTLSRasters() const  {return mDirTLSRasters;}
 
 const std::string &   cPhotogrammetricProject::DirSimul() const  {return mDirSimul;}
 const std::string &   cPhotogrammetricProject::DirSimulAppli() const  {return mDirSimulAppli;}
@@ -706,6 +712,14 @@ void cPhotogrammetricProject::SaveCamPC(const cSensorCamPC & aCamPC) const
 {
     // aCamPC.ToFile(mDPOrient.FullDirOut() + aCamPC.NameOriStd());
     SaveSensor(aCamPC);
+}
+
+void cPhotogrammetricProject::SaveSensorIntermediate(const cSensorImage & aSens, int aNumIter) const
+{
+    std::string aOriOutDir = mDPOrient.FullDirOut();
+    aOriOutDir = aOriOutDir.substr(0,aOriOutDir.size()-1);
+    cAutoChgRestoreDefFolder  aCRDF(aOriOutDir+"_"+ToStr(aNumIter,4),DPOrient(), false);
+    SaveSensor(aSens);
 }
 
 void cPhotogrammetricProject::SaveSensor(const cSensorImage & aSens) const
@@ -848,7 +862,7 @@ cSensorImage* cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,bo
      return aSI;
 }
 
-void cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,cSensorImage* & aSI,cSensorCamPC * & aSPC,bool ToDeleteAutom,bool SVP,bool aReadData) const
+void cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,cSensorImage* & aSI,cSensorCamPC * & aSPC,bool ToDeleteAutom,bool SVP) const
 {
      aSI = nullptr;
      aSPC =nullptr;
@@ -856,7 +870,7 @@ void cPhotogrammetricProject::ReadSensor(const std::string  &aNameIm,cSensorImag
      // Try a stenope camera which has interesting properties
      aSPC = ReadCamPC(aNameIm,ToDeleteAutom,true);
      // Try TLS
-     if (aSPC==nullptr) aSPC = ReadStaticLidar(aNameIm,ToDeleteAutom,true,aReadData);
+     if (aSPC==nullptr) aSPC = ReadTLS(aNameIm,ToDeleteAutom,true);
 
      if (aSPC !=nullptr)
      {
@@ -1209,14 +1223,6 @@ void cPhotogrammetricProject::LoadIm(cSetMesGndPt& aSetMes, const std::string & 
       //  StdOut() << "LoadImLoadIm " << aNameIm << "\n";
    cSetMesPtOf1Im  aSetIm = LoadMeasureIm(aNameIm, true, SVP);
    aSetMes.AddMes2D(aSetIm,aSIm,aMesDirInfo);
-
-   // with mes 2d, we certainly will need ground2image
-   cStaticLidar * aStaticLidar = dynamic_cast<cStaticLidar*>(aSIm);
-   if (aStaticLidar)
-   {
-       // read rasters to be able to use Ground2ImagePrecise()
-       aStaticLidar->ReadRasters(DirStaticLidarRasters());
-   }
 }
 
 void cPhotogrammetricProject::LoadImFromFolder
@@ -1579,29 +1585,27 @@ cBlocOfCamera * cPhotogrammetricProject::ReadUnikBlocCam() const
 }
 #endif
 
-//  =============  Static Lidar  =================
+//  =============  TLS  =================
 
-cStaticLidar * cPhotogrammetricProject::ReadStaticLidar(const cDirsPhProj & aDP,const std::string &aScanName, bool ToDeleteAutom, bool SVP, bool LoadRasters) const
+cTLS * cPhotogrammetricProject::ReadTLS(const cDirsPhProj & aDP,const std::string &aScanName, bool ToDeleteAutom, bool SVP) const
 {
     aDP.AssertDirInIsInit();
-    std::string aOriName = cStaticLidar::NameFromId(aScanName, true);
+    std::string aOriName = cTLS::NameFromId(aScanName, true);
     if (aOriName == MMVII_NONE)
         return nullptr;
     std::string aScanFileName  =  aDP.FullDirIn() + aOriName;
 
-    cStaticLidar * aScan = nullptr;
-    aScan = cStaticLidar::FromFile(aScanFileName, SVP);
-    if (LoadRasters)
-        aScan->ReadRasters(DirStaticLidarRasters());
+    cTLS * aScan = nullptr;
+    aScan = cTLS::FromFile(aScanFileName, DirTLSRasters(), SVP);
 
     if (ToDeleteAutom)
        cMMVII_Appli::AddObj2DelAtEnd(aScan);
     return aScan;
 }
 
-cStaticLidar * cPhotogrammetricProject::ReadStaticLidar(const std::string &aScanName, bool ToDeleteAutom, bool SVP, bool LoadRasters) const
+cTLS * cPhotogrammetricProject::ReadTLS(const std::string &aScanName, bool ToDeleteAutom, bool SVP) const
 {
-    return ReadStaticLidar(mDPOrient,aScanName,ToDeleteAutom,SVP,LoadRasters);
+    return ReadTLS(mDPOrient,aScanName,ToDeleteAutom,SVP);
 }
 
 //  =============  Topo Mes  =================

@@ -344,6 +344,12 @@ template <class Type>
         );
 
    tTri aTriG(ToPt(aPair1.mP3),ToPt(aPair2.mP3),ToPt(aPair3.mP3));
+
+   if ( aTriG.Regularity() < 1e-4)
+       return {};
+
+   //StdOut() << "TRIGREG " << aTriG.Regularity() << "\n";
+
    cElemSpaceResection<Type> anESR(aTriB,aTriG);
 
 

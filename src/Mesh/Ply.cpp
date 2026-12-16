@@ -4,7 +4,7 @@
 #include "MMVII_Mappings.h"
 #include "MMVII_2Include_Tiling.h"
 #include "MMVII_PCSens.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 #include "../PoseEstim/VisPoseAndStructure.h"
 
 #include "happly.h"
@@ -468,14 +468,14 @@ cPt3dr getNextColor(double& aCurrHue) {
 /*                                                            */
 /* ********************************************************** */
 
-void cAppli_VisuPoseStr3D::AddPointCould(cPlyVertices& aPlyverts, cStaticLidar* aScan, int aTLSCloudDezoom, cPt3dr aScanColor, bool aOnlyEdges)
+void cAppli_VisuPoseStr3D::AddPointCould(cPlyVertices& aPlyverts, cTLS* aScan, int aTLSCloudDezoom, cPt3dr aScanColor, bool aOnlyEdges)
 {
     if (aTLSCloudDezoom<=0)
         return;
 
     cImGrad<tREAL4> aMask({1,1});
     if (aOnlyEdges)
-        aMask = Deriche(aScan->getRasterDistance(),0.1);
+        aMask = Deriche(aScan->GetRasterDistance(),0.1);
 
     int aStep = 1;
     for (int i=1;i<aTLSCloudDezoom;++i)

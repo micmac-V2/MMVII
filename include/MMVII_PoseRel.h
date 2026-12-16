@@ -334,6 +334,7 @@ class cCdtFinalPoseRel2Im
     public :
        std::string                 mIm1;
        std::string                 mIm2;
+       int                         mNbPts;
        std::vector<cCdtPoseRel2Im> mVCdt;
 };
 void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt);
@@ -341,11 +342,11 @@ void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt);
 /// Given a set of pose, normalize it to relative : first pose identity, first base unitary
 void NormalizePosesRef(std::vector<tPoseR> & aVPose);
 
-/// Filter homologous points on angular residual, keeping proportion aProp; poses are Im2->Im1, often 1
+/// Filter homologous points on angular residual, keeping proportion aProp; candidate poses are Im2->Im1, often 1
 void FilterHomOnPropResidualAng
     (
         cSetHomogCpleIm & aSetH,
-        const std::vector<tPoseR> aVPoseRel2to1,
+        const std::vector<cCdtPoseRel2Im> & aVCdt,
         const cPerspCamIntrCalib &aCam1,
         const cPerspCamIntrCalib &aCam2,
         tREAL8 aProp
@@ -475,7 +476,7 @@ class cEstimatePosRel2Im  // Herit for combinatorial opt
      cCdtFinalPoseRel2Im MakeDecision(bool Show);
 
      /// Parameters of the refinement; final refinement is on all points in MakeDecision
-     void SetParamBA(eModResBund,int aNbIterFinal,eAcceptBA2Im);
+     void SetParamBA(eModResBund,int aNbIterFinal);
 
      /// Free linear system
      ~cEstimatePosRel2Im();
@@ -526,12 +527,7 @@ class cEstimatePosRel2Im  // Herit for combinatorial opt
     tREAL8  WeightOfScore(tREAL8 aScore) const;
 
     /// Refine pose by bundle adjustement
-    //tPoseR BA_RefineOnePose(const tPoseR &,const cSetHomogCpleDir &);
     tPoseR BA_RefineOnePose(const tPoseR &,const cSetHomogCpleDir &,int aNbIter=1);
-    /// The residuals of BA are blind to B and -B ; choose the sign with most points in front of both cameras
-    tPoseR PoseBestSignBase(const tPoseR &,const cSetHomogCpleDir &) const;
-    /// Is the refined pose accepted? may change its sign, compute its score on average set
-    bool AcceptRefined(tPoseR & aPoseRef,tREAL8 & aScoreRef,tREAL8 aScoreInit) const;
 
     /// Test with planary model on a set of dir
     void OneTestPlane(const cSetHomogCpleDir&,const std::string & aMsg);
@@ -587,7 +583,6 @@ class cEstimatePosRel2Im  // Herit for combinatorial opt
 
     eModResBund                  mModeBA;       ///< Residual used in refinement
     int                          mNbIterFinal;  ///< Number of steps of final refinement
-    eAcceptBA2Im                 mAcceptBA;     ///< Rule of acceptance of refined pose
 };
 
 // Name of parameter that are used in several command

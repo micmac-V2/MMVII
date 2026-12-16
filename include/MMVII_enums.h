@@ -56,7 +56,7 @@ enum class eTA2007
                 Clino,         ///< Clinometer
                 MeasureClino,  ///< Clinometer
                 TypeInstr,     ///< Type of instrument, like cam, clino ...
-                StaticLidar,   ///< Static Lidar
+                TLS,           ///< TLS
                 Topo,          ///< Topo
                 SysCo,         ///< System coord
                 Input,         ///< Is this parameter used as input/read
@@ -167,7 +167,7 @@ enum class eApDT
               Radiom,   ///< Orientations files
               Ply,           ///< Ply file
               MMVIICloud,    ///< MMVII-dmp internal format
-              StaticScan,    ///< Static scan internal format
+              TLS,     ///< TLS scan internal format
               Topo,    ///< Topo files
               None,     ///< Nothing
               ToDef,     ///< still unclassed
@@ -435,6 +435,14 @@ enum class eModeEpipMatch
    eNbVals
 };
 
+/** Mode of geometry */
+enum class eModeGeom
+{
+    eGEOM_EPIP,
+    eGEOM_DEPTH,
+    eNbVals
+};
+
 /**  Mode os system "sur resolus"  */
 enum class eModeSSR
 {
@@ -634,8 +642,8 @@ enum class eProjPC
      eStenope,
      eFE_EquiDist,
      eFE_EquiSolid,
-     eStereroGraphik,
-     eOrthoGraphik,
+     eStereoGraphic,
+     eOrthoGraphic,
      eEquiRect,
      eNbVals
 };
@@ -751,15 +759,6 @@ enum class eTriCandPool
     eNbVals
 };
 
-/// Relative orientation of 2 images, acceptance of the pose refined by bundle adjustment
-enum class eAcceptBA2Im
-{
-    eGuard,       ///< only if the score improves
-    eAlways,      ///< always (if finite)
-    eAlwaysSign,  ///< always, after choosing the sign of the base
-    eNbVals
-};
-
 const std::string & E2Str(const eModeFusionData &);
 const std::string & E2Str(const eTyClino &);
 const std::string & E2Str(const eTyInstr &);
@@ -801,7 +800,7 @@ const std::string & E2Str(const eModResBund &);
 const std::string & E2Str(const eTypeDBCam &);
 const std::string & E2Str(const eDistrVirTPs &);
 const std::string & E2Str(const eTriCandPool &);
-const std::string & E2Str(const eAcceptBA2Im &);
+
 
 template <class Type> Type  Str2E(const std::string &,bool WithDef=false);
 template <class Type> std::string   StrAllVall();

@@ -41,15 +41,14 @@ void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt)
 {
    MMVII::AddData(cAuxAr2007("Im1",anAux),aCdt.mIm1);
    MMVII::AddData(cAuxAr2007("Im2",anAux),aCdt.mIm2);
+   MMVII::AddData(cAuxAr2007("NbPts",anAux),aCdt.mNbPts);
+
    MMVII::AddData(cAuxAr2007("VCdts",anAux),aCdt.mVCdt);
 }
 
 /* -------------------------------------------------- */
 /*        Constructor, Destructor, Accessor, Modier   */
 /* -------------------------------------------------- */
-
-/// cap (pixels) of the per-point residual in the pose score, so an outlier costs at most this (in front or behind)
-static constexpr tREAL8 TheMaxResPixScore = 20.0;
 
 cEstimatePosRel2Im::cEstimatePosRel2Im
 (
@@ -91,8 +90,7 @@ cEstimatePosRel2Im::cEstimatePosRel2Im
    mLVMBundle  (1e-5),
    mWithGT     (false),
    mModeBA     (eModResBund::eLinDet12),
-   mNbIterFinal(1),
-   mAcceptBA   (eAcceptBA2Im::eGuard)
+   mNbIterFinal(1)
 {
     for (int aKM=0 ; aKM<(int)eModePE2I::eNbVals ; aKM++)
         mVKBS.push_back(new tCmpSol(mCmpSol,mNbKBestS));
@@ -155,10 +153,6 @@ tREAL8 cEstimatePosRel2Im::RnkW_ScorePose (const tPoseR& aPose,const cSetHomogCp
 {
     std::vector<tREAL8> aVRes;
     EstimateResidual(aVRes,aPose,aSetDir);
-
-    // cap residuals at TheMaxResPixScore
-    for (auto & aRes : aVRes)
-        aRes = std::min(aRes,TheMaxResPixScore/mFocMoy);
 
    //  return Average(aVRes); not significative gain in time & worst in result
     return RankWeigthedAverage(aVRes,1.0,false); // 1.0 Exp , false no cos transfo
@@ -366,48 +360,10 @@ tPoseR cEstimatePosRel2Im::BA_RefineOnePose(const tPoseR & aPose,const cSetHomog
    return aBA.CurPose().at(1);
 }
 
-void cEstimatePosRel2Im::SetParamBA(eModResBund aModeBA,int aNbIterFinal,eAcceptBA2Im anAccept)
+void cEstimatePosRel2Im::SetParamBA(eModResBund aModeBA,int aNbIterFinal)
 {
     mModeBA      = aModeBA;
     mNbIterFinal = aNbIterFinal;
-    mAcceptBA    = anAccept;
-}
-
-tPoseR cEstimatePosRel2Im::PoseBestSignBase(const tPoseR & aPose,const cSetHomogCpleDir & aSetDir) const
-{
-    const auto & aVD1 = aSetDir.VDir1();
-    const auto & aVD2 = aSetDir.VDir2();
-    int aBalance = 0;  // nb in front of both cameras minus nb behind both
-
-    for (size_t aKP=0 ; aKP<aVD1.size() ; aKP++)
-    {
-        tSeg3dr aSeg1(cPt3dr(0.0,0.0,0.0),aVD1.at(aKP));
-        tSeg3dr aSeg2(aPose.Tr(),aPose.Value(aVD2.at(aKP)));
-        if (! QuasiParallelSegs(aSeg1,aSeg2,mEpsBundle))
-        {
-            cPt3dr aCoeff;
-            BundleInters(aCoeff,aSeg1,aSeg2);
-            if ((aCoeff.x()>0) && (aCoeff.y()>0)) aBalance++;
-            if ((aCoeff.x()<0) && (aCoeff.y()<0)) aBalance--;
-        }
-    }
-    return (aBalance>=0) ? aPose : tPoseR(aPose.Tr()*-1.0,aPose.Rot());
-}
-
-bool cEstimatePosRel2Im::AcceptRefined(tPoseR & aPoseRef,tREAL8 & aScoreRef,tREAL8 aScoreInit) const
-{
-    // if divergence then keep the previous pose (Value(1,1,1) = Tr + R(1,1,1))
-    if (! std::isfinite(Norm2(aPoseRef.Value(cPt3dr(1.0,1.0,1.0)))))
-        return false;
-
-    if (mAcceptBA==eAcceptBA2Im::eAlwaysSign)
-        aPoseRef = PoseBestSignBase(aPoseRef,mSetAvgCpleDir);
-
-    aScoreRef = RnkW_ScorePose(aPoseRef,mSetAvgCpleDir);
-    if (! std::isfinite(aScoreRef))
-        return false;
-
-    return (mAcceptBA!=eAcceptBA2Im::eGuard) || (aScoreRef<aScoreInit);
 }
 
 void cEstimatePosRel2Im::MakeBundleAdjustment(int aNbIter)
@@ -423,13 +379,13 @@ void cEstimatePosRel2Im::MakeBundleAdjustment(int aNbIter)
                  for (auto & aCdt : aKB->Elements())
                  {
                      tPoseR aPose = BA_RefineOnePose(aCdt.mPose,mSetAvgCpleDir);
-                     tREAL8 aScore = 0.0;
-                     if (AcceptRefined(aPose,aScore,aCdt.mScore))
-                    {
+                     tREAL8 aScore = RnkW_ScorePose(aPose,mSetAvgCpleDir);
+                     if (aScore < aCdt.mScore)
+                     {
                         UpdateMin(aBestRnkIter,aScore);
                         aCdt.mPose = aPose;
                         aCdt.mScore = aScore;
-                    }
+                     }
                 }
             }
             // StdOut() << " BEST " << mBestScoreWR << " => " << aBestRnkIter << "\n";
@@ -471,6 +427,7 @@ cCdtFinalPoseRel2Im cEstimatePosRel2Im::MakeDecision(bool Show)
     */
 
     cCdtFinalPoseRel2Im aRes;
+    aRes.mNbPts = mSetFullCpleDir.VDir1().size();
     std::vector<cCdtPoseRel2Im> & aVBest = aRes.mVCdt;
     for (auto & aKB : mVKBS)
     {
@@ -516,17 +473,8 @@ cCdtFinalPoseRel2Im cEstimatePosRel2Im::MakeDecision(bool Show)
 
     for ( auto & aCdt : aVBest )
     {
-        // if GUARD mode: final refinement is kept only if it improves the score, both poses scored on the same set (average)
-        tPoseR aPoseRef   = BA_RefineOnePose(aCdt.mPose,mSetFullCpleDir,mNbIterFinal);
-        tREAL8 aScoreInit = RnkW_ScorePose(aCdt.mPose,mSetAvgCpleDir);
-        tREAL8 aScoreRef  = 0.0;
-        if (AcceptRefined(aPoseRef,aScoreRef,aScoreInit))
-        {
-            aCdt.mPose  = aPoseRef;
-            aCdt.mScore = aScoreRef;
-        }
-        aCdt.mScore *= mFocMoy; // if the BA did not improve the pose, this score could have been computed on small set
-
+        aCdt.mScore *= mFocMoy;
+        aCdt.mPose     = BA_RefineOnePose(aCdt.mPose,mSetFullCpleDir,mNbIterFinal);
         if (mWithGT)
         {
             tREAL8 aDTr = Norm2(aCdt.mPose.Tr()-mGTPose.Tr());
@@ -659,7 +607,6 @@ class cAppli_OriRelPairOfIm : public cMMVII_Appli
          int                       mNbIterBA;
          eModResBund               mModeBA;       ///< residual of pose refinement
          int                       mNbIterFinal;  ///< number of steps of final refinement
-         eAcceptBA2Im              mAcceptBA;     ///< rule of acceptance of refined pose
          int                       mNbSimulPt;
          std::vector<double>       mParamOutLayer;
 
@@ -693,7 +640,6 @@ cAppli_OriRelPairOfIm::cAppli_OriRelPairOfIm(const std::vector<std::string> & aV
     mNbIterBA     (5),
     mModeBA       (eModResBund::eLinDet12),
     mNbIterFinal  (1),
-    mAcceptBA     (eAcceptBA2Im::eGuard),
     mNbSimulPt    (0),
     mUseOri4GT    (false),
     mGTPose       (tPoseR::Identity()),
@@ -760,7 +706,6 @@ cCollecSpecArg2007 & cAppli_OriRelPairOfIm::ArgOpt(cCollecSpecArg2007 & anArgOpt
             <<  AOpt2007(mNbIterBA,"NbIterBA","Number of iteration in Bundle/Adj",{eTA2007::HDV})
             <<  AOpt2007(mModeBA,"ModeBA","Residual of pose refinement",{eTA2007::HDV})
             <<  AOpt2007(mNbIterFinal,"NbIterFinal","Number of steps of final refinement",{eTA2007::HDV})
-            <<  AOpt2007(mAcceptBA,"AcceptBA","Rule of acceptance of refined pose",{eTA2007::HDV})
 
             << cHeaderSectionArg("Testing")
 
@@ -1012,7 +957,7 @@ cAppli_OriRelPairOfIm::tRes1Pair
 
      mEstimatePose = new cEstimatePosRel2Im
                          (aIm1,aIm2,*mCalib1,*mCalib2,mCpleHFull,mCpleHAvg,mCpleHSmall,mDensitySol,mTimeSegm);
-     mEstimatePose->SetParamBA(mModeBA,mNbIterFinal,mAcceptBA);
+     mEstimatePose->SetParamBA(mModeBA,mNbIterFinal);
      if (mUseOri4GT)
          mEstimatePose->SetGT(mGTPose);
 

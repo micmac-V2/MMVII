@@ -51,8 +51,8 @@ template<> cE2Str<eProjPC>::tMapE2Str cE2Str<eProjPC>::mE2S
                {eProjPC::eStenope,"Stenope"},
                {eProjPC::eFE_EquiDist,"FE_EquiDist"},
                {eProjPC::eFE_EquiSolid,"FE_EquiSolid"},
-               {eProjPC::eStereroGraphik,"StereroGraphik"},
-               {eProjPC::eOrthoGraphik,"OrthoGraphik"},
+               {eProjPC::eStereoGraphic,"StereoGraphic"},
+               {eProjPC::eOrthoGraphic,"OrthoGraphic"},
                {eProjPC::eEquiRect,"EquiRect"}
            };
 
@@ -107,7 +107,7 @@ template<> cE2Str<eTA2007>::tMapE2Str cE2Str<eTA2007>::mE2S
                 {eTA2007::DirProject,"DP"},
                 {eTA2007::FileDirProj,"FDP"},
                 {eTA2007::FileImage,"Im"},
-                {eTA2007::FileTLS,"TLS"},
+                {eTA2007::FileTLS,"TLSScan"},
                 {eTA2007::FileCloud,"Cloud"},
                 {eTA2007::FileDmp,"Dmp"},
                 {eTA2007::File3DRegion,"3DReg"},
@@ -133,7 +133,7 @@ template<> cE2Str<eTA2007>::tMapE2Str cE2Str<eTA2007>::mE2S
                 {eTA2007::Clino,"Clino"},
                 {eTA2007::TypeInstr,"Instrum"},
                 {eTA2007::MeasureClino,"MeasureClino"},
-                {eTA2007::StaticLidar,"StaticLidar"},
+                {eTA2007::TLS,"TLS"},
                 {eTA2007::OriRel,"OriRel"},
                 {eTA2007::Topo,"Topo"},
                 {eTA2007::SysCo,"SysCo"},
@@ -198,7 +198,7 @@ template<> cE2Str<eApDT>::tMapE2Str cE2Str<eApDT>::mE2S
                 {eApDT::Radiom,"Radiom"},
                 {eApDT::Ply,"Ply"},
                 {eApDT::MMVIICloud,"MMVIICloud"},
-                {eApDT::StaticScan,"StaticScan"},
+                {eApDT::TLS,"TLS"},
                 {eApDT::Topo,"Topo"},
                 {eApDT::None,"None"},
                 {eApDT::ToDef,"ToDef"},
@@ -299,6 +299,13 @@ template<> cE2Str<eModeEpipMatch>::tMapE2Str cE2Str<eModeEpipMatch>::mE2S
                 {eModeEpipMatch::eMEM_PSMNet,"PSMNet"},
                 {eModeEpipMatch::eMEM_NoMatch,"NoMatch"}
            };
+
+template<> cE2Str<eModeGeom>::tMapE2Str cE2Str<eModeGeom>::mE2S
+    {
+        {eModeGeom::eGEOM_DEPTH,"DEPTH"},
+        {eModeGeom::eGEOM_EPIP,"EPIP"}
+    };
+
 
 template<> cE2Str<eTyUnitAngle>::tMapE2Str cE2Str<eTyUnitAngle>::mE2S
            {
@@ -405,15 +412,6 @@ bool ModResBund_IsModeGen(eModResBund aMode)
 {
     return  ((int) aMode <= (int) eModResBund::eProduct) ;
 }
-
-template<> cE2Str<eAcceptBA2Im>::tMapE2Str cE2Str<eAcceptBA2Im>::mE2S
-{
-    {eAcceptBA2Im::eGuard,"Guard"},
-    {eAcceptBA2Im::eAlways,"Always"},
-    {eAcceptBA2Im::eAlwaysSign,"AlwaysSign"}
-};
-
-
 
 int NbPtsOfDistrib(eDistrVirTPs aType)
 {
@@ -671,7 +669,7 @@ void BenchEnum(cParamExeBench & aParam)
     TplBenchEnum<eTyInstr>();
     TplBenchEnum<eTyCodeTarget>();
     TplBenchEnum<eTriCandPool>();
-    TplBenchEnum<eAcceptBA2Im>();
+
 
     aParam.EndBench();
 }
@@ -1578,6 +1576,7 @@ MACRO_INSTANTIATE_STRIO_ENUM(eTopoObsType,"TopoObsType")
 MACRO_INSTANTIATE_STRIO_ENUM(eTopoStOriStat,"TopoStOriStat")
 MACRO_INSTANTIATE_STRIO_ENUM(eOpAff,"OpAff")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeEpipMatch,"ModeEpiMatch")
+MACRO_INSTANTIATE_STRIO_ENUM(eModeGeom,"ModeGeom")
 MACRO_INSTANTIATE_STRIO_ENUM(eModePaddingEpip,"ModePadEpip")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeCaracMatch,"ModeCaracMatch")
 MACRO_INSTANTIATE_STRIO_ENUM(eDCTFilters,"DCTFilters")
@@ -1606,5 +1605,5 @@ MACRO_INSTANTIATE_STRIO_ENUM(eDistrVirTPs,"DistrVirTPs")
 MACRO_INSTANTIATE_STRIO_ENUM(eTriCandPool,"TriCandPool")
 
 MACRO_INSTANTIATE_STRIO_ENUM(eStepOriRelPipeline,"StepOriRelPipeline")
-MACRO_INSTANTIATE_STRIO_ENUM(eAcceptBA2Im,"AcceptBA2Im")
+
 };

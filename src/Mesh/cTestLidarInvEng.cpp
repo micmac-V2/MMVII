@@ -1,5 +1,5 @@
 #include "cMMVII_Appli.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 #include "MMVII_Tpl_Images.h"
 #include "MMVII_ImageInfoExtract.h"
 
@@ -44,11 +44,11 @@ struct cPt_SLRE
        tREAL8 mDPhiPrec; //<  Diff teta / Prec
 };
 
-class cAppliTestStaticLidarRevEng : public cMMVII_Appli
+class cAppliTestTLSRevEng : public cMMVII_Appli
 {
      public :
 
-        cAppliTestStaticLidarRevEng(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
+        cAppliTestTLSRevEng(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
 
      private :
         int Exe() override;
@@ -83,7 +83,7 @@ class cAppliTestStaticLidarRevEng : public cMMVII_Appli
         std::vector<int>      mTestLines;     //< Line for which we do test
 
         std::string           mNameFileInputScan;
-        cStaticLidarImporter  mSLI;
+        cTLSImporter  mSLI;
         tREAL8                mStepPhi;       //< estimation of delta phi
         tRotR                 mRotInit2New;
         int                   mStepNormal;
@@ -102,7 +102,7 @@ class cAppliTestStaticLidarRevEng : public cMMVII_Appli
         //  std::vector<int>     mIndNearestRight; //< indexes of line begining
 };
 
-cAppliTestStaticLidarRevEng::cAppliTestStaticLidarRevEng(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
+cAppliTestTLSRevEng::cAppliTestTLSRevEng(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
    cMMVII_Appli     (aVArgs,aSpec),
    mShow            (true),
   // mThsRelStepPhi   (4.0),
@@ -113,14 +113,14 @@ cAppliTestStaticLidarRevEng::cAppliTestStaticLidarRevEng(const std::vector<std::
 }
 
 
-cCollecSpecArg2007 & cAppliTestStaticLidarRevEng::ArgObl(cCollecSpecArg2007 & anArgObl)
+cCollecSpecArg2007 & cAppliTestTLSRevEng::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
  return anArgObl
           <<   Arg2007(mFullNameInputScan,"Name of input cloud/mesh", {eTA2007::FileDirProj,eTA2007::FileCloud})
    ;
 }
 
-cCollecSpecArg2007 & cAppliTestStaticLidarRevEng::ArgOpt(cCollecSpecArg2007 & anArgOpt)
+cCollecSpecArg2007 & cAppliTestTLSRevEng::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
    return anArgOpt
            << AOpt2007(mIndParamN,"IndParamN","Indexes or normal computation",{eTA2007::HDV,{eTA2007::ISizeV,"[2,2]"}})
@@ -138,7 +138,7 @@ cCollecSpecArg2007 & cAppliTestStaticLidarRevEng::ArgOpt(cCollecSpecArg2007 & an
    /*  ------------------------------------------- */
 
 
-void cAppliTestStaticLidarRevEng::AddPt(cPt3dr aPtS,tREAL8 aDepth)
+void cAppliTestTLSRevEng::AddPt(cPt3dr aPtS,tREAL8 aDepth)
 {
     cPt_SLRE aNewP;
     aNewP.mPtS = aPtS;
@@ -151,7 +151,7 @@ void cAppliTestStaticLidarRevEng::AddPt(cPt3dr aPtS,tREAL8 aDepth)
 }
 
 
-void cAppliTestStaticLidarRevEng::CreatePointSphere()
+void cAppliTestTLSRevEng::CreatePointSphere()
 {
    //  compute the gemetry : point on the sphere + depth
    if (mSLI.mVectPtsTPD.size())  // case we have a Teta-Phi-Dept
@@ -195,7 +195,7 @@ void cAppliTestStaticLidarRevEng::CreatePointSphere()
    StdOut() << " done sphere \n";
 }
 
-void cAppliTestStaticLidarRevEng::ComputeStepPhi()
+void cAppliTestTLSRevEng::ComputeStepPhi()
 {
    // ---------------------- compute the value of delta teta --------------------------
    cStdStatRes aStatDPhi;
@@ -223,7 +223,7 @@ void cAppliTestStaticLidarRevEng::ComputeStepPhi()
    }
 }
 
-void cAppliTestStaticLidarRevEng::AddLine(int aI0,int aI1)
+void cAppliTestTLSRevEng::AddLine(int aI0,int aI1)
 {
 //  StdOut() << "-----LINE " << aI0 << " " << aI1 << "\n";
     cLine_SLRE aLine;
@@ -234,7 +234,7 @@ void cAppliTestStaticLidarRevEng::AddLine(int aI0,int aI1)
     mVLines.push_back(aLine);
 }
 
-void cAppliTestStaticLidarRevEng::ComputeLines()
+void cAppliTestTLSRevEng::ComputeLines()
 {
    // ---------------- compute the lines,  corresponding to variation of col/IndTeta  --------------------
    int aKPrec=0;
@@ -333,7 +333,7 @@ void cAppliTestStaticLidarRevEng::ComputeLines()
    }
 }
 
-void cAppliTestStaticLidarRevEng::EstimateNormal_of_1Line(cLine_SLRE & aLine,bool Show)
+void cAppliTestTLSRevEng::EstimateNormal_of_1Line(cLine_SLRE & aLine,bool Show)
 {
     // the normalto the plane must be orthogonal to all consecutive vector,  we consider
     // difference of mStepNormal and not 1 :
@@ -398,7 +398,7 @@ void cAppliTestStaticLidarRevEng::EstimateNormal_of_1Line(cLine_SLRE & aLine,boo
     aLine.mNormal = aNorm;
 }
 
-void cAppliTestStaticLidarRevEng::EstimateNormal_Glob_ByProdVect()
+void cAppliTestTLSRevEng::EstimateNormal_Glob_ByProdVect()
 {
    for (size_t aKL=0 ; aKL<mVLines.size(); aKL++)
    {
@@ -435,7 +435,7 @@ void cAppliTestStaticLidarRevEng::EstimateNormal_Glob_ByProdVect()
    SetNewAxeZ(mVert);
 }
 
-void cAppliTestStaticLidarRevEng::SetNewAxeZ(const cPt3dr & aNewZ)
+void cAppliTestTLSRevEng::SetNewAxeZ(const cPt3dr & aNewZ)
 {
    cPt3dr aNewX =  VUnit(cPt3dr(0,1,0)^aNewZ);
    cPt3dr aNewY =  VUnit(aNewZ^aNewX);
@@ -448,7 +448,7 @@ void cAppliTestStaticLidarRevEng::SetNewAxeZ(const cPt3dr & aNewZ)
 }
 
 
-void cAppliTestStaticLidarRevEng::EstimateNormal_ByImageRad(bool ComputeNewNormal,bool MakeImage)
+void cAppliTestTLSRevEng::EstimateNormal_ByImageRad(bool ComputeNewNormal,bool MakeImage)
 {
     int aSzRad = 2000;
     tREAL8 aNbGauss = 5.0;
@@ -493,7 +493,7 @@ void cAppliTestStaticLidarRevEng::EstimateNormal_ByImageRad(bool ComputeNewNorma
     }
 }
 
-void cAppliTestStaticLidarRevEng::MakeIm_Star()
+void cAppliTestTLSRevEng::MakeIm_Star()
 {
     // int aNbLine = mVLines.size();
 
@@ -541,7 +541,7 @@ void cAppliTestStaticLidarRevEng::MakeIm_Star()
 
 
 
-void cAppliTestStaticLidarRevEng::MakeIm_TetaPhi(const std::string & aPrefix)
+void cAppliTestTLSRevEng::MakeIm_TetaPhi(const std::string & aPrefix)
 {
     cPt2di aSz(mNbTeta,mNbPhi);
     cIm2D<tREAL4>  aImTeta(aSz,nullptr,eModeInitImage::eMIA_Null);
@@ -620,9 +620,9 @@ int  KthSelectQAmonN(int aKTh,int aQ,int aN,tREAL8 aPhase=0.5)
 */
 
 
-int cAppliTestStaticLidarRevEng::Exe()
+int cAppliTestTLSRevEng::Exe()
 {
-   StdOut() << "BEGIN cAppliTestStaticLidarRevEng \n";
+   StdOut() << "BEGIN cAppliTestTLSRevEng \n";
 
    mNameFileInputScan =  FileOfPath(mFullNameInputScan);
    mStepNormal = mIndParamN.at(0);
@@ -664,7 +664,7 @@ int cAppliTestStaticLidarRevEng::Exe()
 
 tMMVII_UnikPApli Alloc_TestSaticLidarRevEng(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec)
 {
-   return tMMVII_UnikPApli(new cAppliTestStaticLidarRevEng(aVArgs,aSpec));
+   return tMMVII_UnikPApli(new cAppliTestTLSRevEng(aVArgs,aSpec));
 }
 
 cSpecMMVII_Appli  TheSpecTestLidarRevEng

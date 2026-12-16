@@ -733,7 +733,17 @@ void  GetPts_Line(tResFlux & aRes,const cPt2dr & aP1,const cPt2dr &aP2)
 #else //  (MMVII_KEEP_LIBRARY_MMV1)
 void  GetPts_Line(tResFlux & aResLine,const cPt2dr & aP1,const cPt2dr &aP2)
 {
-      cLine_CurveBySet aLCS(ToI(aP1),ToI(aP2));
+      cPt2di aPix1 = ToI(aP1);
+      cPt2di aPix2 = ToI(aP2);
+      if (aPix1==aPix2)
+      {
+          aResLine.clear();
+          aResLine.push_back(aPix1);
+          return;
+      }
+
+   //   StdOut() << "GetPts_LineGetPts_LineGetPts_Line" << aPix1 << aPix2 << "\n";
+      cLine_CurveBySet aLCS(aPix1,aPix2);
       aResLine = aLCS.Compute();
 }
 
