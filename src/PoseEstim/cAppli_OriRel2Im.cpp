@@ -46,6 +46,9 @@ void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt)
    MMVII::AddData(cAuxAr2007("VCdts",anAux),aCdt.mVCdt);
 }
 
+/// cap in pixels of the per-pt residual in the pose score - an outlier costs at most this
+static constexpr tREAL8 TheMaxResPixScore = 20.0;
+
 /* -------------------------------------------------- */
 /*        Constructor, Destructor, Accessor, Modier   */
 /* -------------------------------------------------- */
@@ -153,6 +156,10 @@ tREAL8 cEstimatePosRel2Im::RnkW_ScorePose (const tPoseR& aPose,const cSetHomogCp
 {
     std::vector<tREAL8> aVRes;
     EstimateResidual(aVRes,aPose,aSetDir);
+
+    // cap residuals at TheMaxResPixScore
+    for (auto & aRes : aVRes)
+        aRes = std::min(aRes,TheMaxResPixScore/mFocMoy);
 
    //  return Average(aVRes); not significative gain in time & worst in result
     return RankWeigthedAverage(aVRes,1.0,false); // 1.0 Exp , false no cos transfo
