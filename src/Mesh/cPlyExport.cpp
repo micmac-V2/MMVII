@@ -47,8 +47,8 @@ void cPlyExportCamGeom::AddImagePlanes(cPlyVertices & aPlyverts, const std::vect
 {
     // add points in image plane
     int aSteps = 50;
-    const auto &font = cFontDefinitions::Default();
-    const auto &characterSizePx = font.GetFont("default_32x64").value().CharacterData(' ').DIm().Sz();
+    const auto font = cFontDefinitions::Default();
+    const auto characterSizePx = font.GetFont("default_32x64").value().CharacterData(' ').DIm().Sz();
 
     for (auto aSens : aVSens)
     {
