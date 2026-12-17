@@ -134,10 +134,10 @@ namespace MMVII
             StdOut() << " CharacterData('" << c << "') {\n";
             const auto &data = CharacterData(c);
             const auto &im = data.DIm();
-            for (size_t y = 0; y < im.SzY(); y++)
+            for (int y = 0; y < im.SzY(); y++)
             {
                 StdOut() << "  ";
-                for (size_t x = 0; x < im.SzX(); x++)
+                for (int x = 0; x < im.SzX(); x++)
                 {
                     const auto value = im.GetV(cPt2di(x, y));
                     if (useEscapeCodes)
@@ -176,11 +176,11 @@ namespace MMVII
     {
         const auto size = image.DIm().Sz();
 
-        for (size_t y = 0; y < size.y(); y++)
+        for (int y = 0; y < size.y(); y++)
         {
             StdOut() << "|";
 
-            for (size_t x = 0; x < size.x(); x++)
+            for (int x = 0; x < size.x(); x++)
             {
                 StdOut() << LightLevelToChar(image.DIm().GetV(cPt2di(x, y)));
             }

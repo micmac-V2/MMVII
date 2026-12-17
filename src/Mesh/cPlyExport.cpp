@@ -48,7 +48,7 @@ void cPlyExportCamGeom::AddImagePlanes(cPlyVertices & aPlyverts, const std::vect
     // add points in image plane
     int aSteps = 50;
     const auto &font = cFontDefinitions::Default();
-    const auto &size = font.GetFont("default").value().CharacterData(' ').DIm().Sz();
+    const auto &characterSizePx = font.GetFont("default_32x64").value().CharacterData(' ').DIm().Sz();
 
     for (auto aSens : aVSens)
     {
@@ -96,20 +96,19 @@ void cPlyExportCamGeom::AddImagePlanes(cPlyVertices & aPlyverts, const std::vect
             double aFPix = aCamPC->InternalCalib()->F();
             double aF = CalculateFDepth(aSz,aFPix);
 
-            const auto origin = aSens->ImageAndDepth2Ground(cPt3dr(0, 0, aF));
-            const auto offsetX = aSens->ImageAndDepth2Ground(cPt3dr(1, 0, aF)) - origin;
-            const auto offsetY = aSens->ImageAndDepth2Ground(cPt3dr(0, 1, aF)) - origin;
+            //const auto origin = aSens->ImageAndDepth2Ground(cPt3dr(0, 0, aF));
+            //const auto offsetX = aSens->ImageAndDepth2Ground(cPt3dr(1, 0, aF)) - origin;
+            //const auto offsetY = aSens->ImageAndDepth2Ground(cPt3dr(0, 1, aF)) - origin;
 
-            const auto textScale = (double) aSz[0] / aSens->NameImage().size() / size.x();
+            const auto textPixelScale = Norm2(aSens->Sz())/aFPix * mCamScale / aSens->NameImage().size() / characterSizePx.x();
             
-            const auto textSize = aPlyverts.StringSize(textScale, offsetX, offsetY, aSens->NameImage());
+            const auto textSize = aPlyverts.StringSize(textPixelScale, aSens->NameImage());
             const auto center = aSens->ImageAndDepth2Ground(cPt3dr(aSz[0] / 2, aSz[1] / 2, aF));
 
             aPlyverts.DrawString(
-                center - textSize / 2.,
-                offsetX,
-                offsetY,
-                textScale,
+                center - aCamPC->Pose().Rot().Value(cPt3dr(textSize/2.,0,0)),
+                aCamPC->Pose().Rot(),
+                textPixelScale,
                 aSens->NameImage()
             );
 

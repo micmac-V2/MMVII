@@ -773,23 +773,20 @@ public:
         const tREAL8 aLength = 1,
         const tREAL8 aSpacingBetweenPoints = 0.1
     );
-    void DrawCharacter(
-        const cPt3dr &startPosition,
-        const cPt3dr &offsetX,
-        const cPt3dr &offsetY,
-        double scale,
-        const char c,
-        const cPt3dr &color = {1.,1.,1.}
-    );
+    void DrawCharacter(const cPt3dr &startPosition,
+                       const cRotation3D<tREAL8> &aRot,
+                       double scale,
+                       const char c,
+                       const cPt3dr &color = {1.,1.,1.}
+                       );
     void DrawString(
         const cPt3dr &startPosition,
-        const cPt3dr &offsetX,
-        const cPt3dr &offsetY,
+        const cRotation3D<tREAL8> &aRot,
         double scale,
         const std::string &str,
         const cPt3dr &color = {1.,1.,1.}
     );
-    cPt3dr StringSize(const double scale, const cPt3dr &offsetX, const cPt3dr &offsetY, const std::string &str);
+    tREAL8 StringSize(const double scale, const std::string &str);
     void ToPly(const std::string & aFileName, bool aIsBinary);
 protected:
     std::vector<std::array<double, 3>> mPlyVerts;

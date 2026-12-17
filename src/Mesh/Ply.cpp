@@ -429,48 +429,48 @@ int cPlyVertices::AddVert(const cPt3dr &aVert, const cPt3dr &aColor)
     return mPlyVerts.size() - 1;
 }
 
-void cPlyVertices::DrawCharacter(const cPt3dr &startPosition, const cPt3dr &offsetX, const cPt3dr &offsetY, double scale, const char c, const cPt3dr &color)
+void cPlyVertices::DrawCharacter(const cPt3dr &startPosition, const cRotation3D<tREAL8> &aRot, double scale, const char c, const cPt3dr &color)
 {
     const auto &fonts = cFontDefinitions::Default();
     const auto &data = fonts.GetFont("default_32x64").value().CharacterData(c);
     
     const auto &img = data.DIm();
 
-    for (size_t y = 0; y < img.SzY(); y++) {
-        for (size_t x = 0; x < img.SzX(); x++) {
+    for (int y = 0; y < img.SzY(); y++) {
+        for (int x = 0; x < img.SzX(); x++) {
             const auto value = img.GetV(cPt2di(x, y));
 
             if (value < 10) {
                 continue;
             }
 
-            const auto pos = startPosition + offsetX * ((double)x * scale) + offsetY*((double)y * scale);
+            const auto pos = startPosition + scale*aRot.Value(cPt3dr(x,y,0.));
             AddVert(pos, color);
         }
     }
 }
 
-void cPlyVertices::DrawString(const cPt3dr &startPosition, const cPt3dr &offsetX, const cPt3dr &offsetY, double scale, const std::string &str, const cPt3dr &color) {
+void cPlyVertices::DrawString(const cPt3dr &startPosition, const cRotation3D<tREAL8> &aRot, double scale, const std::string &str, const cPt3dr &color) {
     const auto &fonts = cFontDefinitions::Default();
     const auto &data = fonts.GetFont("default_32x64").value().CharacterData(' ');   
 
     auto position = cPt3dr(startPosition.x(), startPosition.y(), startPosition.z());
     
     for (const auto c : str) {
-        DrawCharacter(position, offsetX, offsetY, scale, c, color);
+        DrawCharacter(position, aRot, scale, c, color);
 
-        position += offsetX * (data.DIm().SzX() * scale);
+        position += aRot.Value(cPt3dr(data.DIm().SzX() * scale, 0.,0.));//,aRot.Value(cPt3dr(data.DIm().SzX() * scale, 0.,0.));
     }
 
 }
 
-cPt3dr cPlyVertices::StringSize(const double scale, const cPt3dr &offsetX, const cPt3dr &offsetY, const std::string &str) {
+tREAL8 cPlyVertices::StringSize(const double scale, const std::string &str) {
     const auto &fonts = cFontDefinitions::Default();
     const auto &data = fonts.GetFont("default_32x64").value().CharacterData(' ');   
 
     const auto &size = data.DIm().Sz();
 
-    return offsetX * (size.x() * scale * str.size()) + offsetY * ((double) size.y() * scale);    
+    return (size.x() * scale * str.size());
 }
 
 void cPlyVertices::AddLine(const cPt3dr &aStartVertice, const cPt3dr &aEndVertice, const cPt3dr &aColor) {
