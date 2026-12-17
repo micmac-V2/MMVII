@@ -628,7 +628,7 @@ int cAppliTestTLSRevEng::Exe()
    mStepNormal = mIndParamN.at(0);
    mK0ComputeN = mIndParamN.at(1);;
 
-   mSLI.read(mFullNameInputScan);
+   mSLI.read(mFullNameInputScan,0);
 
    StdOut() << " done read  " << mSLI.mVectPtsLine.size() << " " << mSLI.mVectPtsCol.size() << "\n";
 

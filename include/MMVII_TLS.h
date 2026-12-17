@@ -54,12 +54,13 @@ class cTLSImporter
     friend class cAppli_ImportTLS;
 public:
     cTLSImporter();
+    int getNumberScansInE57(std::string aE57FileName) const;
     void readPlyPoints(std::string aPlyFileName, bool aForceGreenAsIntensity);
-    void readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity);
+    void readE57Points(std::string aE57FileName, int aScanNumber, bool aForceGreenAsIntensity);
     void readPtxPoints(std::string aPtxFileName, bool aForceGreenAsIntensity);
 
     /// Adapts to adequate function from postfix, return if some read suceeded
-    bool read(const std::string & aName, bool OkNone=false, bool aForceStructured=false,
+    bool read(const std::string & aName, int aScanNum, bool OkNone=false, bool aForceStructured=false,
               std::string aStrInput2TLS="ijk", bool aForceGreenAsIntensity=false);
 
     void convertToThetaPhiDist();

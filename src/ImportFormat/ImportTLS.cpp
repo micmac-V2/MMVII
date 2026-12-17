@@ -22,6 +22,7 @@ class cAppli_ImportTLS : public cMMVII_Appli
 public :
     cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
     int Exe() override;
+    void importOneScan(int aScanNum);
     cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
     cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
 
@@ -41,9 +42,9 @@ private :
     // Mandatory Arg
     std::string              mNameFile;
     std::string              mStationName;
-    std::string              mScanName;
 
     // Optional Arg
+    std::vector<std::string> mScanNames; // vector, scan name for each scan in file
     std::string              mStrInput2TLS;
     bool                     mForceStructured;
     bool                     mDoVerticalize;
@@ -65,7 +66,7 @@ private :
 cAppli_ImportTLS::cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
     cMMVII_Appli    (aVArgs,aSpec),
     mPhProj         (*this),
-    mStrInput2TLS     ("ijk"),
+    mStrInput2TLS   ("ijk"),
     mForceStructured(false), // skip all checks, suppose all the points are present and ordered by col
     mDoVerticalize  (false),
     mForceGreenAsIntensity (false),
@@ -75,7 +76,7 @@ cAppli_ImportTLS::cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const
     mMaskBufferSteps(1.),
     mSigma          (0.002),
     mDecimXY        (1,1),
-    mDistNoiseSigma  (0.),
+    mDistNoiseSigma (0.),
     mPhiStepApprox  (NAN)
 {
 }
@@ -84,14 +85,14 @@ cCollecSpecArg2007 & cAppli_ImportTLS::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
     return anArgObl
            <<  Arg2007(mNameFile ,"Name of Input File",{eTA2007::FileCloud})
-           <<  Arg2007(mStationName ,"Station name",{eTA2007::Topo}) // TODO: change type to future station
-           <<  Arg2007(mScanName ,"Scan name",{eTA2007::Topo}) // TODO: change type to future scan
+           <<  Arg2007(mStationName ,"Station name")
         ;
 }
 
 cCollecSpecArg2007 & cAppli_ImportTLS::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
     return    anArgOpt
+           << AOpt2007(mScanNames,"ScanNames","Scan names (size = number of scans in file, default is 'a','b'...)")
            << AOpt2007(mStrInput2TLS,"Transfo","Transfo to have primariy rotation axis as Z and X as theta origin",{{eTA2007::HDV}})
            << AOpt2007(mForceStructured,"Structured","Suppose the scan is structured, skip all checks",{{eTA2007::HDV}})
            << AOpt2007(mDoVerticalize,"Vert","Try to verticalize scan columns",{{eTA2007::HDV}})
@@ -625,12 +626,44 @@ void cAppli_ImportTLS::exportThetas(const std::string & aFileName, int aNbThetas
 }
 
 
+
 int cAppli_ImportTLS::Exe()
 {
     mPhProj.FinishInit();
     MMVII_INTERNAL_ASSERT_tiny((mDecimXY.x()>0) && (mDecimXY.y()>0),"Incorrect Decim argument "+ToStr(mDecimXY));
 
-    mSL_importer.read(mNameFile, false, mForceStructured, mStrInput2TLS, mForceGreenAsIntensity);
+    int aScanCount=1;
+    if (UCaseEqual(LastPostfix(mNameFile),"e57"))
+    {
+        aScanCount = mSL_importer.getNumberScansInE57(mNameFile);
+    }
+
+    MMVII_INTERNAL_ASSERT_tiny(aScanCount>0, "Error: No scan found in file")
+    if (!IsInit(&mScanNames))
+    {
+        std::string aName="a";
+        for (int aScanNum=0; aScanNum<aScanCount; aScanNum++)
+        {
+            mScanNames.push_back(aName);
+            aName.at(0)++;
+        }
+    }
+
+    MMVII_INTERNAL_ASSERT_tiny(aScanCount==(int)mScanNames.size(),
+                               "Error: "+std::to_string(mScanNames.size())+
+                               " scan names for "+std::to_string(aScanCount)+" scans")
+
+    for (int aScanNum=0; aScanNum<aScanCount; aScanNum++)
+    {
+        importOneScan(aScanNum);
+    }
+
+    return EXIT_SUCCESS;
+}
+
+void cAppli_ImportTLS::importOneScan(int aScanNum)
+{
+    mSL_importer.read(mNameFile, aScanNum, false, mForceStructured, mStrInput2TLS, mForceGreenAsIntensity);
 
     if (mDistNoiseSigma!=0.)
     {
@@ -687,7 +720,7 @@ int cAppli_ImportTLS::Exe()
     if (mSL_importer.HasIntensity())
     {
         std::unique_ptr<cIm2D<tU_INT1>> aRasterIntensityFull;
-        std::string aRasterIntensityPath = cTLS::RasterIntensityPath(mStationName + "-" + mScanName + cTLS::GetIdSuffix());
+        std::string aRasterIntensityPath = cTLS::RasterIntensityPath(mStationName + "-" + mScanNames.at(aScanNum) + cTLS::GetIdSuffix());
         mSL_importer.fillRawRaster<tU_INT1>(
             [](int i, const void* ctx) -> tU_INT1 {
                 auto& importer = *static_cast<const cTLSImporter*>(ctx);
@@ -782,7 +815,7 @@ int cAppli_ImportTLS::Exe()
     mSL_importer.ComputeAgregatedAngles();
 
     // create sensor from imported data
-    std::string aScanName = cTLS::IdFromStationAndScan(mStationName, mScanName);
+    std::string aScanName = cTLS::IdFromStationAndScan(mStationName, mScanNames.at(aScanNum));
     // find PP: image of the (Oz) axis
     cPt3dr aOxAxisCam3D = {0.,0.,1.};  // axis 1,0,0 in TLS frame, to get PP
     cPt2dr aOxAxisAngles = mSL_importer.Cam3DtoRasterAngle(aOxAxisCam3D);
@@ -826,7 +859,7 @@ int cAppli_ImportTLS::Exe()
                                         cPt3dr(aPP.x(),aPP.y(),aFx), // use theta step, more precise?
                                         cPt3di(0,0,0));
 
-    cTLS aSL_data(aScanName, mStationName, mScanName,
+    cTLS aSL_data(aScanName, mStationName, mScanNames.at(aScanNum),
                           cIsometry3D<tREAL8>({}, cRotation3D<tREAL8>::Identity()),
                           aCalib, mSL_importer.RotInput2Raster(), mSigma, mPhProj.DirTLSRasters());
 
@@ -867,8 +900,6 @@ int cAppli_ImportTLS::Exe()
 
     //aSL_data.ToPly("Out_filtered.ply", true);
     delete aCalib;
-    return EXIT_SUCCESS;
-
 }
 
 std::vector<cOneHelpSampleCmp>  cAppli_ImportTLS::Samples() const

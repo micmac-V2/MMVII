@@ -171,9 +171,30 @@ void cTLSImporter::readPlyPoints(std::string aPlyFileName, bool aForceGreenAsInt
     }
 }
 
-void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity)
+int cTLSImporter::getNumberScansInE57(std::string aE57FileName) const
 {
-    StdOut() << "Read e57 file " << aE57FileName << "..." << std::endl;
+    StdOut() << "Get Data3DCount from e57 file " << aE57FileName << "..." << std::endl;
+    try
+    {
+        e57::Reader reader( aE57FileName, {});
+        MMVII_INTERNAL_ASSERT_tiny(reader.IsOpen(), "Error: unable to open file " + aE57FileName)
+        StdOut() << "Data3DCount: " << reader.GetData3DCount() << "\n";
+        return reader.GetData3DCount();
+    }
+    catch (const std::runtime_error &e)
+    {
+        MMVII_UserError(eTyUEr::eReadFile, std::string("Error reading E57 file \"") + aE57FileName + "\": " + e.what());
+    }
+    catch (...)
+    {
+        MMVII_UserError(eTyUEr::eReadFile, std::string("Error reading E57 file \"") + aE57FileName + "\"");
+    }
+    return 0;
+}
+
+void cTLSImporter::readE57Points(std::string aE57FileName, int aScanNumber, bool aForceGreenAsIntensity)
+{
+    StdOut() << "Read e57 file " << aE57FileName << " scan " << aScanNumber << "..." << std::endl;
     mVectPtsXYZ.clear();
     mVectPtsTPD.clear();
     mVectPtsIntens.clear();
@@ -183,9 +204,11 @@ void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsInt
     {
         e57::Reader reader( aE57FileName, {});
         MMVII_INTERNAL_ASSERT_tiny(reader.IsOpen(), "Error: unable to open file " + aE57FileName)
-        StdOut() << "Image2DCount: " << reader.GetImage2DCount() << "\n";
-        StdOut() << "Data3DCount: " << reader.GetData3DCount() << "\n";
-        MMVII_INTERNAL_ASSERT_tiny(reader.GetData3DCount()==1, "Error: File should have exactly 1 scan for now")
+        //StdOut() << "Image2DCount: " << reader.GetImage2DCount() << "\n";
+        //StdOut() << "Data3DCount: " << reader.GetData3DCount() << "\n";
+        MMVII_INTERNAL_ASSERT_tiny(aScanNumber<reader.GetData3DCount(),
+                                   "Error: Ask for scan " + std::to_string(aScanNumber)+
+                                   " but file has only " + std::to_string(reader.GetData3DCount())+ " scans.")
         e57::E57Root fileHeader;
         reader.GetE57Root( fileHeader );
         /*StdOut() << fileHeader.formatName << " =? " << "ASTM E57 3D Imaging Data File" << std::endl;
@@ -193,15 +216,17 @@ void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsInt
         StdOut() << fileHeader.versionMinor << " =? " << 0 << std::endl;
         StdOut() << fileHeader.guid << " =? " << "Zero Points GUID" << std::endl;*/
         e57::Data3D data3DHeader;
-        reader.ReadData3D( 0, data3DHeader );
+        reader.ReadData3D(aScanNumber, data3DHeader );
         // data3DHeader.indexBounds is not correct
         const uint64_t cNumPoints = data3DHeader.pointCount;
         e57::Data3DPointsFloat pointsData( data3DHeader );
-        auto vectorReader = reader.SetUpData3DPointsData( 0, cNumPoints, pointsData );
+        auto vectorReader = reader.SetUpData3DPointsData(aScanNumber, cNumPoints, pointsData );
         const uint64_t cNumRead = vectorReader.read();
         MMVII_INTERNAL_ASSERT_tiny(cNumPoints==cNumRead, "Error: cNumPoints!=cNumRead")
 
         mHasCartesian = pointsData.cartesianX && pointsData.cartesianY && pointsData.cartesianZ;
+        if (!pointsData.intensity)
+            aForceGreenAsIntensity = true; // at least try green
         mHasIntensity = aForceGreenAsIntensity ? (pointsData.colorGreen!=nullptr) : (pointsData.intensity!=nullptr);
         mHasSpherical = pointsData.sphericalAzimuth && pointsData.sphericalElevation && pointsData.sphericalRange;
         mHasRowCol = pointsData.columnIndex && pointsData.rowIndex;
@@ -341,8 +366,6 @@ void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsInt
                 }
             }
         }
-
-
     }
     catch (const std::runtime_error &e)
     {
@@ -350,14 +373,14 @@ void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsInt
     }
 }
 
-bool cTLSImporter::read(const std::string & aName, bool OkNone,
-                                bool aForceStructured, std::string aStrInput2TLS, bool aForceGreenAsIntensity)
+bool cTLSImporter::read(const std::string & aName, int aScanNum, bool OkNone,
+                        bool aForceStructured, std::string aStrInput2TLS, bool aForceGreenAsIntensity)
 {
     std::string aPost = LastPostfix(aName);
     if (UCaseEqual(aPost,"ply"))
        readPlyPoints(aName, aForceGreenAsIntensity);
     else if (UCaseEqual(aPost,"e57"))
-       readE57Points(aName, aForceGreenAsIntensity);
+       readE57Points(aName, aScanNum, aForceGreenAsIntensity);
     else if (UCaseEqual(aPost,"ptx"))
         readPtxPoints(aName, aForceGreenAsIntensity);
     else
