@@ -165,6 +165,8 @@ public :
 
     static cTLS *FromFile(const std::string & aNameScanFile, const std::string &aDataDir, bool aSVP);
 
+    const std::string & StationName() const;
+    const std::string & ScanName() const;
     const cDataIm2D<tREAL4>& GetRasterDistance() const;
     const cDataIm2D<tU_INT1>& GetRasterMask() const;
     cDataIm2D<tU_INT1>& GetRasterMask();

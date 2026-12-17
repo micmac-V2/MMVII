@@ -2353,6 +2353,16 @@ cDataIm2D<T>& cTLS::GetOrLoad(const cLazyRaster<T>& lazyRaster) const
     return lazyRaster.mRaster->DIm();
 }
 
+const std::string & cTLS::StationName() const
+{
+    return mStationName;
+}
+
+const std::string & cTLS::ScanName() const
+{
+    return mScanName;
+}
+
 const cDataIm2D<tREAL4>& cTLS::GetRasterDistance() const
 {
     return GetOrLoad(mRasterDistance);
