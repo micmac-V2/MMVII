@@ -320,6 +320,8 @@ int cAppli_SelectPairOriRel::Exe()
    // mTimeSegm = mShow ? new cTimerSegm(this) : nullptr ;
     mPhProj.FinishInit();
 
+    mPhProj.AssertAtLeastOneTiePModeIsInit();
+
     mBitTmp0 =   mGr.AllocBitTemp();
     mSubGrMST.mFlag = mBitTmp0;
 
@@ -356,7 +358,9 @@ int cAppli_SelectPairOriRel::Exe()
                 mGr.AddEdge(aV1,aV2,anAOr,anAOr,anAS);
             }
         }
+        StdOut() <<"."<<std::flush;
     }
+    StdOut() <<"\n";
 
 
 
@@ -430,7 +434,7 @@ int cAppli_SelectPairOriRel::Exe()
    // delete mTimeSegm;
 
 
-    StdOut() << " Eges: ["
+    StdOut() << " Edges: ["
               <<   " Tot=" << mGr.AllEdges().size()
               <<   " Sel="   <<    aSetOfPair.size()
               << "]"

@@ -532,7 +532,7 @@ void cCamSimul::BenchHierchBA(cTimerSegm * aTS,
         aMk3.SaveGlobSol();
 
         auto aSolCams = aMemPhProj.SensorMap();
-        double aErrTr = CompareWithGT(aScene.mCamSim->ListCam(), aSolCams);
+        double aErrTr = CompareWithGT(aScene.mCamSim->ListCam(), aSolCams);StdOut() << "ErrTrAvg=" << aErrTr << "\n";
         MMVII_INTERNAL_ASSERT_bench(aErrTr < 1e-2, "BenchHierchBA: BA from GT should give near-zero error on perfect data");
     }
 }

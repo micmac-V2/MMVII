@@ -30,16 +30,31 @@ template<> cE2Str<eOpAff>::tMapE2Str cE2Str<eOpAff>::mE2S
            };
 
 
+template<> cE2Str<eModeImaDepth>::tMapE2Str cE2Str<eModeImaDepth>::mE2S
+           {
+               {eModeImaDepth::eZGround,"ZGround"},
+               {eModeImaDepth::ePlaneSweep,"PlaneSweep"},
+               {eModeImaDepth::eSphere,"Sphere"}
+           };
+
+template<> cE2Str<eStepOriRelPipeline>::tMapE2Str cE2Str<eStepOriRelPipeline>::mE2S
+           {
+               {eStepOriRelPipeline::eSelectSets,"SelectSet"},
+               {eStepOriRelPipeline::eOriPairs,"OriPairs"},
+               {eStepOriRelPipeline::eOriTriplets,"OriTriplet"},
+               {eStepOriRelPipeline::eOriAll,"OriAll"}
+           };
+
+
 template<> cE2Str<eProjPC>::tMapE2Str cE2Str<eProjPC>::mE2S
            {
                {eProjPC::eStenope,"Stenope"},
                {eProjPC::eFE_EquiDist,"FE_EquiDist"},
                {eProjPC::eFE_EquiSolid,"FE_EquiSolid"},
-               {eProjPC::eStereroGraphik,"StereroGraphik"},
-               {eProjPC::eOrthoGraphik,"OrthoGraphik"},
+               {eProjPC::eStereoGraphic,"StereoGraphic"},
+               {eProjPC::eOrthoGraphic,"OrthoGraphic"},
                {eProjPC::eEquiRect,"EquiRect"}
            };
-
 
 template<> cE2Str<eSysCo>::tMapE2Str cE2Str<eSysCo>::mE2S
            {
@@ -92,7 +107,7 @@ template<> cE2Str<eTA2007>::tMapE2Str cE2Str<eTA2007>::mE2S
                 {eTA2007::DirProject,"DP"},
                 {eTA2007::FileDirProj,"FDP"},
                 {eTA2007::FileImage,"Im"},
-                {eTA2007::FileTSL,"TSL"},
+                {eTA2007::FileTLS,"TLSScan"},
                 {eTA2007::FileCloud,"Cloud"},
                 {eTA2007::FileDmp,"Dmp"},
                 {eTA2007::File3DRegion,"3DReg"},
@@ -118,7 +133,7 @@ template<> cE2Str<eTA2007>::tMapE2Str cE2Str<eTA2007>::mE2S
                 {eTA2007::Clino,"Clino"},
                 {eTA2007::TypeInstr,"Instrum"},
                 {eTA2007::MeasureClino,"MeasureClino"},
-                {eTA2007::StaticLidar,"StaticLidar"},
+                {eTA2007::TLS,"TLS"},
                 {eTA2007::OriRel,"OriRel"},
                 {eTA2007::Topo,"Topo"},
                 {eTA2007::SysCo,"SysCo"},
@@ -131,6 +146,7 @@ template<> cE2Str<eTA2007>::tMapE2Str cE2Str<eTA2007>::mE2S
                 {eTA2007::AllowedValues,"Allowed"},
                 {eTA2007::Internal,"##Intern"},
                 {eTA2007::Tuning,"##Tune"},
+                {eTA2007::ExternalCall,"##ExternalCall"},
                 {eTA2007::Global,"##Glob"},
                 {eTA2007::Shared,"##Shar"},
                 {eTA2007::CanRepeat,"##CanRepeat"},
@@ -182,7 +198,7 @@ template<> cE2Str<eApDT>::tMapE2Str cE2Str<eApDT>::mE2S
                 {eApDT::Radiom,"Radiom"},
                 {eApDT::Ply,"Ply"},
                 {eApDT::MMVIICloud,"MMVIICloud"},
-                {eApDT::StaticScan,"StaticScan"},
+                {eApDT::TLS,"TLS"},
                 {eApDT::Topo,"Topo"},
                 {eApDT::None,"None"},
                 {eApDT::ToDef,"ToDef"},
@@ -253,6 +269,7 @@ template<> cE2Str<eTyUEr>::tMapE2Str cE2Str<eTyUEr>::mE2S
                 {eTyUEr::eNoFocaleEqui35,"NoFocaleEqui35"},
                 {eTyUEr::eNoNumberPixel,"NoNumberPixel"},
                 {eTyUEr::eNoCameraName,"NoCameraName"},
+                {eTyUEr::eNoTiePOrEquiv,"NoTieP_MulTiep_ObjMesInstr"},
                 {eTyUEr::eMultipleTargetInOneImage,"MultipleTargetInOneImage,"},
                 {eTyUEr::eSysCo,"SysCo"},
                 {eTyUEr::eConstraintsError,"ConstraintsError"},
@@ -283,6 +300,13 @@ template<> cE2Str<eModeEpipMatch>::tMapE2Str cE2Str<eModeEpipMatch>::mE2S
                 {eModeEpipMatch::eMEM_NoMatch,"NoMatch"}
            };
 
+template<> cE2Str<eModeGeom>::tMapE2Str cE2Str<eModeGeom>::mE2S
+    {
+        {eModeGeom::eGEOM_DEPTH,"DEPTH"},
+        {eModeGeom::eGEOM_EPIP,"EPIP"}
+    };
+
+
 template<> cE2Str<eTyUnitAngle>::tMapE2Str cE2Str<eTyUnitAngle>::mE2S
            {
                 {eTyUnitAngle::eUA_radian,"radian"},
@@ -305,6 +329,18 @@ template<> cE2Str<eTypeDBCam>::tMapE2Str cE2Str<eTypeDBCam>::mE2S
                 {eTypeDBCam::eGlobalMMVII,"GlobalMMVII"}
            };
 
+template<> cE2Str<eDistrVirTPs>::tMapE2Str cE2Str<eDistrVirTPs>::mE2S
+    {
+        {eDistrVirTPs::e5Pts,"5Pts"},
+        {eDistrVirTPs::e9Pts,"9Pts"},
+        {eDistrVirTPs::e27Pts,"27Pts"}
+    };
+
+template<> cE2Str<eTriCandPool>::tMapE2Str cE2Str<eTriCandPool>::mE2S
+    {
+        {eTriCandPool::eAllOriTri,"AllOriTri"},
+        {eTriCandPool::eCycleSel,"CycleSel"}
+    };
 
 template<> cE2Str<eModeFusionData>::tMapE2Str cE2Str<eModeFusionData>::mE2S
            {
@@ -377,6 +413,18 @@ bool ModResBund_IsModeGen(eModResBund aMode)
     return  ((int) aMode <= (int) eModResBund::eProduct) ;
 }
 
+int NbPtsOfDistrib(eDistrVirTPs aType)
+{
+    switch (aType)
+    {
+    case eDistrVirTPs::e5Pts : return 5; break;
+    case eDistrVirTPs::e9Pts : return 9; break;
+    case eDistrVirTPs::e27Pts : return 27; break;
+    default : MMVII_INTERNAL_ERROR("NbPtsOfDistrib: unhandled eDistrVirTPs value");
+    }
+
+    return 0.0;
+}
 
 template<> cE2Str<eMTDIm>::tMapE2Str cE2Str<eMTDIm>::mE2S
            {
@@ -584,6 +632,10 @@ void BenchEnum(cParamExeBench & aParam)
 {
     if (! aParam.NewBench("Enum")) return;
 
+    TplBenchEnum<eModeImaDepth>();
+
+    TplBenchEnum<eStepOriRelPipeline>();
+
     TplBenchEnum<eProjPC>();
     TplBenchEnum<eSysCo>();
     TplBenchEnum<eTopoObsSetType>();
@@ -616,6 +668,7 @@ void BenchEnum(cParamExeBench & aParam)
     TplBenchEnum<eTypeDBCam>();
     TplBenchEnum<eTyInstr>();
     TplBenchEnum<eTyCodeTarget>();
+    TplBenchEnum<eTriCandPool>();
 
 
     aParam.EndBench();
@@ -841,6 +894,13 @@ cCollecSpecArg2007 & cCollecSpecArg2007::operator << (tPtrArg2007 aVal)
     return *this;
 }
 
+cCollecSpecArg2007 & cCollecSpecArg2007::operator << (cCollecSpecArg2007& aCSA)
+{
+   MMVII_INTERNAL_ASSERT_always(this==&aCSA," cCollecSpecArg2007::operator << (cCollecSpecArg2007&)");
+    return *this;
+}
+
+
 /*
 cCollecSpecArg2007 & cCollecSpecArg2007::operator << (const std::string & aComment)
 {
@@ -868,11 +928,8 @@ void cCollecSpecArg2007::clear()
    mV.clear();
 }
 
-tVecArg2007 & cCollecSpecArg2007::Vec()
-{
-   return mV;
-}
-
+tVecArg2007 & cCollecSpecArg2007::Vec(){   return mV;}
+const tVecArg2007 & cCollecSpecArg2007::Vec() const {   return mV;}
 
 
 MACRO_INSTANTIATE_ARG2007(char)
@@ -1028,6 +1085,12 @@ std::string ToStr(int aVal, int aSzMin) {
         aRes = "-" + aRes;
     return aRes;
 }
+
+std::string ToStrIntFixNbDigit(const std::string & aName,int aNbDigit)
+{
+   return   ToStr(cStrIO<int>::FromStr(aName),aNbDigit);
+}
+
 
 /*
 std::string  ToS_NbDigit(int aNb,int aNbDig,bool AcceptOverFlow)
@@ -1254,6 +1317,66 @@ std::vector<std::string> Str2VStr(const std::string & aS)
    return cStrIO<std::vector<std::string>>::FromStr(aS);
 }
 
+
+/*
+template <>  std::string cStrIO<std::pair<std::string,std::string>>::ToStr(const std::pair<std::string,std::string>  & aV)
+{
+    std::string aS1 =  cStrIO<std::string>::ToStr(aV.first);
+    std::string aS2 =  ToStr(aV.second);
+    std::string aS12  = aS1+aS2;
+    return  aS12;
+}*/
+
+
+
+//template <>  t2S cStrIO<t2S>::FromStr(const std::string & aStr, bool ExceptionOnError);
+#define MACRO_INSTANTITATE_STRIO_PAIR_TYPE(TYPE1,TYPE2)\
+template <>  std::string cStrIO<std::pair<TYPE1,TYPE2>>::ToStr(const std::pair<TYPE1,TYPE2>  & aV)\
+{\
+    std::string aS1 =  cStrIO<TYPE1>::ToStr(aV.first);\
+    std::string aS2 =  cStrIO<TYPE2>::ToStr(aV.second);\
+    std::string aS12  = aS1+aS2;\
+    return  "["+ aS1+ "," +aS2+"]";\
+}\
+template <>  std::pair<TYPE1,TYPE2> cStrIO<std::pair<TYPE1,TYPE2>>::FromStr(const std::string & aStr, bool ExceptionOnError)\
+{\
+    std::vector<std::string> aV2S = cStrIO<std::vector<std::string>>::FromStr(aStr,ExceptionOnError);\
+    if (aV2S.size()!=2)\
+        ExceptionOrError(ExceptionOnError,eTyUEr::eUnClassedError,"Bad size for pair, got :"+ cStrIO<int>::ToStr(aV2S.size()));\
+    TYPE1 aV1 = cStrIO<TYPE1>::FromStr(aV2S.at(0),ExceptionOnError);\
+    TYPE2 aV2 = cStrIO<TYPE2>::FromStr(aV2S.at(1),ExceptionOnError);\
+    return std::pair<TYPE1,TYPE2>(aV1,aV2);\
+}\
+template <>  std::string cStrIO<std::pair<TYPE1,TYPE2>>::msNameType() \
+{ return  std::string("std::pair<") + cStrIO<TYPE1>::msNameType() + "," + cStrIO<TYPE2>::msNameType()+">" ;}
+
+
+
+MACRO_INSTANTITATE_STRIO_PAIR_TYPE(std::string,std::string)
+MACRO_INSTANTITATE_STRIO_PAIR_TYPE(std::string,tREAL8)
+
+
+#define MACRO_INSTANTITATE_STRIO_MAP_TYPE(TYPE1,TYPE2)\
+template <>  std::string cStrIO<std::map<TYPE1,TYPE2>>::ToStr(const std::map<TYPE1,TYPE2>  & aMap)\
+{\
+    std::vector<std::pair<TYPE1,TYPE2>> aVec(aMap.begin(),aMap.end());\
+    return  Vect2Str(aVec);\
+}\
+template <>  std::map<TYPE1,TYPE2> cStrIO<std::map<TYPE1,TYPE2>>::FromStr(const std::string & aStr, bool ExceptionOnError)\
+{\
+   std::map<TYPE1,TYPE2>  aRes;\
+   std::vector<std::string> aVStr = cStrIO<std::vector<std::string>>::FromStr(aStr,ExceptionOnError);\
+   for (const auto aStr : aVStr)\
+       aRes.insert( cStrIO<std::pair<TYPE1,TYPE2>>::FromStr(aStr));\
+    return aRes;\
+}\
+template <>  std::string cStrIO<std::map<TYPE1,TYPE2>>::msNameType() \
+{ return  std::string("std::map<") + cStrIO<TYPE1>::msNameType() + "," + cStrIO<TYPE2>::msNameType()+">" ;}
+
+
+MACRO_INSTANTITATE_STRIO_MAP_TYPE(std::string,std::string)
+MACRO_INSTANTITATE_STRIO_MAP_TYPE(std::string,tREAL8)
+
 /* ==================================== */
 /*                                      */
 /*         StructuredArg                */
@@ -1438,6 +1561,8 @@ void BenchStrIO(cParamExeBench & aParam)
 /*                                      */
 /* ==================================== */
 
+MACRO_INSTANTIATE_STRIO_ENUM(eModeImaDepth,"ModeImaDepth")
+
 MACRO_INSTANTIATE_STRIO_ENUM(eApF,"ApF")
 MACRO_INSTANTIATE_STRIO_ENUM(eApDT,"ApDT")
 MACRO_INSTANTIATE_STRIO_ENUM(eTyNums,"TypeNum")
@@ -1451,6 +1576,7 @@ MACRO_INSTANTIATE_STRIO_ENUM(eTopoObsType,"TopoObsType")
 MACRO_INSTANTIATE_STRIO_ENUM(eTopoStOriStat,"TopoStOriStat")
 MACRO_INSTANTIATE_STRIO_ENUM(eOpAff,"OpAff")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeEpipMatch,"ModeEpiMatch")
+MACRO_INSTANTIATE_STRIO_ENUM(eModeGeom,"ModeGeom")
 MACRO_INSTANTIATE_STRIO_ENUM(eModePaddingEpip,"ModePadEpip")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeCaracMatch,"ModeCaracMatch")
 MACRO_INSTANTIATE_STRIO_ENUM(eDCTFilters,"DCTFilters")
@@ -1475,6 +1601,9 @@ MACRO_INSTANTIATE_STRIO_ENUM(eModeSSR,"ModeSRR")
 MACRO_INSTANTIATE_STRIO_ENUM(eImatchCrit,"ImatchCrit")
 MACRO_INSTANTIATE_STRIO_ENUM(eTargetDistanceEstim,"TargetDistanceEstim")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeWeighter,"ModeWeighter")
+MACRO_INSTANTIATE_STRIO_ENUM(eDistrVirTPs,"DistrVirTPs")
+MACRO_INSTANTIATE_STRIO_ENUM(eTriCandPool,"TriCandPool")
 
+MACRO_INSTANTIATE_STRIO_ENUM(eStepOriRelPipeline,"StepOriRelPipeline")
 
 };

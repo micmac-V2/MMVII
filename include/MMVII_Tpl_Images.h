@@ -2,6 +2,7 @@
 #define  _MMVII_Tpl_Images_H_
 
 #include "MMVII_Matrix.h"
+#include "MMVII_Tpl_Images.h"
 
 namespace MMVII
 {
@@ -43,6 +44,10 @@ template<class T1,class T2,class T3,int Dim>     // I1 = I2 * V3
    void MulImageCsteInPlace(cDataTypedIm<T1,Dim> & aI1,const cDataTypedIm<T2,Dim> & aI2,const T3 & aV3);
 template<class T2,class T3,int Dim>     //  I2 *= V3
    void SelfMulImageCsteInPlace(cDataTypedIm<T2,Dim> & aI2,const T3 & aV3);
+
+template<class T1,class T2,class T3,int Dim>     // I1 += I2 * V3
+      void AddMulImageCsteInPlace(cDataTypedIm<T1,Dim> & aI1,const cDataTypedIm<T2,Dim> & aI2,const T3 & aV3);
+
 template<class T1,class T2,class T3>
    cIm2D<T1> MulImageCste(T1* /*Type specifier*/ ,const cIm2D<T2> & aI2,const  T3 & aV3); // return I2 * V3
 template<class T2,class T3>   cIm2D<T2> operator * (const cIm2D<T2> & aI2,const  T3 & aV3)  ;
@@ -249,9 +254,23 @@ template<class T1,class T2,class T3,int Dim>
 template<class T2,class T3,int Dim>
    void SelfMulImageCsteInPlace(cDataTypedIm<T2,Dim> & aI2,const T3 & aV3)
 {
+    if (aV3==T3(1.0))
+        return;
     for (int aK=0 ; aK<aI2.NbElem() ; aK++)
         aI2.GetRDL(aK) *=  aV3;
 }
+
+
+template<class T1,class T2,class T3,int Dim>
+         void AddMulImageCsteInPlace(cDataTypedIm<T1,Dim> & aI1,const cDataTypedIm<T2,Dim> & aI2,const T3 & aV3)
+{
+    aI1.AssertSameArea(aI2);
+
+    for (int aK=0 ; aK<aI1.NbElem() ; aK++)
+        aI1.GetRDL(aK) += aI2.GetRDL(aK) * aV3;
+}
+
+
 template<class T2,class T3,int Dim>
    void operator *=(cDataTypedIm<T2,Dim> & aI2,const T3 & aV3) {SelfMulImageCsteInPlace(aI2,aV3); }
 
@@ -443,6 +462,7 @@ template<class T1,int Dim>
     }
 }
 
+
 template<class TOper,class T1,int Dim>
    cPtxd<int,Dim> WhichMinMax(const TOper & Op, const cDataTypedIm<T1,Dim> & aIm)
 {
@@ -484,34 +504,7 @@ template<class T1> tREAL8  cDataIm1D<T1>::AvgInterv(int aX0,int aX1) const
    return SomInterv(aX0,aX1) / double(aX1-aX0);
 }
 
-/*****************************************************/
-/*                                                   */
-/*          NORMALIZATION                            */
-/*                                                   */
-/*****************************************************/
 
-template<class T,int Dim>
-   void NormalizedAvgDev(cDataTypedIm<T,Dim> & aIm,tREAL8 aEpsilon,tREAL8 aMul=1.0)
-{
-    cComputeStdDev<tREAL8>  aCSD;
-    for (int aK=0 ; aK<aIm.NbElem() ; aK++)
-    {
-        aCSD.Add(1.0,aIm.GetRDL(aK));
-    }
-    aCSD = aCSD.Normalize(aEpsilon);
-    for (int aK=0 ; aK<aIm.NbElem() ; aK++)
-    {
-        T& aV = aIm.GetRDL(aK);
-        aV = aCSD.NormalizedVal(aV) * aMul;
-    }
-}
-
-template<class T>  cIm2D<T> NormalizedAvgDev(const cIm2D<T> & aIm,tREAL8 aEpsilon)
-{
-    cIm2D<T> aRes = aIm.Dup();
-    NormalizedAvgDev(aRes.DIm(),aEpsilon);
-    return aRes;
-}
 
 
 template <class TFonc,class TMasq>
@@ -571,15 +564,25 @@ template <const int Dim> std::vector< cPtxd<tREAL8,Dim> > ToR(const std::vector<
 */
 
 
-template <class Type> typename tBaseNumTrait<Type>::tBase SumIm(const cDataIm2D<Type>& aDIm,cRect2 aRect)
+template <class Type> typename tElemNumTrait<Type>::tBig SumIm(const cDataIm2D<Type>& aDIm,cRect2 aRect)
 {
-    typename tBaseNumTrait<Type>::tBase aRes = 0;
+    typename tElemNumTrait<Type>::tBig aRes = 0;
 
     for (const auto & aPix : aRect)
         aRes += aDIm.GetV(aPix);
 
     return aRes;
 }
+
+
+template <class Type,const int Dim> typename tElemNumTrait<Type>::tBig SumIm(const cDataTypedIm<Type,Dim>& aDI)
+{
+    typename tElemNumTrait<Type>::tBig aRes = 0;
+    for (int aK=1 ; aK<aDI.NbElem() ; aK++)
+        aRes += aDI.GetRDL(aK);
+    return aRes;
+}
+
 
 
 /*****************************************************/

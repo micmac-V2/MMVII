@@ -9,7 +9,7 @@
 #include "MMVII_BundleAdj.h"
 #include "MMVII_Clino.h"
 #include "MMVII_SysSurR.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 #include "MMVII_Tpl_ElemStrToVal.h"
 
 using namespace NS_SymbolicDerivative;
@@ -20,6 +20,8 @@ class cBA_Topo;
 class cMMVII_BundleAdj;
 class cBA_ArboTriplets;
 class cBA_LidarPhotogra;
+class cBA_TLS;
+class cBA_TLS_PhotoTieP;
 class cBA_TieP;
 class cBA_GCP;
 //class cBA_Clino;
@@ -163,7 +165,7 @@ struct cSharedIPParam
  *
  *    W(R) =
  *          0 if R>Thrs
- *          1/Sigma0^2  * (1/(1+ (R2/SigmaAtt2)^(Exp/2)))
+ *          1/Sigma0^2  * (1/sqrt(1+ (R2/SigmaAtt2)^Exp))
  *
  */
 
@@ -181,13 +183,13 @@ class cStdWeighterResidual : public cBasicWeighter<tREAL8>
          tStdVect WeightOfResidual(const tStdVect &) const override;
 
      private :
-       // W(R) =  1/Sigma0^2  * (1/(1+ (R2/SigmaAtt2)^(Exp/2)))  ;  W(R) =0 if R>Thrs
+       // W(R) =  1/Sigma0^2  * (1/sqrt(1+ (R2/SigmaAtt2)^Exp))  ;  W(R) =0 if R>Thrs
          tREAL8   mWGlob;
          bool     mWithAtt;
          tREAL8   mSig2Att;
          bool     mWithThr;
          tREAL8   mSig2Thrs;
-         tREAL8   mExpS2;
+         tREAL8   mExp;
 };
 
 
@@ -496,24 +498,18 @@ class cBA_TieP
        cStdWeighterResidual     mTieP_Weighter;
 };
 
-//---------------------------------------------------------
 
+//---------------------------------------------------------
+//       Classes for Non-TLS point clouds
 
 /** "Helper" class for cBA_LidarPhotogra : for a given patch in one image, will store all the data on the points*/
 class cData1ImLidPhgr
 {
-    public :
-        std::string mScanAName;    //< origin scan id to get uk
-        std::string mScanBName;    //< secondary scan id to get uk (only for lidar/lidar adj)
-        size_t mKIm;  ///< number of the image where the patch is seen (only for lidar/im adj)
-        std::vector<std::pair<tREAL8,cPt2dr>> mVGr; ///< pair of radiometry/gradient, in image,  for each point of the patch
-};
-
-// record all data for each scan raster
-struct cStaticLidarBAData
-{
-    cStaticLidar *                 mLidarRaster;   //< raster representations of lidar
-    std::list<cLidarRasterPatch>   mLPatches;      //< all the patches data after size estimation and visibility
+public :
+    std::string mScanName;    //< origin scan id to get uk
+    size_t mKIm;  ///< number of the image where the patch is seen (only for TLS/im adj)
+    std::vector<std::pair<tREAL8,cPt2dr>> mVGr; ///< pair of radiometry/gradient, in image,  for each point of the patch
+    tREAL8 mW;
 };
 
 
@@ -583,7 +579,7 @@ class cBA_LidarPhotogra: public cBA_LidarBase
 
        /// Method for adding observations with Census Coeff as similatity criterion
        std::pair<int, tREAL8>  AddPatchCensus(const cBasicWeighter<tREAL8> &aWeighter, const std::vector<cPt3dr> & aVPatchPtGnd,
-                           const std::vector<cData1ImLidPhgr> &aVData, int aPatchNum) ;
+                                             const std::vector<cData1ImLidPhgr> &aVData, int aPatchNum) ;
 
        /// Method for adding observations with Normalized Centred Coefficent Correlation as similatity criterion
        virtual std::pair<int, tREAL8>  AddPatchCorrel(const cBasicWeighter<tREAL8> & aWeighter,const std::vector<cPt3dr> & aVPatchPtGnd,
@@ -625,59 +621,119 @@ protected:
     std::list<std::vector<int>>    mLPatchesI;      ///< set of patches as index in Tri, consituted by 3D points in a lidar scan
 };
 
-/**
- * common part for all raster-based lidar adj
-*/
 
-class cBA_LidarRaster
-{
-public:
-    void CreateZbuffers(cPhotogrammetricProject *aPhProj, const cMMVII_BundleAdj &aBA, bool aOnScans, bool aDebug); ///< on images or on scans
+//---------------------------------------------------------------------------------
+//                Terrestrial Laser Scanning (TLS)
 
-protected:
-    std::vector<cStaticLidarBAData>   mVScans;      ///< vector of raster representations of lidar
-    std::map<std::string, int>        mIndexesScans; ///< indexes in mVScans
-    std::map<std::string,cIm2D<tREAL4>> mMapZbuf; ///< fusion of all zbuffers for one image/scan B name
-    std::map<std::string,std::unique_ptr<cBasicWeighter<tREAL8>>> mWeightersMap;   ///< map from "nameScanA-nameScanB" to the appropriate weighter
-    tREAL8                            mThreshold, mThresholdInit, mThresholdFinal;   ///< distance where scan points are supposed to be hidden
-    std::map<std::pair<std::string,std::string>, int> mMapNbUsedPatches; // indexed by scan/im names (name_a, name_b). Number of patches used for this couple
-};
-
-/**
- * uses lidar raster geometry, with unknown pose
-*/
-
-class cBA_LidarPhotograRaster : public cBA_LidarPhotogra, public cBA_LidarRaster
+/** "Helper" class: for a given patch in one image, will store all the data on the points*/
+class cData1ImTLSPhgr
 {
 public :
+    std::string mScanAName;    //< origin scan id to get uk
+    std::string mScanBName;    //< secondary scan id to get uk (only for TLS/TLS adj)
+    size_t mKIm;  ///< number of the image where the patch is seen (only for TLS/im adj)
+    std::vector<std::pair<tREAL8,cPt2dr>> mVGr; ///< pair of radiometry/gradient, in image,  for each point of the patch
+    tREAL8 mW;
+};
+
+// record all data for each scan raster
+struct cTLSBAData
+{
+    cTLS *  mLidarRaster;                        //< raster representations of lidar
+    std::list<cTLSPatch> mLPatches;      //< all the patches data after size estimation and visibility
+};
+
+
+/**
+ * base class for raster-based TLS adj
+ */
+class cBA_TLS_base
+{
+public :
+    /// constructor, take the global bundle struct + sigma factor + interpolator spec
+    cBA_TLS_base(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, const std::string & aPatScan,
+                 double aSigma, const std::vector<std::string> & aInterp);
+    /// destuctor, free interopaltor, calculator ....
+    virtual ~cBA_TLS_base();
+    void CreateZbuffers(cPhotogrammetricProject *aPhProj, const cMMVII_BundleAdj &aBA, bool aOnScans, bool aDebug); ///< on images or on scans
+    virtual void UpdateWeightersMap()=0; // create or update map, on each iteration
+
+protected :
+    std::vector<cTLSBAData>   mVScans;      ///< vector of raster representations of lidar
+
+    std::map<std::string,cIm2D<tREAL4>> mMapZbuf; ///< fusion of all zbuffers for one image/scan B name
+    cPhotogrammetricProject *      mPhProj;         // Photogrammetric project
+    cMMVII_BundleAdj&              mBA;             ///< The global bundle adj structure
+    std::vector<std::string>       mParamInterpol;  ///< the interpol parameters, to be able to modify it
+    cDiffInterpolator1D *          mInterp;         ///< Interpolator, used to extract  Value & Grad of images
+    cCalculator<double>  *         mEq;      ///< Calculator used for constrain the pose from image obs
+    cWeightAv<tREAL8,tREAL8>       mLastResidual;   ///< Accumulate the radiometric residual
+    double                         mWFactor;          ///< weight for observations
+    size_t                         mNbUsedPoints;   ///< number of lidar used points
+    size_t                         mNbUsedObs;      ///< number of lidar obs used
+    size_t                         mNbUsableObs;      ///< number of lidar obs that could have been used (remove widely false)
+    std::map<std::string, int>     mIndexesScans; ///< indexes in mVScans
+    std::map<std::string,std::unique_ptr<cBasicWeighter<tREAL8>>> mDistWeightersMap;   ///< map from "nameScan" or "nameScanA-nameScanB" to the appropriate weighter
+    std::map<std::pair<std::string,std::string>, int> mMapNbUsedPatches; // indexed by scan/im names (name_a, name_b). Number of patches used for this couple
+
+#ifdef SCANPHOTOSHOWPATCHES
+    std::map<std::string,cRGBImage> mMapPatchesRasters; ///< indexed by "nameA>nameB"
+#endif
+};
+
+
+/**
+ * raster-based TLS and photo adj by photometry
+ */
+class cBA_TLS_photometry : public cBA_TLS_base
+{
+public:
     /// constructor, take the global bundle struct + typed lidar/photogra parameters
-    cBA_LidarPhotograRaster(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, eImatchCrit aMode,
+    cBA_TLS_photometry(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, eImatchCrit aMode,
                             const std::string & aPatScan, double aSigma, const std::vector<std::string> & aInterp,
                             double aScaleInit, double aScaleFinal, double aThreshold, int aNbPtsPerPatch);
     /// destuctor, free interopaltor, calculator ....
-    virtual ~cBA_LidarPhotograRaster();
+    virtual ~cBA_TLS_photometry();
 
     /// add observation
-    virtual void AddObs() override;
+    void AddObs();
 
     void UpdateInterpolatorScale(const cMMVII_BundleAdj& aBA);
-    void UpdateWeightersMap(const cMMVII_BundleAdj &aBA, double aWFactor); // create or update map, on each iteration
-
-    std::pair<int, tREAL8>  AddPatchCorrel(const cBasicWeighter<tREAL8> & aWeighter,const std::vector<cPt3dr> & aVPatchPtGnd,
-                       const std::vector<cData1ImLidPhgr> &aVData, int aPatchNum) override;
+    void UpdateWeightersMap() override; // create or update map, on each iteration
 
 protected:
+    void InitEq(bool aScanPoseUk);
+
+    void Add1Patch(const cBasicWeighter<tREAL8> & aWeighter, const std::vector<cPt3dr> & aVPatchPtGnd,
+                   const std::string & aScanName, const std::unordered_set<std::string> &aHiddenOnImage,
+                   int aPatchNum);
+
+    // AddPatch* returns (number of images used, squared mean residual)
+    /// Method for adding observations with radiometric differences as similatity criterion
+    std::pair<int, tREAL8> AddPatchDifRad(const cBasicWeighter<tREAL8> & aWeighter, const std::vector<cPt3dr> & aVPatchPtGnd,
+                                          const std::vector<cData1ImTLSPhgr> &aVData, int aPatchNum) ;
+
+    /// Method for adding observations with Census Coeff as similatity criterion
+    std::pair<int, tREAL8>  AddPatchCensus(const cBasicWeighter<tREAL8> &aWeighter, const std::vector<cPt3dr> & aVPatchPtGnd,
+                                          const std::vector<cData1ImTLSPhgr> &aVData, int aPatchNum) ;
+
+    /// Method for adding observations with Normalized Centred Coefficent Correlation as similatity criterion
+    std::pair<int, tREAL8>  AddPatchCorrel(const cBasicWeighter<tREAL8> & aWeighter,const std::vector<cPt3dr> & aVPatchPtGnd,
+                                                  const std::vector<cData1ImTLSPhgr> &aVData, int aPatchNum) ;
     virtual void SetVUkVObs
         (const cPt3dr&           aPGround,
          std::vector<int> *      aVIndUk,
          std::vector<tREAL8> &   aVObs,
-         const cData1ImLidPhgr & aData,
+         const cData1ImTLSPhgr & aData,
          int                     aKPt
-         ) override;
-    tREAL8                            mScaleInit, mScaleFinal;   ///< scale interpolator scale, dependent on the iteration number
+         );
 
+    eImatchCrit                    mModeSim;        ///< type of similarity used
+    bool                           mPertRad;        ///< do we pertubate the radiometry (simulation & test)
+    size_t                         mNbPointByPatch; ///< (approximate) required number of point /patch
+    cVarThreshold                  mVarScale;
+    tREAL8                         mThreshold;
 };
-
 
 struct cWeighterParam
 {
@@ -686,53 +742,89 @@ struct cWeighterParam
 
     ARG2007_STRUCT_FIELDS (
         Mode,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter mode"}}),
-        VParams,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter params, some expressed relative to current threshold : Expl=[], Std=[SigAtt_factor,Exp], Lin=[final_Th_factor]"}})
+        VParams,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter params, some expressed relative to current threshold : Std=[SigAtt_factor,Exp], Lin=[final_Th_factor]"}})
         )
+
+    cBasicWeighter<tREAL8> * MakeWeighter(double aCurrThreshold, double aSigma) const;
 };
 
 
 /**
- * Class for adjustment between two lidar scans
+ * Class for adjustment between raster-based TLS
  */
-
-
-class cBA_LidarLidarRaster: public cBA_LidarBase, public cBA_LidarRaster
+class cBA_TLS_TLS : public cBA_TLS_base
 {
 public :
     /// constructor, take the global bundle struct + typed lidar/lidar parameters
-    cBA_LidarLidarRaster(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, const std::string & aPatScan,
-                         double aSigma, double aThresholdInit, double aThresholdFinal,
-                         double aNormalTolDeg, const std::vector<std::string> & aInterpD, const cWeighterParam & aWParam);
+    cBA_TLS_TLS(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, const std::string & aPatScan,
+                double aSigma, const cPt2dr & ThresholdDistInitFinal, const cPt2dr &ThresholdAngInitFinal,
+                const std::vector<std::string> & aInterpD, const cWeighterParam & aWParamD, const cWeighterParam & aWParamA);
     /// destuctor, free interopaltor, calculator ....
-    virtual ~cBA_LidarLidarRaster();
+    virtual ~cBA_TLS_TLS();
 
     /// add observation
-    void AddObs() override;
+    void AddObs();
 
-    void UpdateWeightersMap(const cMMVII_BundleAdj &aBA, double aWFactor); // create or update map, on each iteration
+    void UpdateWeightersMap() override; // create or update map, on each iteration
 
 protected :
     /**  Add observation for 1 Patch of point */
-    tREAL8 Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLidarBAData & aScanData); // returns min residual for this point
+    tREAL8 Add1Patch(const cTLSPatch &aPatch, const cTLSBAData & aScanData); // returns min residual for this point
 
-    void AddPatchDist(const cPt3dr &aPGround, const std::vector<cData1ImLidPhgr> &aVData) ;
+    void AddPatchDist(const cPt3dr &aPGround, const std::vector<cData1ImTLSPhgr> &aVData) ;
 
     void SetVUkVObs
         (const cPt3dr&           aPGround,
          std::vector<int> *      aVIndUk,
          std::vector<tREAL8> &   aVObs,
-         const cData1ImLidPhgr &  aData,
+         const cData1ImTLSPhgr &  aData,
          int                     aKPt
-         ) override;
+         );
 
-    tREAL8 mNormalDiffMinCos = cos(15*M_PI/180);
-    cWeighterParam mWParam;
+    std::unique_ptr<cBasicWeighter<tREAL8>> mWeighterAngle;
+    cWeighterParam mWParamDist;
+    cWeighterParam mWParamAng;
+    cVarThreshold mDistThreshold;
+    cVarThreshold mAngThreshold;
+    double mCurrDistThreshold;
+    double mCurrAngThreshold;
 
 #ifdef SCANSCANSHOWPATCHES
     std::map<std::string,cIm2D<tREAL4>> mMapPatchesRasters; ///< indexed by "nameA>nameB"
 #endif
 };
 
+/**
+ * Class for adjustment of raster-based TLS and photo tie points
+ */
+class cBA_TLS_PhotoTieP: cBA_TLS_base
+{
+public:
+    cBA_TLS_PhotoTieP(cPhotogrammetricProject* aPhProj, cMMVII_BundleAdj* aBA, const std::string & aPatScan,
+                      double aSigma, const cPt2dr & aThresholdDistInitFinal,
+                      const std::vector<std::string> &aInterpD, const cWeighterParam & aWParamD);
+    /// destuctor, free interopaltor, calculator ....
+    virtual ~cBA_TLS_PhotoTieP();
+    void UpdateWeightersMap() override; // create or update map, on each iteration
+
+    /// add observation for one TieP
+    void AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const MMVII::cPt3dr &aAvgCamDir);
+    void ShowStats(); // display stats and reset them
+protected:
+    void SetVUkVObs
+        (const cPt3dr&           aTiePGround,
+         cTLS *          aScanB,
+         std::vector<int> *      aVIndUk,
+         std::vector<tREAL8> &   aVObs
+         , MMVII::tREAL8 aDist, MMVII::cPt2dr &aGrad);
+
+    cVarThreshold mDistThreshold;
+    double mCurrDistThreshold;
+    cWeightAv<tREAL8> mWeigthedRes;
+    cWeighterParam mWParamDist;
+};
+
+//---------------------------------------------------------------------------------
 
 
 struct  cBundleBlocNamedVar
@@ -805,6 +897,7 @@ class cBA_ArboTriplets
         cSetInterUK_MultipeObj<tREAL8>                     mSetIntervUK;
         std::vector<cSensorCamPC*>                         mVCams;
         std::vector<cSensorImage*>                         mVSens;
+        std::map<const cPerspCamIntrCalib*,cPerspCamIntrCalib*> mMapCalibs;  ///< private copies of the calibrations (one per shared calibration), owned
         std::vector<cCalculator<double>*>                  mVEqCol;
         cResolSysNonLinear<tREAL8>*                        mSys;
         cComputeMergeMulTieP*                              mTPts;   ///< local tie-points subset
@@ -845,23 +938,25 @@ class cMMVII_BundleAdj
           cBA_GCP& getGCP() { return mGCP;}
 
           ///  ============  Add Lidar/Photogra ===============
-          bool AddStaticLidar(cStaticLidar* aStaticLidar);
+          bool AddTLS(cTLS* aTLS);
           void Add1AdjLidarPhotogra(eImatchCrit aMode, const std::string & aPlyFile, double aSigma,
                                     const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch);
-          void Add1AdjLidarPhoto(eImatchCrit aMode, const std::string & aPatScan, double aSigma,
+          void Add1AdjTLSPhoto(eImatchCrit aMode, const std::string & aPatScan, double aSigma,
                                  const std::vector<std::string> & aInterp, double aScaleInit, double aScaleFinal,
                                  double aThreshold, int aNbPtsPerPatch);
-          void Add1AdjLidarLidar(const std::string & aPatScan, double aSigma, double aThresholdInit,
-                                 double aThresholdFinal, double aNormalTolDeg, const std::vector<std::string> & aInterpD, const cWeighterParam &aWParam);
+          void Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, const cPt2dr & aThresholdDistInitFinal,
+                             const cPt2dr & aThresholdAngInitFinal, const std::vector<std::string> & aInterpD,
+                             const cWeighterParam &aWParamDist, const cWeighterParam &aWParamAngle);
 
+          void AddAdjTLS_PhotoTieP(const std::string & aPatScan, double aSigma, const MMVII::cPt2dr &aThresholdDistInitFinal, const std::vector<std::string> & aInterpD, const cWeighterParam &aWParamDist);
           ///  ============  Add multiple tie point ============
-          void AddMTieP(const std::string & aName,cComputeMergeMulTieP  * aMTP,const cStdWeighterResidual & aWIm);
+          void AddMTieP(const std::string & aName, cComputeMergeMulTieP  * aMTP, const cStdWeighterResidual & aWIm);
 
-          void Iterate(int aNbMaxIter, tREAL8 mLVM=0., bool aShow_Cond=false); // make all iterations
+          void Iterate(int aNbMaxIter, tREAL8 mLVM=0., bool aShow_Cond=false, bool aExportIntermediateOri=false); // make all iterations
 
           const std::vector<cSensorImage *> &  VSIm() const ;  ///< Accessor
           const std::vector<cSensorCamPC *> &  VSCPC() const;   ///< Accessor
-          const std::unordered_map<std::string, cStaticLidar*> & MapTSL() const; ///< Accessor
+          const std::unordered_map<std::string, cTLS*> & MapTLS() const; ///< Accessor
 
           /// Fix the %% for printing stat on tie-p residual
           void SetTiePShowPerMil(const std::vector<int> &);
@@ -966,7 +1061,7 @@ class cMMVII_BundleAdj
           std::vector<cPerspCamIntrCalib *>  mVPCIC;     ///< vector of all internal calibration 4 easy parse
           std::vector<cSensorCamPC *>        mVSCPC;      ///< vector of perspectiv  cameras
           std::vector<cSensorImage *>        mVSIm;       ///< vector of sensor image (PC+RPC ...)
-          std::unordered_map<std::string, cStaticLidar*>  mMapTSL;      ///< map of static lidar scans data for BA, indexed by scan name
+          std::unordered_map<std::string, cTLS*>  mMapTLS;      ///< map of static lidar scans data for BA, indexed by scan name
           //  std::vector<cCalculator<double> *> mVEqCol;     ///< vector of co-linearity equation -> replace by direct access
 
           cSetInterUK_MultipeObj<tREAL8>    mSetIntervUK;
@@ -998,7 +1093,9 @@ class cMMVII_BundleAdj
           cBA_Topo*              mTopo;  // TOPO
 
           std::vector<cBA_LidarPhotogra*>  mVBA_Lidar;
-          std::vector<cBA_LidarLidarRaster*>  mVBA_LidarLidar;
+          std::vector<cBA_TLS_photometry*>  mVBA_TLS_photo;
+          std::vector<cBA_TLS_TLS*>  mVBA_TLS_TLS;
+          cBA_TLS_PhotoTieP *        mBA_TLS_PhotoTieP;
 
                  // - - - - - - -   Reference poses- - - - - - - -
           std::vector<cSensorCamPC *>        mVCamRefPoses;      ///< vector of reference  poses if they exist

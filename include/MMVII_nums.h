@@ -28,6 +28,7 @@ tREAL8 RankWeigthedAverage(const std::vector<tREAL8>&,tREAL8 aPow,bool CosTransf
 
 tREAL8 AngleFromRad(eTyUnitAngle);
 tREAL8 AngleFromRad(tREAL8 aAngInRad,eTyUnitAngle);
+tREAL8 AngleToRad(tREAL8 aAngInRad,eTyUnitAngle);
 tREAL8 Rad2DMgon(tREAL8 aAngInRad);
 
 
@@ -315,6 +316,8 @@ template <> class tElemNumTrait<tU_INT1> : public tBaseNumTrait<tStdInt>
         static bool   Signed() {return false;}
         static eTyNums   TyNum() {return eTyNums::eTN_U_INT1;}
         typedef tREAL4   tFloatAssoc;
+        typedef tINT8    tBig;
+
 };
 template <> class tElemNumTrait<tU_INT2> : public tBaseNumTrait<tStdInt>
 {
@@ -391,6 +394,8 @@ template <> class tElemNumTrait<tREAL4> : public tBaseNumTrait<tStdDouble>
 template <> class tElemNumTrait<tREAL8> : public tBaseNumTrait<tStdDouble>
 {
     public :
+        static tREAL8 MaxVal() {return  std::numeric_limits<tREAL8>::max();}
+        static tREAL8 MinVal() {return  std::numeric_limits<tREAL8>::min();}
         static tREAL8 DummyVal() {return std::nan("");}
         static tREAL8 Accuracy() {return 1e-4;}
         static bool   Signed() {return true;} ///< Not usefull but have same interface
@@ -407,6 +412,15 @@ template <> class tElemNumTrait<tREAL16> : public tBaseNumTrait<tREAL16>
         typedef tREAL16  tFloatAssoc;
 };
 
+template<class Type> tREAL8 GlobCenteredValue()
+{
+    if (tElemNumTrait<Type>::Signed())
+        return 0.0;
+    else
+        return  static_cast<tREAL8>(std::numeric_limits<Type>::max()) / 2.0 ;
+}
+
+
     // ========================================================================
     //  tNumTrait class to be used
     // ========================================================================
@@ -422,6 +436,10 @@ class cVirtualTypeNum
        virtual bool V_IsInt()  const = 0;
        virtual bool V_Signed() const = 0;
        virtual int  V_Size()   const = 0;
+       virtual tREAL8  CenteredValue()   const = 0;
+//       virtual tREAL8  MaxVal()   const = 0;
+//       virtual tREAL8  MinVal()   const = 0;
+
        virtual eTyNums  V_TyNum() const = 0; ///< Used to check FromEnum, else ??
   
 
@@ -447,6 +465,12 @@ template <class Type> class tNumTrait : public tElemNumTrait<Type> ,
          bool V_Signed() const override {return  tETrait::Signed();}
          int  V_Size()   const override {return  sizeof(Type);}
          eTyNums  V_TyNum() const override {return  tETrait::TyNum();}
+
+
+         tREAL8  CenteredValue()   const override {return GlobCenteredValue<Type>() ;}
+        // tREAL8  MaxVal()   const override {return tElemNumTrait<Type>::MaxVal();}
+        // tREAL8  MinVal()   const override {return tElemNumTrait<Type>::MinVal();}
+        //  tREAL8  MinVal()   const = 0;
 
         // For these type rounding mean something
         static int RoundDownToType(const double & aV) {return tBaseNumTrait<tBase>::RoundDownToType(aV);}
@@ -725,6 +749,7 @@ template <class TypeIndex,class TypeVal,const bool IsMin> class cWhichExtrem
          }
          const TypeIndex & IndexExtre() const {AssertIsInit();return mIndexExtre;}
          const TypeVal   & ValExtre  () const {AssertIsInit();return mValExtre;}
+         void Reset() {mIsInit = false;}
      private :
          void  AssertIsInit() const
          {
@@ -964,6 +989,12 @@ cPt2di MaxRunLength(tU_INT4 aVal,size_t aPow2);
 cPt2di MaxRunLength(tU_INT4 aVal,size_t aPow2,std::vector<cPt2di> & aV0,std::vector<cPt2di> & aV1);
 /// Max of both run (0 and 1)
 size_t MaxRun2Length(tU_INT4 aVal,size_t aPow2);
+
+inline bool BitIsOn(tU_INT4 aFlagB,int aNumB) {return (aFlagB&(1<<aNumB)) !=0;}
+inline tU_INT4 SetBitOn(tU_INT4 aFlagB,int aNumB) {return aFlagB | (1<<aNumB);}
+inline tU_INT4 SetBitOff(tU_INT4 aFlagB,int aNumB) {return aFlagB &  (~ (1<<aNumB));}
+inline tU_INT4 FlagOfBit(int aNumB) {return  (1<<aNumB);}
+
 
 /// Low level function, read the pair Num->Code in a file
 void  ReadCodesTarget(std::vector<cPt2di> & aVCode,const std::string & aNameFile);

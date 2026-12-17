@@ -101,11 +101,17 @@ void BenchSysCo(cParamExeBench & aParam); ///< SysCo
 
 void BenchTopoComp(cParamExeBench & aParam); ///< Topo compensation
 
-void BenchTSL(cParamExeBench & aParam); ///< Static lidar
+void BenchTLS(cParamExeBench & aParam); ///< TLS
 
+void BenchRPCTxt(cParamExeBench & aParam); ///< Import of RPC text files: given model unchanged, missing one fitted, ground box
 void BenchEpipolar(cParamExeBench & aParam);
-void BenchEpipolarNoRPC(cParamExeBench & aParam); ///< Epipolar rectif for sensors with no native Z interval
-void BenchEpipolarZFromTieP(cParamExeBench & aParam); ///< Z interval inferred from tie points, incl. priority over ZIntv
+void BenchEpipolarCrop(cParamExeBench & aParam); ///< Crop, mask, slave crop and tiles of the epipolar resampling
+void BenchEpipolarZ(cParamExeBench & aParam); ///< Z interval of the epipolar rectification: sensor, tie points, ZIntv
+void BenchEpipolarPC(cParamExeBench & aParam); ///< Closed-form epipolar rectification of central perspective cameras, compared with the generic one
+void BenchEpipolarPCCmd(cParamExeBench & aParam); ///< EpipRectification and EpipResampling on central perspective cameras
+
+void BenchCloudEpipProjectOnGround(cParamExeBench & aParam); ///< Project a cloud on ground, using epipolar pairs, a disparity map and camera orientations
+void BenchRunCloudProjectOnGround(cParamExeBench & aParam); ///< Run Whole appli
 
 // void cAppli_MMVII_Bench::Bench_0000_String(); => Bench on string-split
 void BenchSerialization(cParamExeBench & aParam,const std::string & aDirOut,const std::string & aDirIn); ///< Bench on seriaization function
@@ -128,6 +134,10 @@ void BenchAPBI(cParamExeBench & aParam);
 void BenchFilterImage1(cParamExeBench & aParam);
 void BenchFilterLinear(cParamExeBench & aParam);
 void BenchGeom(cParamExeBench & aParam);
+void BenchApproxPoly(cParamExeBench & aParam);
+void BenchAutoCorrel(cParamExeBench & aParam);
+
+
 void BenchPlane3D();
 void BenchPlaneInter();
 
@@ -166,7 +176,7 @@ void Bench_MatEss(cParamExeBench & aParam); /// test that L1 solver is ok
 void Bench_ToHomMult(cParamExeBench & aParam); // Test conversion set pair Hom => Hom Multiple
 
 void Bench_HBA(cParamExeBench & aParam); // test hierarchical initial solution and BA
-
+void Bench_SelecTripletsCoverage(cParamExeBench & aParam); // test triplet selection by coverage and B/H
 
 
 void Bench_AlgoHongrois(cParamExeBench & aParam);
@@ -207,6 +217,16 @@ void BenchLstSqEstimUncert(cParamExeBench & aParam);
 void BenchValuatedGraph(cParamExeBench & aParam);
 void BenchGroupGraph(cParamExeBench & aParam);
 
+
+void BenchCodedTarget(cParamExeBench & aParam);
+
+
+/**  A non elemntary Bench that calls MMVII command :
+  -   generated simulated noisy image
+  -   add target in simulation
+  -   detect them
+*/
+void BenchTargetSimulAndDetect(cParamExeBench & aParam);
 };
 
 #endif  //  _MMVII_Bench_H_

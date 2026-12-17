@@ -9,6 +9,9 @@
 namespace MMVII
 {
 
+const std::string NP_VirTP         = "VirTP";
+const std::string NP_DistribVirTP =  "DistribVirTP";
+
 
 
 cCdtPoseRel2Im::cCdtPoseRel2Im(const tPoseR& aPose,eModePE2I aMode,tREAL8 aScore,const std::string& aMsg) :
@@ -38,187 +41,13 @@ void AddData(const  cAuxAr2007 & anAux,cCdtFinalPoseRel2Im & aCdt)
 {
    MMVII::AddData(cAuxAr2007("Im1",anAux),aCdt.mIm1);
    MMVII::AddData(cAuxAr2007("Im2",anAux),aCdt.mIm2);
+   MMVII::AddData(cAuxAr2007("NbPts",anAux),aCdt.mNbPts);
+
    MMVII::AddData(cAuxAr2007("VCdts",anAux),aCdt.mVCdt);
 }
 
-
-///  Comparison of cCdtPoseRel2Im for use in heap
-class  cCmp_cCdtPoseRel2Im
-{
-     public :
-         /// In Heap we need to take out the worst candidate , thats why use >
-         bool operator ()(const cCdtPoseRel2Im & aS1,const cCdtPoseRel2Im & aS2) const
-         {
-             return aS1.mScore > aS2.mScore;
-         }
-};
-
-/** Class for computing pose estimation between 2 images using
- *  different algorithm . In this first raw, it's quite basic to go fast
- *  for Toronto's echeance ... and test :
- *
- *     # global essential matrix in L1 mod
- *     # ransac essential matrix
- *     # ransac  planary scene
- *     # locliazed ransac for planar scene
- *     # (deprecated)  heurisitk/combinatorial
- *
- *  Initial evaluation of solution is made on rank weighted residual :
- *  Let R1 R2  ... RN be the decreasing residual , we compute
- *      Avg (k Rk)
- *   Heuristik, but "universal" formula to un-weight outlayer.
- *
- *  Witt this formula, we select N best solution with this criteria, and
- *  make bundle on it. For weighted bundle we need a "guess" of sigma, it comes
- *  for the best ranked average.
- *
- *  Small detail, for now we select 3 vector of best sol :
- *
- *  - 1 for mat-ess
- *  - 1 for first sol of planar
- *  - 1 for second sol of planar (when we have 2, its the second accorind to rank weight)
- *
- *  It happens that when we have ground-truth , untill now the second solution on residual is also the
- *  worst on GT. But not reliable in long term with 100% planar scene.
- *
- *   The N better result
- *   It will evolve later with some refinement coded in MM-V1 :
- *      # use some ransac on essential matrix
- *      # use patches on planary scenes
- *      # make a "small&quick" bundle adj on each tested solution
- *      # maybe some special treatment of quasi-co-centric (co-centric) image
- */
-
-
-/** Class for doinf all the test, not an application */
-
-class cEstimatePosRel2Im  // Herit for combinatorial opt
-{
-   public :
-    /// Tyope for storing N Best candidate
-    typedef cKBestValue<cCdtPoseRel2Im,cCmp_cCdtPoseRel2Im> tCmpSol;
-
-     cEstimatePosRel2Im
-     (
-         const std::string & aIm1,
-         const std::string & aIm2,
-         cPerspCamIntrCalib & aCalib1,
-         cPerspCamIntrCalib & aCalib12,
-         const cSetHomogCpleIm  &    aSetHomFull,
-         const    cSetHomogCpleIm &     aSetHomAvg,
-         const    cSetHomogCpleIm &     aSetHomSmall,
-         tREAL8                  aDensitySol,
-         cTimerSegm *          =nullptr
-     );
-
-     void GenerateAllSolution();
-     void MakeBundleAdjustment(int aNbIter);
-     cCdtFinalPoseRel2Im MakeDecision(bool Show);
-
-
-     /// Free linear system
-     ~cEstimatePosRel2Im();
-
-     /// This method is called with posibly different algorithm & parameters
-     void TestNewSol(const tPoseR&,const std::string & aMsg,eModePE2I aMode);
-     void TestNewSol(cCdtPoseRel2Im);
-
-     /// Show the solution
-     void ShowSol(const tPoseR&,const std::string & aMsg);
-
-     /// Initialize de ground truth
-     void SetGT(const tPoseR&);
-
-     /// Get tie points (as directions)
-     const cSetHomogCpleDir & SetFullCpleDir() const {return mSetFullCpleDir;}
-
-  private :
-        //  --- Avoid unwated copies --------------------------------
-    cEstimatePosRel2Im(const cEstimatePosRel2Im&) = delete;
-    cEstimatePosRel2Im& operator = (const cEstimatePosRel2Im&) = delete;
-
-    tCmpSol & KBS(eModePE2I) ;
-
-
-    void GenerateMatEssSolutions();
-
-    /// Use the essentiall matrix algorithm, on all points, using L1 metric
-    void  EstimPose_By_MatEssL1Glob();
-
-    /// Make NbTest try of Ransac with NbPts point
-    void  EstimPose_By_MatEssRansac(int aNbPts,int aNbTest);
-
-    /// Test the combinatorial/heuristik opt,  unused for now (slow and not efficient)
-    void EstimateHeuristik();
-
-    ///  Put in VRes the residual corresponding to Pose, using mVDir1/mVDir2
-    void EstimateResidual(std::vector<tREAL8>& aVRes,const tPoseR& aPose,const cSetHomogCpleDir& aSetDir) const;
-
-    ///  Score of residual, using ranking weighting
-    tREAL8 RnkW_ScorePose (const tPoseR&,const cSetHomogCpleDir&) const;
-
-
-    ///  Elementary score, +- equiv to angle for now
-    tREAL8 Score2Bundle(const cPt3dr & aP1,const cPt3dr & aP2,const tPoseR& aPose) const;
-
-    /// return weighting of given score
-    tREAL8  WeightOfScore(tREAL8 aScore) const;
-
-    /// Refine pose by bundle adjustement
-    tPoseR BA_RefineOnePose(const tPoseR &,const cSetHomogCpleDir &);
-
-    /// Test with planary model on a set of dir
-    void OneTestPlane(const cSetHomogCpleDir&,const std::string & aMsg);
-    /// Use above, with index to extract dir
-    void OneTestPlane(const std::vector<size_t>&,const std::string & aMsg);
-    /// Make all the planar scene hypothesis
-    void TestPlanar();
-
-
-        //  --------  Data for camera -------------------
-    std::string                  mIm1;
-    std::string                  mIm2;
-    cPerspCamIntrCalib &         mCalib1;    ///< Calib of first image
-    tREAL8                       mFoc1;      ///< Foc first image
-    cPerspCamIntrCalib &         mCalib2;    ///< Calib second image
-    tREAL8                       mFoc2;      ///< Foc second image
-    tREAL8                       mFocMoy;    ///< merging of 2 focal
-
-       //  --------  Data  tie points -------------------
-
-    cSetHomogCpleIm              mSetCpleHom;   ///< set of homologous point
-    const std::vector<cHomogCpleIm> & mSetH;    ///< vecto of cpler extract from above
-    cIndexHomOnP1                mIndexP1;      ///< spatial index on set of cple
-    cSetHomogCpleDir             mSetSmallCpleDir;   ///<  set of 3D dir budnles pairs
-    cSetHomogCpleDir             mSetAvgCpleDir;   ///<  set of 3D dir budnles pair
-    cSetHomogCpleDir             mSetFullCpleDir;   ///<  set of 3D dir budnles pair
-
-    const std::vector<cPt3dr>&   mVDir1;        ///< Dir bundle first image
-    const std::vector<cPt3dr>&   mVDir2;        ///< Dir bundel second image
-    int                          mNbPtsTot;
-
-
-        // ----------- Data for optimization -----------------
-    cLinearOverCstrSys<tREAL8>*  mSysL1;    ///< L1 syst system for mat ess
-    cLinearOverCstrSys<tREAL8>*  mSysL2;    ///< L2 syst for mat ess
-
-    int                          mKMaxME;   ///< Store result of direction  in [0-] used for Mat Ess
-    cCmp_cCdtPoseRel2Im          mCmpSol;     ///< Compare Cdt for K Best
-    tREAL8                       mDensitySol;
-    int                          mNbKBestS;
-    std::vector<tCmpSol*>        mVKBS;
-  //  tCmpSol                      mKBSPlane1; ///< struct for K standard best sol
-  //  tCmpSol                      mKBSPlane2; ///< struct for K best, for 2nd cdt of planar test
-  //  tCmpSol                      mKBSMatEss; ///< struct for K best, for 2nd cdt of planar test
-
-    cTimerSegm *                 mTimeSegm;    ///< Struct for time info
-
-    tREAL8                       mBestScoreWR;  ///< Store the best score of weighted rank
-    tREAL8                       mEpsBundle;    ///< Value to avoid // bundle in comp
-    tREAL8                       mLVMBundle;    ///< Levenberg markard  parameter
-    tPoseR                       mGTPose;       ///< Pose use for ground truh, if any
-    bool                         mWithGT;       ///< Do we have a ground truth
-};
+/// cap in pixels of the per-pt residual in the pose score - an outlier costs at most this
+static constexpr tREAL8 TheMaxResPixScore = 20.0;
 
 /* -------------------------------------------------- */
 /*        Constructor, Destructor, Accessor, Modier   */
@@ -228,8 +57,8 @@ cEstimatePosRel2Im::cEstimatePosRel2Im
 (
     const  std::string& aIm1,
     const  std::string& aIm2,
-    cPerspCamIntrCalib & aCalib1,
-    cPerspCamIntrCalib & aCalib2,
+    const cPerspCamIntrCalib & aCalib1,
+    const cPerspCamIntrCalib & aCalib2,
     const cSetHomogCpleIm &     aSetHomFull,
     const cSetHomogCpleIm &     aSetHomAvg,
     const cSetHomogCpleIm &     aSetHomSmall,
@@ -262,7 +91,9 @@ cEstimatePosRel2Im::cEstimatePosRel2Im
    mBestScoreWR (1e10),
    mEpsBundle  (1e-4),
    mLVMBundle  (1e-5),
-   mWithGT     (false)
+   mWithGT     (false),
+   mModeBA     (eModResBund::eLinDet12),
+   mNbIterFinal(1)
 {
     for (int aKM=0 ; aKM<(int)eModePE2I::eNbVals ; aKM++)
         mVKBS.push_back(new tCmpSol(mCmpSol,mNbKBestS));
@@ -294,8 +125,10 @@ tREAL8 cEstimatePosRel2Im::Score2Bundle(const cPt3dr & aP1,const cPt3dr & aP2,co
     tSeg3dr aSeg1(cPt3dr(0.0,0.0,0.0),aP1);
     tSeg3dr aSeg2( aPose.Tr(),aPose.Value(aP2));
     cPt3dr aCoeffI;
-    BundleInters(aCoeffI,aSeg1,aSeg2);
+    BundleInters(aCoeffI,aSeg1,aSeg2,0.5,true); // z = distance between bundles
     int aNbBadSign = (aCoeffI.x()<0) + (aCoeffI.y()<0);
+
+
     return (std::abs(aCoeffI.z()) +aNbBadSign) / (1.0+Norm2(aCoeffI)); //+- angle
 }
 
@@ -323,6 +156,10 @@ tREAL8 cEstimatePosRel2Im::RnkW_ScorePose (const tPoseR& aPose,const cSetHomogCp
 {
     std::vector<tREAL8> aVRes;
     EstimateResidual(aVRes,aPose,aSetDir);
+
+    // cap residuals at TheMaxResPixScore
+    for (auto & aRes : aVRes)
+        aRes = std::min(aRes,TheMaxResPixScore/mFocMoy);
 
    //  return Average(aVRes); not significative gain in time & worst in result
     return RankWeigthedAverage(aVRes,1.0,false); // 1.0 Exp , false no cos transfo
@@ -501,17 +338,17 @@ void cEstimatePosRel2Im::GenerateMatEssSolutions()
 /*        Bundle Adjustement                          */
 /* -------------------------------------------------- */
 
-tPoseR cEstimatePosRel2Im::BA_RefineOnePose(const tPoseR & aPose,const cSetHomogCpleDir & aSetDir)
+tPoseR cEstimatePosRel2Im::BA_RefineOnePose(const tPoseR & aPose,const cSetHomogCpleDir & aSetDir,int aNbIter)
 {
     std::vector<tPoseR> aVPose{tPoseR::Identity(),aPose};
 
-    cElemBA aBA(eModResBund::eLinDet12,aVPose);
+    cElemBA aBA(mModeBA,aVPose);
 
     const auto & aVD1 = aSetDir.VDir1();
     const auto & aVD2 = aSetDir.VDir2();
 
     tREAL8 aRes1=0,aRes2=0;
-    for (int aKIter= 0 ; aKIter<1 ; aKIter++)
+    for (int aKIter= 0 ; aKIter<aNbIter ; aKIter++)
     {
         for (size_t aKP=0 ; aKP<aVD1.size() ; aKP++)
         {
@@ -528,6 +365,12 @@ tPoseR cEstimatePosRel2Im::BA_RefineOnePose(const tPoseR & aPose,const cSetHomog
 
 
    return aBA.CurPose().at(1);
+}
+
+void cEstimatePosRel2Im::SetParamBA(eModResBund aModeBA,int aNbIterFinal)
+{
+    mModeBA      = aModeBA;
+    mNbIterFinal = aNbIterFinal;
 }
 
 void cEstimatePosRel2Im::MakeBundleAdjustment(int aNbIter)
@@ -591,6 +434,7 @@ cCdtFinalPoseRel2Im cEstimatePosRel2Im::MakeDecision(bool Show)
     */
 
     cCdtFinalPoseRel2Im aRes;
+    aRes.mNbPts = mSetFullCpleDir.VDir1().size();
     std::vector<cCdtPoseRel2Im> & aVBest = aRes.mVCdt;
     for (auto & aKB : mVKBS)
     {
@@ -637,7 +481,7 @@ cCdtFinalPoseRel2Im cEstimatePosRel2Im::MakeDecision(bool Show)
     for ( auto & aCdt : aVBest )
     {
         aCdt.mScore *= mFocMoy;
-        aCdt.mPose     = BA_RefineOnePose(aCdt.mPose,mSetFullCpleDir);
+        aCdt.mPose     = BA_RefineOnePose(aCdt.mPose,mSetFullCpleDir,mNbIterFinal);
         if (mWithGT)
         {
             tREAL8 aDTr = Norm2(aCdt.mPose.Tr()-mGTPose.Tr());
@@ -741,8 +585,8 @@ class cAppli_OriRelPairOfIm : public cMMVII_Appli
         /// Randomize the poistion of a point, while maintaining it inside camera
         cPt2dr  RandomizePt(const cPt2dr&,const cSensorCamPC&) const;
 
-        /// Generate virtual 5 tie-points per motion
-        void Generate5Pts(const tPoseR&);
+        /// Generate virtual tie-points per pair
+        void GenerateVirtualTieP(const tPoseR&);
 
         int                       mModeCompute;
         cPhotogrammetricProject   mPhProj;
@@ -755,7 +599,8 @@ class cAppli_OriRelPairOfIm : public cMMVII_Appli
         int                       mNbAvg;
         cSetHomogCpleIm           mCpleHSmall;
         int                       mNbSmall;
-        bool                      mDo5Pts;
+        bool                      mDoVirTPs;
+        eDistrVirTPs              mDistribVirTPs;
 
 
 
@@ -767,6 +612,8 @@ class cAppli_OriRelPairOfIm : public cMMVII_Appli
          int                       mNbMinHom;
          tREAL8                    mDensitySol;
          int                       mNbIterBA;
+         eModResBund               mModeBA;       ///< residual of pose refinement
+         int                       mNbIterFinal;  ///< number of steps of final refinement
          int                       mNbSimulPt;
          std::vector<double>       mParamOutLayer;
 
@@ -789,7 +636,8 @@ cAppli_OriRelPairOfIm::cAppli_OriRelPairOfIm(const std::vector<std::string> & aV
     mNbBig        (2000),
     mNbAvg        (500),
     mNbSmall      (150),
-    mDo5Pts       (false),
+    mDoVirTPs       (false),
+    mDistribVirTPs(eDistrVirTPs::e5Pts),
     mCalib1       (nullptr),
     mCalib2       (nullptr),
     mEstimatePose (nullptr),
@@ -797,6 +645,8 @@ cAppli_OriRelPairOfIm::cAppli_OriRelPairOfIm(const std::vector<std::string> & aV
     mNbMinHom     (10),
     mDensitySol   (0.3),
     mNbIterBA     (5),
+    mModeBA       (eModResBund::eLinDet12),
+    mNbIterFinal  (1),
     mNbSimulPt    (0),
     mUseOri4GT    (false),
     mGTPose       (tPoseR::Identity()),
@@ -848,20 +698,21 @@ cCollecSpecArg2007 & cAppli_OriRelPairOfIm::ArgObl(cCollecSpecArg2007 & anArgObl
 cCollecSpecArg2007 & cAppli_OriRelPairOfIm::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
     anArgOpt
-            << cHeaderSectionArg("Input for tie points")
-            <<  mPhProj.DPTieP().ArgDirInOpt()
-            <<  mPhProj.DPMulTieP().ArgDirInOpt()
-            <<  mPhProj.DPGndPt2D().ArgDirInOpt();
+            << cHeaderSectionArg("Input for tie points (at least one must  be provided, simul included)")
+            << mPhProj.AddAllDpTieP(anArgOpt);
 
      if (mModeCompute!=0)
-            anArgOpt << cHeaderSectionArg("Export virtual")
-             <<  mPhProj.DPTieP().ArgDirOutOpt("VirTP","Output folder for virtual tie points");
+            anArgOpt << cHeaderSectionArg("Export virtual points")
+             <<  mPhProj.DPTieP().ArgDirOutOpt(NP_VirTP,"Output folder for virtual tie points")
+             << AOpt2007(mDistribVirTPs,NP_DistribVirTP,"Distribution of virtual tie points",{eTA2007::HDV});
 
 
      anArgOpt << cHeaderSectionArg("Fine parametrization")
             <<  AOpt2007(mNbMinHom,"NbMinHom","Number minimal of homologous point required",{eTA2007::HDV})
             <<  AOpt2007(mDensitySol,"CompForce","How much computation do we pay?",{eTA2007::HDV})
             <<  AOpt2007(mNbIterBA,"NbIterBA","Number of iteration in Bundle/Adj",{eTA2007::HDV})
+            <<  AOpt2007(mModeBA,"ModeBA","Residual of pose refinement",{eTA2007::HDV})
+            <<  AOpt2007(mNbIterFinal,"NbIterFinal","Number of steps of final refinement",{eTA2007::HDV})
 
             << cHeaderSectionArg("Testing")
 
@@ -933,16 +784,19 @@ int cAppli_OriRelPairOfIm::Exe()
 
     mTimeSegm = mShow ? new cTimerSegm(this) : nullptr ;
     mPhProj.FinishInit();
-    mDo5Pts = mPhProj.DPTieP().DirOutIsInit();
+    mDoVirTPs = mPhProj.DPTieP().DirOutIsInit();
 
 
 
     if (mModeCompute==0)
     {
+        // Dont do AssertAtLeastOneTiePModeIsInit, it can run with simulated point ...
        EstimatePose2IM(mIm1,mIm2);
     }
     else if ((mModeCompute==1) || (mModeCompute==2))
     {
+        mPhProj.AssertAtLeastOneTiePModeIsInit();
+
         mPhProj.DPOriRel().SetDirOutInIfNotInit();
         tNameRel  aSetOfPair = RelNameFromFile (mPhProj.OriRel_NamePairsOfAllImages(true));
 
@@ -986,7 +840,7 @@ int cAppli_OriRelPairOfIm::DoAllPairs()
         aListCom.push_back(aParam);
        // StdOut() << aParam.Com() << "\n";
     }
-    ExeComParal(aListCom);
+    ExeComParal(aListCom,OutIsNone());
     //StdOut() <<  mArgv << "\n";
 
     return EXIT_SUCCESS;
@@ -1110,6 +964,7 @@ cAppli_OriRelPairOfIm::tRes1Pair
 
      mEstimatePose = new cEstimatePosRel2Im
                          (aIm1,aIm2,*mCalib1,*mCalib2,mCpleHFull,mCpleHAvg,mCpleHSmall,mDensitySol,mTimeSegm);
+     mEstimatePose->SetParamBA(mModeBA,mNbIterFinal);
      if (mUseOri4GT)
          mEstimatePose->SetGT(mGTPose);
 
@@ -1118,8 +973,9 @@ cAppli_OriRelPairOfIm::tRes1Pair
 
      cCdtFinalPoseRel2Im aCdt = mEstimatePose->MakeDecision(mShow);
 
-     if (mDo5Pts)
-         Generate5Pts(aCdt.mVCdt.at(0).mPose);
+     if (mDoVirTPs)
+         GenerateVirtualTieP(aCdt.mVCdt.at(0).mPose);
+
 
      if (mPhProj.DPOrient().DirOutIsInit())
      {
@@ -1143,86 +999,42 @@ cAppli_OriRelPairOfIm::tRes1Pair
      return tRes1Pair(EXIT_SUCCESS,aCdt);
 }
 
-void cAppli_OriRelPairOfIm::Generate5Pts(const tPoseR& aPoseR)
+void cAppli_OriRelPairOfIm::GenerateVirtualTieP(const tPoseR& aPoseR)
 {
-//#if (0)
-
-    // structure containing the virtual points
-    cSetHomogCpleIm aCpleH5Pts;
-
-    // construct an elliposoid over the 3D points
-    cEllipse3D aEllipse;
-
     // left image pose
     tPoseR aPoseL = tPoseR::Identity();
+    // tie points
+    const auto & aCple = mEstimatePose->SetFullCpleDir();
 
-    int aNbHPts = mEstimatePose->SetFullCpleDir().VDir1().size();
-    for (int aK=0; aK<aNbHPts; aK++)
+    // 3D points from bundle intersection
+    std::vector<cPt3dr> aVP;
+    std::vector<tREAL8> aVW;
+
+    for (size_t aK=0; aK<aCple.VDir1().size(); aK++)
     {
         // intersect in 3D
-        tSeg3dr aSeg1( aPoseL.Tr(),aPoseL.Value(mEstimatePose->SetFullCpleDir().VDir1()[aK]));
-        tSeg3dr aSeg2( aPoseR.Tr(),aPoseR.Value(mEstimatePose->SetFullCpleDir().VDir2()[aK]));
+        tSeg3dr aSeg1( aPoseL.Tr(),aPoseL.Value(aCple.VDir1()[aK]));
+        tSeg3dr aSeg2( aPoseR.Tr(),aPoseR.Value(aCple.VDir2()[aK]));
         cPt3dr aCoeffI;
 
-        cPt3dr aP = BundleInters(aCoeffI,aSeg1,aSeg2);
-
-        // add 3D point to the ellipsoid
-        aEllipse.AddData(aP,1.0);
+        aVP.push_back(BundleInters(aCoeffI,aSeg1,aSeg2));
+        aVW.push_back(1.0);
 
     }
-    aEllipse.Normalise();
 
-    // generate 5 virtual points
-    double aScale = 1.0;
-    std::vector<cPt3dr> aV5pts;
-    int aNbMaxTry = 3;
+    // generate virtual points
+    std::vector<std::vector<cPt2dr>> aVVProj;
+    if (! GenerateVirtualPts(aVP,aVW,{aPoseL,aPoseR},{mCalib1,mCalib2},mDistribVirTPs,aVVProj))
+        return;
 
-    cGenGauss3D aG3D(aEllipse);
-    //aG3D.GetDistrib5Pts(aV5pts,1.0);
-
-    // find the optimal scale to fit all virtual tie points in image domain
-    for (int aTry=0; aTry<aNbMaxTry; aTry++)
-    {
-        aV5pts.clear();
-        aG3D.GetDistrib5Pts(aV5pts, aScale);
-
-        bool aAllVisible = true;
-        for (size_t aK=0; aK<aV5pts.size(); aK++)
-        {
-            cPt3dr aPCamL = aPoseL.Inverse(aV5pts.at(aK));
-            cPt3dr aPCamR = aPoseR.Inverse(aV5pts.at(aK));
-            if (mCalib1->DegreeVisibility(aPCamL) > 0 &&
-                mCalib2->DegreeVisibility(aPCamR) > 0)
-                continue;
-            aAllVisible = false;
-            break;
-        }
-        if (aAllVisible) break;
-        aScale *= 0.9;
-    }
-
-    // back project to images (all points are now visible)
-    cHomogCpleIm aVHCple5Pts;
-    for (size_t aK=0; aK<aV5pts.size(); aK++)
-    {
-        cPt3dr aPCamL = aPoseL.Inverse(aV5pts.at(aK));
-        cPt3dr aPCamR = aPoseR.Inverse(aV5pts.at(aK));
-
-        if (mCalib1->DegreeVisibility(aPCamL) > 0 &&
-            mCalib2->DegreeVisibility(aPCamR) > 0)
-        {
-            aVHCple5Pts.mP1 = mCalib1->Value(aPCamL);
-            aVHCple5Pts.mP2 = mCalib2->Value(aPCamR);
-            aCpleH5Pts.Add(aVHCple5Pts);
-        }
-    }
+    // save to disk
+    cSetHomogCpleIm aCpleH5Pts;
+    for (const auto & aVIm : aVVProj)
+        aCpleH5Pts.Add(cHomogCpleIm(aVIm.at(0),aVIm.at(1)));
 
     std::string aDirPath = mPhProj.DPTieP().FullDirOut() + mIm1 + "/";
     CreateDirectories(aDirPath);
-    aCpleH5Pts.ToFile( aDirPath + mIm2 + ".csv");
-
-
-//#endif
+    aCpleH5Pts.ToFile(aDirPath + mIm2 + ".csv");
 }
 
 /* ====================================================== */

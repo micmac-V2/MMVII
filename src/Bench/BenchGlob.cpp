@@ -566,7 +566,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         BenchTopoComp(aParam);
 
         // Test static lidar
-        BenchTSL(aParam);
+        BenchTLS(aParam);
 
         // Call several test on images : File, RectObj, Im1D, Im2D, BaseImage
         BenchGlobImage(aParam);
@@ -601,6 +601,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         // Test geometric basic
         BenchGeom(aParam);
 
+        BenchAutoCorrel(aParam);
+
         // Test mapping Buf/NotBuf  Jacob  Inverse ...
         BenchMapping(aParam);
         BenchManifold(aParam);
@@ -626,11 +628,23 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         Bench_ToHomMult(aParam);
         BenchLinearConstr(aParam);
 
+        BenchRPCTxt(aParam);
         BenchEpipolar(aParam);
-        BenchEpipolarNoRPC(aParam);
-        BenchEpipolarZFromTieP(aParam);
+        BenchEpipolarCrop(aParam);
+        BenchEpipolarZ(aParam);
+        BenchEpipolarPC(aParam);
+        BenchEpipolarPCCmd(aParam);
 
         Bench_HBA(aParam);
+        Bench_SelecTripletsCoverage(aParam);
+
+
+        BenchCodedTarget(aParam);
+
+        BenchCloudEpipProjectOnGround(aParam);
+        BenchRunCloudProjectOnGround(aParam);
+
+
     }
 
     // Now call the bench of all application that define their own bench

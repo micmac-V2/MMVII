@@ -1,9 +1,10 @@
+#ifndef  _MMVII_ARBOTRIPLETS_H_
+#define  _MMVII_ARBOTRIPLETS_H_
+
 #include "MMVII_GraphTriplets.h"
 #include "MMVII_PoseRel.h"
 
 #include "MMVII_nums.h"
-#ifndef  _MMVII_ARBOTRIPLETS_H_
-#define  _MMVII_ARBOTRIPLETS_H_
 
 #include "cMMVII_Appli.h"
 #include "MMVII_util_tpl.h"
@@ -299,7 +300,8 @@ public :
     const cMakeArboTripletCfg & Cfg() const { return mCfg; }
 
     cPerspCamIntrCalib *  InternalCalibFromNameImage(const std::string aNameIm) const;
-
+    /// Calibration of image aKIm (index of mMapStrI), filled by InitialiseCalibs in the main thread; shared, read-only: duplicate it before use in a thread
+    cPerspCamIntrCalib *  CalibOfIm(size_t aKIm) const {return mVCalibs.at(aKIm);}
 
 private :
 
@@ -312,6 +314,7 @@ private :
     std::vector<cDataSolOriTriplet> & mSet3;          ///< Initial triplet structure
     bool                    mDoCheck;       ///< do checking ....
     t2MapStrInt             mMapStrI;       ///< Maping name of pose / int used to import triplet
+    std::vector<cPerspCamIntrCalib*>  mVCalibs;  ///< calibration per image (shared), only read in the tree threads
     t3GOP                   mGPoses;       ///< Graph of pose
     t3G3_Graph              mGTriC;         ///<  Graph of triplet
 

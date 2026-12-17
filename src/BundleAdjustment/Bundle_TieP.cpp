@@ -9,7 +9,7 @@ namespace MMVII
     /*            Tie Points                    */
     /* ---------------------------------------- */
 
-cBA_TieP::cBA_TieP(const std::string & aName,cComputeMergeMulTieP* aMTP,const cStdWeighterResidual &aResW):
+cBA_TieP::cBA_TieP(const std::string & aName, cComputeMergeMulTieP* aMTP, const cStdWeighterResidual &aResW):
     mName           (aName),
     mMTP            (aMTP),
     mTieP_Weighter  (aResW)
@@ -43,6 +43,10 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
    cComputeMergeMulTieP * aMTP = aBA_TieP.mMTP;
    const cStdWeighterResidual&    aTieP_Weighter = aBA_TieP.mTieP_Weighter;
 
+   if (mBA_TLS_PhotoTieP)
+       mBA_TLS_PhotoTieP->UpdateWeightersMap();
+
+
    // update the bundle point by 3D-intersection:
    // To see : maybe don't update each time; probably add some robust option
    aMTP->SetPGround();
@@ -52,10 +56,8 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
    bool doStatRes = ! mTiePShowPerMil.empty();
 
    cWeightAv<tREAL8> aUnWeightedRed; ///< MPD : a conserver, ils ont mysterieusement disparus; mais il sont pourtant tres utiles
-   for (const auto & aPair : aMTP->Pts())
+   for (const auto & [aConfig, aVals] : aMTP->Pts())
    {
-       const auto & aConfig  = aPair.first;
-
        // local vector of sensor & colinearity equation, directly indexale in [0,NbIm]
        std::vector<cSensorImage *> aVS ;
        std::vector<cCalculator<double> *> aVEqCol ;
@@ -66,10 +68,10 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
            aVEqCol.push_back(mVSIm.at(aKIm)->GetEqColinearity());
        }
 
-       const auto & aVals  = aPair.second;
        size_t aNbIm = aConfig.size();
        size_t aNbPts = aVals.mVPGround.size();
 
+       cPt3dr aAvgCamDir(0,0,0); // to check if avg cam z vect is opposite to scan normal vector
 
        //  parse all the multiple tie points of a given config
        for (size_t aKPts=0; aKPts<aNbPts ; aKPts++)
@@ -110,6 +112,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                        aWeigthedRes.Add(aWeightImage,aN2Res);
                        mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeightImage);
                        aNbEqAdded++;
+                       aAvgCamDir+=aSens->Image2Bundle(ToR(aSens->PixelDomain().Sz())/2.).V12();
                    }
                    aUnWeightedRed.Add(1.0,aN2Res);
                    if (doStatRes)
@@ -119,7 +122,11 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
 
            // if at least 2 tie-point, we can add equation with schurr-complement
            if (aNbEqAdded>=2)
-              mSys->R_AddObsWithTmpUK(aStrSubst,mCurLVMParam);  // finnaly add obs accummulated
+           {
+               if (mBA_TLS_PhotoTieP)
+                   mBA_TLS_PhotoTieP->AddObs(aStrSubst, aPGr, aAvgCamDir);
+               mSys->R_AddObsWithTmpUK(aStrSubst,mCurLVMParam);  // finally add obs accummulated
+           }
        }
 
    }
@@ -144,6 +151,10 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
    }
 
    StdOut() << std::endl;
+
+   if (mBA_TLS_PhotoTieP)
+       mBA_TLS_PhotoTieP->ShowStats();
+
 }
 
 void cMMVII_BundleAdj::OneItere_TieP()

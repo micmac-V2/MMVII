@@ -118,6 +118,7 @@ cDataPerspCamIntrCalib::cDataPerspCamIntrCalib
 }
 
 const std::string & cDataPerspCamIntrCalib::Name() const {return mName;}
+void cDataPerspCamIntrCalib::SetSzPix(const cPt2di & aSz) {mDataPixDomain = cDataPixelDomain(aSz);}
     
 void cDataPerspCamIntrCalib::AddData(const cAuxAr2007 & anAux0)
 {
@@ -266,6 +267,17 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::Duplicate() const
     return Alloc(aData);
 }
 
+cPerspCamIntrCalib * cPerspCamIntrCalib::CropCalib(const cPt2di & aP0,const cPt2di & aSz,const std::string & aName) const
+{
+    cDataPerspCamIntrCalib aData = *this;
+    aData.SetVTmpCopyParams(VParamDist());
+    aData.MapPProj2Im().PP() -= ToR(aP0);
+    aData.SetSzPix(aSz);
+    cPerspCamIntrCalib * aRes = Alloc(aData);
+    aRes->SetName(aName);
+    return aRes;
+}
+
         //  ==================  read/write 2 files  ====================
 
 void AddData(const cAuxAr2007 & anAux,cDataPerspCamIntrCalib & aPCIC)
@@ -391,9 +403,9 @@ cPt2dr cPerspCamIntrCalib::PtSeedInv() const
 {
      /**  Regarding the seed :
       *      - if we put at PP we have problem if PP is outside image (like with shift lense camera)
-      *      - if we put it in midle with have problem with orthographik camera if midle is outside definition
+      *      - if we put it in midle with have problem with orthographic camera if midle is outside definition
       *
-      *      However the case of thes orthographik camera, with short F and PP far from middle is very unrealistic
+      *      However the case of thes orthographic camera, with short F and PP far from middle is very unrealistic
       *      due to simulation , so we maintain it at midle for now , maybe more sophisticated later ...
      */
 
@@ -1048,6 +1060,16 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
        return aCam;
 }
 
+tREAL8  F35toFPix(const tREAL8 aFocEq35,cPt2di aSzIm)
+{
+   return    aFocEq35 * Norm2(aSzIm) / Norm2(cPt2dr(24,36));
+}
+
+tREAL8  FPixtoF35(const tREAL8 aFocPix,cPt2di aSzIm)
+{
+   return    aFocPix * Norm2(cPt2dr(24,36)) / Norm2(aSzIm);
+}
+
 tSeg2dr  cPerspCamIntrCalib::ExtenSegUndistIncluded
          (
              bool   doRedist,
@@ -1266,7 +1288,7 @@ void BenchCentralePerspective(cParamExeBench & aParam)
    }
 
 
-    BenchCentralePerspective(aParam,eProjPC::eOrthoGraphik);
+    BenchCentralePerspective(aParam,eProjPC::eOrthoGraphic);
 
     BenchStenopeSat();
     BenchImAndZ();

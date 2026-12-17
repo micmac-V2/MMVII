@@ -115,9 +115,10 @@ void cMMVII_BundleAdj::OneItere_GCP()
     const std::vector<cMultipleImPt> & aVMesIm  = aSet.MesImOfPt() ;
     const std::vector<cSensorImage*> & aVSens   = aSet.VSens() ;
 
-    cWeightAv<tREAL8,tREAL8> aWeightedSqRes;
-    cWeightAv<tREAL8,tREAL8> aWeightedSqResDist;
-    cWeightAv<tREAL8,tREAL8> aUW_SqRes;
+    cWeightAv<tREAL8,tREAL8> aWeightedSqRes;   // Weighted Residual for 2D reproj of point with their initial coord
+    cWeightAv<tREAL8,tREAL8> aWeightedSqResDist; // Residual of distance for Lidar Case
+    cWeightAv<tREAL8,tREAL8> aUW_SqRes;          // Un-weighted residual
+    cWeightAv<tREAL8,tREAL8> aUW_NewGCPSqRes;
 
     // StdOut() << "GCP " << aVMesGCP.size() << " " << aVMesIm.size() << " " << aVSens.size() << std::endl;
 
@@ -180,6 +181,8 @@ void cMMVII_BundleAdj::OneItere_GCP()
         const cPt3dr & aPGr = aVMesGCP.at(aKp).mPt;
        // const cPt3dr & aPtSigmas = aVMesGCP.at(aKp).SigmasXYZ();
         cPt3dr_UK * aPtrGcpUk =  aGcpUk ? aGCP_UK[aKp] : nullptr;
+
+
         cSetIORSNL_SameTmp<tREAL8>  aStrSubst(aPGr.ToStdVector(),aVIndFix);
 
         const std::vector<cPt2dr> & aVPIm  = aVMesIm.at(aKp).VMeasures();
@@ -220,30 +223,33 @@ void cMMVII_BundleAdj::OneItere_GCP()
                 //cPt2dr aPtGrProjected = aSens->Ground2Image(aPGr);  ///TODO : l'un ou l'autre
                 //aSens->FixPtPxLoopAroundPP(aPtGrProjected); // be in the same case as aPIm
                 cPt2dr aResidual = aPIm - aSens->Ground2Image(aPGr);
+                if (!aResidual.IsValid())
+                    continue;
                 aSens->FixLoopPixelsResiduals(aResidual);
                 tREAL8 aWeightImage =   aGCPIm_Weighter.SingleWOfResidual(aResidual);
 
                 cResidualWeighterExplicit<tREAL8> aWeighter(true, {aWeightImage, aWeightImage});
                 if (aWeightImage==0)
                     continue; // eliminated
-                aNbImVis++;
-                aWeightedSqRes.Add(aWeightImage,SqN2(aResidual));
 
-                aUW_SqRes.Add(1.0,SqN2(aResidual));
                 cCalculator<double> * anEqColin = nullptr;
 
                 // the "obs" are made of 2 point and, possibily, current rotation (for PC cams)
                 std::vector<double> aVObs = aPIm.ToStdVector();
 
-                // will use dist only if this is as cStaticLidar and we have a distance in mesInstr
-                cStaticLidar * aStaticLidar = dynamic_cast<cStaticLidar*>(aSens);
-                if (aStaticLidar)
+                // will use dist only if this is as cTLS and we have a distance in mesInstr
+                cTLS * aTLS = dynamic_cast<cTLS*>(aSens);
+                if (aTLS)
                 {
                     // compute error between precise projection and simple projection
                     // because formula uses simple projection for derivation
                     // that is not correct due to approx internal calib
-                    cPt2dr aGCPImPrecise = aStaticLidar->Ground2Image(aPGr);
-                    cPt2dr aGCPImApprox = aStaticLidar->cSensorCamPC::Ground2Image(aPGr);
+                    cPt2dr aGCPImPrecise = aTLS->Ground2Image(aPGr);
+                    if (!aGCPImPrecise.IsValid())
+                        continue;
+                    cPt2dr aGCPImApprox = aTLS->cSensorCamPC::Ground2Image(aPGr);
+                    if (!aGCPImPrecise.IsValid())
+                        continue;
                     cPt2dr aErrProj = aGCPImPrecise-aGCPImApprox;
                     aSens->FixLoopPixelsResiduals(aErrProj);
                     //std::cout<<" diff "<<aGCPImPrecise<<" "<<aGCPImApprox<<" -> "<<aErrProj<<"\n";
@@ -251,10 +257,10 @@ void cMMVII_BundleAdj::OneItere_GCP()
                 }
 
                 if (!aDistWithSigma.has_value())
-                    aStaticLidar = nullptr;
-                anEqColin = aStaticLidar ? aStaticLidar->GetEqColinearityDist() : aSens->GetEqColinearity();
+                    aTLS = nullptr;
+                anEqColin = aTLS ? aTLS->GetEqColinearityDist() : aSens->GetEqColinearity();
 
-                if (!aStaticLidar)
+                if (!aTLS)
                     aSens->PushOwnObsColinearity(aVObs,aPGr);
                 else
                 {
@@ -262,8 +268,19 @@ void cMMVII_BundleAdj::OneItere_GCP()
                     tREAL4 aMesDistance = aDistWithSigma.value().first;
                     if (aMesDistance == 0.)
                         continue; // eliminated, even if 2D may be used...
-                    aStaticLidar->PushOwnObsColinearityDistance(aVObs,aMesDistance);
-                    aWeightedSqResDist.Add(aStaticLidar->Sigma(),Square(aMesDistance-Norm2(aPGr-aStaticLidar->Center())));
+                    aTLS->PushOwnObsColinearityDistance(aVObs,aMesDistance);
+                    aWeightedSqResDist.Add(aTLS->Sigma(),Square(aMesDistance-Norm2(aPGr-aTLS->Center())));
+                }
+
+                // obs is validated
+                aNbImVis++;
+                aWeightedSqRes.Add(aWeightImage,SqN2(aResidual));
+                aUW_SqRes.Add(1.0,SqN2(aResidual));
+
+                if (aPtrGcpUk)
+                {
+                    cPt2dr aResNew = aPIm - aSens->Ground2Image(aPtrGcpUk->Pt());
+                    aUW_NewGCPSqRes.Add(1.0,SqN2(aResNew));
                 }
 
                 if (aGcpUk)  // Case Uknown, we just add the equation
@@ -322,9 +339,13 @@ void cMMVII_BundleAdj::OneItere_GCP()
     {
         // ---------- Print residual on 2D-Proj of GGP ------
         if (aWeightedSqRes.Nb()!=0)
-            StdOut() << Color::argument << " *[GGP ]: " << Color::end
+            StdOut() << Color::argument << " *[GCP], coord-3D init: " << Color::end
                      << Color::descr << " Weighted=" << Color::end <<  std::sqrt(aWeightedSqRes.Average())
                      << Color::descr  << "  Un-Weigthed=" << Color::end  << std::sqrt(aUW_SqRes.Average()) ;
+
+        if (aUW_NewGCPSqRes.Nb() !=0)
+            StdOut()  << Color::argument << " coord-3D new : " << Color::end
+                    << Color::descr  << "  UW=" << Color::end  << std::sqrt(aUW_NewGCPSqRes.Average()) ;
 
         // For LIDAR print 3D resisdual
         if (aWeightedSqResDist.Nb()>0)

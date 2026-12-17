@@ -288,6 +288,12 @@ cPt3dr cSensorImage::ImageAndDepth2Ground(const cPt2dr & aP2,const double & aDep
 bool   cSensorImage::HasImageAndDepth() const {return false;}
 bool   cSensorImage::HasIntervalZ() const {return false;}
 
+cSensorImage * cSensorImage::CropSensor(const cPt2di &, const cPt2di &) const
+{
+    MMVII_INTERNAL_ERROR("cSensorImage::CropSensor not implemanted for this sensor");
+    return nullptr;
+}
+
 cPt3dr  cSensorImage::EpsDiffGround2Im(const cPt3dr &) const
 {
     MMVII_INTERNAL_ERROR("EspDiffGround2Im has not been defined for sensor class : " + V_PrefixName());
@@ -590,6 +596,11 @@ bool cSensorImage::ImageIsLoaded() const
     return mImage;
 }
 
+const cDataGenUnTypedIm<2> * cSensorImage::GetGenImage() const
+{
+    return mImage;
+}
+
 cIm2D<tREAL4> cSensorImage::ImageDepth2ImagePax
               (
                    cIm2D<tREAL4> aImDepth,
@@ -624,6 +635,7 @@ void cSensorImage::Show() const
     StdOut() << "   Size   : " << Sz() << std::endl;
     StdOut() << "   SysCo  : " << (HasCoordinateSystem() ? GetCoordinateSystem() : "None") << std::endl;
 }
+
 
 /* ******************************************************* */
 /*                                                         */

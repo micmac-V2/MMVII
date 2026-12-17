@@ -19,7 +19,7 @@ namespace MMVII
 /*                                                            */
 /* ********************************************************** */
 
-class cStaticLidar;
+class cTLS;
 
 
 struct cEstimLengthPyrCam
@@ -60,12 +60,13 @@ private:
     double                    mErrProjMax;
     double                    mCamScale;
     cEstimLengthPyrCam        mEstimmLengthPyrCam;
-    int                       mTSLCloudDezoom; //  0 for no point clouds
+    int                       mTLSCloudDezoom; //  0 for no point clouds
     std::string               mOutfile;
     bool                      mBinary;
     bool                      mWithRGB;
     bool                      mWithAvgRGB; //RGB values averaged over all images, slower? but less noisy
     double                    mTopoLineSpacing;
+    bool                      mWithIntermediate; //< export ply for each intermediate ori from OriBundleAdj, named OriIn_XXXX
 
     void HandleGCP2D(
         cPlyVertices& aPlyverts,
@@ -76,7 +77,7 @@ private:
         cPlyVertices& aPlyverts
     );
 
-    void AddPointCould(cPlyVertices& aPlyverts, cStaticLidar* aScan, int aTSLCloudDezoom, cPt3dr aScanColor, bool aOnlyEdges=false);
+    void AddPointCould(cPlyVertices& aPlyverts, cTLS* aScan, int aTLSCloudDezoom, cPt3dr aScanColor, bool aOnlyEdges=false);
 };
 
 }

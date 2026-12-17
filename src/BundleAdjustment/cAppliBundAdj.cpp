@@ -98,7 +98,7 @@ struct cLidarPhotograParam
         )
 };
 
-struct cLidarPhotoParam
+struct cTLS_Photometry_Param
 {
     eImatchCrit Mode;
     std::string PatScan;
@@ -115,29 +115,45 @@ struct cLidarPhotoParam
         Interp,FieldSem({eTA2007::HDV,eTA2007::Interpol,{eTA2007::AddCom,"Interpolator used to sample images"}}),
         ScaleInit,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Interpolator scale at first iteration"}}),
         ScaleFinal,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Interpolator scale at last iteration"}}),
-        Threshold,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold for hidden points, <0 = no threshold"}}),
+        Threshold,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Value diff threshold for hidden points, <0 = no threshold (0-1)"}}),
         NbPtsPerPatch,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Approximate number of points per patch"}})
         )
 };
 
-struct cLidarLidarParam
+struct cTLS_TLS_Param
 {
     std::string PatScan;
     double Sigma;
-    double ThresholdInit = 1;
-    double ThresholdFinal = 0.1;
-    double NormalTolDeg = 15;
-    cWeighterParam ModeWeighter;
+    cPt2dr ThresholdDistInitFinal{1,0.01};
+    cPt2dr ThresholdAngInitFinal{15,15};
+    cWeighterParam ModeWeighterDist;
+    cWeighterParam ModeWeighterAngle;
     std::vector<std::string> InterpD = {"Linear"};
     ARG2007_STRUCT_FIELDS (
         PatScan,FieldSem({eTA2007::AddCom,"Pattern of scan names to use"}),
         Sigma,FieldSem({eTA2007::AddCom,"Sigma factor"}),
-        ThresholdInit,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold at first iteration, <0 = infinite"}}),
-        ThresholdFinal,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold at last iteration, <0 = infinite"}}),
-        NormalTolDeg,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Max normal angle tolerance (degrees)"}}),
-        ModeWeighter,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter"}}),
+        ThresholdDistInitFinal,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold at first and last iterations, <0 = infinite"}}),
+        ThresholdAngInitFinal,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Max normal angle tolerance at first and last iterations (degrees)"}}),
+        ModeWeighterDist,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter Dist"}}),
+        ModeWeighterAngle,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter Angle"}}),
         InterpD,FieldSem({eTA2007::HDV,eTA2007::Interpol,{eTA2007::AddCom,"Distance interpolator"}})
         )
+};
+
+struct cTLS_photoTieP_Param
+{
+    std::string PatScan;
+    double Sigma;
+    cPt2dr ThresholdDistInitFinal{1,0.01};
+    cWeighterParam ModeWeighterDist;
+    std::vector<std::string> InterpD = {"Linear"};
+    ARG2007_STRUCT_FIELDS (
+        PatScan,FieldSem({eTA2007::AddCom,"Pattern of scan names to use"}),
+        Sigma,FieldSem({eTA2007::AddCom,"Sigma factor"}),
+        ThresholdDistInitFinal,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Distance threshold at first and last iterations, <0 = infinite"}}),
+        ModeWeighterDist,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter Dist"}}),
+        InterpD,FieldSem({eTA2007::HDV,eTA2007::Interpol,{eTA2007::AddCom,"Distance interpolator"}})
+    )
 };
 
 struct cAddTieP
@@ -254,9 +270,10 @@ class cAppliBundlAdj : public cMMVII_Appli
         std::vector<int>          mTiepShowPerMil;
         cRefOriParam              mParamRefOri;  // Force Poses to be +- equals to this reference
 
-        std::vector<cLidarPhotograParam>  mParamLidarPhgr; // parameters for photogra/lidar adj via triangulation
-        std::vector<cLidarPhotoParam>     mParamLidarPhoto; // parameters for photogra/lidar adj via rasterization
-        std::vector<cLidarLidarParam>     mParamLidarLidar; // parameters for lidar-lidar adj
+        std::vector<cLidarPhotograParam>   mParamLidarPhgr;     // parameters for photogra/lidar adj via triangulation
+        std::vector<cTLS_Photometry_Param> mParamTLS_Photometry;// parameters for TLS-photo via photometry
+        std::vector<cTLS_TLS_Param>        mParamTLS_TLS;       // parameters for TLS-TLS adj
+        cTLS_photoTieP_Param               mParamTLS_PhotoTieP; // parameters for TLS-photo via photo tie points
 
         int                       mNbIter;
 
@@ -278,6 +295,7 @@ class cAppliBundlAdj : public cMMVII_Appli
         cParamClinoBOI            mParamBOIClino;  //< Param for clino of bloc of instrum
          /// For tuning other options, like LVM, we may want to omit the check on measure
          bool                     mCheckMeasureAdded;
+        bool                      mIntermediateOri; // create ori dir for each iteration (for documentation and illustration)
 };
 cAppliBundlAdj::cAppliBundlAdj(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
    cMMVII_Appli    (aVArgs,aSpec),
@@ -291,7 +309,8 @@ cAppliBundlAdj::cAppliBundlAdj(const std::vector<std::string> & aVArgs,const cSp
    mLVM               (0.0),
    mMeasureAdded      (false),
    mShow_Cond         (false),
-   mCheckMeasureAdded (true)
+   mCheckMeasureAdded (true),
+   mIntermediateOri   (false)
 {
 }
 
@@ -335,9 +354,10 @@ cCollecSpecArg2007 & cAppliBundlAdj::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
       << cHeaderSectionArg("Lidar")
-      << AOpt2007 ( mParamLidarPhgr,  "LidarPhotogra", "Lidar/Phgr adj via triangulation",  {eTA2007::CanRepeat})
-      << AOpt2007 ( mParamLidarPhoto, "LidarPhoto",    "Lidar/Phgr adj via rasterisation",  {eTA2007::CanRepeat})
-      << AOpt2007 ( mParamLidarLidar, "LidarLidar",    "Lidar/Lidar adj via rasterisation", {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamLidarPhgr,     "LidarPhotogra", "Lidar/Phgr adj via triangulation",  {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamTLS_Photometry,     "TLSPhotometry",    "TLS-Photo constraints via photometry",  {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamTLS_TLS,       "TLSTLS",    "TLS-TLS constraints", {eTA2007::CanRepeat})
+      << AOpt2007 ( mParamTLS_PhotoTieP, "TLSPhotoTieP",  "TLS-Photo via photo TieP")
 
       << cHeaderSectionArg("Freeze")
       << AOpt2007(mPatParamFrozCalib,"PPFzCal","Pattern for freezing internal calibration parameters")
@@ -355,10 +375,10 @@ cCollecSpecArg2007 & cAppliBundlAdj::ArgOpt(cCollecSpecArg2007 & anArgOpt)
       << AOpt2007(mLVM,"LVM","Levenberg–Marquardt parameter (to have better conditioning of least squares)",{eTA2007::HDV})
       << AOpt2007(mViscPose,"PoseVisc","Sigma viscosity on pose")
       << AOpt2007(mShow_Cond,"Cond","Compute and show system condition number",{eTA2007::HDV})
-      << AOpt2007(mParamShow_UK_UC,"UC_UK","Param for uncertainty & Show names of unknowns (tuning)")
+      << AOpt2007(mParamShow_UK_UC,"UC_UK","Param for uncertainty & Show names of unknowns")
 
-      << AOpt2007(mCheckMeasureAdded,"CheckMeasureAdded","Do we check the adding of measures)",{eTA2007::Tuning,eTA2007::HDV})
-
+      << AOpt2007(mCheckMeasureAdded,"CheckMeasureAdded","Do we check the adding of measures (tuning)",{eTA2007::Tuning,eTA2007::HDV})
+      << AOpt2007(mIntermediateOri,"IntermediateOri","Create intermediate Ori for each iteration (named OriOut_XXXX)",{eTA2007::HDV})
 
            << cHeaderSectionArg("Blocks")
       << AOpt2007
@@ -528,6 +548,11 @@ int cAppliBundlAdj::Exe()
         mBA.AddGCP2D(aMes2DDirInfo, aSetMesPtOf1Im, nullptr, eLevelCheck::NoCheck);
     }
 
+    if (IsInit(&mParamTLS_PhotoTieP))
+        mBA.AddAdjTLS_PhotoTieP(mParamTLS_PhotoTieP.PatScan, mParamTLS_PhotoTieP.Sigma,
+                            mParamTLS_PhotoTieP.ThresholdDistInitFinal,
+                            mParamTLS_PhotoTieP.InterpD,
+                            mParamTLS_PhotoTieP.ModeWeighterDist);
 
     if (IsInit(&mTiePWeight))
     {
@@ -583,18 +608,18 @@ int cAppliBundlAdj::Exe()
                                  aParam.Pertubate, aParam.NbPtsPerPatch);
     }
 
-    for (const auto & aParam : mParamLidarPhoto)
+    for (const auto & aParam : mParamTLS_Photometry)
     {
         mMeasureAdded = true;
-        mBA.Add1AdjLidarPhoto(aParam.Mode, aParam.PatScan, aParam.Sigma, aParam.Interp,
+        mBA.Add1AdjTLSPhoto(aParam.Mode, aParam.PatScan, aParam.Sigma, aParam.Interp,
                               aParam.ScaleInit, aParam.ScaleFinal, aParam.Threshold, aParam.NbPtsPerPatch);
     }
 
-    for (const auto & aParam : mParamLidarLidar)
+    for (const auto & aParam : mParamTLS_TLS)
     {
         mMeasureAdded = true;
-        mBA.Add1AdjLidarLidar(aParam.PatScan, aParam.Sigma, aParam.ThresholdInit,
-                              aParam.ThresholdFinal, aParam.NormalTolDeg, aParam.InterpD, aParam.ModeWeighter);
+        mBA.Add1AdjTLSTLS(aParam.PatScan, aParam.Sigma, aParam.ThresholdDistInitFinal,
+                          aParam.ThresholdAngInitFinal, aParam.InterpD, aParam.ModeWeighterDist, aParam.ModeWeighterAngle);
     }
 
     if (mCheckMeasureAdded)
@@ -607,7 +632,7 @@ int cAppliBundlAdj::Exe()
 
     //   ========== [2]   Make Iteration =============================
     StdOut() << "Begin iterations" << std::endl;
-    mBA.Iterate(mNbIter, mLVM, mShow_Cond);
+    mBA.Iterate(mNbIter, mLVM, mShow_Cond, mIntermediateOri);
 
     //   ========== [3]   Save resulst =============================
     for (auto & aSI : mBA.VSIm())

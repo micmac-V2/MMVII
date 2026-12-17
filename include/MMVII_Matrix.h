@@ -517,6 +517,9 @@ template <class Type> class cDenseMatrix : public cUnOptDenseMatrix<Type>
 
         double Unitarity() const; ///< test the fact that M is unatiry, basic : distance of Id to tM M
         cResulSymEigenValue<Type> SymEigenValue() const;
+        //  Condition of a symetric matrix, uses SymEigenValue
+         Type  SymCond(Type aDef) const;
+
         /**  cannot waranty that, when matrix is direct, both orthog matrix are direct because order
          *   of eigen value is fixed, but at least if PremMatDirect is true, the first one will be */
 
@@ -579,6 +582,7 @@ template <class Type> class cDenseMatrix : public cUnOptDenseMatrix<Type>
         void  Weighted_Add_tAA(Type aWeight,const tSpV & aColLine,bool OnlySup=true) override;
 
         // === method implemente with DIm
+        Type L2Norm(bool Avg=false) const;
         Type L2Dist(const cDenseMatrix<Type> & aV,bool Avg=false) const;
         Type SqL2Dist(const cDenseMatrix<Type> & aV,bool Avg=false) const;
         //  void operator -= (const cDenseMatrix<Type> &) ;  => see  "include/MMVII_Tpl_Images.h"
@@ -612,6 +616,7 @@ template <class Type> class cResulSymEigenValue
         friend class cDenseMatrix<Type>;
         friend class cStrStat2<Type>;
 
+
         cDenseMatrix<Type>  OriMatr() const; ///< Check the avability to reconstruct original matrix
           // =>  mEigenVectors * cDenseMatrix<Type>::Diag(mEigenValues) * mEigenVectors.Transpose();
 
@@ -621,8 +626,8 @@ template <class Type> class cResulSymEigenValue
         void  SetKthEigenValue(int aK,const Type & aVal) ;  ///< Eigen values
         Type  Cond(Type Def=Type(-1)) const ; ///< Conditioning, def value is when all 0, if all0 and Def<0 : Error
 
-    private :
         cResulSymEigenValue(int aNb);
+    private :
         cDenseVect<Type>    mEigenValues;  ///< Eigen values
         cDenseMatrix<Type>  mEigenVectors; ///< Eigen vector
 };
@@ -827,6 +832,7 @@ template <class Type> class cMatIner2Var
         Type  mS12;  ///< Som of    W * V1 * V2
         Type  mS22;  ///< Som of    W * V2 * V2
 };
+typedef  cMatIner2Var<tREAL8> tMatIn2r;
 
 /** Class for averaging with weight */
 template <class TypeWeight,class TypeVal=TypeWeight> class cWeightAv
@@ -979,6 +985,8 @@ template <class Type>  class cComputeStdDev
          const Type & SomWV()  const {return mSomWV; }
          const Type & SomWV2() const {return mSomWV2;}
          Type  NormalizedVal(const Type &) const;
+         /// return the rank in [-1,1], making a gaussian distrib with equiv
+         Type GaussianNormalizedRank(tREAL8 aVal,tREAL8 aMul=1.0) const;
          cComputeStdDev<Type>  Normalize(const Type & Epsilon = 0.0) const;
          Type  StdDev(const Type & Epsilon = 0.0) const;
          void  SelfNormalize(const Type & Epsilon = 0.0);
@@ -1017,6 +1025,8 @@ template<class Type> class cSymMeasure
         cComputeStdDev<Type >  mDev;
 };
 
+double OtsuThresholdSortedListVal(const std::vector<double>& aVals);
+double OtsuThresholdUnSortedListVal(std::vector<double>& aVals);
 
 /* ============================================== */
 /*                                                */

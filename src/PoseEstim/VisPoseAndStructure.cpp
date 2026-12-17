@@ -1,7 +1,7 @@
 #include "VisPoseAndStructure.h"
 #include "MMVII_PlyExport.h"
-#include "MMVII_StaticLidar.h"
 #include "MMVII_Topo.h"
+#include "MMVII_TLS.h"
 
 /**
    \file VisPoseAndStructure.cpp
@@ -21,12 +21,13 @@ cAppli_VisuPoseStr3D::cAppli_VisuPoseStr3D(const std::vector<std::string> & aVAr
     mPhProj         (*this),
     mErrProjMax     (10.0),
     mCamScale       (0.1), /// replaced by mEstimmLengthPyrCam
-    mTSLCloudDezoom (0),
+    mTLSCloudDezoom (0),
     mOutfile        ("VisSFM_${ori}_${features}.ply"),
     mBinary         (true),
     mWithRGB        (true),
     mWithAvgRGB     (false),
-    mTopoLineSpacing(0.05)
+    mTopoLineSpacing(0.05),
+    mWithIntermediate (false)
 {
 }
 
@@ -52,7 +53,7 @@ cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgOpt(cCollecSpecArg2007 & anArgOpt)
            << mPhProj.DPGndPt2D().ArgDirInOpt("","Input features (image measurements format)")
            << AOpt2007(mWithRGB,"RGB","Output colored pointcloud",{eTA2007::HDV})
            << AOpt2007(mWithAvgRGB,"AvgRGB","RGB values averaged over all images",{eTA2007::Tuning,eTA2007::HDV})
-           << AOpt2007(mTSLCloudDezoom,"TSLcloudDezoom","Add TSL point clouds with DeZoom (0 for no points)",{eTA2007::HDV})
+           << AOpt2007(mTLSCloudDezoom,"TLScloudDezoom","Add TLS point clouds with DeZoom (0 for no points)",{eTA2007::HDV})
            << mPhProj.DPGndPt3D().ArgDirInOpt("GCP3D", "Ground points")
            << mPhProj.DPTopoMes().ArgDirInOpt("Topo", "Topo observations")
            << AOpt2007(mTopoLineSpacing, "TopoLineSpacing", "Spacing between points for the topo lines")
@@ -60,6 +61,7 @@ cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgOpt(cCollecSpecArg2007 & anArgOpt)
            << cHeaderSectionArg("Output control")
            << AOpt2007(mOutfile,"Outfile","Output filename",{eTA2007::HDV})
            << AOpt2007(mBinary,"Bin","Output in binary format",{eTA2007::HDV})
+           << AOpt2007(mWithIntermediate,"WithIntermediate","Output Ply for each intermediate Ori from OriBundleAdj, named OriIn_XXXX",{eTA2007::HDV})
          ;
 }
 
@@ -200,6 +202,18 @@ int cAppli_VisuPoseStr3D::Exe()
 {
     mPhProj.FinishInit();
 
+    std::string aDirOriBase = UpDir(mPhProj.DPOrient().FullDirIn());
+    std::vector<std::string> aVOri = {mPhProj.DPOrient().DirIn()};
+    if (mWithIntermediate)
+    {
+        tNameSelector   aSelect = AllocRegex(mPhProj.DPOrient().DirIn()+"_....");
+        aVOri = GetSubDirFromDir(aDirOriBase, aSelect);
+        StdOut()<<"Work on "<<aVOri.size()<<" Ori.\n";
+    }
+
+  for (auto & aOri: aVOri)
+  {
+    mPhProj.DPOrient().SetDirIn(aDirOriBase + aOri);
     if (!IsInit(&mOutfile))
         mOutfile =  mPhProj.DirVisuAppli() +
                      ("VisuPose3D_"+mPhProj.DPOrient().DirIn()+
@@ -220,10 +234,6 @@ int cAppli_VisuPoseStr3D::Exe()
         {
             aVNames.push_back(aIm);
             aVSens.push_back(aSens);
-
-            cStaticLidar* aScan = dynamic_cast<cStaticLidar*>(aSens);
-            if (aScan)
-                aScan->ReadRasters(mPhProj.DirStaticLidarRasters());
         }
         else StdOut() << "Image " << aIm << " has no orientation" << std::endl;
     }
@@ -296,23 +306,27 @@ int cAppli_VisuPoseStr3D::Exe()
     HandleGCP2D(aPlyverts, aVSens, aVNames);
     HandleGCP3D(aPlyverts);
 
-    cPlyExportCamGeom aExpCamGeom(mCamScale);
-    aExpCamGeom.AddCameras(aPlyverts,aVSens);
+    if (mCamScale>0)
+    {
+        cPlyExportCamGeom aExpCamGeom(mCamScale);
+        aExpCamGeom.AddCameras(aPlyverts,aVSens);
+    }
 
     double aCurrHue = 0.;
 
-    if (mTSLCloudDezoom>0)
+    if (mTLSCloudDezoom>0)
         for (auto &aSens : aVSens)
         {
-            cStaticLidar* aScan = dynamic_cast<cStaticLidar*>(aSens);
+            cTLS* aScan = dynamic_cast<cTLS*>(aSens);
             if (aScan)
             {
-                AddPointCould(aPlyverts, aScan, mTSLCloudDezoom, getNextColor(aCurrHue));
+                AddPointCould(aPlyverts, aScan, mTLSCloudDezoom, getNextColor(aCurrHue));
             }
         }
 
     aPlyverts.ToPly(mOutfile, mBinary);
 
+  }
     return EXIT_SUCCESS;
 }
 

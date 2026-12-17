@@ -19,7 +19,7 @@
 namespace MMVII
 {
 
-namespace NS_FrangesDetect
+namespace NS_OLD_FrangesDetect
 {
 
 /**  An application for  extaction curves on interference images
@@ -308,7 +308,7 @@ class cAppliFranges : public cMMVII_Appli
 
         cPt2di                   mIntY;    ///<  Y Interval of image
         cPt2dr                   mSigma;   ///<  Sigma of smoothing
-        tREAL8                   mSigCurv;  ///< Sigma for comutig Cuvres
+        tREAL8                   mSigCurv = 0.0;  ///< Sigma for comutig Cuvres
         int                      mNbIter;  ///<  Number of iteration of smoothing
 
         tREAL8                   mWidhMinAll;    ///< Witdh Min of Connected compenent
@@ -1136,7 +1136,7 @@ void cAppliFranges::MakeVisu()
 }
 };
 
-using  namespace NS_FrangesDetect;
+using  namespace NS_OLD_FrangesDetect;
 
 // ============================= Old version ===============
 
