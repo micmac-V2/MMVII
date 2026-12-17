@@ -54,12 +54,13 @@ class cTLSImporter
     friend class cAppli_ImportTLS;
 public:
     cTLSImporter();
+    int getNumberScansInE57(std::string aE57FileName) const;
     void readPlyPoints(std::string aPlyFileName, bool aForceGreenAsIntensity);
-    void readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity);
+    void readE57Points(std::string aE57FileName, int aScanNumber, bool aForceGreenAsIntensity);
     void readPtxPoints(std::string aPtxFileName, bool aForceGreenAsIntensity);
 
     /// Adapts to adequate function from postfix, return if some read suceeded
-    bool read(const std::string & aName, bool OkNone=false, bool aForceStructured=false,
+    bool read(const std::string & aName, int aScanNum, bool OkNone=false, bool aForceStructured=false,
               std::string aStrInput2TLS="ijk", bool aForceGreenAsIntensity=false);
 
     void convertToThetaPhiDist();
@@ -164,6 +165,8 @@ public :
 
     static cTLS *FromFile(const std::string & aNameScanFile, const std::string &aDataDir, bool aSVP);
 
+    const std::string & StationName() const;
+    const std::string & ScanName() const;
     const cDataIm2D<tREAL4>& GetRasterDistance() const;
     const cDataIm2D<tU_INT1>& GetRasterMask() const;
     cDataIm2D<tU_INT1>& GetRasterMask();
@@ -177,14 +180,16 @@ public :
 #endif
     void ForgetRasters();
 
-    void ToPly(const std::string & aName, bool useMask=false) const;
+    void ToPly(const std::string & aName, cPt2di aCropStart={0,0}, cPt2di aCropEnd={-1,-1}, bool useMask=false, const std::string &aSupMaskFilename="") const;
     void AddData(const  cAuxAr2007 & anAux) ;
     virtual void ToFile(const std::string &) const override;
     static std::string RasterIntensityPath(const std::string & aImName); ///< base name should be Station-scan
     static std::string RasterIntensityPath(const cPhotogrammetricProject & aPhProj, const std::string & aImIDName); ///< base name should be Station-scan
     void FillRasters(const cTLSImporter & aSL_importer);
     void SaveRasters(const cTLSImporter & aSL_importer, const std::string &aPhProjDirOut);
+    static std::string IdFromStationAndScan(const std::string & aStation, const std::string & aScanName);
     static std::string NameFromId(const std::string &aIdName, bool getOriName);
+    static std::string AllScansFromStationRegex(const std::string &aIdName, const cPhotogrammetricProject &aPhProj);
     static bool IsNameTLS(const std::string &aImageName);
 
     cCalculator<double> * CreateEqColinearity(bool WithDerives, int aSzBuf, bool ReUse) override; // colinearity with fixed F and PP

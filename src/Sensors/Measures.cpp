@@ -337,6 +337,15 @@ const cPt2dr * cMultipleImPt::PtOfIm(int aIndIm) const
      return nullptr;
 }
 
+tOptPairR cMultipleImPt::PtDistOfIm(int aIndIm) const
+{
+    for (size_t aK=0; aK<mVImages.size() ; aK++)
+        if (mVImages[aK] == aIndIm)
+            return mVDistWithSigmas[aK];
+    return {};
+}
+
+
 const std::vector<cPt2dr> & cMultipleImPt::VMeasures() const  {return mVMeasures;}
 const std::vector<int>    & cMultipleImPt::VImages()   const  {return mVImages  ;}
 const std::vector<cMes2DDirInfo*> & cMultipleImPt::VMesDirInfo() const { return mVMesDirInfo;}
@@ -506,9 +515,11 @@ void cSetMesGndPt::ExtractMes1Im(cSet2D3D&  aS23,const std::string &aNameIm,bool
 
     for (size_t aKp=0 ;  aKp<mMesGCP3D.size() ; aKp++)
     {
+
          const cPt2dr * aP2 = mMesImOfPt[aKp].PtOfIm(aNumIm);
+         auto aOptDist = mMesImOfPt[aKp].PtDistOfIm(aNumIm);
          if (aP2)
-            aS23.AddPair(*aP2,mMesGCP3D[aKp].mPt);
+            aS23.AddPair(*aP2,mMesGCP3D[aKp].mPt, 1., aOptDist);
     }
 }
 
@@ -1003,9 +1014,10 @@ const cMes1Gnd3D & cSetMesGnd3D::GetMeasureOfNamePt(const std::string& aName) co
 /*                                            */
 /**********************************************/
 
- cPair2D3D::cPair2D3D(const cPt2dr & aP2,const cPt3dr & aP3) :
+ cPair2D3D::cPair2D3D(const cPt2dr & aP2, const cPt3dr & aP3, const tOptPairR &aOptDist) :
     mP2  (aP2),
-    mP3  (aP3)
+    mP3  (aP3),
+    mOptDist(aOptDist)
 {
 }
 
@@ -1027,14 +1039,14 @@ void AddData(const  cAuxAr2007 & anAux, cPair2D3D  &  aPair)
 /*                                            */
 /**********************************************/
 
- cWeightedPair2D3D::cWeightedPair2D3D(const cPair2D3D & aPair,double  aW) :
+ cWeightedPair2D3D::cWeightedPair2D3D(const cPair2D3D & aPair,double  aW, const tOptPairR &aOptDist) :
     cPair2D3D (aPair),
     mWeight   (aW)
 {
 }
 
-cWeightedPair2D3D::cWeightedPair2D3D(const cPt2dr& aPIm,const cPt3dr& aPGround,double aWeight) :
-    cWeightedPair2D3D(cPair2D3D(aPIm,aPGround),aWeight)
+cWeightedPair2D3D::cWeightedPair2D3D(const cPt2dr& aPIm, const cPt3dr& aPGround, double aWeight, const MMVII::tOptPairR &aOptDist) :
+    cWeightedPair2D3D(cPair2D3D(aPIm,aPGround,aOptDist),aWeight)
 {
 }
 
@@ -1049,9 +1061,9 @@ void cSet2D3D::AddPair(const tPair & aP23)
      mPairs.push_back(aP23);
 }
 
-void cSet2D3D::AddPair(const cPt2dr& aPIm,const cPt3dr& aPGround,double aWeight)
+void cSet2D3D::AddPair(const cPt2dr& aPIm, const cPt3dr& aPGround, double aWeight, const MMVII::tOptPairR &aOptDist)
 {
-    AddPair(tPair(aPIm,aPGround,aWeight));
+    AddPair(tPair(aPIm,aPGround,aWeight,aOptDist));
 }
 
 

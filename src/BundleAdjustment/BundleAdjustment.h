@@ -1040,6 +1040,7 @@ class cMMVII_BundleAdj
           void OneItere_TieP(const cBA_TieP&);   /// Iteration on tie points
 
           void CompileSharedIntrinsicParams(bool ForAvg);
+          void ShareTLSPoses(); // share poses unknowns for each scans on the same station
 
           /// One iteration : add all measure + constraint + Least Square Solve/Udpate/Init
           void OneIteration(bool isFirstIter=false, tREAL8 aLVM=0.0, bool doShowCond=false);
@@ -1061,7 +1062,7 @@ class cMMVII_BundleAdj
           std::vector<cPerspCamIntrCalib *>  mVPCIC;     ///< vector of all internal calibration 4 easy parse
           std::vector<cSensorCamPC *>        mVSCPC;      ///< vector of perspectiv  cameras
           std::vector<cSensorImage *>        mVSIm;       ///< vector of sensor image (PC+RPC ...)
-          std::unordered_map<std::string, cTLS*>  mMapTLS;      ///< map of static lidar scans data for BA, indexed by scan name
+          std::unordered_map<std::string, cTLS*>  mMapTLS;      ///< map of static lidar scans data for BA_TLS, indexed by scan name
           //  std::vector<cCalculator<double> *> mVEqCol;     ///< vector of co-linearity equation -> replace by direct access
 
           cSetInterUK_MultipeObj<tREAL8>    mSetIntervUK;

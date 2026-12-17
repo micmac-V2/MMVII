@@ -1,7 +1,6 @@
 #include "MMVII_TLS.h"
 #include "MMVII_Sensor.h"
 #include "MMVII_Geom3D.h"
-#include "MMVII_Interpolators.h"
 
 /**
    \file ImportTLS.cpp
@@ -23,6 +22,7 @@ class cAppli_ImportTLS : public cMMVII_Appli
 public :
     cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
     int Exe() override;
+    void importOneScan(int aScanNum);
     cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
     cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
 
@@ -42,9 +42,9 @@ private :
     // Mandatory Arg
     std::string              mNameFile;
     std::string              mStationName;
-    std::string              mScanName;
 
     // Optional Arg
+    std::vector<std::string> mScanNames; // vector, scan name for each scan in file
     std::string              mStrInput2TLS;
     bool                     mForceStructured;
     bool                     mDoVerticalize;
@@ -66,7 +66,7 @@ private :
 cAppli_ImportTLS::cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
     cMMVII_Appli    (aVArgs,aSpec),
     mPhProj         (*this),
-    mStrInput2TLS     ("ijk"),
+    mStrInput2TLS   ("ijk"),
     mForceStructured(false), // skip all checks, suppose all the points are present and ordered by col
     mDoVerticalize  (false),
     mForceGreenAsIntensity (false),
@@ -76,7 +76,7 @@ cAppli_ImportTLS::cAppli_ImportTLS(const std::vector<std::string> & aVArgs,const
     mMaskBufferSteps(1.),
     mSigma          (0.002),
     mDecimXY        (1,1),
-    mDistNoiseSigma  (0.),
+    mDistNoiseSigma (0.),
     mPhiStepApprox  (NAN)
 {
 }
@@ -85,14 +85,14 @@ cCollecSpecArg2007 & cAppli_ImportTLS::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
     return anArgObl
            <<  Arg2007(mNameFile ,"Name of Input File",{eTA2007::FileCloud})
-           <<  Arg2007(mStationName ,"Station name",{eTA2007::Topo}) // TODO: change type to future station
-           <<  Arg2007(mScanName ,"Scan name",{eTA2007::Topo}) // TODO: change type to future scan
+           <<  Arg2007(mStationName ,"Station name")
         ;
 }
 
 cCollecSpecArg2007 & cAppli_ImportTLS::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
     return    anArgOpt
+           << AOpt2007(mScanNames,"ScanNames","Scan names (size = number of scans in file, default is 'a','b'...)")
            << AOpt2007(mStrInput2TLS,"Transfo","Transfo to have primariy rotation axis as Z and X as theta origin",{{eTA2007::HDV}})
            << AOpt2007(mForceStructured,"Structured","Suppose the scan is structured, skip all checks",{{eTA2007::HDV}})
            << AOpt2007(mDoVerticalize,"Vert","Try to verticalize scan columns",{{eTA2007::HDV}})
@@ -215,7 +215,7 @@ void cAppli_ImportTLS::computeLineCol()
         if (mSL_importer.NoMiss())
             aCurrLine++;
         else
-            aCurrLine = (aPtAng.y()-mSL_importer.mPhiStart)/fabs(mPhiStepApprox);
+            aCurrLine = (aPtAng.y()-mSL_importer.mPhiStart)/mPhiStepApprox+0.5;
 
         if (-(aPtAng.y()-previousPhi)/mPhiStepApprox > aColChangeDetectorInPhistep)
         {
@@ -400,9 +400,9 @@ void cAppli_ImportTLS::computeAngStartStep()
         if (mSL_importer.AllPointsReturn())
         {
             mSL_importer.mPhiStart = mSL_importer.mVectPtsTPD.at(0).y();
-            mSL_importer.mThetaStart = NAN; // do it when line/col computed
+            mSL_importer.mThetaStart = mSL_importer.mVectPtsTPD.at(0).x();
             mSL_importer.mPhiStep = mSL_importer.mVectPtsTPD.at(1).y() - mSL_importer.mVectPtsTPD.at(0).y();
-            mSL_importer.mThetaStep = NAN;
+            mSL_importer.mThetaStep = mThetaStepApprox; // keep previous estimation
             StdOut() << "computeAngStartStep3 phistep "<<mSL_importer.mPhiStep<<"\n";
         } else {
             // only phi, for 2 existant successive points (hope this is not on a change of col)
@@ -626,12 +626,44 @@ void cAppli_ImportTLS::exportThetas(const std::string & aFileName, int aNbThetas
 }
 
 
+
 int cAppli_ImportTLS::Exe()
 {
     mPhProj.FinishInit();
     MMVII_INTERNAL_ASSERT_tiny((mDecimXY.x()>0) && (mDecimXY.y()>0),"Incorrect Decim argument "+ToStr(mDecimXY));
 
-    mSL_importer.read(mNameFile, false, mForceStructured, mStrInput2TLS, mForceGreenAsIntensity);
+    int aScanCount=1;
+    if (UCaseEqual(LastPostfix(mNameFile),"e57"))
+    {
+        aScanCount = mSL_importer.getNumberScansInE57(mNameFile);
+    }
+
+    MMVII_INTERNAL_ASSERT_tiny(aScanCount>0, "Error: No scan found in file")
+    if (!IsInit(&mScanNames))
+    {
+        std::string aName="a";
+        for (int aScanNum=0; aScanNum<aScanCount; aScanNum++)
+        {
+            mScanNames.push_back(aName);
+            aName.at(0)++;
+        }
+    }
+
+    MMVII_INTERNAL_ASSERT_tiny(aScanCount==(int)mScanNames.size(),
+                               "Error: "+std::to_string(mScanNames.size())+
+                               " scan names for "+std::to_string(aScanCount)+" scans")
+
+    for (int aScanNum=0; aScanNum<aScanCount; aScanNum++)
+    {
+        importOneScan(aScanNum);
+    }
+
+    return EXIT_SUCCESS;
+}
+
+void cAppli_ImportTLS::importOneScan(int aScanNum)
+{
+    mSL_importer.read(mNameFile, aScanNum, false, mForceStructured, mStrInput2TLS, mForceGreenAsIntensity);
 
     if (mDistNoiseSigma!=0.)
     {
@@ -688,7 +720,7 @@ int cAppli_ImportTLS::Exe()
     if (mSL_importer.HasIntensity())
     {
         std::unique_ptr<cIm2D<tU_INT1>> aRasterIntensityFull;
-        std::string aRasterIntensityPath = cTLS::RasterIntensityPath(mStationName + "-" + mScanName + cTLS::GetIdSuffix());
+        std::string aRasterIntensityPath = cTLS::RasterIntensityPath(mStationName + "-" + mScanNames.at(aScanNum) + cTLS::GetIdSuffix());
         mSL_importer.fillRawRaster<tU_INT1>(
             [](int i, const void* ctx) -> tU_INT1 {
                 auto& importer = *static_cast<const cTLSImporter*>(ctx);
@@ -783,7 +815,7 @@ int cAppli_ImportTLS::Exe()
     mSL_importer.ComputeAgregatedAngles();
 
     // create sensor from imported data
-    std::string aScanName = mStationName + "-" + mScanName + cTLS::GetIdSuffix();
+    std::string aScanName = cTLS::IdFromStationAndScan(mStationName, mScanNames.at(aScanNum));
     // find PP: image of the (Oz) axis
     cPt3dr aOxAxisCam3D = {0.,0.,1.};  // axis 1,0,0 in TLS frame, to get PP
     cPt2dr aOxAxisAngles = mSL_importer.Cam3DtoRasterAngle(aOxAxisCam3D);
@@ -827,7 +859,7 @@ int cAppli_ImportTLS::Exe()
                                         cPt3dr(aPP.x(),aPP.y(),aFx), // use theta step, more precise?
                                         cPt3di(0,0,0));
 
-    cTLS aSL_data(aScanName, mStationName, mScanName,
+    cTLS aSL_data(aScanName, mStationName, mScanNames.at(aScanNum),
                           cIsometry3D<tREAL8>({}, cRotation3D<tREAL8>::Identity()),
                           aCalib, mSL_importer.RotInput2Raster(), mSigma, mPhProj.DirTLSRasters());
 
@@ -868,8 +900,6 @@ int cAppli_ImportTLS::Exe()
 
     //aSL_data.ToPly("Out_filtered.ply", true);
     delete aCalib;
-    return EXIT_SUCCESS;
-
 }
 
 std::vector<cOneHelpSampleCmp>  cAppli_ImportTLS::Samples() const
@@ -893,7 +923,7 @@ cSpecMMVII_Appli  TheSpec_ImportTLS
         "Import static scan cloud point into instrument raster geometry",
         {eApF::Cloud},
         {eApDT::Ply},
-        {eApDT::MMVIICloud},
+        {eApDT::TLS},
         __FILE__
         );
 
@@ -926,7 +956,7 @@ public :
 
 private :
     cPhotogrammetricProject  mPhProj;
-    cTLS* mLidar;
+    std::vector<cTLS*> mVScans;
 
     // Mandatory Arg
     std::string              mNameFileTLSId;
@@ -950,7 +980,7 @@ private :
 cAppli_InitTLS::cAppli_InitTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
     cMMVII_Appli    (aVArgs,aSpec),
     mPhProj         (*this),
-    mLidar          (nullptr),
+    mVScans         (),
     mNbPatches      (5000),
     mIsPoseId       (false),
     mPoseMat4x4Inverse(false),
@@ -963,7 +993,7 @@ cAppli_InitTLS::cAppli_InitTLS(const std::vector<std::string> & aVArgs,const cSp
 cCollecSpecArg2007 & cAppli_InitTLS::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
     return anArgObl
-           <<  Arg2007(mNameFileTLSId ,"Name of TLS Input File",{eTA2007::FileTLS})
+           <<  Arg2007(mNameFileTLSId ,"Name of one TLS scan input file from a given station",{eTA2007::FileTLS})
            <<  mPhProj.DPOrient().ArgDirOutMand()
         ;
 }
@@ -989,32 +1019,42 @@ cCollecSpecArg2007 & cAppli_InitTLS::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 void cAppli_InitTLS::poseFromGCP()
 {
     StdOut() << "Pose from GCP\n";
-    cSetMesGndPt  aSetMes;
-    cSet2D3D      aSet23;
-    mPhProj.LoadGCP3D(aSetMes);
-    mPhProj.LoadIm(aSetMes,mNameFileTLSId,nullptr,mLidar);
-
-    aSetMes.ExtractMes1Im(aSet23,mNameFileTLSId);
 
     std::vector<cPt3dr> aVectPtsGnd, aVectPtsInstr;
 
-
-    for (auto & aPair : aSet23.Pairs())
+    for (auto & aScan: mVScans)
     {
-        // TODO: use distance from target detection?
-        tREAL4 aMesDistance = mLidar->Image2Distance(aPair.mP2);
-        if (aMesDistance == 0.)
-            continue; // eliminated, even if 2D may be used...
-        aVectPtsInstr.push_back(mLidar->Image2Camera3D(aPair.mP2));
-        aVectPtsGnd.push_back(aPair.mP3);
+        auto aId = aScan->NameImage();
+        cSetMesGndPt  aSetMes;
+        cSet2D3D      aSet23;
+        mPhProj.LoadGCP3D(aSetMes);
 
-        if (mSupposeVerticalized) // add a point 1m above
+
+        mPhProj.LoadIm(aSetMes,aId,nullptr,aScan);
+
+        aSetMes.ExtractMes1Im(aSet23,aId);
+
+        for (auto & aPair : aSet23.Pairs())
         {
-            aVectPtsInstr.push_back(mLidar->Image2Camera3D(aPair.mP2) + cPt3dr(0.,-1.,0.));
-            aVectPtsGnd.push_back(aPair.mP3 + cPt3dr(0.,0.,1.));
+            // TODO: use distance from target detection?
+            tREAL4 aMesDistance = aScan->Image2Distance(aPair.mP2);
+            if (aMesDistance == 0.)
+                continue; // eliminated, even if 2D may be used...
+            aVectPtsInstr.push_back(aScan->Image2Camera3D(aPair.mP2));
+            aVectPtsGnd.push_back(aPair.mP3);
+
+            if (mSupposeVerticalized) // add a point 1m above
+            {
+                aVectPtsInstr.push_back(aScan->Image2Camera3D(aPair.mP2) + cPt3dr(0.,-1.,0.));
+                aVectPtsGnd.push_back(aPair.mP3 + cPt3dr(0.,0.,1.));
+            }
         }
     }
+
     StdOut() << "Found "<< (mSupposeVerticalized?aVectPtsInstr.size()/2:aVectPtsInstr.size()) <<" measurements\n";
+
+    for (unsigned int aI=0;aI<aVectPtsInstr.size();aI++)
+        std::cout<<aVectPtsGnd[aI]<<"  "<<aVectPtsInstr[aI]<<"\n";
 
     if (aVectPtsInstr.size()< 3)
     {
@@ -1252,17 +1292,30 @@ int cAppli_InitTLS::Exe()
 {
     mPhProj.FinishInit();
 
-    auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameFileTLSId,true);
-    mLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+    std::string aIdRegex = cTLS::AllScansFromStationRegex(mNameFileTLSId, mPhProj);
 
-    // try to read pose from cloud file
-    std::string aInputPoseFileName = cTLSImporter::DefaultPoseName(mPhProj.DirTLSRasters(),mLidar->NameImage());
-    if (ExistFile(aInputPoseFileName))
+    auto aVId = GetFilesFromDir(".",AllocRegex(aIdRegex));
+    StdOut() << "Used scans for this station: ";
+    for (auto & aId: aVId)
+        StdOut() << aId << " ";
+    StdOut() << "\n";
+
+    for (auto & aId: aVId)
     {
-        StdOut() << "Found a pose from cloud file.\n";
-        ReadFromFile(mForcedPose, aInputPoseFileName);
-        mIsForcedPoseInit = true;
+        auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(aId,true);
+        auto aScan = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+        mVScans.push_back(aScan);
+
+        // try to read pose from cloud file
+        std::string aInputPoseFileName = cTLSImporter::DefaultPoseName(mPhProj.DirTLSRasters(),aScan->NameImage());
+        if (ExistFile(aInputPoseFileName))
+        {
+            StdOut() << "Found a pose from cloud file "<<aId<<".\n";
+            ReadFromFile(mForcedPose, aInputPoseFileName);
+            mIsForcedPoseInit = true;
+        }
     }
+
 
     // read pose file to crash quickly if error
     if (IsInit(&mPoseXYZFilename))
@@ -1303,27 +1356,33 @@ int cAppli_InitTLS::Exe()
         mIsForcedPoseInit = true;
     }
 
-    if (mIsForcedPoseInit)
+    for (auto & aScan: mVScans)
     {
-        mLidar->SetPose(mForcedPose);
-    } else {
-        MMVII_INTERNAL_ASSERT_tiny(false, "Needs at least one pose source");
+        if (mIsForcedPoseInit)
+        {
+            aScan->SetPose(mForcedPose);
+        } else {
+            MMVII_INTERNAL_ASSERT_tiny(false, "Needs at least one pose source");
+        }
+
+        std::unique_ptr<cIm2D<tU_INT1>> aSupMask;
+
+        if (IsInit(&mSupMaskFilename))
+            aSupMask= std::make_unique<cIm2D<tU_INT1>>(cIm2D<tU_INT1>::FromFile(mSupMaskFilename));
+
+
+        if (mNbPatches>0)
+        {
+            //mLidar->SelectPatchCenters2(mNbPatches, aSupMask?&aSupMask->DIm():nullptr);
+            aScan->SelectPatchCenters3(mNbPatches, aSupMask?&aSupMask->DIm():nullptr, mPatchesOffset);
+        }
+
+        aScan->MakeVisu(mPhProj);
+
+        aScan->ToFile(mPhProj.DPOrient().FullDirOut() + aScan->NameOriStd());
+
+        delete aScan;
     }
-
-    std::unique_ptr<cIm2D<tU_INT1>> aSupMask;
-
-    if (IsInit(&mSupMaskFilename))
-        aSupMask= std::make_unique<cIm2D<tU_INT1>>(cIm2D<tU_INT1>::FromFile(mSupMaskFilename));
-
-
-    //mLidar->SelectPatchCenters2(mNbPatches, aSupMask?&aSupMask->DIm():nullptr);
-    mLidar->SelectPatchCenters3(mNbPatches, aSupMask?&aSupMask->DIm():nullptr, mPatchesOffset);
-
-    mLidar->MakeVisu(mPhProj);
-
-    mLidar->ToFile(mPhProj.DPOrient().FullDirOut() + mLidar->NameOriStd());
-
-    delete mLidar;
     return EXIT_SUCCESS;
 }
 
@@ -1347,8 +1406,127 @@ cSpecMMVII_Appli  TheSpec_InitTLS
         Alloc_InitTLS,
         "Set TLS pose and update patches",
         {eApF::Cloud},
+        {eApDT::TLS},
+        {eApDT::Ori},
+        __FILE__
+        );
+
+
+
+
+
+
+/* ********************************************************** */
+/*                                                            */
+/*                      cAppli_ExportTLS                      */
+/*                                                            */
+/* ********************************************************** */
+
+class cAppli_ExportTLS : public cMMVII_Appli
+{
+public :
+    cAppli_ExportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
+    int Exe() override;
+    cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
+    cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
+
+    std::vector<cOneHelpSampleCmp>  Samples() const override;
+
+private :
+    cPhotogrammetricProject  mPhProj;
+    cTLS* mLidar;
+
+    // Mandatory Arg
+    std::string              mNameFileTLSId;
+
+    // Optional Arg
+    bool                     mRemovedCurrentMaskedPoints; ///< do not add current masked points to export
+    std::string              mSupMaskFilename;            ///< a suplementary mask to remove points
+    std::string              mOutFilename;
+    cPt2di                   mCropStart;                  ///< Start point to crop scan in raster coords
+    cPt2di                   mCropEnd;                    ///< End point to crop scan in raster coords
+
+};
+
+cAppli_ExportTLS::cAppli_ExportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
+    cMMVII_Appli    (aVArgs,aSpec),
+    mPhProj         (*this),
+    mLidar          (nullptr),
+    mRemovedCurrentMaskedPoints (false)
+{
+}
+
+cCollecSpecArg2007 & cAppli_ExportTLS::ArgObl(cCollecSpecArg2007 & anArgObl)
+{
+    return anArgObl
+           <<  Arg2007(mNameFileTLSId ,"Name of TLS Input File",{eTA2007::FileTLS})
+        ;
+}
+
+cCollecSpecArg2007 & cAppli_ExportTLS::ArgOpt(cCollecSpecArg2007 & anArgOpt)
+{
+    return    anArgOpt
+           << AOpt2007(mRemovedCurrentMaskedPoints,"RemoveMasked","Removed currently masked points",{{eTA2007::HDV}})
+           << AOpt2007(mSupMaskFilename,"SupMask","Supplementay mask for export",{{eTA2007::FileImage}})
+           << AOpt2007(mOutFilename,"OutFilename","Output file name")
+           << AOpt2007(mCropStart,"CropStart","Crop in raster coordinates - start point")
+           << AOpt2007(mCropEnd,"CropEnd","Crop in raster coordinates - end point+1")
+           //<< mPhProj.DPOrient().ArgDirInOpt("Ori","Add ori to e57")
+        ;
+}
+
+
+
+int cAppli_ExportTLS::Exe()
+{
+    mPhProj.FinishInit();
+
+    MMVII_INTERNAL_ASSERT_always(IsInit(&mCropStart) == IsInit(&mCropEnd),
+                               "Crop start and end must be given")
+
+    if (!IsInit(&mCropStart))
+    {
+        mCropStart=cPt2di(0,0);
+        mCropEnd=cPt2di(-1,-1);
+    }
+    if (mPhProj.DPOrient().DirInIsInit())
+        mLidar = mPhProj.ReadTLS(mNameFileTLSId,false, false);
+    else
+    {
+        auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameFileTLSId,true);
+        mLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+    }
+    if (!IsInit(&mOutFilename))
+        mOutFilename = mNameFileTLSId + ".ply";
+
+    mLidar->ToPly(mOutFilename,mCropStart,mCropEnd,mRemovedCurrentMaskedPoints,mSupMaskFilename);
+
+    delete mLidar;
+    return EXIT_SUCCESS;
+}
+
+std::vector<cOneHelpSampleCmp>  cAppli_ExportTLS::Samples() const
+{
+    return
+        {
+
+        };
+}
+
+
+tMMVII_UnikPApli Alloc_ExportTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
+{
+    return tMMVII_UnikPApli(new cAppli_ExportTLS(aVArgs,aSpec));
+}
+
+cSpecMMVII_Appli  TheSpec_ExportTLS
+    (
+        "ExportTLS",
+        Alloc_ExportTLS,
+        "Export TLS raster as point cloud",
+        {eApF::Cloud},
+        {eApDT::TLS},
         {eApDT::Ply},
-        {eApDT::MMVIICloud},
         __FILE__
         );
 

@@ -143,19 +143,21 @@ void cTLSImporter::readPlyPoints(std::string aPlyFileName, bool aForceGreenAsInt
         auto aPropGreenName = std::find_if(aVertProps.begin(), aVertProps.end(), [](const std::string &s){
             return (ToLower(s)=="g") || (ToLower(s).find("green") != std::string::npos);
         });
-        if (aForceGreenAsIntensity)
+        if (aForceGreenAsIntensity || (aPropIntensityName == aVertProps.end()))
         {
             if (aPropGreenName!= aVertProps.end())
             {
                 mHasIntensity = true;
-                mVectPtsIntens = aPlyF.getElement("vertex").getProperty<tREAL4>(*aPropGreenName);
+                std::vector<tU_INT1> aVectPtsIntensUint8 = aPlyF.getElement("vertex").getProperty<tU_INT1>(*aPropGreenName);
+                mVectPtsIntens.resize(aVectPtsIntensUint8.size());
+                StdOut() << "Use green as intensity\n";
                 for (size_t i=0; i<mVectPtsIntens.size(); ++i)
                 {
-                    mVectPtsIntens[i] = mVectPtsIntens[i]/255.;
+                    mVectPtsIntens[i] = aVectPtsIntensUint8[i]/255.;
                 }
             }
         } else {
-            if (aPropIntensityName!= aVertProps.end())
+            if (aPropIntensityName != aVertProps.end())
             {
                 mHasIntensity = true;
                 mVectPtsIntens = aPlyF.getElement("vertex").getProperty<tREAL4>(*aPropIntensityName);
@@ -169,9 +171,30 @@ void cTLSImporter::readPlyPoints(std::string aPlyFileName, bool aForceGreenAsInt
     }
 }
 
-void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsIntensity)
+int cTLSImporter::getNumberScansInE57(std::string aE57FileName) const
 {
-    StdOut() << "Read e57 file " << aE57FileName << "..." << std::endl;
+    StdOut() << "Get Data3DCount from e57 file " << aE57FileName << "..." << std::endl;
+    try
+    {
+        e57::Reader reader( aE57FileName, {});
+        MMVII_INTERNAL_ASSERT_tiny(reader.IsOpen(), "Error: unable to open file " + aE57FileName)
+        StdOut() << "Data3DCount: " << reader.GetData3DCount() << "\n";
+        return reader.GetData3DCount();
+    }
+    catch (const std::runtime_error &e)
+    {
+        MMVII_UserError(eTyUEr::eReadFile, std::string("Error reading E57 file \"") + aE57FileName + "\": " + e.what());
+    }
+    catch (...)
+    {
+        MMVII_UserError(eTyUEr::eReadFile, std::string("Error reading E57 file \"") + aE57FileName + "\"");
+    }
+    return 0;
+}
+
+void cTLSImporter::readE57Points(std::string aE57FileName, int aScanNumber, bool aForceGreenAsIntensity)
+{
+    StdOut() << "Read e57 file " << aE57FileName << " scan " << aScanNumber << "..." << std::endl;
     mVectPtsXYZ.clear();
     mVectPtsTPD.clear();
     mVectPtsIntens.clear();
@@ -181,9 +204,11 @@ void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsInt
     {
         e57::Reader reader( aE57FileName, {});
         MMVII_INTERNAL_ASSERT_tiny(reader.IsOpen(), "Error: unable to open file " + aE57FileName)
-        StdOut() << "Image2DCount: " << reader.GetImage2DCount() << "\n";
-        StdOut() << "Data3DCount: " << reader.GetData3DCount() << "\n";
-        MMVII_INTERNAL_ASSERT_tiny(reader.GetData3DCount()==1, "Error: File should have exactly 1 scan for now")
+        //StdOut() << "Image2DCount: " << reader.GetImage2DCount() << "\n";
+        //StdOut() << "Data3DCount: " << reader.GetData3DCount() << "\n";
+        MMVII_INTERNAL_ASSERT_tiny(aScanNumber<reader.GetData3DCount(),
+                                   "Error: Ask for scan " + std::to_string(aScanNumber)+
+                                   " but file has only " + std::to_string(reader.GetData3DCount())+ " scans.")
         e57::E57Root fileHeader;
         reader.GetE57Root( fileHeader );
         /*StdOut() << fileHeader.formatName << " =? " << "ASTM E57 3D Imaging Data File" << std::endl;
@@ -191,15 +216,17 @@ void cTLSImporter::readE57Points(std::string aE57FileName, bool aForceGreenAsInt
         StdOut() << fileHeader.versionMinor << " =? " << 0 << std::endl;
         StdOut() << fileHeader.guid << " =? " << "Zero Points GUID" << std::endl;*/
         e57::Data3D data3DHeader;
-        reader.ReadData3D( 0, data3DHeader );
+        reader.ReadData3D(aScanNumber, data3DHeader );
         // data3DHeader.indexBounds is not correct
         const uint64_t cNumPoints = data3DHeader.pointCount;
         e57::Data3DPointsFloat pointsData( data3DHeader );
-        auto vectorReader = reader.SetUpData3DPointsData( 0, cNumPoints, pointsData );
+        auto vectorReader = reader.SetUpData3DPointsData(aScanNumber, cNumPoints, pointsData );
         const uint64_t cNumRead = vectorReader.read();
         MMVII_INTERNAL_ASSERT_tiny(cNumPoints==cNumRead, "Error: cNumPoints!=cNumRead")
 
         mHasCartesian = pointsData.cartesianX && pointsData.cartesianY && pointsData.cartesianZ;
+        if (!pointsData.intensity)
+            aForceGreenAsIntensity = true; // at least try green
         mHasIntensity = aForceGreenAsIntensity ? (pointsData.colorGreen!=nullptr) : (pointsData.intensity!=nullptr);
         mHasSpherical = pointsData.sphericalAzimuth && pointsData.sphericalElevation && pointsData.sphericalRange;
         mHasRowCol = pointsData.columnIndex && pointsData.rowIndex;
@@ -339,8 +366,6 @@ void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsInt
                 }
             }
         }
-
-
     }
     catch (const std::runtime_error &e)
     {
@@ -348,14 +373,14 @@ void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsInt
     }
 }
 
-bool cTLSImporter::read(const std::string & aName, bool OkNone,
-                                bool aForceStructured, std::string aStrInput2TLS, bool aForceGreenAsIntensity)
+bool cTLSImporter::read(const std::string & aName, int aScanNum, bool OkNone,
+                        bool aForceStructured, std::string aStrInput2TLS, bool aForceGreenAsIntensity)
 {
     std::string aPost = LastPostfix(aName);
     if (UCaseEqual(aPost,"ply"))
        readPlyPoints(aName, aForceGreenAsIntensity);
     else if (UCaseEqual(aPost,"e57"))
-       readE57Points(aName, aForceGreenAsIntensity);
+       readE57Points(aName, aScanNum, aForceGreenAsIntensity);
     else if (UCaseEqual(aPost,"ptx"))
         readPtxPoints(aName, aForceGreenAsIntensity);
     else
@@ -806,13 +831,24 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
         if (Scal(aNinstr,Image2Camera3D(aCenter))>0) // the plan normal may be in inverse dir from instr
             aNinstr = -aNinstr; //TODO il faut changer autre chose ?
         aD0 = -Scal(aNinstr,aPlane3D.P0()); // can't use -Scal(aNinstr, Image2Camera3D(aCenter)), since Image2Camera3D(aCenter) is not exactly on the plan
-        aDistPlan = -aD0/Scal(aNinstr,Image2Camera3D(aCenter)/Norm2(Image2Camera3D(aCenter)));
+
+        auto aImgCenterNormalized = Image2Camera3D(aCenter);
+        if (Norm2(aImgCenterNormalized)>0)
+        {
+            aImgCenterNormalized = aImgCenterNormalized / Norm2(aImgCenterNormalized);
+            aDistPlan = -aD0/Scal(aNinstr,aImgCenterNormalized);
+        }
+        else
+            aDistPlan = NAN;
+
         aDistSigma = (aRes+Sigma())/2.;
     }
 
     // gradient computation: finite diff
     auto DistPlanAt = [&](const cPt2dr& aP) -> double {
         cPt3dr aQ = Image2Camera3D(aP);
+        if (Norm2(aQ)==0.)
+            return NAN;
         cPt3dr u = aQ / Norm2(aQ);
         return -aD0 / Scal(aNinstr, u);
     };
@@ -858,7 +894,8 @@ std::pair<int, cDiffInterpolator1D *> cTLS::getNormalInterpolator(const cPt2dr &
         size_t i = 0;
         while ((i<mVInterpN.size()) && (aDist>std::get<0>(mVInterpN[i])))
             ++i;
-        aSelInt = mVInterpN.at(i-1);
+        if (i>0)
+            aSelInt = mVInterpN.at(i-1);
     }
 
     return {std::get<1>(aSelInt), std::get<2>(aSelInt)};
@@ -1437,7 +1474,8 @@ void cTLS::ToFile(const std::string & aNameFile) const
 }
 
 
-void cTLS::ToPly(const std::string & aName,bool useMask) const
+void cTLS::ToPly(const std::string & aName, cPt2di aCropStart, cPt2di aCropEnd,
+                 bool useMask,const std::string& aSupMaskFilename) const
 {
     std::vector<cPt4dr> aSelectionXYZI;
     aSelectionXYZI.reserve(SzPix().x()*SzPix().y());
@@ -1452,12 +1490,44 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
     auto & aRasterPData = GetRasterPhi();
     auto & aRasterDData = GetRasterDistance();
 #endif
-    for (int l = 0 ; l < SzPix().y(); ++l)
+    if (aCropEnd==cPt2di(-1,-1))
+        aCropEnd = SzPix();
+
+    if (aCropEnd.x()<aCropStart.x())
+        std::swap(aCropEnd.x(),aCropStart.x());
+    if (aCropEnd.y()<aCropStart.y())
+        std::swap(aCropEnd.y(),aCropStart.y());
+
+    aCropStart.x() = std::max(aCropStart.x(),0);
+    aCropStart.y() = std::max(aCropStart.y(),0);
+    aCropEnd.x() = std::min(aCropEnd.x(),SzPix().x());
+    aCropEnd.y() = std::min(aCropEnd.y(),SzPix().y());
+
+
+    std::unique_ptr<cIm2D<tU_INT1>> aSupMask;
+    if (!aSupMaskFilename.empty())
     {
-        for (int c = 0 ; c < SzPix().x(); ++c)
+        aSupMask= std::make_unique<cIm2D<tU_INT1>>(cIm2D<tU_INT1>::FromFile(aSupMaskFilename));
+        MMVII_INTERNAL_ASSERT_strong(
+            aSupMask.get()->DIm().Sz()==SzPix(),
+            "Error, mask '" + aSupMaskFilename +
+            "' do no have the same size as TLS raster " + NameImage()
+        )
+    }
+
+    StdOut() << "Export " << aCropStart << " - " << aCropEnd
+             << " out of " << SzPix() << "\n";
+    for (int c = aCropStart.x() ; c < aCropEnd.x(); ++c)
+    {
+        for (int l = aCropStart.y() ; l < aCropEnd.y(); ++l)
         {
             cPt2di aPt(c, l);
-            if (aMaskImData.GetV(aPt))
+            bool isUsed = true;
+            if (useMask)
+                isUsed = aMaskImData.GetV(aPt);
+            if (aSupMask)
+                isUsed = isUsed & (aSupMask.get()->DIm().GetV(aPt));
+            if (isUsed)
             {
 #ifdef EXPORT_RASTER_XYZ
                 aSelectionXYZI.push_back(cPt4dr(aRasterXData.GetV(aPt),aRasterYData.GetV(aPt),
@@ -1472,6 +1542,9 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
                 aSelectionXYZI.push_back(cPt4dr(aPtXYZ.x(),aPtXYZ.y(),aPtXYZ.z(),
                                             aRasterIntensityData?aRasterIntensityData->GetV(aPt):255));
 #endif
+            } else {
+                // put a 0 to keep structuration
+                aSelectionXYZI.push_back(cPt4dr(0,0,0,0));
             }
         }
     }
@@ -1488,7 +1561,10 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
     anOfs.Ofs() <<  "property " <<  aSpecCoord  <<" x\n";
     anOfs.Ofs() <<  "property " <<  aSpecCoord  <<" y\n";
     anOfs.Ofs() <<  "property " <<  aSpecCoord  <<" z\n";
-    anOfs.Ofs() <<  "property uchar intensity\n";
+    //anOfs.Ofs() <<  "property uchar intensity\n";
+    anOfs.Ofs() <<  "property uchar red\n";
+    anOfs.Ofs() <<  "property uchar green\n";
+    anOfs.Ofs() <<  "property uchar blue\n";
     anOfs.Ofs() <<  "element face 0\n";
     anOfs.Ofs() <<  "end_header\n";
 
@@ -1496,7 +1572,8 @@ void cTLS::ToPly(const std::string & aName,bool useMask) const
     for (auto& aPt : aSelectionXYZI)
     {
         anOfs.Ofs() << aPt.x() << " " << aPt.y() << " " << aPt.z();
-        anOfs.Ofs() << " " << aPt.t();
+        anOfs.Ofs() << " " << aPt.t() << " " << aPt.t() << " " << aPt.t();
+        //anOfs.Ofs() << " " << aPt.t();
         anOfs.Ofs() << "\n";
     }
 }
@@ -1649,6 +1726,11 @@ void cTLS::SaveRasters(const cTLSImporter & aSL_importer, const std::string &aPh
 #endif
 }
 
+std::string cTLS::IdFromStationAndScan(const std::string & aStationName,const std::string & aScanName)
+{
+    return aStationName + "-" + aScanName + GetIdSuffix();
+}
+
 std::string cTLS::NameFromId(const std::string &aIdName, bool getOriName)
 {
     if (!IsNameTLS(aIdName))
@@ -1659,6 +1741,15 @@ std::string cTLS::NameFromId(const std::string &aIdName, bool getOriName)
         return NameOri_From_PrefixAndImage(PrefixName(),aNameImage);
     else
         return aNameImage;
+}
+
+std::string cTLS::AllScansFromStationRegex(const std::string &aIdName, const cPhotogrammetricProject & aPhProj)
+{
+    auto aTLSOriFile = aPhProj.DirTLSRasters() +  cTLS::NameFromId(aIdName,true);
+    auto aLidar = cTLS::FromFile(aTLSOriFile, aPhProj.DirTLSRasters(), false);
+    std::string aStationName = aLidar->mStationName;
+    delete aLidar;
+    return IdFromStationAndScan(aStationName, ".*");
 }
 
 bool cTLS::IsNameTLS(const std::string &aImageName)
@@ -1960,7 +2051,7 @@ void cTLS::SelectPatchCenters2(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm)
 void cTLS::SelectPatchCenters3(int aNbPatches, cDataIm2D<tU_INT1> * aSupMaskDIm, cPt2di aOffset)
 {
     if (aSupMaskDIm)
-        MMVII_INTERNAL_ASSERT_tiny(
+        MMVII_INTERNAL_ASSERT_strong(
             aSupMaskDIm->Sz() == InternalCalib()->SzPix(),
             "Error: Sup mask must have the same size as TLS mask");
 
@@ -2260,6 +2351,16 @@ cDataIm2D<T>& cTLS::GetOrLoad(const cLazyRaster<T>& lazyRaster) const
     }
 
     return lazyRaster.mRaster->DIm();
+}
+
+const std::string & cTLS::StationName() const
+{
+    return mStationName;
+}
+
+const std::string & cTLS::ScanName() const
+{
+    return mScanName;
 }
 
 const cDataIm2D<tREAL4>& cTLS::GetRasterDistance() const

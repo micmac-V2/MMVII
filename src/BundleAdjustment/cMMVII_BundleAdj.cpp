@@ -503,6 +503,9 @@ void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCo
         mTopo->SetFrozenAndSharedVars(*mR8_Sys);
     }
 
+    ShareTLSPoses();
+
+
     // ================================================
     //  [2]   Add "Soft" constraint
     // ================================================
@@ -790,6 +793,49 @@ void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
 */
     }
 }
+
+void cMMVII_BundleAdj::ShareTLSPoses()
+{
+    std::vector<cTLS*> aVScans;
+    for (const auto & aPtrCam : VSCPC())
+    {
+        cTLS* aPtrScan = dynamic_cast<cTLS*>(aPtrCam);
+        if (aPtrScan)
+            aVScans.push_back(aPtrScan);
+    }
+    std::vector<std::string> aVStationsDone;
+    for (size_t i=0;i<aVScans.size();++i)
+    {
+        cTLS* aScan_a= aVScans[i];
+
+        if (find(aVStationsDone.begin(), aVStationsDone.end(), aScan_a->StationName())
+            !=aVStationsDone.end())
+            continue; // this station is already treated
+
+        // for all scans sharing this station, all the poses uk indices
+        std::vector<int> aVAllIndUk; // index Uk x1,y1,z1,w1,p1,k1, x2,y2,z2,w2,p2,k2,...
+        for (size_t j=i;j<aVScans.size();++j)
+        {
+            cTLS* aScan_b= aVScans[j];
+            if (aScan_a->StationName()==aScan_b->StationName())
+                aScan_b->PushIndexes(aVAllIndUk);
+        }
+        if (aVAllIndUk.size()>6)
+        {
+            std::array<std::vector<int>,6> aVVInd; // split index by uk type (x, y...)
+            size_t aNbPoses = aVAllIndUk.size()/6;
+            for (auto& aVind : aVVInd)
+                aVind.reserve(aNbPoses);
+            for (size_t i = 0; i < aVAllIndUk.size(); ++i)
+                aVVInd[i%6].push_back(aVAllIndUk[i]);
+            for (auto& aVind : aVVInd)
+                mSys->SetShared(aVind);
+            aVStationsDone.push_back(aScan_a->StationName());
+            StdOut()<<aNbPoses<<" scans share the station "<<aScan_a->StationName()<<".\n";
+        }
+    }
+}
+
 
 int cMMVII_BundleAdj::IndexOfPCPose(const std::string &aNameIm,bool SVP ) const
 {
