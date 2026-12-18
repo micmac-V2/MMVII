@@ -489,8 +489,8 @@ class cComputeMergeMulTieP : public cMemCheck
              bool WithImageIndex = false
         );
 
-        void SetSensor(int aKIm,cSensorImage*,bool UpDatePGround = false);
-        void SetSensor(const  std::string & aNameIm,cSensorImage*,bool UpDatePGround = false);
+        void SetSensor(int aKIm,cSensorImage*,bool UpDatePGround = false,tREAL8 anAngMin=-1);
+        void SetSensor(const  std::string & aNameIm,cSensorImage*,bool UpDatePGround = false,tREAL8 anAngMin=-1);
 
 
         size_t NbPtsTot() const;

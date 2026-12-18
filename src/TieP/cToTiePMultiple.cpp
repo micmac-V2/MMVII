@@ -767,10 +767,23 @@ void cComputeMergeMulTieP::MakePGroundOf1Image(const std::string &  aNameIm,tREA
     MakePGroundOf1Image(mDicoNames.Obj2I(aNameIm),anAngMin);
 }
 
-void cComputeMergeMulTieP::SetSensor(int aKIm,cSensorImage*,bool UpDatePGround )
+void cComputeMergeMulTieP::SetSensor(int aKIm,cSensorImage* aSensor,bool UpDatePGround, tREAL8 anAngMin)
 {
-
+   if (mVSensors.empty())
+   {
+       mVSensors.resize(mDicoNames.size());
+   }
+   mVSensors.at(aKIm) = aSensor;
+   if (UpDatePGround)
+       MakePGroundOf1Image(aKIm,anAngMin);
 }
+
+void cComputeMergeMulTieP::SetSensor(const std::string & aNameIm,cSensorImage* aSensor,bool UpDatePGround, tREAL8 anAngMin)
+{
+    SetSensor(mDicoNames.Obj2I(aNameIm),aSensor,UpDatePGround,anAngMin);
+}
+
+
 // void SetSensor(const  std::string & aNameIm,cSensorImage*,bool UpDatePGround = false);
 
 

@@ -102,6 +102,8 @@ class cCdt2Orient : public cMemCheck
        void SimulOrtoProj(const cParamSimulOrthoProj &, cSet2D3D & aCorresp);
        void ComputePrio() ;
 
+       void ModifInerMat(tREAL8 aWeight,const cPt2dr & aPtIm);
+
 
        cAppli_OriPoseEstimComplete & mAppli;
        int                           mNum;
@@ -205,6 +207,12 @@ cCdt2Orient:: ~cCdt2Orient()
 
 cSensorCamPC *   cCdt2Orient::CamPC() {return mCam;}
 
+
+void cCdt2Orient::ModifInerMat(tREAL8 aWeight,const cPt2dr & aPtIm)
+{
+     mMat.Add(aWeight,aPtIm.x(),aPtIm.y());
+}
+
 void cCdt2Orient::InitMatIner(const cParamSimulOrthoProj * aParamSim)
 {
 
@@ -219,7 +227,7 @@ void cCdt2Orient::InitMatIner(const cParamSimulOrthoProj * aParamSim)
             {
                  aNbPts++;
                  cPt2dr aPtIm = KthPt(*aData,aNum,aKPt);
-                 mMat.Add(aMult-1,aPtIm.x(),aPtIm.y());
+                 ModifInerMat(aMult-1,aPtIm);
             }
         }
     }
@@ -263,6 +271,7 @@ void cCdt2Orient::EstimateHomogr(const cSet2D3D & aCorresp)
 void cCdt2Orient::EstimatePC()
 {
     const auto & aPPose = mAppli.mParamPose;
+    mAppli.mCMMTP->MakePGroundOf1Image(mNameIm,mAppli.mThsAngIter);
 
     cSet2D3D aCorresp;
     for (const auto &[aNum,aData] : mIndexes)
@@ -288,6 +297,14 @@ void cCdt2Orient::EstimatePC()
                                   );
 
     mCam->SetPose(aPM.IndexExtre());
+
+    mAppli.mCMMTP->SetSensor(mNameIm,mCam,false,mAppli.mThsAngIter);
+
+    for ( auto &  [aNum,aPair] :  mIndexes)
+    {
+        MakePGroundOf1Pair(*aPair,mAppli.mCMMTP->VSensors(),nullptr,mAppli.mThsAngIter);
+    }
+
 
     std::vector<tREAL8> aVRes;
     for (const auto & aPair : aCorresp.Pairs())
