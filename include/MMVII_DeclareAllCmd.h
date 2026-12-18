@@ -129,6 +129,7 @@ extern cSpecMMVII_Appli  TheSpec_SegImReport;
 extern cSpecMMVII_Appli  TheSpec_PoseCmpReport;
 extern cSpecMMVII_Appli  TheSpec_Ecartometry;
 extern cSpecMMVII_Appli  TheSpec_EcartometrySimul;
+extern cSpecMMVII_Appli  TheSpec_ImageAddLegend;
 extern cSpecMMVII_Appli  TheSpec_BlockPoseEstim;
 extern cSpecMMVII_Appli  TheSpec_CmpCalib_Local;
 

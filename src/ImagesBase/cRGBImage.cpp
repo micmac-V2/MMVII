@@ -637,6 +637,106 @@ void  cRGBImage::FillRectangle (const cPt3di& aCoul,const cPt2di & aP1,const cPt
 }
 
 
+namespace  // private
+{
+
+/// Font stored as an image ("abcdaire") : cells of codes 32..255, TheNbCol columns x TheNbLin lines, value of pixel = alpha
+class cAbcdFont : public cObj2DelAtEnd
+{
+    public :
+        static const cAbcdFont & Get(const std::string & aName);
+        ~cAbcdFont();  ///< Remove itself from the cache
+        const cPt2di & SzCell() const {return mSzCell;}
+        /// Alpha in [0,255] of pixel aPix of the cell of char aChar, chars without glyph are replaced by '?'
+        int  Alpha(char aChar,const cPt2di & aPix) const;
+
+        static constexpr int TheNbCol = 16;
+        static constexpr int TheNbLin = 14;
+        static constexpr int TheCode0 = 32;
+    private :
+        cAbcdFont(const std::string & aName);
+
+        static std::map<std::string,cAbcdFont*> & TheCache();
+
+        std::string     mName;
+        cIm2D<tU_INT1>  mIm;
+        cPt2di          mSzCell;
+};
+
+std::map<std::string,cAbcdFont*> & cAbcdFont::TheCache()
+{
+    static std::map<std::string,cAbcdFont*> TheMap;
+    return TheMap;
+}
+
+cAbcdFont::~cAbcdFont()
+{
+    TheCache().erase(mName);
+}
+
+cAbcdFont::cAbcdFont(const std::string & aName) :
+    mName    (aName),
+    mIm      (cPt2di(1,1)),
+    mSzCell  (0,0)
+{
+    std::string aFullName = aName;
+    if (!ExistFile(aFullName))
+       aFullName = cMMVII_Appli::DirRessourcesMMVII() + "Fonts" + StringDirSeparator() + aName;
+    MMVII_INTERNAL_ASSERT_User(ExistFile(aFullName),eTyUEr::eUnClassedError,"Cannot find font image : " + aName);
+
+    mIm = cIm2D<tU_INT1>::FromFile(aFullName);
+    cPt2di aSz = mIm.DIm().Sz();
+    MMVII_INTERNAL_ASSERT_User
+    (
+         (aSz.x()%TheNbCol==0) && (aSz.y()%TheNbLin==0) && (aSz.x()>0) && (aSz.y()>0),
+         eTyUEr::eUnClassedError,
+         "Size of font image must be a multiple of " + ToStr(TheNbCol) + "x" + ToStr(TheNbLin) + " : " + aName
+    );
+    mSzCell = cPt2di(aSz.x()/TheNbCol,aSz.y()/TheNbLin);
+}
+
+const cAbcdFont & cAbcdFont::Get(const std::string & aName)
+{
+    // objects are deleted at end of appli, they then remove themselves from the cache
+    auto & aMap = TheCache();
+    auto anIt = aMap.find(aName);
+    if (anIt == aMap.end())
+    {
+        cAbcdFont * aNewF = new cAbcdFont(aName);
+        cMMVII_Appli::AddObj2DelAtEnd(aNewF);
+        anIt = aMap.insert({aName,aNewF}).first;
+    }
+    return *(anIt->second);
+}
+
+int cAbcdFont::Alpha(char aChar,const cPt2di & aPix) const
+{
+    int aCode = static_cast<unsigned char>(aChar);
+    if ((aCode<TheCode0) || ((aCode>=127) && (aCode<160)))
+       aCode = '?';
+    int aK = aCode - TheCode0;
+    return mIm.DIm().GetV(cPt2di((aK%TheNbCol)*mSzCell.x()+aPix.x(),(aK/TheNbCol)*mSzCell.y()+aPix.y()));
+}
+
+};
+
+cPt2di cRGBImage::SzCharABCD(const std::string & aNameABCD)
+{
+    if (aNameABCD=="")
+       return cPt2di(10,10);
+    return cAbcdFont::Get(aNameABCD).SzCell();
+}
+
+std::vector<std::string> cRGBImage::ListABCD()
+{
+    std::string aDir = cMMVII_Appli::DirRessourcesMMVII() + "Fonts" + StringDirSeparator();
+    if (!IsDirectory(aDir))
+       return {};
+    std::vector<std::string> aRes = GetFilesFromDir(aDir,AllocRegex(".*\\.png"));
+    std::sort(aRes.begin(),aRes.end());
+    return aRes;
+}
+
 void cRGBImage::DrawString
      (
                   const std::string & aName,const cPt3di& aCoul,
@@ -644,6 +744,50 @@ void cRGBImage::DrawString
                   tREAL8 aZoom, tREAL8 AlphaBackGround , const cPt3di& aCoulBackGround ,int aSpace
      )
 {
+   DrawStringABCD("",aName,aCoul,aP00,anAlignment,aZoom,AlphaBackGround,aCoulBackGround,aSpace);
+}
+
+void cRGBImage::DrawStringABCD
+     (
+                  const std::string & aNameABCD,
+                  const std::string & aName,const cPt3di& aCoul,
+                  const cPt2dr & aP00,const cPt2dr & anAlignment,
+                  tREAL8 aZoom, tREAL8 AlphaBackGround , const cPt3di& aCoulBackGround ,int aSpace
+     )
+{
+   if (aNameABCD != "")
+   {
+       const cAbcdFont & aFont = cAbcdFont::Get(aNameABCD);
+       cPt2di aSzC = aFont.SzCell();
+       int aNbC = aName.size();
+       cPt2dr aSzStr(std::max(0,aNbC*(aSzC.x()+aSpace)-aSpace),aSzC.y());
+       cPt2dr aP0 = aP00 -  MulCByC(anAlignment,aSzStr * aZoom);
+
+       for (int aKC=0 ; aKC<aNbC ; aKC++)
+       {
+           for (const auto & aPixC : cRect2(cPt2di(0,0),aSzC))
+           {
+               int anAlpha = aFont.Alpha(aName[aKC],aPixC);
+               if (anAlpha==0)
+                  continue;
+               cPt2di aPixStr(aKC*(aSzC.x()+aSpace)+aPixC.x(),aPixC.y());
+               cPt2di aP0Pix = PointToPix(aP0+ToR(aPixStr)*aZoom);
+               cPt2di aP1Pix = PointToPix(aP0+ToR(aPixStr+cPt2di(1,1))*aZoom);
+
+               for (const auto & aPixIm : cRect2(aP0Pix,aP1Pix))
+               {
+                   if (mImR.DIm().Inside(aPixIm))  // blend with current value, this make the anti-aliasing
+                   {
+                      mImR.DIm().SetV(aPixIm,(anAlpha*aCoul.x()+(255-anAlpha)*mImR.DIm().GetV(aPixIm)+127)/255);
+                      mImG.DIm().SetV(aPixIm,(anAlpha*aCoul.y()+(255-anAlpha)*mImG.DIm().GetV(aPixIm)+127)/255);
+                      mImB.DIm().SetV(aPixIm,(anAlpha*aCoul.z()+(255-anAlpha)*mImB.DIm().GetV(aPixIm)+127)/255);
+                   }
+               }
+           }
+       }
+       return;
+   }
+
    cIm2D<tU_INT1>  aImStr  = ImageOfString_10x8(aName,aSpace);
    cDataIm2D<tU_INT1>& aDImStr  = aImStr.DIm();
 

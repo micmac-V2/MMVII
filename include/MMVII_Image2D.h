@@ -624,6 +624,21 @@ class cRGBImage
                   tREAL8 aZoom=1, tREAL8 AlphaBackGround =0 , const cPt3di& aCoulBackGround = Gray128,int aSpace=1
              );
 
+        /**  Same as DrawString, but the font is an image "abcdaire" : grid of 16x14 cells of codes 32..255 (Latin-1),
+             value of pixel = alpha (anti-aliasing), cell size = image size / (16,14); aNameABCD can be a path or a file of
+             MMVII-RessourceDir/Fonts;  "" => same as DrawString (basic MMVII font) */
+        void DrawStringABCD
+             (
+                  const std::string & aNameABCD,
+                  const std::string &,const cPt3di& aCoul,
+                  const cPt2dr & aP0,const cPt2dr & aLignm,
+                  tREAL8 aZoom=1, tREAL8 AlphaBackGround =0 , const cPt3di& aCoulBackGround = Gray128,int aSpace=1
+             );
+        /// Size of a character of an abcdaire ("" => (10,10) of the basic font)
+        static cPt2di SzCharABCD(const std::string & aNameABCD);
+        /// Names of the abcdaire (png files) available in MMVII-RessourceDir/Fonts, empty if no such directory
+        static std::vector<std::string> ListABCD();
+
 
         // generate psudo random coul using "majic" formula with prime numbers
         static cPt3di  KthRandomCol(int aNum);

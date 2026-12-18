@@ -273,6 +273,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_PoseCmpReport);
         TheVecAll.push_back(&TheSpec_Ecartometry);
         TheVecAll.push_back(&TheSpec_EcartometrySimul);
+        TheVecAll.push_back(&TheSpec_ImageAddLegend);
         TheVecAll.push_back(&TheSpec_BlockPoseEstim);
         TheVecAll.push_back(&TheSpec_CmpCalib_Local);
 
