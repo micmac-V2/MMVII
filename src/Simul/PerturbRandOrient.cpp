@@ -159,10 +159,31 @@ int cAppli_PerturbRandomOri::Exe()
             cSensorCamPC * aCamPC = aSI->UserGetSensorCamPC();
             aCamPC->SetCenter(aCamPC->Center() + mTransl);
         }
+    }
 
-        
+    // Make sure all scans from the same TLS stations have the exact same pose
+    std::map<std::string, tPoseR> aMapPosePerTLSStation;
+    for (auto aSI : mVSI)
+    {
+        cSensorCamPC * aCamPC = aSI->UserGetSensorCamPC();
+        cTLS* aPtrScan = dynamic_cast<cTLS*>(aCamPC);
+        if (aPtrScan)
+        {
+            if (aMapPosePerTLSStation.count(aPtrScan->StationName()))
+            {
+                aPtrScan->SetPose(aMapPosePerTLSStation.at(aPtrScan->StationName()));
+            } else {
+                aMapPosePerTLSStation[aPtrScan->StationName()] = aPtrScan->Pose();
+            }
+        }
+    }
+
+    // save poses
+    for (auto aSI : mVSI)
+    {
         mPhProj.SaveSensor(*aSI);
     }
+
     TestPly();
 
     delete mTri;
