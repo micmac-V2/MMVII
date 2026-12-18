@@ -770,9 +770,17 @@ template <class Type> void cResolSysNonLinear<Type>::AddObs(const std::vector<tI
                  for (size_t aKUk=0 ; aKUk<aIO.mGlobVInd.size() ; aKUk++)
                  {
                      aSV.AddIV(aIO.mGlobVInd[aKUk],aVDer[aKUk]);
+                     if (!std::isnormal(aVDer[aKUk]))
+                     {
+                         MMVII_INTERNAL_ASSERT_tiny(false,"not normal");
+                     }
                  }
                  // Note the minus sign :  F(X0+dx) = F(X0) + Gx.dx   =>   Gx.dx = -F(X0)
                  mSysLinear->PublicAddObservation(aW,aSV,-aIO.mVals[aKVal]);
+                 if (!std::isnormal(aIO.mVals[aKVal]))
+                 {
+                     MMVII_INTERNAL_ASSERT_tiny(false,"not normal");
+                 }
               }
           }
 
