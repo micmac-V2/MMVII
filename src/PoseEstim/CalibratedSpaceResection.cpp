@@ -91,7 +91,7 @@ tREAL8  cEstimOrthoGraphicProj::RanascQualityTri(const cPt3di & aTri,bool isFini
     cPt3dr aDirV = aRot.AxeJ();
 
     std::vector<tREAL8> aVDist;
-    for (const auto aPair : mSet32.Pairs())
+    for (const auto& aPair : mSet32.Pairs())
     {
         cPt2dr aPProj(Scal(aDirU,aPair.mP3),Scal(aDirV,aPair.mP3));
         tREAL8 aDist = Norm2(aSim.Value(aPProj)-aPair.mP2);
