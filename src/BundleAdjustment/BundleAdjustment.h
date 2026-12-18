@@ -738,11 +738,11 @@ protected:
 struct cWeighterParam
 {
     eModeWeighter Mode = eModeWeighter::eStd;
-    std::vector<double> VParams = {-1,-1};
+    std::vector<double> VParams = {10};
 
     ARG2007_STRUCT_FIELDS (
         Mode,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter mode"}}),
-        VParams,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter params, some expressed relative to current threshold : Std=[SigAtt_factor,Exp], Lin=[final_Th_factor]"}})
+        VParams,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter params, some expressed relative to current threshold : Std=[final_Th_factor], Lin=[final_Th_factor]"}})
         )
 
     cBasicWeighter<tREAL8> * MakeWeighter(double aCurrThreshold, double aSigma) const;

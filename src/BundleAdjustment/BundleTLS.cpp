@@ -860,8 +860,8 @@ cBasicWeighter<tREAL8> * cWeighterParam::MakeWeighter(double aCurrThreshold, dou
 {
     switch (Mode) {
     case eModeWeighter::eStd:
-        MMVII_INTERNAL_ASSERT_User(VParams.size()==2,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 2 params");
-        return new cStdWeighterResidual(aSigma, aCurrThreshold*VParams.at(0), aCurrThreshold, VParams.at(1));
+        MMVII_INTERNAL_ASSERT_User(VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 1 param");
+        return new cStdWeighterResidual(aSigma, aCurrThreshold, aCurrThreshold*VParams.at(0), 1.);
         break;
     case eModeWeighter::eLin:
         MMVII_INTERNAL_ASSERT_User(VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 1 param");
@@ -1111,6 +1111,14 @@ void cBA_TLS_TLS::SetVUkVObs
     auto [aRad0,aGradIm] = aData.mVGr.at(aKPt);  // Radiom & grad
     aVObs.push_back(aRad0);
     aGradIm.PushInStdVector(aVObs);
+
+    /*for (auto &aV:aVObs)
+    {
+        if ((!std::isfinite(aV))||std::isnan(aV))
+        {
+            MMVII_INTERNAL_ASSERT_tiny(false,"not normal");
+        }
+    }*/
 }
 
 tREAL8 cBA_TLS_TLS::Add1Patch(const cTLSPatch &aPatch, const cTLSBAData & aScanAData)
@@ -1220,6 +1228,12 @@ tREAL8 cBA_TLS_TLS::Add1Patch(const cTLSPatch &aPatch, const cTLSBAData & aScanA
                 auto aBBox = cPixBox<2>::BoxWindow(ToI(aPIm), aSz/2);
                 auto [aD,aS,aNormalGndB,aGr] = aScanB->getDistSigmaNormalPlanGrad(aPIm,aBBox);
                 //std::cout<<"grad: "<<aVGr.second<<" "<<aVGrFlou.second<<" "<<aGr<<"\n";
+
+                if (!aGr.IsValid()) //test all results
+                    continue;
+                if (!aNormalGndB.IsValid()) //test all results
+                    continue;
+
                 aVGr.second = aGr; // get grad from plan
 
                 //cPt3dr aNormalInstrB = aScanB->Image2NormalInstr1Pt(aPIm);
@@ -1434,6 +1448,10 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 auto aBBox = cPixBox<2>::BoxWindow(ToI(aPIm), aSz/2);
                 auto [aD,aS,aNormalGndB,aGr] = aScanB->getDistSigmaNormalPlanGrad(aPIm,aBBox);
                 //std::cout<<"grad: "<<aVGr.second<<" "<<aVGrFlou.second<<" "<<aGr<<"\n";
+                if (!aGr.IsValid()) //test all results
+                    continue;
+                if (!aNormalGndB.IsValid()) //test all results
+                    continue;
                 aVGr.second = aGr; // get grad from plan
 
                 //check that avr cam dir is opposite to scan normal dir
