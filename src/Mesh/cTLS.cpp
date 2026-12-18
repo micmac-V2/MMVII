@@ -800,7 +800,7 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
     // normal.P + d0 = 0  =>  normal.d.u + d0 = 0  (u=unitary direction vector, d=distance)
     // =>  d = -d0/(normal.u)
 
-    // returns : distance to plan, sigma dist to plan, plan normal gnd, plan d0, plan gradient in col, row
+    // returns : distance to plan, sigma dist to plan, plan normal gnd, plan d0, plan gradient in col, row, test if valid!
 
     //static std::pair<cPlane3D,tREAL8> LSQEstimate(const std::vector<cPt3dr> & aP0,const std::vector<tREAL8>* =nullptr);
     std::vector<cPt3dr> aVPtCam;
@@ -884,6 +884,7 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
     // if coincident points, will give NaN
     aGradDist_cr.x() = (DistPlanAt(aPtR) - DistPlanAt(aPtL)) / (aPtR.x()-aPtL.x());
     aGradDist_cr.y() = (DistPlanAt(aPtD) - DistPlanAt(aPtU)) / (aPtD.y()-aPtU.y());
+
     //std::cout<<aPtL<<" "<<aPtR<<" "<<aPtU<<" "<<aPtD<<" "<<(aPtR.x()-aPtL.x())<<" "<<(aPtD.y()-aPtU.y())<<" "<<aGradDist_cr<<"\n";
 
     aNormalGnd = Pose().Rot().Value(aNinstr);
@@ -1327,9 +1328,11 @@ std::string  cTLS::Pat2Sup(const std::string & aPatSelect)
 
 bool cTLS::IsValidPoint(const cPt2dr &aRasterPx) const
 {
-    auto & aDistanceImData = GetRasterDistance();
+    // use a criteria exactly compatible with Image2InputXYZ()
+    return Image2InputXYZ(aRasterPx)!=cPt3dr(0.,0.,0.);
+    /*auto & aDistanceImData = GetRasterDistance();
     return aDistanceImData.InsideBL(aRasterPx)
-           && (aDistanceImData.GetV(cPt2di(aRasterPx.x()+0.5,aRasterPx.y()+0.5))>0);
+           && (aDistanceImData.GetV(cPt2di(aRasterPx.x()+0.5,aRasterPx.y()+0.5))>0);*/
 }
 
 bool cTLS::IsValidPoint(const cPt2di &aRasterPx) const
@@ -2183,6 +2186,8 @@ void cTLS::MakePatches
                 const auto [aSz,aInterpN] = getNormalInterpolator(ToR(aCenter));
                 auto aBBox = cPixBox<2>::BoxWindow(aCenter, aSz/2);
                 auto [aD,aS,aNormalGnd,aGr] = getDistSigmaNormalPlanGrad(ToR(aCenter),aBBox);
+                if (!aNormalGnd.IsValid()) //test all results
+                    continue;
                 auto aNinstr = Pose().Rot().Inverse(aNormalGnd);
                 aLPatches.push_back({i, {aCenter}, {}, aNinstr});
                 //std::cout<<"make patch "<<aSz<<" "<<aCenter<<" N="<<aN<<" or "<<aNinstr<<"\n";
@@ -2298,6 +2303,8 @@ void cTLS::MakePatches
             const auto [aSz,aInterpN] = getNormalInterpolator(aCenterR);
             auto aBBox = cPixBox<2>::BoxWindow(aCenter, aSz/2);
             auto [aD,aS,aNormalGndB,aGr] = getDistSigmaNormalPlanGrad(aCenterR,aBBox);
+            if (!aNormalGndB.IsValid()) //test all results
+                continue;
             auto aNinstr = Pose().Rot().Inverse(aNormalGndB);
             aLPatches.push_back({i, aPatchPts, {}, aNinstr});
 

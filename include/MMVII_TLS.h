@@ -267,7 +267,7 @@ public :
 
     virtual bool DoAddCalibToUk() const override;
 
-    std::tuple<double, double, cPt3dr, cPt2dr> getDistSigmaNormalPlanGrad(cPt2dr aCenter, const cPixBox<2> &aPixBox) const; ///< Adjust a plan on defined points
+    std::tuple<double, double, cPt3dr, cPt2dr> getDistSigmaNormalPlanGrad(cPt2dr aCenter, const cPixBox<2> &aPixBox) const; ///< Adjust a plan on defined points, test if output is valid!
 
 private :
 
