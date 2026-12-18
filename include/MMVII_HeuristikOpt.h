@@ -80,7 +80,17 @@ class cOptimizeVecUnit  : public cDataMapping<tREAL8,2,1>
 template <class Type> class cOptDiscScorer
 {
      public :
-       virtual tREAL8 Score(const Type &) const = 0;
+       /**  "Fundmanental" method, indicate the score of one object .
+        *  The parameter step indicate at wich step we are :
+        *     -  0 : initial combinatory
+        *     -  1 : refinement
+        *  For fast optim with few data, like clino for ex, it's meaningless we use exact function
+        *
+        *  For optim like orthog proj were we must do a selection of data, we can have a rough sel at step=0
+        *  and finer at step=1
+        */
+       virtual tREAL8 Score(const Type & anObject,int aStep) const = 0;
+
        virtual tREAL8 ComputeThreshold(tREAL8 aScore,const Type &) const
        {
            return 1e10;

@@ -158,6 +158,24 @@ template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::MedianSigma(const
    return SigmaDist(aContPts,MedianCentroids(aContPts),0.5);
 }
 
+template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::StdDev(const tContPts & aVPt,const tREAL8&aDef)
+{
+    size_t aNb = aVPt.size();
+    if (aNb<2)
+        return aDef;
+
+    cPtxd<tREAL8,tPts::TheDim>  aC = Centroid(aVPt);
+    tREAL8 aSomD2=0.0;
+    for (const auto & aPt :  aVPt)
+    {
+        aSomD2+= SqN2(aC-ToR(aPt));
+    }
+
+    aSomD2 /= tREAL8(aNb-1.0);
+    return std::sqrt(aSomD2);
+
+}
+
 
 
 
@@ -312,6 +330,16 @@ template <const int Dim> cPtxd<int,Dim> CalPEnd(const cPtxd<int,Dim> & aP0,const
     return aRes;
 }
 
+template <class Type,const int Dim> bool LexicoCmp(const cPtxd<Type,Dim>&  aP1,const cPtxd<Type,Dim>&  aP2)
+{
+    return  std::lexicographical_compare
+            (
+                aP1.PtRawData(),
+                aP1.PtRawData() + Dim,
+                aP2.PtRawData(),
+                aP2.PtRawData() + Dim
+            );
+}
 
 /* ========================== */
 /*   cBorderPixBoxIterator    */
@@ -1588,7 +1616,9 @@ template  cPtxd<TYPE,DIM>  VUnit(const cPtxd<TYPE,DIM> & aP);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::FromPtInt(const cPtxd<int,DIM> & aPInt);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::FromPtR(const cPtxd<tREAL8,DIM> & aPInt);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::OrientInSameDir(const cPtxd<TYPE,DIM> & aPInt)const;\
-template std::pair<cPtxd<TYPE,DIM>,cPtxd<TYPE,DIM>>  OrthogonalizePair(const cPtxd<TYPE,DIM> & aP1,const cPtxd<TYPE,DIM> & aP2);
+template std::pair<cPtxd<TYPE,DIM>,cPtxd<TYPE,DIM>>  OrthogonalizePair(const cPtxd<TYPE,DIM> & aP1,const cPtxd<TYPE,DIM> & aP2);\
+template  bool LexicoCmp(const cPtxd<TYPE,DIM>&  aP1,const cPtxd<TYPE,DIM>&  aP2);
+
 
 
 //template tREAL8  DistSegSeg(const cSegmentCompiled<tREAL8,2>& aS1, const cSegmentCompiled<tREAL8,2>& aS2);

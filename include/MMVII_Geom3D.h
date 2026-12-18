@@ -13,6 +13,7 @@ class PLYData;
 namespace MMVII
 {
 
+typedef cRotation3D<tREAL8> tRotR;
 typedef cSegment<tREAL8,3>         tSeg3dr;
 typedef cSegmentCompiled<tREAL8,3> tSegComp3dr;
 
@@ -65,7 +66,16 @@ template<class T> cPtxd<T,3>  VOrthog(const cPtxd<T,3> & aP);
 
 template<class Type> cPtxd<Type,3> NormalUnit(const cTriangle<Type,3> &);  // V01 ^ V02
 template<class Type> cPtxd<Type,3> Normal(const cTriangle<Type,3> &);  // V01 ^ V02
-                                                                       
+
+/** Unit directions D of orthogonal projection such that proj of 3D triangle is similar to 2D triangle (include symetry) */
+std::vector<cPtxd<tREAL8,3>> DirProjSimilar(const cTriangle<tREAL8,3> & aTri3,const cTriangle<tREAL8,2> & aTri2);
+/// Dir proj of Tri3 and similar to Tri2 (no sym allowed)
+std::pair<tRotR,tTri2dr>  ProjSimilarSameOrient(const tTri3dr & aTri3,const tTri2dr & aTri2);
+/// Retunr the orthorgoonal pojrction of Tri in direction aDirP
+std::pair<tRotR,tTri2dr> OrthogProjTri(const tTri3dr & aTri,const tPt3dr & aDirP );
+
+
+
 template<class Type>  cTriangle<Type,3> RandomTriangRegul(Type aRegulMin,Type aAmpl);
 template<class Type>  cTriangle<Type,3> RandomTetraTriangRegul(Type aRegulMin,Type aAmpl);
 
@@ -101,7 +111,7 @@ template<class T> cPtxd<T,4>  Matr4x42Quat  (const cDenseMatrix<T>&);
 
      This class is also used for reprensting ortho normal repair as it the same object
      with two different interpretation
-     
+
 
      Also they will be almost always used with double, they are templated in case
      long double would be necessary.
@@ -200,7 +210,7 @@ template <class Type> class cRotation3D
 
        //  0-> around I, 1->around J ...
         static cRotation3D RotAroundKthAxe(int aNum);
-       
+
        //// Compute a normal repair, first vector being colinear to P1, second in the plane P1,P2
       // static cRotation3D<Type> CompleteRON(const tPt & aP0,const tPt & aP1);
 
@@ -262,7 +272,7 @@ template <class Type> class cRotation3D
        cDenseMatrix<Type>  mMat;
 };
 
-typedef cRotation3D<tREAL8> tRotR;
+// typedef cRotation3D<tREAL8> tRotR;
 void AddData(const  cAuxAr2007 & anAux,tRotR&);
 /** Make aq "pretty print" of line aY of matrice Rot,  assume |coeffs| <=1,
  * print them as int, assure a "perfect" allignment */
@@ -567,7 +577,7 @@ class cPlane3D
          const cPt3dr& AxeI() const; ///< Accessor
          const cPt3dr& AxeJ() const; ///< Accessor
          const cPt3dr& AxeK() const; ///< Accessor
-         
+
          /** Return the intersection of the planes consider  as vector space , used eigen decomposition
           * to get the best solutuob if Nb>2, if Sz=1 or 0 and aSzMin is Ok, return a random acceptable solution */
          static cPt3dr DirInterPlane(const std::vector<const cPlane3D*>& aVPlanes,int aSzMin=2);

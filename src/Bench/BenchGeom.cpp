@@ -1067,10 +1067,35 @@ void BenchDistSeg()
 }
 
 
+
+
+
+void BenchProjTri()
+{
+    for (int aK=0 ; aK<1000 ; aK++)
+    {
+        // Generate two triangle
+        tTri2dr aTri2 = tTri2dr::RandomTri(1+aK,1e-2);
+        tTri3dr aTri3 = tTri3dr::RandomTri(10+aK/2.0,1e-2);
+
+        auto [aDirP,aTriS]  = ProjSimilarSameOrient(aTri3,aTri2);
+        //tTri2dr aTriS = OrthogProjTri(aTri3,aDirP);
+
+        tSim2dR aS= AppLSQSim(aTri2,aTriS);
+        for (int aK=0 ; aK<3 ; aK++)
+        {
+            tREAL8 aD =  Norm2(aS.Value((aTri2.Pt(aK))) -aTriS.Pt(aK)) ;
+            //StdOut() << "NNNddd=" << aD << "\n";
+            MMVII_INTERNAL_ASSERT_bench(aD<1e-5,"Simil Tri Proj");
+        }
+    }
+}
+
 void BenchGeom(cParamExeBench & aParam)
 {
     if (! aParam.NewBench("Geom")) return;
 
+    BenchProjTri();
 
     BenchLsqVariety();
     Bench_OrthogonalizePair();

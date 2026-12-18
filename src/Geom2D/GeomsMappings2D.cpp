@@ -252,6 +252,42 @@ template <class Type>  cSimilitud3D<Type> cSim2D<Type>::Ext3D() const
 
 }
 
+tSim2dR AppLSQSim(const cPt2dr * In , const cPt2dr * Out,int aNb)
+{
+    cPt2dr aAvgIn(0,0);
+    cPt2dr aAvgOut(0,0);
+    for (int aK=0 ; aK<aNb ; aK++)
+    {
+        aAvgIn += In[aK];
+        aAvgOut += Out [aK];
+    }
+    aAvgIn  /= tREAL8(aNb);
+    aAvgOut /= tREAL8(aNb);
+
+    cPt2dr aScale(0,0);
+    for (int aK=0 ; aK<aNb ; aK++)
+    {
+        aScale += (Out[aK]-aAvgOut) / (In[aK]-aAvgIn);
+    }
+    aScale /= tREAL8(aNb);
+    return tSim2dR
+            (
+                aAvgOut -aAvgIn*aScale,
+                aScale
+            );
+}
+
+tSim2dR AppLSQSim(const std::vector<cPt2dr> & aVIn,const std::vector<cPt2dr> &aVOut)
+{
+    MMVII_INTERNAL_ASSERT_always(aVIn.size()==aVOut.size(),"AppLSQSim");
+    return AppLSQSim(aVIn.data(),aVOut.data(),aVIn.size());
+}
+tSim2dR AppLSQSim(const tTri2dr& aTriIn,const tTri2dr & aTriOut)
+{
+    return AppLSQSim(aTriIn.RawPt(),aTriOut.RawPt(),3);
+}
+
+
 static constexpr int SimIndTrx = 0;
 static constexpr int SimIndTry = 1;
 static constexpr int SimIndScx = 2;

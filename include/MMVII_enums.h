@@ -20,6 +20,21 @@ namespace MMVII
 /// Defined in MMVII_sys.h
 enum class eSYS;
 
+///  Basic "fuzzy bool",  maybe ;-) will add operator on it later
+enum class eTriBool
+           {
+                True,
+                False,
+                Maybe
+           };
+
+eTriBool  FromStdBool(bool);
+bool IsFalse(eTriBool);
+bool IsTrue(eTriBool);
+bool MayBeFalse(eTriBool);
+bool MayBeTrue(eTriBool);
+bool ToStdBool(eTriBool); //  Error if Maybe
+
 
 /// Type for Semantic of Arg 2007
 enum class eTA2007

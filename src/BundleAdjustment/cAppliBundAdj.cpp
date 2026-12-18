@@ -432,7 +432,7 @@ void  cAppliBundlAdj::AddOneSetTieP(const std::string & aFolder, double aSigma, 
     mMeasureAdded = true;
     std::vector<tREAL8>  aTiePW = {aSigma, aSigmaAttenuation, aThreshold, aExponent};
     cStdWeighterResidual aWeighter(aTiePW,0);
-    mBA.AddMTieP(aFolder,AllocStdFromMTPFromFolder(aFolder,VectMainSet(0),mPhProj,false,true,false),aWeighter);
+    mBA.AddMTieP(aFolder,AllocStdFromMTPFromFolder(aFolder,VectMainSet(0),mPhProj,false,eTriBool::True,false),aWeighter);
 }
 
 

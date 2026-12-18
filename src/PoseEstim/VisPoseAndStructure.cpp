@@ -138,7 +138,7 @@ int cAppli_VisuPoseStr3D::Exe()
     if (mPhProj.DPMulTieP().DirInIsInit())
     {
         aTPts = AllocStdFromMTPFromFolder(
-                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,false,true);
+                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,eTriBool::True,true);
     }
     else if (mPhProj.DPGndPt2D().DirInIsInit())
     {
@@ -168,13 +168,15 @@ int cAppli_VisuPoseStr3D::Exe()
         std::vector<tREAL8> aVDist;
         for (auto & aPair : aTPts->Pts())
         {
-            MakePGround(aPair,aVSens,&aVDist);
+            MakePGroundOf1Pair(aPair,aVSens,&aVDist);
         }
 
         if (! aVDist.empty() && (!IsInit(&mCamScale)))
         {
             mCamScale = mEstimmLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimmLengthPyrCam.mProp);
             StdOut()  << "Camera scal fixed to " << mCamScale << "\n";
+
+            StdOut() << "EPFL " <<  mEstimmLengthPyrCam.mMult << " " << mEstimmLengthPyrCam.mProp << "\n";
         }
        // StdOut()  << " VDIST-SZ=" << aVDist.size() << " CS=" << mCamScale << "\n";
     }

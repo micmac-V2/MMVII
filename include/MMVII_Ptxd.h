@@ -641,6 +641,10 @@ template <class tContPts>  class cComputeCentroids
 
        static tPts   LinearWeigtedCentroids(const tContPts &,const std::vector<tEl>* =nullptr);
 
+       // return the avge quare dist to barry taking into account degre of redundance, fail if 0
+       static tREAL8 StdDev(const tContPts &,const tREAL8&aDef);
+
+
 };
 
 
@@ -682,6 +686,9 @@ template <class Type,const int Dim>  cPtxd<int,Dim> Pt_round_down(const cPtxd<Ty
 template <class Type,const int Dim>  cPtxd<int,Dim> Pt_round_up(const cPtxd<Type,Dim>&  aP);
 template <class Type,const int Dim>  cPtxd<int,Dim> Pt_round_ni(const cPtxd<Type,Dim>&  aP);
 // template <class Type,const int Dim>  cPtxd<Type,Dim> PCste(const Type & aVal);
+
+
+template <class Type,const int Dim> bool LexicoCmp(const cPtxd<Type,Dim>&  aP1,const cPtxd<Type,Dim>&  aP2);
 
 
 /**  CByC version with 2 points */
