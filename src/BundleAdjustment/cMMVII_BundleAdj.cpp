@@ -818,7 +818,14 @@ void cMMVII_BundleAdj::ShareTLSPoses()
         {
             cTLS* aScan_b= aVScans[j];
             if (aScan_a->StationName()==aScan_b->StationName())
+            {
+                MMVII_INTERNAL_ASSERT_always(
+                    (aScan_a->Pose().Tr()-aScan_b->Pose().Tr()==cPt3dr(0.,0.,0.))
+                    &&(aScan_a->Pose().Rot().ToWPK()-aScan_b->Pose().Rot().ToWPK()==cPt3dr(0.,0.,0.)),
+                    "Error: different poses for same station: "
+                    +aScan_a->NameImage()+" and "+aScan_b->NameImage());
                 aScan_b->PushIndexes(aVAllIndUk);
+            }
         }
         if (aVAllIndUk.size()>6)
         {

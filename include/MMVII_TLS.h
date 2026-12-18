@@ -117,6 +117,7 @@ public:
 
 protected:
     // data
+    std::string mLastFileRead;
     bool mHasCartesian; //< in original read data
     bool mHasIntensity; //< in original read data
     bool mHasSpherical; //< in original read data

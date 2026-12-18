@@ -276,8 +276,16 @@ void cTLSImporter::readE57Points(std::string aE57FileName, int aScanNumber, bool
         cRotation3D<tREAL8> aRot = cRotation3D(Quat2MatrRot<tREAL8>({data3DHeader.pose.rotation.w,data3DHeader.pose.rotation.x,
                                                  data3DHeader.pose.rotation.y,data3DHeader.pose.rotation.z}).Transpose(), false);
 
+        auto aPreviousPose = mReadPose;
+
         mReadPose.emplace(cPt3dr(data3DHeader.pose.translation.x,data3DHeader.pose.translation.y,data3DHeader.pose.translation.z),
                           (aRotTLS2MM*aRot).MapInverse());
+
+        if ((mLastFileRead==aE57FileName) && aPreviousPose)
+            MMVII_INTERNAL_ASSERT_always(
+                (aPreviousPose->Tr()-mReadPose->Tr()==cPt3dr(0.,0.,0.))
+                    &&(aPreviousPose->Rot().ToWPK()-mReadPose->Rot().ToWPK()==cPt3dr(0.,0.,0.)),
+                "Error: different poses for scans in this file!");
     }
     catch (const std::runtime_error &e)
     {
@@ -419,7 +427,7 @@ bool cTLSImporter::read(const std::string & aName, int aScanNum, bool OkNone,
         convertToXYZ();
     }
 
-
+    mLastFileRead = aName;
     return true;
 }
 
