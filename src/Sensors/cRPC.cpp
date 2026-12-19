@@ -3,6 +3,7 @@
 #include "cExternalSensor.h"
 #include "MMVII_PhgrDist.h"
 #include "MMVII_util_tpl.h"
+#include "MMVII_Bench.h"
 
 namespace MMVII
 {
@@ -39,6 +40,7 @@ class cRPC_Polyn : public cDataMapping<tREAL8,3,1>
         void SetCoeffs(const std::vector<tREAL8>&,size_t aK0);
 
 
+        void ToXML_RPC(cMMVII_Ofs& anOfs, const std::string &aPrefix) const;
     private:
         double Val(const cPt3dr &) const;
 
@@ -64,6 +66,8 @@ class cRPC_RatioPolyn
 
         void PushCoeffs(std::vector<tREAL8>&) const;
         void SetCoeffs(const std::vector<tREAL8>&);
+
+        void ToXML_RPC(cMMVII_Ofs& anOfs, const std::string &aPrefix) const;
     private:
         double Val(const cPt3dr &) const;
         cRPC_Polyn mNumPoly; // numerator polynomial
@@ -91,11 +95,16 @@ class cRatioPolynXY
 
         cPt2dr Val(const cPt3dr &) const;
         void   Show();
+        void ToXML_RPC(cMMVII_Ofs& anOfs, const std::string& aModel) const;
 
         void PushCoeffs(std::vector<tREAL8>&) const;
 
+        /// Independent copy (cRPC_Polyn is not copyable), caller owns it
+        cRatioPolynXY * Dup() const;
+
         //  Recompute a new RPC using correspondance
-        void  InitFromSamples(const std::vector<cPt3dr> & aVIn,const std::vector<cPt3dr> & aVOut);
+        void  InitFromSamples(const std::vector<cPt3dr> & aVIn, const std::vector<cPt3dr> & aVOut);
+
     private:
         cRPC_RatioPolyn mX;
         cRPC_RatioPolyn mY;
@@ -131,21 +140,26 @@ class cRPCSens : public cSensorImage
 
          cRPCSens(const std::string& aNameImage);
          void InitFromFile(const cAnalyseTSOF &);
+         void InitFromSamples(std::vector<cPt3dr> &aVIm, std::vector<cPt3dr> &aVGr);
 
          void Dimap_ReadXML_Glob(const cSerialTree&);
+         /// Read an RPC text file ("KEY: value unit"), a missing model is fitted, a missing ground box is deduced from the image size
+         void InitFromTxt(const std::string & aNameTxt,const cPt2di & aSzIm);
 
         cPt3dr ImageZToGround(const cPt2dr&,const double) const;
 
         ~cRPCSens();
 
-        void Show();
+        void Show() const override;
+        void ToFile(const std::string &) const override;
 
         const cRatioPolynXY& DirectRPC() {return *mDirectRPC;}
         const cRatioPolynXY& InverseRPC() {return *mInverseRPC;}
 
         cPt3dr  PseudoCenterOfProj() const override;
 
-        cRPCSens * RPCChangSys(cDataInvertibleMapping<tREAL8,3> &) const ;
+        /// Polynomials (normalized coordinates) are copied unchanged, only offsets and domain move
+        cSensorImage * CropSensor(const cPt2di & aP0, const cPt2di & aSz) const override;
 
     private:
         const cPt2dr & ImOffset() const {return mImOffset;}
@@ -162,6 +176,9 @@ class cRPCSens : public cSensorImage
 
         const cPt3dr * CenterOfFootPrint() const override;
 
+        /// Independent copy (cRPCSens is not copyable), caller owns it
+        cRPCSens * Dup() const;
+
     private:
 
          //  --------------- BEGIN NOT IMPLEMANTED -----------------------------------------------
@@ -176,6 +193,9 @@ class cRPCSens : public cSensorImage
 
          //  --------------- END  NOT IMPLEMANTED -----------------------------------------------
 
+         void FinalizeInit();
+         /// Fit the direct (or inverse) model from the inverse (or direct) one, over the pixel domain
+         void FitMissingModel();
 
         cPt2dr NormIm(const cPt2dr &aP,bool) const;
         cPt3dr NormGround(const cPt3dr &aP,bool) const;
@@ -188,6 +208,7 @@ class cRPCSens : public cSensorImage
         void   Dimap_ReadXMLNorms(const cSerialTree&);
 
         cPt2dr  IO_PtIm(const cPt2dr &) const;  // Id or SwapXY, depending mSwapIJImage
+        cPt3dr  IO_PtIm(const cPt3dr &) const;  // Id or SwapXY, depending mSwapIJImage
         cPt3dr  IO_PtGr(const cPt3dr &) const;  // Id or SwapXY, depending mSwapXYGround
 
         cRatioPolynXY * mDirectRPC; // rational polynomial for image to ground projection
@@ -215,7 +236,7 @@ class cRPCSens : public cSensorImage
         //  For Image 2 Bundle, we need to know how we generate
         tREAL8 mAmplZB;
         //  cPixelDomain
-        cDataPixelDomain  mDataPixelDomain;
+       //  cNewDataPixelDomain  mNewDataPixelDomain;
         cPixelDomain      mPixelDomain;
         cBox3dr           mBoxGround;
 
@@ -336,6 +357,18 @@ void cRPC_Polyn::SetCoeffs(const std::vector<tREAL8>& aVC,size_t aK0)
         mCoeffs[aK] =  aVC[aK+aK0];
 }
 
+void cRPC_Polyn::ToXML_RPC(cMMVII_Ofs &anOfs,const std::string& aPrefix) const
+{
+    auto prefix = aPrefix + "_COEFF";
+    anOfs.Ofs() << "    <" + prefix + ">\n";
+    for (unsigned i=0; i<TheNbRPCoeff; i++)
+    {
+        auto tag = prefix + "_" + std::to_string(i+1);
+        anOfs.Ofs() << "      <" + tag + ">" << mCoeffs[i] << "</" + tag + ">\n";
+    }
+    anOfs.Ofs() << "    </" + prefix + ">\n";
+}
+
 void cRPC_Polyn::Show()
 {
     for (int aK=0; aK<20; aK++)
@@ -391,6 +424,14 @@ void cRPC_RatioPolyn::SetCoeffs(const std::vector<tREAL8>& aVC)
    mDenPoly.SetCoeffs(aVC,TheNbRPCoeff);
 }
 
+void cRPC_RatioPolyn::ToXML_RPC(cMMVII_Ofs &anOfs, const std::string& aPrefix) const
+{
+    auto prefix = aPrefix+"_NUM";
+    mNumPoly.ToXML_RPC(anOfs,prefix);
+    prefix = aPrefix+"_DEN";
+    mDenPoly.ToXML_RPC(anOfs,prefix);
+}
+
 /* =============================================== */
 /*                                                 */
 /*                 cRatioPolynXY                   */
@@ -422,6 +463,14 @@ void cRatioPolynXY::Show()
     mY.Show();
 }
 
+void cRatioPolynXY::ToXML_RPC(cMMVII_Ofs &anOfs,const std::string& aModel) const
+{
+    anOfs.Ofs() << "  <" + aModel + ">\n";
+    mY.ToXML_RPC(anOfs,"SAMP");
+    mX.ToXML_RPC(anOfs,"LINE");
+    anOfs.Ofs() << "  </" + aModel + ">\n";
+}
+
 void cRatioPolynXY::PushCoeffs(std::vector<tREAL8>& aVObs) const
 {
     mX.PushCoeffs(aVObs);
@@ -440,8 +489,9 @@ cRPCSens::cRPCSens(const std::string& aNameImage) :
     mSwapXYGround      (true),
     mSwapIJImage       (true),
     mAmplZB            (1.0),
-    mDataPixelDomain   (cPt2di(1,1)),  // No default constructor
-    mPixelDomain       (&mDataPixelDomain),
+ //   mNewDataPixelDomain   (cPt2di(1,1)),  // No default constructor
+  //  mPixelDomain       (&mNewDataPixelDomain,cTagByPtrPixDom()),
+    mPixelDomain       (cPt2di(1,1)),
     mBoxGround         (cBox3dr::Empty())  // Empty box because no default init
 {
     ///  For now assume RPC is WGS84 Degree always, see later if we change that
@@ -456,21 +506,118 @@ void cRPCSens::InitFromFile(const cAnalyseTSOF & anAnalyse)
    {
         Dimap_ReadXML_Glob(*anAnalyse.mSTree);
    }
+   FinalizeInit();
+}
 
-   mCenterOfFootPrint =  IO_PtGr(mGroundOffset);
 
-   //  For now trust the scale
-   cPt3dr aScGrV2 = IO_PtGr(mGroundScale);
-   cPt2dr aScGrIm = IO_PtIm(mImScale);
+void cRPCSens::InitFromSamples(std::vector<cPt3dr> &aVIm, std::vector<cPt3dr> &aVGr)
+{
+    cBox3dr aBoxIn = cTplBoxOfPts<tREAL8,3>::FromVect(aVIm).CurBox();
+    cBox3dr aBoxOut = cTplBoxOfPts<tREAL8,3>::FromVect(aVGr).CurBox();
 
-   tREAL8 aNbPixel = 5.0;
-   //  Make the Epsilon so that a dif of 1 Epislon correspond ~ to aNbPixel
-   mEpsCoord.x() = (aScGrV2.x() / aScGrIm.x()) * aNbPixel;
-   mEpsCoord.y() = (aScGrV2.y() / aScGrIm.y()) * aNbPixel;
+    mGroundOffset = aBoxOut.Middle();
+    mGroundScale = aBoxOut.Sz() / 2.0;
 
-   mEpsCoord.z() =  1.0 * aNbPixel; // very rough
-                                    //
-   // StdOut() << "EPSILON : " << mEpsCoord << "\n";
+    // Integer image offset and scale (as in NITF RPC00B), the scale also covers the shift due to rounding the offset
+    const cPt2dr aMidIm = Proj(aBoxIn.Middle());
+    const cPt2dr aHalfIm = Proj(aBoxIn.Sz()) / 2.0;
+    mImOffset = cPt2dr(round_ni(aMidIm.x()), round_ni(aMidIm.y()));
+    mImScale = cPt2dr(std::max(1,round_up(aHalfIm.x() + std::abs(mImOffset.x()-aMidIm.x()))),
+                      std::max(1,round_up(aHalfIm.y() + std::abs(mImOffset.y()-aMidIm.y()))));
+
+    m3DImOffset = TP3z(mImOffset, aBoxIn.Middle().z());
+    m3DImScale = TP3z(mImScale, aBoxIn.Sz().z() / 2.0);
+
+
+    for (auto &aPIm : aVIm)
+    {
+        aPIm = IO_PtIm(DivCByC(aPIm - m3DImOffset, m3DImScale)); // Normalize to [-1,1]
+    }
+
+    for (auto &aPGr : aVGr)
+    {
+        aPGr = IO_PtGr(DivCByC(aPGr - mGroundOffset, mGroundScale)); // Normalize to [-1,1]
+    }
+
+    mBoxGround = cBox3dr(aBoxOut.P0(),aBoxOut.P1());
+
+    mImOffset = IO_PtIm(mImOffset);
+    mImScale = IO_PtIm(mImScale);
+    // Same (line,sample) convention as mImOffset/mImScale, as when read from file (DiffGround2Im uses these)
+    m3DImOffset = TP3z(mImOffset, m3DImOffset.z());
+    m3DImScale = TP3z(mImScale, m3DImScale.z());
+    mGroundOffset = IO_PtGr(mGroundOffset);
+    mGroundScale = IO_PtGr(mGroundScale);
+    mPixelDomain = cPixelDomain(cPt2di(round_down(aBoxIn.Sz().x()),round_down(aBoxIn.Sz().y())));
+
+    mDirectRPC = new cRatioPolynXY();
+    mInverseRPC = new cRatioPolynXY();
+    mDirectRPC->InitFromSamples(aVIm,aVGr);
+    mInverseRPC->InitFromSamples(aVGr,aVIm);
+    FinalizeInit();
+}
+
+void cRPCSens::FinalizeInit()
+{
+    mCenterOfFootPrint =  IO_PtGr(mGroundOffset);
+
+    //  For now trust the scale
+    cPt3dr aScGrV2 = IO_PtGr(mGroundScale);
+    cPt2dr aScGrIm = IO_PtIm(mImScale);
+
+    tREAL8 aNbPixel = 5.0;
+    //  Make the Epsilon so that a dif of 1 Epislon correspond ~ to aNbPixel
+    mEpsCoord.x() = (aScGrV2.x() / aScGrIm.x()) * aNbPixel;
+    mEpsCoord.y() = (aScGrV2.y() / aScGrIm.y()) * aNbPixel;
+
+    mEpsCoord.z() =  1.0 * aNbPixel; // very rough
+    //
+    // StdOut() << "EPSILON : " << mEpsCoord << "\n";
+}
+
+cRatioPolynXY * cRatioPolynXY::Dup() const
+{
+    auto * aRes = new cRatioPolynXY();
+    std::vector<tREAL8> aVC;
+    mX.PushCoeffs(aVC);
+    aRes->mX.SetCoeffs(aVC);
+    aVC.clear();
+    mY.PushCoeffs(aVC);
+    aRes->mY.SetCoeffs(aVC);
+    return aRes;
+}
+
+cRPCSens * cRPCSens::Dup() const
+{
+    auto * aRes = new cRPCSens(NameImage());
+    aRes->TransferateCoordSys(*this);
+    aRes->mDirectRPC  = mDirectRPC->Dup();
+    aRes->mInverseRPC = mInverseRPC->Dup();
+    aRes->mImOffset = mImOffset;
+    aRes->mImScale = mImScale;
+    aRes->m3DImOffset = m3DImOffset;
+    aRes->m3DImScale = m3DImScale;
+    aRes->mGroundOffset = mGroundOffset;
+    aRes->mGroundScale = mGroundScale;
+    aRes->mCenterOfFootPrint = mCenterOfFootPrint;
+    aRes->mNameRPC = mNameRPC;
+    aRes->mSwapXYGround = mSwapXYGround;
+    aRes->mSwapIJImage = mSwapIJImage;
+    aRes->mAmplZB = mAmplZB;
+    aRes->mPixelDomain = mPixelDomain;
+    aRes->mBoxGround = mBoxGround;
+    aRes->mEpsCoord = mEpsCoord;
+    return aRes;
+}
+
+cSensorImage * cRPCSens::CropSensor(const cPt2di & aP0, const cPt2di & aSz) const
+{
+    auto * aRes = Dup();
+    // Only offsets move : polynomials stay bit-identical.
+    aRes->mImOffset -= IO_PtIm(ToR(aP0));
+    aRes->m3DImOffset -= TP3z(IO_PtIm(ToR(aP0)),0.0);
+    aRes->mPixelDomain = cPixelDomain(aSz);
+    return aRes;
 }
 
 cRPCSens::~cRPCSens()
@@ -481,8 +628,9 @@ cRPCSens::~cRPCSens()
     mInverseRPC = nullptr;
 }
 
-void cRPCSens::Show()
+void cRPCSens::Show() const
 {
+    cSensorImage::Show();
     StdOut() << "\t======= Direct model =======" << std::endl;
     mDirectRPC->Show();
 
@@ -497,7 +645,48 @@ void cRPCSens::Show()
     StdOut() << "IMAGE SCALE=\t" << mImScale << std::endl;
     StdOut() << "GROUND OFFSET=\t" << mGroundOffset << std::endl;
     StdOut() << "GROUND SCALE=\t" << mGroundScale << std::endl;
+}
 
+template <typename T>
+static void ValueToRCP_XML(cMMVII_Ofs& anOfs,const std::string& tag, const T& value)
+{
+    anOfs.Ofs() << "    <" << tag << ">" << value << "</" << tag << ">\n";
+}
+
+void cRPCSens::ToFile(const std::string &aFileName) const
+{
+    cMMVII_Ofs anOfs(aFileName,eFileModeOut::CreateText);
+    auto aP0Gr = IO_PtGr(mBoxGround.P0());
+    auto aP1Gr = IO_PtGr(mBoxGround.P1());
+
+    anOfs.Ofs() << "<?xml version=\"1.0\" ?>\n";
+    anOfs.Ofs() << "<Xml_RPC>\n";
+    anOfs.Ofs() << "  <METADATA_FORMAT>DIMAP</METADATA_FORMAT>\n";
+    anOfs.Ofs() << "  <METADATA_VERSION>2.0</METADATA_VERSION>\n";
+    anOfs.Ofs() << std::setprecision(17);
+    mDirectRPC->ToXML_RPC(anOfs,"Direct_Model");
+    mInverseRPC->ToXML_RPC(anOfs,"Inverse_Model");
+    anOfs.Ofs() << "  <RFM_Validity>\n";
+    ValueToRCP_XML(anOfs,"FIRST_ROW",1);
+    ValueToRCP_XML(anOfs,"FIRST_COL",1);
+    ValueToRCP_XML(anOfs,"LAST_ROW",PixelDomain().Sz().y());
+    ValueToRCP_XML(anOfs,"LAST_COL",PixelDomain().Sz().x());
+    ValueToRCP_XML(anOfs,"FIRST_LON",aP0Gr.y());
+    ValueToRCP_XML(anOfs,"FIRST_LAT",aP0Gr.x());
+    ValueToRCP_XML(anOfs,"LAST_LON",aP1Gr.y());
+    ValueToRCP_XML(anOfs,"LAST_LAT",aP1Gr.x());
+    ValueToRCP_XML(anOfs,"LONG_SCALE",mGroundScale.y());
+    ValueToRCP_XML(anOfs,"LONG_OFF",mGroundOffset.y());
+    ValueToRCP_XML(anOfs,"LAT_SCALE",mGroundScale.x());
+    ValueToRCP_XML(anOfs,"LAT_OFF",mGroundOffset.x());
+    ValueToRCP_XML(anOfs,"HEIGHT_SCALE",mGroundScale.z());
+    ValueToRCP_XML(anOfs,"HEIGHT_OFF",mGroundOffset.z());
+    ValueToRCP_XML(anOfs,"SAMP_SCALE",mImScale.y());
+    ValueToRCP_XML(anOfs,"SAMP_OFF",mImOffset.y());
+    ValueToRCP_XML(anOfs,"LINE_SCALE",mImScale.x());
+    ValueToRCP_XML(anOfs,"LINE_OFF",mImOffset.x());
+    anOfs.Ofs() << "  </RFM_Validity>\n";
+    anOfs.Ofs() << "</Xml_RPC>\n";
 }
 
 std::string  cRPCSens::V_PrefixName() const
@@ -505,11 +694,10 @@ std::string  cRPCSens::V_PrefixName() const
         return "RPC";
 }
 
+
+// Samples must be normalized [-1,1]
 void  cRatioPolynXY::InitFromSamples(const std::vector<cPt3dr> & aVIn,const std::vector<cPt3dr> & aVOut)
 {
-    cBox3dr aBoxIn = cTplBoxOfPts<tREAL8,3>::FromVect(aVIn).CurBox();
-    cBox3dr aBoxOut = cTplBoxOfPts<tREAL8,3>::FromVect(aVOut).CurBox();
-
     for (auto IsX : {true,false})
     {
         cLeasSqtAA<tREAL8>   aSys(2*TheNbRPCoeff);
@@ -517,60 +705,47 @@ void  cRatioPolynXY::InitFromSamples(const std::vector<cPt3dr> & aVIn,const std:
 
         tRPCCoeff aVPolXYZ;
         tREAL8 aSomC2 = 0.0;
-        size_t IndNumCste = 0;
+        // Pin Den's constant to 1, not Num's: Num's constant can be near 0, unlike Den's.
+        size_t IndDenCste = TheNbRPCoeff;
         for (size_t aKPt=0; aKPt<aVIn.size() ; aKPt++)
         {
-            cPt3dr aPNormIn  = aBoxIn.ToNormaliseCoord(aVIn.at(aKPt));
-            cRPC_Polyn::FillCubicCoeff(aVPolXYZ,aPNormIn);
+            cRPC_Polyn::FillCubicCoeff(aVPolXYZ,aVIn.at(aKPt));
 
-            cPt3dr aPNormOut = aBoxOut.ToNormaliseCoord(aVOut.at(aKPt));
-            tREAL8 aCoord = IsX ? aPNormOut.x() : aPNormOut.y() ;
-         
-            //   Num Coef - Den * Coef * I =0    , N [0] = 0
+            tREAL8 aCoord = IsX ? aVOut.at(aKPt).x() : aVOut.at(aKPt).y() ;
+
+            //   Num Coef - Den * Coef * I =0    , Den[0] = 1
             for (int aKC=0 ; aKC<TheNbRPCoeff ; aKC++)
             {
                  aSomC2 += Square(aVPolXYZ[aKC]);
                  aVCoeff[aKC] = aVPolXYZ[aKC];
                  aVCoeff[aKC+TheNbRPCoeff] = -aVPolXYZ[aKC] * aCoord;
             }
-            tREAL8 aValCste = aVCoeff[IndNumCste];
-            aVCoeff[IndNumCste] = 0;
+            tREAL8 aValCste = aVCoeff[IndDenCste];
+            aVCoeff[IndDenCste] = 0;
             aSys.PublicAddObservation(1.0,aVCoeff,-aValCste);
         }
-        aSys.AddObsFixVar(std::sqrt(aSomC2),IndNumCste,1.0);
+        aSys.AddObsFixVar(std::sqrt(aSomC2),IndDenCste,1.0);
+
+        // Tikhonov damping of the higher-order (degree-3) coefficients of Num and Den
+        // (indices 10..19 in the RPC term order, see FillCubicCoeff) : mitigates the
+        // ill-conditioning near the fit domain's own boundary (measured on real data).
+        constexpr tREAL8 aTikhoWeight = 1.0;
+        for (int aKC=10 ; aKC<TheNbRPCoeff ; aKC++)
+        {
+            aSys.AddObsFixVar(aTikhoWeight,aKC,0.0);
+            aSys.AddObsFixVar(aTikhoWeight,aKC+TheNbRPCoeff,0.0);
+        }
+
         std::vector<tREAL8> aSol = aSys.PublicSolve().ToStdVect();
-
-        if (IsX)
+        if (IsX) {
            mX.SetCoeffs(aSol);
-        else
+        } else {
            mY.SetCoeffs(aSol);
-    }
-                   
-}
-
-//  Not finisehd
-cRPCSens * cRPCSens::RPCChangSys(cDataInvertibleMapping<tREAL8,3> & aMap) const
-{
-    cRPCSens * aRes = new cRPCSens(NameImage());
-    cSet2D3D aSet = SyntheticsCorresp3D2D(30,5,mBoxGround.P0().z(),mBoxGround.P1().z(),false,0.0);
-
-    std::vector<cPt3dr> aVIm;
-    std::vector<cPt3dr> aVGr;
-
-    for (const auto & aPair : aSet.Pairs())
-    {
-         cPt3dr  aPGr = aMap.Value(aPair.mP3);
-         cPt3dr  aPIm = TP3z(aPair.mP2,aPGr.z());
-
-         aVIm.push_back(aPIm);
-         aVGr.push_back(aPGr);
+        }
     }
 
-    // InitFromSamples(aVIm,aVGr);
-    // InitFromSamples(aVGr,aVIm);
-
-    return aRes;
 }
+
 
      // ======================  Dimap creation ===========================
 
@@ -626,7 +801,7 @@ void cRPCSens::Dimap_ReadXMLNorms(const cSerialTree& aTree)
 
     int anX = round_ni(ReadRealXmlItem(*aData,"LAST_COL"));
     int anY = round_ni(ReadRealXmlItem(*aData,"LAST_ROW"));
-    mDataPixelDomain =  cDataPixelDomain(cPt2di(anX,anY));
+    mPixelDomain = cPixelDomain(cPt2di(anX,anY));
 
     // compute the validity of bounding box
     cPt3dr aP0Gr;
@@ -723,6 +898,7 @@ double cRPCSens::NormZ(const double aZ,bool Direct) const
 // cPt3dr cRPCSens::IO_PtGr(const cPt3dr&aPt) const {return mSwapXYGround?cPt3dr(aPt.y(),aPt.x(),aPt.z()):aPt;}
 
 cPt2dr cRPCSens::IO_PtIm(const cPt2dr&aPt) const {return mSwapIJImage?PSymXY(aPt):aPt;}
+cPt3dr cRPCSens::IO_PtIm(const cPt3dr&aPt) const {return mSwapIJImage?PSymXY(aPt):aPt;}
 cPt3dr cRPCSens::IO_PtGr(const cPt3dr&aPt) const {return mSwapXYGround?PSymXY(aPt):aPt;}
 
 cPt2dr cRPCSens::Ground2Image(const cPt3dr& aP) const
@@ -791,12 +967,10 @@ cPt3dr  cRPCSens::EpsDiffGround2Im(const cPt3dr & ) const {return mEpsCoord;}
 
 cPt3dr cRPCSens::ImageZToGround(const cPt2dr& aPIm,const double aZ) const
 {
-
     cPt2dr aPImN = NormIm(IO_PtIm(aPIm),true); // image normalised
     double aZN = NormZ(aZ,true); // norm Z
     cPt2dr aPGrN = mDirectRPC->Val(cPt3dr(aPImN.x(),aPImN.y(),aZN)); // ground normalised
     cPt3dr aRes = NormGround( cPt3dr(aPGrN.x(),aPGrN.y(),aZN) ,false); // ground unnormalised
-
     return IO_PtGr(aRes);
 }
 
@@ -847,4 +1021,566 @@ cSensorImage *  AllocRPCDimap(const cAnalyseTSOF & anAnalyse,const std::string &
     return aRes;
 }
 
+
+// Grids (XY steps, Z steps) of the samples fitting a generated RPC, tried in turn until the max residual is below TheRPCFitMaxResPx.
+// Empirical : the first gives residuals ~1e-3 px, but the rational fit can be unstable on some grids (denser ones do not cure it).
+std::vector<std::pair<int,int>> TheRPCFitGrids = {{30,5},{20,7},{16,9}};
+tREAL8 TheRPCFitMaxResPx = 0.05;
+int TheRPCFitNbRetry = 0;   // number of grids abandoned (read by the benches)
+tREAL8 TheRPCFitLastMaxRes = 0;   // max residual (px) of the last fit
+
+cSensorImage * cSensorImage::GenerateSensorRPC(const cDataInvertibleMapping<tREAL8,2>* aResampleMap,
+                                               const cDataInvertibleMapping<tREAL8,3>* aChSysCoMap,
+                                               bool XYisLonLat,
+                                               std::optional<std::string> aNameIm,
+                                               std::optional<cPt2dr> aZIntv
+                                              ) const
+{
+    if (! aZIntv) {
+        if (! HasIntervalZ())
+        {
+        MMVII_INTERNAL_ERROR("cSensorImage::GenerateSensorRPC no Z interval");
+        }
+        aZIntv = GetIntervalZ();
+    }
+    // Maps a `this`-sensor sample to (image,ground): used for the fit set and the
+    // residual check below.
+    auto ToImGrSample = [&](const cPair2D3D & aPair) -> std::pair<cPt3dr,cPt3dr>
+    {
+        cPt3dr  aPGr = aChSysCoMap ? aChSysCoMap->Value(aPair.mP3) : aPair.mP3;
+        cPt3dr  aPIm = TP3z(aResampleMap ? aResampleMap->Value(aPair.mP2) : aPair.mP2, aPGr.z());
+        if (XYisLonLat)
+            aPGr = cPt3dr(aPGr.y(),aPGr.x(),aPGr.z());
+        return {aPIm,aPGr};
+    };
+
+    // Fit on one grid ; aMaxResPx = largest residual (px) of the direct and inverse models
+    auto FitOnGrid = [&](int stepsXY,int stepsZ,tREAL8 & aMaxResPx) -> cRPCSens *
+    {
+        cSet2D3D aSet = SyntheticsCorresp3D2D(stepsXY,stepsZ,aZIntv->x(),aZIntv->y(),false,0.0);
+
+        std::vector<cPt3dr> aVIm;
+        std::vector<cPt3dr> aVGr;
+
+        for (const auto & aPair : aSet.Pairs())
+        {
+            auto [aPIm,aPGr] = ToImGrSample(aPair);
+            aVIm.push_back(aPIm);
+            aVGr.push_back(aPGr);
+        }
+
+        // Pre-normalization box (InitFromSamples normalizes aVIm/aVGr in place next).
+        cBox3dr aBoxIn = cTplBoxOfPts<tREAL8,3>::FromVect(aVIm).CurBox();
+        cBox3dr aBoxOut = cTplBoxOfPts<tREAL8,3>::FromVect(aVGr).CurBox();
+
+        auto aGroundScale = aBoxOut.Sz() / 2.0;
+        auto aImScale =  aBoxIn.Sz() / 2.0;
+        auto aGrSigmaScale = aGroundScale.x() / aImScale.x();
+
+        cRPCSens * aRPCSens = new cRPCSens(aNameIm ? *aNameIm : NameImage());
+        aRPCSens->InitFromSamples(aVIm, aVGr);
+
+        // Direct-model residual, checked against ground truth (not a self-comparison).
+        // Track the max too: an RMS over many points can hide a single bad outlier.
+        aSet = SyntheticsCorresp3D2D(stepsXY-3,stepsZ-1,aZIntv->x(),aZIntv->y(),false,0.0);
+        double dirRes = 0.0;
+        double dirResMax = 0.0;
+        for (const auto& aPair : aSet.Pairs())
+        {
+            auto [aPIm,aPGr] = ToImGrSample(aPair);
+            tREAL8 aSqRes = SqN2(aRPCSens->ImageZToGround(cPt2dr(aPIm.x(),aPIm.y()), aPGr.z()) - aPGr);
+            dirRes += aSqRes;
+            UpdateMax(dirResMax,aSqRes);
+        }
+        dirRes /= aSet.Pairs().size();
+
+        // Inverse-model residual: round-trip through aRPCSens's own direct model.
+        aSet = aRPCSens->SyntheticsCorresp3D2D(stepsXY-3,stepsZ-1,aZIntv->x(),aZIntv->y(),false,0.0);
+        double invRes = 0.0;
+        double invResMax = 0.0;
+        for (const auto& aPair : aSet.Pairs())
+        {
+            tREAL8 aSqRes = SqN2(aRPCSens->Ground2Image(aPair.mP3) - aPair.mP2);
+            invRes += aSqRes;
+            UpdateMax(invResMax,aSqRes);
+        }
+        invRes /= aSet.Pairs().size();
+        auto dirSigma = sqrt(dirRes);
+        auto invSigma = sqrt(invRes);
+        auto dirMaxPx = sqrt(dirResMax) / aGrSigmaScale;
+        auto invMaxPx = sqrt(invResMax);
+        StdOut() << "RPC Direct  sigma : " << Color::info << dirSigma / aGrSigmaScale << Color::end << " (~px) (" << dirSigma << " sysco), max : " << dirMaxPx << " (~px)" << std::endl;
+        StdOut() << "RPC Inverse sigma : " << Color::info << invSigma << Color::end << " (px), max : " << invMaxPx << " (px)" << std::endl;
+        aMaxResPx = std::max(dirMaxPx,invMaxPx);
+        return aRPCSens;
+    };
+
+    // Try the grids in turn until the max residual is acceptable (one point off by a pixel is a real problem even if the RMS looks fine)
+    tREAL8 aMaxRes = 0;
+    for (size_t aKG=0 ; aKG<TheRPCFitGrids.size() ; aKG++)
+    {
+        const auto [aStepsXY,aStepsZ] = TheRPCFitGrids.at(aKG);
+        cRPCSens * aRPCSens = FitOnGrid(aStepsXY,aStepsZ,aMaxRes);
+        TheRPCFitLastMaxRes = aMaxRes;
+        if (aMaxRes <= TheRPCFitMaxResPx)
+            return aRPCSens;
+        delete aRPCSens;
+        TheRPCFitNbRetry++;   // a retry is a fallback, not a problem : only the failure of every grid is reported
+    }
+    MMVII_UserError(eTyUEr::eUnClassedError,"The RPC fit failed on all " + std::to_string(TheRPCFitGrids.size()) + " grids (last max residual " + std::to_string(aMaxRes)
+                    + " px > " + std::to_string(TheRPCFitMaxResPx) + " px)");
+    return nullptr;
+}
+
+
+
+
+     // ======================  Text format "KEY: value unit" ===========================
+
+typedef std::map<std::string,double> tMapTxtRPC;
+
+// Split "KEY: value unit" ; false if the line has no ':' or no numeric value after it
+static bool SplitTxtRPCLine(const std::string & aLine,std::string & aKey,double & aVal)
+{
+    size_t aPosSep = aLine.find(':');
+    if (aPosSep==std::string::npos)
+       return false;
+    size_t aBeg = aLine.find_first_not_of(" \t");
+    size_t aEnd = aLine.find_last_not_of(" \t",aPosSep-1);
+    if ((aEnd==std::string::npos) || (aBeg>aEnd))
+       return false;
+    aKey = aLine.substr(aBeg,aEnd-aBeg+1);
+
+    const char * aStr = aLine.c_str() + aPosSep + 1;
+    char * aEndNum = nullptr;
+    aVal = strtod(aStr,&aEndNum);
+    return aEndNum != aStr;
+}
+
+bool IsRPCTxt(const std::string & aNameFile)
+{
+    if (! ExistFile(aNameFile))
+       return false;
+    cMMVII_Ifs anIfs(aNameFile,eFileModeIn::Text);
+    std::string aLine,aKey;
+    double aVal;
+    for (int aK=0 ; (aK<1000) && std::getline(anIfs.Ifs(),aLine) ; aK++)
+    {
+        if (SplitTxtRPCLine(aLine,aKey,aVal) && (aKey=="LINE_OFF"))
+           return true;
+    }
+    return false;
+}
+
+static tMapTxtRPC ReadRPCTxt(const std::string & aNameFile)
+{
+    tMapTxtRPC aRes;
+    cMMVII_Ifs anIfs(aNameFile,eFileModeIn::Text);
+    std::string aLine,aKey;
+    double aVal;
+    while (std::getline(anIfs.Ifs(),aLine))
+    {
+        if (SplitTxtRPCLine(aLine,aKey,aVal))
+        {
+           if (aRes.find(aKey) != aRes.end())
+              MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameFile + ": duplicated key " + aKey);
+           aRes[aKey] = aVal;
+        }
+    }
+    return aRes;
+}
+
+void cRPCSens::InitFromTxt(const std::string & aNameTxt,const cPt2di & aSzIm)
+{
+    mNameRPC = aNameTxt;
+    const tMapTxtRPC aMap = ReadRPCTxt(aNameTxt);
+
+    // Value of the first of the alias keys that exists
+    auto aFind = [&](const std::vector<std::string> & aKeys) -> const double *
+    {
+        for (const auto & aKey : aKeys)
+        {
+            auto anIt = aMap.find(aKey);
+            if (anIt != aMap.end())
+               return &anIt->second;
+        }
+        return nullptr;
+    };
+    auto aGet = [&](const std::vector<std::string> & aKeys) -> double
+    {
+        const double * aV = aFind(aKeys);
+        if (aV==nullptr)
+           MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameTxt + ": missing key " + aKeys.at(0));
+        return aV ? *aV : 0.0;
+    };
+
+    // Same internal convention as Dimap_ReadXMLNorms : (lat,lon,h) and (line,sample)
+    mGroundOffset = cPt3dr(aGet({"LAT_OFF"}),aGet({"LONG_OFF","LON_OFF"}),aGet({"HEIGHT_OFF"}));
+    mGroundScale  = cPt3dr(aGet({"LAT_SCALE"}),aGet({"LONG_SCALE","LON_SCALE"}),aGet({"HEIGHT_SCALE"}));
+    mImOffset = cPt2dr(aGet({"LINE_OFF"}),aGet({"SAMP_OFF"}));
+    mImScale  = cPt2dr(aGet({"LINE_SCALE"}),aGet({"SAMP_SCALE"}));
+    m3DImOffset = TP3z(mImOffset,mGroundOffset.z());
+    m3DImScale  = TP3z(mImScale,mGroundScale.z());
+    mPixelDomain = cPixelDomain(aSzIm);
+
+    // Coefficients of one polynomial found under one of the prefixes (0 if absent)
+    auto aReadPoly = [&](cRPC_Polyn & aPol,const std::vector<std::string> & aPrefs,const std::string & aNumDen) -> int
+    {
+        int aNbFound = 0;
+        for (int aK=0 ; aK<TheNbRPCoeff ; aK++)
+        {
+            std::vector<std::string> aKeys;
+            for (const auto & aPref : aPrefs)
+                aKeys.push_back(aPref + aNumDen + std::to_string(aK+1));
+            if (const double * aV = aFind(aKeys))
+            {
+               aPol.Coeffs()[aK] = *aV;
+               aNbFound++;
+            }
+        }
+        return aNbFound;
+    };
+    // A model is entirely present (80 coefficients) or entirely absent
+    auto aReadModel = [&](const std::vector<std::string> & aPrefX,const std::vector<std::string> & aPrefY) -> cRatioPolynXY *
+    {
+        auto * aModel = new cRatioPolynXY();
+        int aNbFound = aReadPoly(aModel->X().NumPoly(),aPrefX,"_NUM_COEFF_") + aReadPoly(aModel->X().DenPoly(),aPrefX,"_DEN_COEFF_")
+                     + aReadPoly(aModel->Y().NumPoly(),aPrefY,"_NUM_COEFF_") + aReadPoly(aModel->Y().DenPoly(),aPrefY,"_DEN_COEFF_");
+        if (aNbFound == 0)
+        {
+           delete aModel;
+           return nullptr;
+        }
+        if (aNbFound != 4*TheNbRPCoeff)
+           MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameTxt + ": incomplete model (" + std::to_string(aNbFound) + " coefficients out of 80) for " + aPrefX.at(0));
+        return aModel;
+    };
+    mInverseRPC = aReadModel({"LINE"},{"SAMP"});
+    mDirectRPC  = aReadModel({"LAT"},{"LONG","LON"});
+
+    if ((mInverseRPC==nullptr) && (mDirectRPC==nullptr))
+       MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + aNameTxt + ": neither the LINE/SAMP nor the LAT/LONG coefficients");
+    if ((mInverseRPC==nullptr) || (mDirectRPC==nullptr))
+       FitMissingModel();
+
+    // Ground box : given by the file, else footprint of the image (all Z of the validity interval)
+    const double * aFLat = aFind({"FIRST_LAT"});
+    const double * aFLon = aFind({"FIRST_LON"});
+    const double * aLLat = aFind({"LAST_LAT"});
+    const double * aLLon = aFind({"LAST_LON"});
+    const double aZ0 = mGroundOffset.z() - mGroundScale.z();
+    const double aZ1 = mGroundOffset.z() + mGroundScale.z();
+    std::vector<cPt3dr> aVPts;
+    if (aFLat && aFLon && aLLat && aLLon)
+    {
+        aVPts.push_back(cPt3dr(*aFLat,*aFLon,aZ0));
+        aVPts.push_back(cPt3dr(*aLLat,*aLLon,aZ1));
+    }
+    else
+    {
+        const int aNb = 10;
+        for (int aKx=0 ; aKx<=aNb ; aKx++)
+        {
+            for (int aKy=0 ; aKy<=aNb ; aKy++)
+            {
+                cPt2dr aPixN = NormIm(IO_PtIm(cPt2dr(aSzIm.x()*aKx/double(aNb),aSzIm.y()*aKy/double(aNb))),true);
+                for (double aZN : {-1.0,1.0})
+                {
+                    cPt2dr aGrN = mDirectRPC->Val(TP3z(aPixN,aZN));
+                    aVPts.push_back(NormGround(TP3z(aGrN,aZN),false));
+                }
+            }
+        }
+    }
+    cBox3dr aBoxLatLon = cTplBoxOfPts<tREAL8,3>::FromVect(aVPts).CurBox();
+    mBoxGround = cBox3dr(IO_PtGr(aBoxLatLon.P0()),IO_PtGr(aBoxLatLon.P1()));
+
+    FinalizeInit();
+}
+
+void cRPCSens::FitMissingModel()
+{
+    const bool FitDirect = (mDirectRPC==nullptr);
+    cRatioPolynXY * & aToFit = FitDirect ? mDirectRPC : mInverseRPC;
+    const cRatioPolynXY * aKnown = FitDirect ? mInverseRPC : mDirectRPC;
+
+    // Pixel domain in normalized (line,sample)
+    cPt2dr aCorn0 = NormIm(IO_PtIm(cPt2dr(0,0)),true);
+    cPt2dr aCorn1 = NormIm(IO_PtIm(ToR(mPixelDomain.Sz())),true);
+    const cPt2dr aLo(std::min(aCorn0.x(),aCorn1.x()),std::min(aCorn0.y(),aCorn1.y()));
+    const cPt2dr aHi(std::max(aCorn0.x(),aCorn1.x()),std::max(aCorn0.y(),aCorn1.y()));
+
+    // Normalized points (line,sample,z) of a regular grid of the pixel domain, z over the validity interval
+    auto aImGrid = [&](int aNbXY,int aNbZ)
+    {
+        std::vector<cPt3dr> aRes;
+        for (int aKx=0 ; aKx<=aNbXY ; aKx++)
+            for (int aKy=0 ; aKy<=aNbXY ; aKy++)
+                for (int aKz=0 ; aKz<aNbZ ; aKz++)
+                    aRes.push_back(cPt3dr(aLo.x()+(aHi.x()-aLo.x())*aKx/aNbXY,aLo.y()+(aHi.y()-aLo.y())*aKy/aNbXY,-1.0+2.0*aKz/(aNbZ-1)));
+        return aRes;
+    };
+
+    tREAL8 aMaxRes = 0.0;
+    for (const auto & [aStepsXY,aStepsZ] : TheRPCFitGrids)
+    {
+        std::vector<cPt3dr> aVIm;   // normalized (line,sample,z)
+        std::vector<cPt3dr> aVGr;   // normalized (lat,lon,z)
+        if (FitDirect)
+        {
+            // Sample the ground cube of the known inverse model, keep what falls in the image
+            for (int aKx=0 ; aKx<=aStepsXY ; aKx++)
+                for (int aKy=0 ; aKy<=aStepsXY ; aKy++)
+                    for (int aKz=0 ; aKz<aStepsZ ; aKz++)
+                    {
+                        cPt3dr aGr(-1.0+2.0*aKx/aStepsXY,-1.0+2.0*aKy/aStepsXY,-1.0+2.0*aKz/(aStepsZ-1));
+                        cPt2dr aIm = aKnown->Val(aGr);
+                        if ((aIm.x()>=aLo.x()) && (aIm.x()<=aHi.x()) && (aIm.y()>=aLo.y()) && (aIm.y()<=aHi.y()))
+                        {
+                            aVIm.push_back(TP3z(aIm,aGr.z()));
+                            aVGr.push_back(aGr);
+                        }
+                    }
+            if (aVIm.size() < 100)
+               MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + mNameRPC + ": the footprint of the image covers too little of the validity domain of the RPC to fit the direct model");
+        }
+        else
+        {
+            aVIm = aImGrid(aStepsXY,aStepsZ);
+            for (const auto & aIm : aVIm)
+                aVGr.push_back(TP3z(aKnown->Val(aIm),aIm.z()));
+        }
+
+        delete aToFit;
+        aToFit = new cRatioPolynXY();
+        if (FitDirect)
+           aToFit->InitFromSamples(aVIm,aVGr);
+        else
+           aToFit->InitFromSamples(aVGr,aVIm);
+
+        // Round trip image -> ground -> image over another grid, in pixels
+        aMaxRes = 0.0;
+        for (const auto & aIm : aImGrid(aStepsXY-3,aStepsZ-1))
+        {
+            cPt2dr aGr = mDirectRPC->Val(aIm);
+            cPt2dr aBack = mInverseRPC->Val(TP3z(aGr,aIm.z()));
+            UpdateMax(aMaxRes,Norm2(MulCByC(aBack - Proj(aIm),mImScale)));
+        }
+        if (aMaxRes <= TheRPCFitMaxResPx)
+           return;
+    }
+    MMVII_UserError(eTyUEr::eUnClassedError,"RPC text file " + mNameRPC + ": the fit of the missing model failed on all grids (last max round trip residual "
+                    + std::to_string(aMaxRes) + " px > " + std::to_string(TheRPCFitMaxResPx) + " px)");
+}
+
+void RPCTxt2Dimap(const std::string & aNameTxt,const std::string & aNameXml,const cPt2di & aSzIm,const std::string & aNameImage)
+{
+    cRPCSens aRPC(aNameImage);
+    aRPC.InitFromTxt(aNameTxt,aSzIm);
+    aRPC.ToFile(aNameXml);
+}
+
+
+     // ======================  Bench of the text format ===========================
+
+// Write the RPC text file of a DIMAP xml : its normalisation and the inverse model, or the direct one (tags LAT/LONG),
+// the ground box only if aWithBox (the image size is never written)
+static void BenchWriteRPCTxt(const std::string & aNameXml,const std::string & aNameTxt,bool aInverse,bool aWithBox)
+{
+    cMMVII_Ifs anIn(aNameXml,eFileModeIn::Text);
+    cMMVII_Ofs anOut(aNameTxt,eFileModeOut::CreateText);
+    std::string aLine;
+    std::string aBlock;
+    while (std::getline(anIn.Ifs(),aLine))
+    {
+        aLine = aLine.substr(std::min(aLine.find_first_not_of(" \t"),aLine.size()));
+        if (aLine=="<Direct_Model>")  aBlock = "D";
+        if (aLine=="<Inverse_Model>") aBlock = "I";
+        if (aLine=="<RFM_Validity>")  aBlock = "V";
+        if ((aLine=="</Direct_Model>") || (aLine=="</Inverse_Model>") || (aLine=="</RFM_Validity>"))  aBlock = "";
+
+        size_t aEndTag = aLine.find('>');
+        size_t aBegClose = aLine.rfind("</");
+        if ((aLine[0]!='<') || (aBegClose==std::string::npos) || (aBegClose<=aEndTag+1) || aBlock.empty())
+           continue;
+        std::string aTag = aLine.substr(1,aEndTag-1);
+        std::string aVal = aLine.substr(aEndTag+1,aBegClose-aEndTag-1);
+
+        if (aBlock=="V")
+        {
+            bool IsSize = (aTag=="FIRST_ROW") || (aTag=="FIRST_COL") || (aTag=="LAST_ROW") || (aTag=="LAST_COL");
+            bool IsBox = (aTag.find("FIRST_")==0) || (aTag.find("LAST_")==0);
+            if (IsSize || (IsBox && !aWithBox))
+               continue;
+        }
+        else
+        {
+            if ((aBlock=="I") != aInverse)
+               continue;
+            if (!aInverse)   // direct model : image -> (lat,lon)
+            {
+                if (aTag.find("LINE_")==0)  aTag = "LAT_" + aTag.substr(5);
+                if (aTag.find("SAMP_")==0)  aTag = "LONG_" + aTag.substr(5);
+            }
+        }
+        anOut.Ofs() << aTag << ": " << aVal << "\n";
+    }
+}
+
+void BenchRPCTxt(cParamExeBench & aParam)
+{
+    if (! aParam.NewBench("RPCTxt")) return;
+
+    const std::string aInDir = cMMVII_Appli::CurrentAppli().InputDirTestMMVII() + "/Epipolar/";
+    const std::string aTmpDir = cMMVII_Appli::CurrentAppli().TmpDirTestMMVII();
+    const std::string aNameXml = aInDir + "RPC-Sensor1.xml";
+    auto aRef = std::unique_ptr<cSensorImage>(ReadExternalSensor(aNameXml,"Sensor1",false));
+    const cPt2di aSz = aRef->PixelDomain().Sz();
+    const cPt2dr aZIntv = aRef->GetIntervalZ();
+
+    // Inverse model only (direct fitted, box deduced) and direct model only (inverse fitted, box given)
+    for (const bool GivenInverse : {true,false})
+    {
+        const std::string aNameTxt = aTmpDir + "BenchRPC_" + (GivenInverse ? "Inv" : "Dir") + ".txt";
+        const std::string aNameOut = aTmpDir + "BenchRPC_" + (GivenInverse ? "Inv" : "Dir") + ".xml";
+        BenchWriteRPCTxt(aNameXml,aNameTxt,GivenInverse,!GivenInverse);
+        MMVII_INTERNAL_ASSERT_bench(IsRPCTxt(aNameTxt) && !IsRPCTxt(aNameXml),"RPCTxt : recognition of the format");
+
+        RPCTxt2Dimap(aNameTxt,aNameOut,aSz,"Sensor1");
+        auto aNew = std::unique_ptr<cSensorImage>(ReadExternalSensor(aNameOut,"Sensor1",false));
+        MMVII_INTERNAL_ASSERT_bench(aNew->PixelDomain().Sz()==aSz,"RPCTxt : image size");
+
+        tREAL8 aMaxGiven = 0.0;    // model given in the text file (px for the inverse, degrees for the direct)
+        tREAL8 aMaxFitted = 0.0;   // px, model fitted
+        for (int aKx=0 ; aKx<=8 ; aKx++)
+        {
+            for (int aKy=0 ; aKy<=8 ; aKy++)
+            {
+                for (const tREAL8 aFracZ : {0.1,0.5,0.9})
+                {
+                    cPt2dr aPIm = MulCByC(ToR(aSz),cPt2dr(0.05+0.9*aKx/8.0,0.05+0.9*aKy/8.0));
+                    tREAL8 aZ = aZIntv.x() + (aZIntv.y()-aZIntv.x()) * aFracZ;
+                    cPt3dr aGrRef = aRef->ImageAndZ2Ground(TP3z(aPIm,aZ));
+                    cPt3dr aGrNew = aNew->ImageAndZ2Ground(TP3z(aPIm,aZ));
+                    // Inverse model : same ground point in both sensors ; direct model : same pixel, difference of the ground point (deg) and of its projection (px)
+                    tREAL8 aErrInv = Norm2(aNew->Ground2Image(aGrRef) - aRef->Ground2Image(aGrRef));
+                    tREAL8 aErrDirGr = Norm2(aGrNew - aGrRef);
+                    tREAL8 aErrDirPx = Norm2(aRef->Ground2Image(aGrNew) - aRef->Ground2Image(aGrRef));
+                    UpdateMax(aMaxGiven,GivenInverse ? aErrInv : aErrDirGr);
+                    UpdateMax(aMaxFitted,GivenInverse ? aErrDirPx : aErrInv);
+                    MMVII_INTERNAL_ASSERT_bench(aNew->DegreeVisibility(aGrRef)>0,"RPCTxt : ground box");
+                }
+            }
+        }
+        MMVII_INTERNAL_ASSERT_bench(aMaxGiven<1e-9,"RPCTxt : the given model must be unchanged");
+        MMVII_INTERNAL_ASSERT_bench(aMaxFitted<0.1,"RPCTxt : the fitted model must be consistent with the given one");
+    }
+    aParam.EndBench();
+}
+
+class cApp_OriCreateRPC : public cMMVII_Appli
+{
+public :
+
+    cApp_OriCreateRPC(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli &);
+    int Exe() override;
+    cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override;
+    cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override;
+
+private :
+    cPhotogrammetricProject  mPhProj;
+    std::string  mNameIm;
+    cPt2dr mZIntv;
+    std::string mNameSysOut;
+    tREAL8      mEpsDer = 200.0 ;
+    std::vector<std::string> mOutNamePat = {"(.*)\\.tif","RPC-$1.xml"};
+    bool mXYisLonLat = true;
+
+};
+
+cApp_OriCreateRPC::cApp_OriCreateRPC (
+    const std::vector<std::string> &  aVArgs,
+    const cSpecMMVII_Appli & aSpec
+    )
+    : cMMVII_Appli  (aVArgs,aSpec)
+    , mPhProj       (*this)
+{
+}
+
+
+int cApp_OriCreateRPC::Exe()
+{
+    mPhProj.FinishInit();
+
+    cChangeSysCo *aChSys = nullptr;
+    tPtrSysCo aSysOut = nullptr;
+
+    if (IsInit(&mNameSysOut))
+    {
+        aSysOut = mPhProj.ReadSysCo(mNameSysOut);
+        aChSys = new cChangeSysCo(mPhProj.CurSysCoOri(),aSysOut);
+        aChSys->SetEpsJac(cPt3dr::PCste(mEpsDer));
+    }
+
+    for (const auto & aNameIm : VectMainSet(0))
+    {
+        const cSensorImage *  aSIin =  mPhProj.ReadSensor(FileOfPath(aNameIm,false /* Ok Not Exist*/),true/*DelAuto*/,false /* Not SVP*/);
+        if (! IsInit(&mZIntv)) {
+            if (! aSIin->HasIntervalZ())
+            {
+                MMVII_UserError(eTyUEr::eOpenFile,"Image has no Z validity interval (" + aNameIm + ")");
+            }
+            mZIntv = aSIin->GetIntervalZ();
+        }
+
+        auto aRPCName = ReplacePattern(mOutNamePat[0],mOutNamePat[1],aNameIm);
+        StdOut() << "\n* RPC: " << aRPCName << std::endl;
+        auto aRPCSensor = aSIin->GenerateSensorRPC(nullptr, aChSys, mXYisLonLat, std::nullopt, mZIntv);
+        aRPCSensor->ToFile(aRPCName);
+
+        delete aRPCSensor;
+    }
+
+    delete aChSys;
+    return EXIT_SUCCESS;
+}
+
+
+cCollecSpecArg2007 & cApp_OriCreateRPC::ArgObl(cCollecSpecArg2007 & anArgObl)
+{
+    return anArgObl
+           << Arg2007(mNameIm ,"Name of Input File",{{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}})
+           << mPhProj.DPOrient().ArgDirInMand()
+        ;
+}
+
+cCollecSpecArg2007 & cApp_OriCreateRPC::ArgOpt(cCollecSpecArg2007 & anArgOpt)
+{
+    return anArgOpt
+           << AOpt2007(mZIntv,"ZIntv","Z interval")
+           << AOpt2007(mNameSysOut,"SysCoOut","Output system coordinate")
+           << AOpt2007(mOutNamePat,"RPCPat","Output RPC name pattern \"[Pattern,subst]\"", {eTA2007::HDV})
+           << AOpt2007(mXYisLonLat,"XYisLonLat","XY convention for final coord sys", {eTA2007::HDV})
+        ;
+}
+
+
+
+/* ==================================================== */
+
+tMMVII_UnikPApli Alloc_OriCreateRPC(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
+{
+    return tMMVII_UnikPApli(new cApp_OriCreateRPC(aVArgs,aSpec));
+}
+
+cSpecMMVII_Appli  TheSpec_OriCreateRPC
+    (
+        "OriCreateRPC",
+        Alloc_OriCreateRPC,
+        "Create an RPC xml file from an orientation",
+        {eApF::Ori},
+        {eApDT::Orient,eApDT::Image},
+        {eApDT::Orient},
+        __FILE__
+        );
 };

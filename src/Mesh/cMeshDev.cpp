@@ -589,7 +589,7 @@ void  cDevTriangu3d::OneIterationCompens(bool IsLast)
 
     if (mParam.mWeightEdgeTriDist >0)
     {
-         cResidualWeighter<tREAL8>  aWeighter(mParam.mWeightEdgeTriDist);
+         cBasicWeighter<tREAL8>  aWeighter(mParam.mWeightEdgeTriDist);
          for (const auto & aKF : mVReachedFaces)
          {
              const cFaceDevT3D& aFace = mVFaces.at(aKF);
@@ -646,12 +646,12 @@ void  cDevTriangu3d::OneIterationCompens(bool IsLast)
                aFace.EcMax() = std::max(aEcNorm,aFace.EcMax());
  
                double aWeigth = mParam.mWeightTriRot * (1+ std::min(200.0,aFace.EcMax()*500));
-               cResidualWeighter<tREAL8>  aWeighter(aWeigth);
+               cBasicWeighter<tREAL8>  aWeighter(aWeigth);
                std::vector<double> aVTmp{aRot.Tr().x(),aRot.Tr().y(),aRot.Teta()};
 
                cSetIORSNL_SameTmp<tREAL8>  aSetIO(aVTmp);
                mSys->AddEq2Subst(aSetIO,mCalcTriRot,aVIndUk,aVObs,aWeighter);
-               mSys->AddObsWithTmpUK(aSetIO);
+               mSys->AddObsWithTmpUK(aSetIO,0.0);
 
 
 
@@ -846,7 +846,8 @@ class cAppliMeshDev : public cMMVII_Appli
 };
 
 cAppliMeshDev::cAppliMeshDev(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
-   cMMVII_Appli     (aVArgs,aSpec)
+   cMMVII_Appli     (aVArgs,aSpec),
+   mBinOut          (false)   // default of an HDV argument, read by GenArgsSpec
 {
 }
 

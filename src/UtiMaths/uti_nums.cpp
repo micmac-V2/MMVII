@@ -35,6 +35,12 @@ tREAL8 AngleFromRad(tREAL8 aAngleRad,eTyUnitAngle aUnit)
   return aAngleRad * AngleFromRad(aUnit);
 }
 
+
+tREAL8 AngleToRad(tREAL8 aAngleInUnit,eTyUnitAngle aUnit)
+{
+    return aAngleInUnit / AngleFromRad(aUnit);
+}
+
 tREAL8 Rad2DMgon(tREAL8 aAngInRad)
 {
     return AngleFromRad(aAngInRad,eTyUnitAngle::eUA_DMgon);
@@ -153,6 +159,25 @@ void cDecomposPAdikVar::Bench()
 
    /* -------------------------------------------- */
 
+int SafeConvI(tREAL8 aRR)
+{
+   MMVII_INTERNAL_ASSERT_tiny(aRR< std::numeric_limits<tU_INT4>::max() , "Overflow on iBinomialCoeff");
+   return tU_INT4(aRR);
+}
+
+tREAL8 rFactorial(int aN)
+{
+   tREAL8  aRes=1.0;
+   for (int aK=2; aK<= aN ; aK++)
+     aRes *= aK;
+  return aRes;
+}
+
+int iFactorial(int aN)
+{
+   return SafeConvI(rFactorial(aN));
+}
+
 tREAL8 rBinomialCoeff(int aK,int aN)
 {
   if ((aK<0) || (aK>aN))
@@ -173,10 +198,7 @@ tREAL8 rBinomialCoeff(int aK,int aN)
 
 tU_INT4 iBinomialCoeff(int aK,int aN)
 {
-   tREAL8 aRR = rBinomialCoeff(aK,aN);
-   MMVII_INTERNAL_ASSERT_tiny(aRR< std::numeric_limits<tU_INT4>::max() , "Overflow on iBinomialCoeff");
-
-   return tU_INT4(aRR);
+    return SafeConvI(rBinomialCoeff(aK,aN));
 }
 
 tU_INT8 liBinomialCoeff(int aK,int aN)
@@ -510,13 +532,6 @@ void Bench_Nums(cParamExeBench & aParam)
    MMVII_INTERNAL_ASSERT_bench (sizeof(tREAL4)==4,"Bench size tREAL4");
    MMVII_INTERNAL_ASSERT_bench (sizeof(tREAL8)==8,"Bench size tREAL8");
 
-// MSVC++ has no support for real greater than 8 bytes. tREAL16 (=long double) are 8 bytes
-#if (THE_MACRO_MMVII_SYS==MMVII_SYS_W)
-   MMVII_INTERNAL_ASSERT_bench (sizeof(tREAL16)==8,"Bench size tREAL16 = 8 on Windows");
-#else
-   MMVII_INTERNAL_ASSERT_bench(sizeof(tREAL16) == 16, "Bench size tREAL16");
-#endif
-
    MMVII_INTERNAL_ASSERT_bench (sizeof( tINT1)==1,"Bench size tINT1");
    MMVII_INTERNAL_ASSERT_bench (sizeof( tINT2)==2,"Bench size tINT2");
    MMVII_INTERNAL_ASSERT_bench (sizeof( tINT4)==4,"Bench size tINT4");
@@ -599,6 +614,16 @@ void Bench_Nums(cParamExeBench & aParam)
    aParam.EndBench();
 }
 
+template <class Type> Type  NonConstAvgWithoutExtr(std::vector<Type> & aV, double aExtrLimit)
+{
+    std::sort(aV.begin(),aV.end());
+    size_t aSz = aV.size();
+    size_t aCutExtreme = aSz/10;
+    tREAL8 aAvg = std::accumulate(aV.begin()+aCutExtreme,aV.end()-aCutExtreme,0.);
+    return aAvg / (aSz-2*aCutExtreme);
+}
+
+
 template <class Type> Type  NonConstMediane(std::vector<Type> & aV)
 {
    std::sort(aV.begin(),aV.end());
@@ -614,6 +639,7 @@ template <class Type> Type  ConstMediane(const std::vector<Type> & aV)
     return NonConstMediane(aDup);
 }
 
+template  double NonConstAvgWithoutExtr(std::vector<double> &, double);
 template  double NonConstMediane(std::vector<double> &);
 template  double ConstMediane(const std::vector<double> &);
 

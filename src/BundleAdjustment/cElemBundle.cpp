@@ -35,7 +35,7 @@ cElemBA::cElemBA(eModResBund aMode,const std::vector<tPoseR>& aVPose) :
 
     //--- Check that pose complies with normalization pre-requirement
     MMVII_INTERNAL_ASSERT_always(mCurPose.at(0).DistPose(tPoseR::Identity(),1.0)<1e-7,"Pose0!=Id in cElemBA");
-    MMVII_INTERNAL_ASSERT_always((Norm2(mCurPose.at(1).Tr())-1.0)<1e-8,"Norma base in cElemBA");
+    MMVII_INTERNAL_ASSERT_always(std::abs(Norm2(mCurPose.at(1).Tr())-1.0)<1e-8,"Norma base in cElemBA");
 
     //  --------  Initialize the unknowns ----------------------
     if (mSCCam12)
@@ -265,7 +265,7 @@ void cElemBA::AddHomBundle_Cam1Cam2(const cPt3dr & aDirB1,const cPt3dr & aDirB2,
 
        AddEquationColinearity_Cam1(aStrSubst, aDirB1,aW);  // add colinearity for cam1 in str subsr
        AddEquationColinearity_Cam2(aStrSubst, aDirB2,aW);  // add colinarity for cam2  in str subst
-       mSys->R_AddObsWithTmpUK(aStrSubst);  // will add the set of equation after schurr eliminate
+       mSys->R_AddObsWithTmpUK(aStrSubst,0.0);  // will add the set of equation after schurr eliminate
 
        if (0)
        {
@@ -305,7 +305,7 @@ tREAL8 cElemBA::AddHom_NCam(const std::vector<int> &aVNumCams,const cPt3dr * aVD
         aSumR += Square(aRes);
     }
 
-    mSys->R_AddObsWithTmpUK(aStrSubst);  // will add the set of equation after schurr eliminate
+    mSys->R_AddObsWithTmpUK(aStrSubst,0.0);  // will add the set of equation after schurr eliminate
 
 
    // int aNbObs = 2 * aVNumCams.size();
@@ -673,7 +673,7 @@ cAppliTestElemBundle::~cAppliTestElemBundle()
 cCollecSpecArg2007 & cAppliTestElemBundle::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
       return    anArgObl
-            <<  Arg2007(mMode,"Mode of bundle compens", {AC_ListVal<eModResBund>()})
+            <<  Arg2007(mMode,"Mode of bundle compens")
       ;
 }
 

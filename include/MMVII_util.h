@@ -84,7 +84,7 @@ std::string  ToStandardStringIdent(const std::string &);
 std::vector<std::string> SplitString(const std::string & aStr,const std::string & aSpace);
 
 // Si PrivPref  "a" => (aaa,)  (a.b.c)  => (a.b,c)
-void  SplitStringArround(std::string & aBefore,std::string & aAfter,const std::string & aStr,char aSep,bool SVP=false,bool PrivPref=true);
+void  SplitStringAround(std::string & aBefore,std::string & aAfter,const std::string & aStr,char aSep,bool SVP=false,bool PrivPref=true);
 bool IsPrefixed(const std::string & aStr,char aSep='.');
 std::string Prefix(const std::string & aStr,char aSep='.',bool SVP=false,bool PrivPref=true);
 std::string LastPrefix(const std::string & aStr,char aSep='.'); ///< No error:  a=> ""  a.b.c => "a.b"
@@ -105,15 +105,19 @@ std::string DirCur(); // as "./" on Unix
 std::string DirOfPath(const std::string & aPath,bool ErroNonExist=true);
 std::string FileOfPath(const std::string & aPath,bool ErroNonExist=true);
 std::string UpDir(const std::string & aDir);
+bool IsNameFileImage(const std::string & aNameFile); ///< Has it the postfix known as image extention
+bool IsFileImage(const std::string & aNameFile); ///< File existe, and its name is file image extension
+
+
 
 // std::string AbsoluteName(const std::string &); ///< Get absolute name of path; rather pwd than unalias, no good
 std::string ToLower(const std::string &  aStr);  ///< return lower case version
 bool UCaseEqual(const std::string & ,const std::string & ); ///< Case unsensitive equality
 bool UCaseBegin(const char * aBegin,const char * aStr); ///< Is aBegin the case UN-sensitive premisse of aStr ?
 bool UCaseMember(const std::vector<std::string> & aVec,const std::string & aName); ///< is Name meber of vec, insensitive way
-bool CreateDirectories(const std::string & aDir,bool SVP); ///< Create dir, recurs ?
-bool RemoveRecurs(const  std::string & aDir,bool ReMkDir,bool SVP); ///< Purge recursively the directory
-bool RemoveFile(const  std::string & aDir,bool SVP); ///< Remove file
+bool CreateDirectories(const std::string & aDir,bool aSVP=SVP::No); ///< Create dir, recurs ?
+bool RemoveRecurs(const  std::string & aDir,bool ReMkDir,bool aSVP=SVP::No); ///< Purge recursively the directory
+bool RemoveFile(const  std::string & aDir,bool aSVP=SVP::No); ///< Remove file
 void RenameFiles(const std::string & anOldName, const std::string & aNewName); ///< Move/Rename
 void CopyFile(const std::string & aName,const std::string & aDest);
 void CopyPatternFile(const std::string & aDirIn,const std::string & aPattern,const std::string & aDirOut);
@@ -216,7 +220,7 @@ class cMMVII_Ofs : public cMemCheck
         void Write(const double & aVal) ;
         void Write(const size_t & aVal) ;
         void Write(const std::string & aVal) ;
-   
+
         ///  Ok for basic type (int, cPtd2r ...), not any composed type ( std::string ...)
         template <class Type> void TplDump(const Type & aVal) {VoidWrite(&aVal,sizeof(aVal));}
         void VoidWrite(const void * aPtr,size_t aNb);
@@ -258,11 +262,13 @@ class cMultipleOfs
 {
     public :
         cMultipleOfs(std::ostream & aOfs) :
-            mOfsCreated(nullptr)
+            mOfsCreated(nullptr),
+            mSilent(false)
         {
            Add(aOfs);
         }
-        cMultipleOfs(const std::string & aS,eFileModeOut aMode)
+        cMultipleOfs(const std::string & aS,eFileModeOut aMode) :
+             mSilent(false)
         {
              mOfsCreated = new cMMVII_Ofs(aS,aMode);
              Add(mOfsCreated->Ofs());
@@ -274,6 +280,7 @@ class cMultipleOfs
 
         void Add(std::ostream & aOfs) {mVOfs.push_back(&aOfs);}
         void Clear() {mVOfs.clear();}
+        void SetSilent(bool on=true) {mSilent = on;}
 
         cMultipleOfs& flush() {
             for (const auto & Ofs :  mVOfs)
@@ -281,7 +288,6 @@ class cMultipleOfs
             return *this;
         }
 
-        // template <class Type> cMultipleOfs & operator << (Type & aVal);
         template <class Type> cMultipleOfs & ShowCont (const Type & aCont,const std::string & aGram)
         {
              *this << aGram[0];
@@ -305,30 +311,77 @@ class cMultipleOfs
             *this  << "{" << aPair.first  << "," << aPair.second << "}";
             return *this;
         }
+        template <class T> cMultipleOfs & operator << (const std::optional<T> &aOpt)
+        {
+            if (aOpt)
+                *this << *aOpt;
+            else
+                *this << "(null)";
+            return *this;
+        }
         // General version
         template <class Type> cMultipleOfs & operator << (const Type & aVal)
         {
-             for (const auto & Ofs :  mVOfs)
-                 *Ofs << aVal;
-             return *this;
+            for (const auto & Ofs :  VOfs())
+                *Ofs << aVal;
+            return *this;
         }
 
         // CM: This will allow standard stream manipulator to work with cMultipleOgs (std::endl, ...)
         cMultipleOfs& operator<<(std::ostream&(*f)(std::ostream&))
         {
-             for (const auto & Ofs :  mVOfs)
-                 *Ofs << f;
-             return *this;
+            for (const auto & Ofs :  VOfs())
+                *Ofs << f;
+            return *this;
         }
 
     private :
-        
+        const std::vector<std::ostream *>& VOfs() const
+        {
+            static std::vector<std::ostream *> NullOfs;
+            return mSilent ? NullOfs : mVOfs;
+        }
+
         cMultipleOfs(const cMultipleOfs &) = delete;
         cMMVII_Ofs *                mOfsCreated;
         std::vector<std::ostream *> mVOfs;
+        bool mSilent;
 };
 
 
+// Colors for terminal output, using ANSI escape codes
+
+class Color {
+public:
+    Color(const std::string& ansiCode={}) : mAnsiCode(ansiCode) {}
+    std::string AnsiCode() const { return mNoColor ? std::string() :  mAnsiCode; }
+    static void Off() { mNoColor = true; }
+    static void On() { mNoColor = false; }
+
+    static Color command;
+    static Color argument;
+    static Color descr;
+    static Color title;
+    static Color sub_title;
+
+    static Color info;
+    static Color success;
+    static Color error;
+    static Color warning;
+    static Color end;
+
+private:
+    std::string mAnsiCode;
+    static bool mNoColor;
+};
+
+
+inline std::ostream & operator << (std::ostream& os, const Color & aCol)
+{
+    if (os.rdbuf() == std::cout.rdbuf() || os.rdbuf() == std::cerr.rdbuf() )    // don't colorize in files
+        os << aCol.AnsiCode();
+    return os;
+}
 
 /** Probably job could be done with std::duration, but I am not sure I could handle
     precisely output format
@@ -356,7 +409,7 @@ class cMMVII_Duration
 
 /** Class for storing set of int , can be use econmically for sparse
     big set, if recycledwith Clear() */
- 
+
 class cSetIntDyn
 {
      public :
@@ -434,7 +487,10 @@ class cParamRansac
         double mErrAdm;      //< admissible global error
 };
 
+//  Thread stuff to see where put it later
+std::string GetThreadId() ;
 
 };
+
 
 #endif  //  _MMVII_Util_H_

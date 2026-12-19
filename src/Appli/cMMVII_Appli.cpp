@@ -1,10 +1,18 @@
 #include "cMMVII_Appli.h"
 #include "MMVII_Sys.h"
 #include "MMVII_DeclareCste.h"
-#include "MMVII_2Include_Serial_Tpl.h"
+#include "MMVII_Tpl_ElemStrToVal.h"
+#include "MMVII_Sensor.h"
+
+#include <thread>
+#include <mutex>
 
 namespace MMVII
 {
+
+
+
+extern std::string MMVII_SysTempDir();   ///< defined in uti_sysdep.cpp
 
 cAppliBenchAnswer cMMVII_Appli::BenchAnswer() const
 {
@@ -63,10 +71,97 @@ cParamCallSys::cParamCallSys() :
 {
 }
 
-cParamCallSys::cParamCallSys(const cSpecMMVII_Appli & aSpec) :
+cParamCallSys::cParamCallSys(const cSpecMMVII_Appli & aSpec,bool A2FirsAgrs) :
    mSpec   (&aSpec)
 {
+    if (A2FirsAgrs)
+    {
+        AddArgs(cMMVII_Appli::FullBin());
+        AddArgs(aSpec.Name());
+    }
 }
+
+
+void cParamCallSys::AddMMVIIArgsOpt(const std::string & aName,const std::string & aVal)
+{
+    // what would be the rationnal to add MMVII-style if not a MMVII command
+    MMVII_INTERNAL_ASSERT_always(mSpec,"No spec in  cParamCallSys::AddMMVIIArgsOpt");
+
+    AddArgs(aName+"="+aVal);
+}
+
+void cParamCallSys::AddMMVIIArgsOpt(eTA2007 aMode,bool isIn,const std::string & aVal)
+{
+    AddMMVIIArgsOpt
+    (
+       // std::string(IsIn ? "In" : "Out") + E2Str(aMode),
+        cDirsPhProj::DefNameArgOpt(aMode,isIn),
+        aVal
+    );
+}
+
+
+void cParamCallSys::AddMMVIIArgsOptIfInit(const cDirsPhProj& aDP,bool isIn)
+{
+    if (aDP.DirIsInit(isIn) )
+    {
+        AddMMVIIArgsOpt(aDP.Mode(),isIn,aDP.DirInOut(isIn));
+    }
+}
+
+void cParamCallSys::AddMMVIIAllTiepInInit(const cPhotogrammetricProject& aPhP)
+{
+    for (const auto & aPtrDP : aPhP.AllDpTieP())
+        AddMMVIIArgsOptIfInit(*aPtrDP,true);
+}
+
+void cParamCallSys::AddOneArgOfAppli(const cMMVII_Appli & anAppli,const std::string & aName)
+{
+    if (aName.size()==1 && isdigit(aName[0]))
+    {
+         const auto & aVal = anAppli.ArgObl()[aName[0]-'0']->NameVal();        ///< Mandatory args
+         AddArgs(aVal);
+    }
+    else
+    {
+         bool GotArg = false;
+         for (const auto & anArg : anAppli.ArgFac().Vec())
+         {
+             if (anArg->Name()==aName)
+             {
+                 GotArg = true;
+                 if (anArg->NbMatch())
+                    AddMMVIIArgsOpt(aName,anArg->NameVal());
+             }
+         }
+         if (!GotArg)
+         {
+             MMVII_INTERNAL_ERROR("AddOneArgOfAppli name don exist in appli "+ aName);
+         }
+    }
+}
+void cParamCallSys::AddArgsOfAppli(const cMMVII_Appli &anAppli,const std::vector<std::string> & aVNumOrNames)
+{
+    for (const auto & aName : aVNumOrNames)
+        AddOneArgOfAppli(anAppli,aName);
+}
+
+
+void cParamCallSys::AddOneMandArgOfAppli(const cMMVII_Appli &anAppli,int aK)
+{
+    AddOneArgOfAppli(anAppli,ToStr(aK));
+}
+void cParamCallSys::AddMandArgsOfAppli(const cMMVII_Appli &anAppli,const std::vector<int> aVNum)
+{
+   for (const auto & aNum : aVNum)
+       AddOneMandArgOfAppli(anAppli,aNum);
+}
+void cParamCallSys::AddAllMandArgsOfAppli(const cMMVII_Appli &anAppli)
+{
+     for (size_t aK=0 ; aK< anAppli.ArgObl().size() ; aK++)
+         AddOneMandArgOfAppli(anAppli,aK);
+}
+
 
 int cParamCallSys::Execute(bool forceExternal) const
 {
@@ -81,6 +176,21 @@ int cParamCallSys::Execute(bool forceExternal) const
        return aRes;
    }
 }
+
+void cParamCallSys::AddNoMsg()
+{
+     AddMMVIIArgsOpt("StdOut","NONE");
+}
+int cParamCallSys::ExecuteWithoutMsg(bool ShowCom)
+{
+    AddNoMsg();
+    if (ShowCom)
+   {
+       StdOut() << "cParamCallSys::Execute=[ " << Com() << " ]\n";
+   }
+   return   Execute(true);
+}
+
 
 #if (THE_MACRO_MMVII_SYS==MMVII_SYS_L || THE_MACRO_MMVII_SYS==MMVII_SYS_A)
 static std::string QuoteCmdLine(const std::string& aParam)
@@ -174,21 +284,28 @@ template <class Type> Type PrintArg(const Type & aVal,const std::string & aName)
 
 std::set<cObj2DelAtEnd *>       cMMVII_Appli::mVectObj2DelAtEnd;
 
+std::mutex AMutexAddObj2DelAtEnd;
 void cMMVII_Appli::AddObj2DelAtEnd(cObj2DelAtEnd * aPtrO)
 {
-     mVectObj2DelAtEnd.insert(aPtrO);
+    AMutexAddObj2DelAtEnd.lock();
+
+    mVectObj2DelAtEnd.insert(aPtrO);
+
+    AMutexAddObj2DelAtEnd.unlock();
 }
 
 void cMMVII_Appli::ToDoBeforeDestruction()
 {
    // Merge report call virtual methode :q
- 
+
    DoMergeReport();
 
 }
 
 cMMVII_Appli::~cMMVII_Appli()
 {
+  ///  std::cout<<  "KILLLLLAPPLY " << mSpecs.Name() << "\n"; getchar();
+
    // Maybe part, or all, the remaining can/should be done in ToDoBeforeDestruction ...
    if (mMainAppliInsideP)
    {
@@ -225,6 +342,7 @@ cMMVII_Appli::~cMMVII_Appli()
    MMVII_INTERNAL_ASSERT_strong(this==TheStackAppli.back(),"check in Appli Destructor");
    TheStackAppli.pop_back();
    mStdCout.Clear();
+   mStdCerr.Clear();   // mFileStdOut is shared with mStdCout, don't keep a reference on it
    // Verifie que tout ce qui a ete alloue a ete desalloue
    // cMemManager::CheckRestoration(mMemStateBegin);
    mMemStateBegin.SetCheckAtDestroy();
@@ -281,8 +399,11 @@ cMMVII_Appli::cMMVII_Appli
    mHasInputV1    (false),
    mHasInputV2    (false),
    mStdCout       (std::cout),
+   mStdCerr       (std::cerr),
    mSeedRand      (msDefSeedRand), // In constructor, don't use virtual, wait ...
-   mExtandPattern (true),
+   mShowUnusedDevKey (false),
+   mExtendPattern (true),
+   mShowTimePerThread (false),
    mVSPO          (aVSPO),
    mCarPPrefOut   (MMVII_StdDest),
    mCarPPrefIn    (MMVII_StdDest),
@@ -290,34 +411,16 @@ cMMVII_Appli::cMMVII_Appli
    mTiePPrefIn    (MMVII_StdDest),
    mIsInBenchMode (false),
    mReportSubDir   (""),
-   mPatternInitGMA (MMVII_NONE)
+   mPatternInitGMA (MMVII_NONE),
+   mArgGlobHasBegun (false)
 {
    mNumCallInsideP = TheNbCallInsideP;
    TheNbCallInsideP++;
-   
+
    mMainAppliInsideP = (mNumCallInsideP==0);
    TheStackAppli.push_back(this);
    /// Minimal consistency test for installation, does the MicMac binary exist ?
    MMVII_INTERNAL_ASSERT_always(ExistFile(mFullBin),"Could not find MMVII binary (tried with " +  mFullBin + ")");
-}
-
-struct cSpecifProfileUserMMVII
-{
-     public :
-         std::string mNameProfile;
-};
-
-void AddData(const cAuxAr2007 & anAux,cSpecifProfileUserMMVII & aSpec)
-{
-     AddData(cAuxAr2007("NameProfile",anAux),aSpec.mNameProfile);
-}
-
-void AddData(const cAuxAr2007 & anAux,cParamProfile & aProfile)
-{
-     AddData(cAuxAr2007("UserName",anAux),aProfile.mUserName);
-     AddData(cAuxAr2007("NbProcMax",anAux),aProfile.mNbProcMax);
-     EnumAddData(anAux,aProfile.mTaggedDefSerial,"TaggedSerialMode");
-     EnumAddData(anAux,aProfile.mVectDefSerial,"VectSerialMode");
 }
 
 
@@ -333,8 +436,13 @@ void cMMVII_Appli::InitMMVIIDirs(const std::string& aMMVIIDir)
     mDirMicMacv2       = mTopDirMMVII;
     mDirTestMMVII      = mDirMicMacv2 + MMVIITestDir;
     mDirRessourcesMMVII      = mDirMicMacv2 + MMVIIRessourcesDir;
+    mDirHelpByCmd            = mDirRessourcesMMVII+ MMVIIHelpByCmdDir;
     mDirLocalParameters      = mDirMicMacv2 + MMVIILocalParametersDir;
-    mTmpDirTestMMVII   = mDirTestMMVII + "Tmp" + StringDirSeparator();
+    //  The temporary files of the benches are put outside the MMVII installation,
+    //  which may well be read only : multi user install or a container
+    mTmpDirTestMMVII   = MMVII_SysTempDir();
+    MakeNameDir(mTmpDirTestMMVII);
+    mTmpDirTestMMVII  += MMVIITestDir;
     mInputDirTestMMVII = mDirTestMMVII + "Input" + StringDirSeparator();
 }
 
@@ -362,6 +470,20 @@ cMultipleOfs & StdStdOut()
 #endif
 }
 
+/// Same as StdStdOut, for error output : always std::cerr
+
+cMultipleOfs & StdStdErr()
+{
+// Dont know why, destruction of static object at end fails on Mac
+#if (THE_MACRO_MMVII_SYS == MMVII_SYS_A)
+   static cMultipleOfs * aPtrMOfs = new cMultipleOfs(std::cerr);
+   return *aPtrMOfs;
+#else
+   static cMultipleOfs aMOfs(std::cerr);
+   return aMOfs;
+#endif
+}
+
 cMultipleOfs& StdOut()
 {
    if (cMMVII_Appli::ExistAppli())
@@ -369,7 +491,12 @@ cMultipleOfs& StdOut()
    return StdStdOut();
 }
 cMultipleOfs& HelpOut() {return StdOut();}
-cMultipleOfs& ErrOut()  {return StdOut();}
+cMultipleOfs& ErrOut()
+{
+   if (cMMVII_Appli::ExistAppli())
+     return cMMVII_Appli::CurrentAppli().ErrOut();
+   return StdStdErr();
+}
 
 
 
@@ -380,13 +507,22 @@ cMultipleOfs &  cMMVII_Appli::NC_StdOut()
       return StdStdOut();
    return mStdCout;
 }
+cMultipleOfs &  cMMVII_Appli::NC_ErrOut()
+{
+   /// Maybe mStdCerr not correctly initialized if we are in constructor or in destructor ?
+   if ((!cMMVII_Appli::ExistAppli()) || msInDstructor)
+      return StdStdErr();
+   return mStdCerr;
+}
 cMultipleOfs &  cMMVII_Appli::HelpOut() {return StdOut();}
-cMultipleOfs &  cMMVII_Appli::ErrOut() {return StdOut();}
+cMultipleOfs &  cMMVII_Appli::ErrOut() {return NC_ErrOut();}
 
 cMultipleOfs &  cMMVII_Appli::StdOut() const
 {
         return const_cast<cMMVII_Appli *>(this)->NC_StdOut();
 }
+
+bool cMMVII_Appli::OutIsNone() const {return mParamStdOut==MMVII_NONE;}
 
 void TestMainSet(const cCollecSpecArg2007 & aVSpec,bool &aMain0,bool & aMain1)
 {
@@ -412,9 +548,31 @@ void cMMVII_Appli::SetNot4Exe()
    mForExe = false;
 }
 
+void cMMVII_Appli::BeginParamFacShared()
+{
+    /// MPD2ARGS
+
+   if (! mArgGlobHasBegun)
+   {
+       mArgGlobHasBegun = true;
+       mArgFac << cHeaderSectionArg("Shared Args",true) ;
+   }
+}
+
 void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
 {
+  //  StdOut() << "XXXXXXXXXXInitParam" << "\n";
+
   mSeedRand = DefSeedRand();
+  mProfileName = GetProfileName();
+
+  //  The colors of the messages are chosen by the profile, so it must be loaded before the
+  //  arguments are parsed, else the parsing itself, its errors included, would print without
+  //  any color. Only the first appli of the process does it, the profile is process-global.
+  //  A "Profile=" on the command line is known only after the parsing, and is honored there.
+  if (mMainAppliInsideP)
+     InitProfile();
+
   cCollecSpecArg2007 & anArgObl = ArgObl(mArgObl); // Call virtual method
   cCollecSpecArg2007 & anArgFac = ArgOpt(mArgFac); // Call virtual method
 
@@ -435,12 +593,15 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
   cSpecOneArg2007::tAllSemPL aGlob{eTA2007::Global}; // just to make shorter lines
   cSpecOneArg2007::tAllSemPL aGlobHDV{eTA2007::Global,eTA2007::HDV}; // just to make shorter lines
 
+
   if (HasSharedSPO(eSharedPO::eSPO_CarPO))
   {
+     BeginParamFacShared();
      mArgFac << AOpt2007(mCarPPrefOut,"CarPOut","Name for Output caracteristic points",{eTA2007::HDV});
   }
   if (HasSharedSPO(eSharedPO::eSPO_CarPI))
   {
+     BeginParamFacShared();
      mArgFac << AOpt2007(mCarPPrefIn,"CarPIn","Name for Input caracteristic points",{eTA2007::HDV});
   }
 
@@ -456,6 +617,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
       TestMainSet(anArgFac,HasMain0,HasMain1);
       if (HasMain0)
       {
+        BeginParamFacShared();
         mArgFac <<  AOpt2007(mIntervFilterMS[0],GOP_Int0,"File Filter Interval, Main Set"  ,{eTA2007::Shared,{eTA2007::FFI,"0"}});
         mArgFac <<  AOpt2007(mTransfoFFI[0],"Pat"+GOP_Int0,"Pattern Transfo File Filter Interval, Main Set"  ,{eTA2007::Shared,{eTA2007::ISizeV,"[2,2]"}});
       }
@@ -465,31 +627,80 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
         mArgFac <<  AOpt2007(mTransfoFFI[1],"Pat"+GOP_Int1,"Pattern Transfo File Filter Interval, Main Set"  ,{eTA2007::Shared,{eTA2007::ISizeV,"[2,2]"}});
       }
   }
+
+  //  MPD : test move here to use mModeHelp in add comment
+  mNbMinusInHelp=0;
+  // Test if we are in help mode
+  for (int aKArg=0 ; aKArg<mArgc ; aKArg++)
+  {
+      const char * aArgK = mArgv[aKArg].c_str();
+      while (*aArgK=='-')
+      {
+          mNbMinusInHelp++;
+          aArgK++;
+      }
+      if (UCaseBegin("help",aArgK) )
+      {
+         mModeHelp = true;
+
+         mDoGlobHelp = (*aArgK=='H');
+         mDoInternalHelp = CaseSBegin("HE",aArgK);
+
+         std::string aName;
+         SplitStringAround(aName,mPatHelp,aArgK,'=',true,false);
+      }
+  }
+
+
+  /// MPD2ARGS
+
+  if (mDoGlobHelp)
+      mArgFac << cHeaderSectionArg( "Global Args",true);
+
+//  StdOut() << "mDoGlobHelpmDoGlobHelp " << mDoGlobHelp << "\n";
+
   if  (The_MMVII_DebugLevel >= The_MMVII_DebugLevel_InternalError_micro)
   {
+
       mArgFac
          <<  AOpt2007(mNumTagObjCr,"NTOC4ML","Num of tagged object at creation for memory leak",{eTA2007::Global});
   }
   mArgFac
       <<  AOpt2007(mNumOutPut,GOP_NumVO,"Num version for output format (1 or 2)",{eTA2007::Global,{eTA2007::Range,"[1,2]"}})
       <<  AOpt2007(mSeedRand,GOP_SeedRand,"Seed for random,if <=0 init from time",aGlobHDV)
-      <<  AOpt2007(mVecAppliSpecParam,"AppSpecParam","Parameters for specific Appli Behaviour")
-      <<  AOpt2007(mExtandPattern,"ExtPatFile","Do we extang patterns for files (or interpret them literally)",aGlobHDV)
-
+      <<  AOpt2007(mExtendPattern,"ExtPatFile","Do we extend patterns for files (or interpret them literally)",aGlobHDV)
+      <<  AOpt2007(mMapDevlopperSpecParam,"DevSpecParam","Key used by devloper for quick&dirty tuning",aGlobHDV)
+      <<  AOpt2007(mShowUnusedDevKey,"ShowUnusedKeyDev","To konw which devloper's key are used in this command",aGlobHDV)
       <<  AOpt2007(msWithWarning,GOP_WW,"Do we print warnings",aGlobHDV)
       <<  AOpt2007(mNbProcAllowed,GOP_NbProc,"Number of process allowed in parallelisation",aGlobHDV)
+      <<  AOpt2007(mShowTimePerThread,"ShowTimePerThread","Show per-thread breakdown in TimerSegm timing reports",aGlobHDV)
       <<  AOpt2007(aDP ,GOP_DirProj,"Project Directory",{eTA2007::DirProject,eTA2007::Global})
       <<  AOpt2007(mParamStdOut,GOP_StdOut,"Redirection of Ouput (+File for terminal and file output, 0File to reset file, "+ MMVII_NONE + " for no out)",aGlob)
+
+      <<  AOpt2007
+          (
+              mProfileName,"Profile","Apply specific user profile for this command",
+              {eTA2007::Global,eTA2007::HDV,{eTA2007::AllowedValues,ToS(GlobProfileNames())}}
+           );
+
+  /// MPD2ARGS
+
+  if (mDoInternalHelp)
+      mArgFac << cHeaderSectionArg("Internal Args",true);
+
+   mArgFac
       <<  AOpt2007(mLevelCall,GIP_LevCall," Level Of Call",aInternal)
       <<  AOpt2007(mKthCall,GIP_KthCall," Ordre Of Call when multiple call",aInternal)
       <<  AOpt2007(mPatternInitGMA,GIP_PatternGMA,"Initial pattern of global main appli ",aInternal)
-
       <<  AOpt2007(mShowAll,GIP_ShowAll,"",aInternal)
       <<  AOpt2007(mPrefixGMA,GIP_PGMA," Prefix Global Main Appli",aInternal)
       <<  AOpt2007(mPrefix_TIM_GMA,GIP_TIM_GMA," Prefix for Time of Global Main Appli",aInternal)
       <<  AOpt2007(mDirProjGMA,GIP_DirProjGMA," Folder Project Global Main Appli",aInternal)
       <<  AOpt2007(mExecFrom,GIP_ExecFrom," Name of the frontend that launched this command",aInternal)
   ;
+
+   // Check no header was added that is associated to nothing
+   mArgFac.CheckNoWaitingHeadSA();
 
   // Check that names of optionnal parameters begin with alphabetic caracters
   for (const auto & aSpec : mArgFac.Vec())
@@ -505,23 +716,11 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
       }
   }
 
-  // Test if we are in help mode
-  for (int aKArg=0 ; aKArg<mArgc ; aKArg++)
-  {
-      const char * aArgK = mArgv[aKArg].c_str();
-      if (UCaseBegin("help",aArgK) || UCaseBegin("-help",aArgK)|| UCaseBegin("--help",aArgK))
-      {
-         mModeHelp = true;
-         while (*aArgK=='-') aArgK++;
-         mDoGlobHelp = (*aArgK=='H');
-         mDoInternalHelp = CaseSBegin("HE",aArgK);
+  // HERE WAS HELP INIT BEFORE MPD MOVE
 
-         std::string aName;
-         SplitStringArround(aName,mPatHelp,aArgK,'=',true,false);
-      }
-  }
   if (mModeHelp)
   {
+      // The profile, required in mode help, was loaded before the parsing
       GenerateHelp();
       return;
   }
@@ -531,6 +730,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
       GenerateArgsSpec(aArgsSpecs);
       return;
   }
+
 
   int aNbObl = mArgObl.size(); //  Number of mandatory argument expected
   int aNbArgGot = 0; // Number of  Arg received untill now
@@ -567,7 +767,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
           {
              // while '
              std::string aName,aValue;
-             SplitStringArround(aName,aValue,aArgK,'=',true,false);
+             SplitStringAround(aName,aValue,aArgK,'=',true,false);
              int aNbSpecGot=0;
              // Look for spec corresponding to name
              for (const auto  & aSpec : mArgFac.Vec())
@@ -583,8 +783,10 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
                         MMVII_INTERNAL_ASSERT_always(false,"\""+ aName +"\" is multiple in specification");
                     }
                     // Same name was used several time
-                    MMVII_INTERNAL_ASSERT_User
-                    (  aSpec->NbMatch()==0  ,eTyUEr::eMulOptParam,"\""+aName +"\" was used multiple time");
+                    if (aSpec->NbMatch() > 0 && (!aSpec->HasType(eTA2007::CanRepeat) || !aSpec->IsVector()))
+                    {
+                        MMVII_UserError(eTyUEr::eMulOptParam,"\""+aName +"\" was used multiple time, but not vector");
+                    }
                     aSpec->IncrNbMatch();
                  }
              }
@@ -640,7 +842,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
      }
  //StdOut() << " DDPP " << __LINE__ << " DP=" << mDirProject << "\n";
 
-  
+
      {
          bool HasFileDirProj = false;
          for (size_t aK=0 ; aK<aNbArgTot; aK++)
@@ -671,10 +873,16 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
   //  Initialize the paramaters
   for (size_t aK=0 ; aK<aNbArgTot; aK++)
   {
-       aVSpec[aK]->InitParam(aVValues[aK]);
-       mSetInit.Add(aVSpec[aK]->AdrParam()); ///< Memorize this value was initialized
+      aVSpec[aK]->InitParam(aVValues[aK],! IsInit(aVSpec[aK]->AdrParam()));
+      mSetInit.Add(aVSpec[aK]->AdrParam()); ///< Memorize this value was initialized
   }
   mNbProcAllowed = std::min(mNbProcAllowed,mNbProcSystem); ///< avoid greedy/gluton user
+  if (mShowTimePerThread)
+  {
+      // this appli's timer, and every cTimerSegm created from now on
+      cTimerSegm::SetDefaultShowPerThread(true);
+      TimeSegm().SetShowPerThread(true);
+  }
   mMainProcess   = (mLevelCall==0);
   mGlobalMainAppli = mMainProcess && mMainAppliInsideP;
   // Compute an Id , unique and (more or less ;-) understandable
@@ -722,6 +930,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
          }
      }
      // If not on console, supress std:: cout which was in mStdCout
+     //  std::cerr is kept in mStdCerr : redirecting the output must not hide the errors
      if (! aModeFileInMore)
      {
          mStdCout.Clear();
@@ -735,6 +944,12 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
          mFileStdOut->Ofs() << "  begining at : " <<  StrDateCur() << "\n";
          mFileStdOut->Ofs() << "=============================================" << std::endl;
          mStdCout.Add(mFileStdOut->Ofs());
+         //  Same handle in both, so that output and errors are interleaved in their real order
+         mStdCerr.Add(mFileStdOut->Ofs());
+     }
+     else
+     {
+         mStdCerr.Clear();   // no out at all means errors too
      }
   }
 
@@ -789,11 +1004,12 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
          // Check range
          CheckRangeMainSet(aNum);
 
+         mPatOfMS[aNum] = aVValues[aK];
          // don't accept multiple initialisation
          if (!mVMainSets.at(aNum).IsInit())
          {
             // mVMainSets.at(aNum)= SetNameFromString(mDirProject+aVValues[aK],true);
-            if (mExtandPattern)
+            if (mExtendPattern)
             {
         // StdOut() << "LLLLLL=" << __LINE__  << mDirProject << "##" << aVValues[aK] << "\n";
                  mVMainSets.at(aNum)= SetNameFromString(mDirProject+FileOfPath(aVValues[aK],false),true);
@@ -825,13 +1041,13 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
                 }
                 else
                 {
-                    MMVII_UserError(eTyUEr::eEmptyPattern,"Specified set of files was empty");
+                    MMVII_UserError(eTyUEr::eEmptyPattern,"Specified set of files was empty for [" +aVValues[aK] + "]");
                 }
             } else if (mVMainSets.at(aNum).size() == 1){
                 // If only 1 file matches the pattern, we replace the pattern in this arg by the matched file
                 // If RunMultiSet is called, the Appli can use this arg name to retrieve the file
                 // (if not doing this, arg will be the pattern (i.e ".*.tif") and the appli will fail to open that)
-                aVSpec.at(aK)->InitParam(UniqueStr(aNum));
+                aVSpec.at(aK)->InitParam(UniqueStr(aNum),true);
             }
          }
          else
@@ -861,18 +1077,35 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
 
 
   // MakeNameDir(mDirProject);
-  
+
   // Print the info, debugging
   if (mShowAll)
   {
      // Print the value of all parameter
      for (size_t aK=0 ; aK<aNbArgTot; aK++)
      {
-         HelpOut() << aVSpec[aK]->Name()  << " => [" << aVValues[aK] << "]" << std::endl;
+         HelpOut() << aVSpec[aK]->Name()  << " => {: " << aVValues[aK] << " :}" << std::endl;
      }
      HelpOut() << "---------------------------------------" << std::endl;
      HelpOut() << "IS INIT  DP: " << IsInit(&aDP) << std::endl;
      HelpOut() << "DIRPROJ=[" << mDirProject << "]" << std::endl;
+
+
+     if (1)
+     {
+        StdOut() << " NB-Obl=" <<  mArgObl.size() << " Nb-Opt=" << mArgFac.size() << "\n";
+
+        for (const auto & anArgO : mArgObl.Vec() )
+        {
+            StdOut() << " OBL=[" << anArgO->Name() << "] [" << " " << anArgO->Value()  << "]\n";
+        }
+        StdOut() << " ------------------------------\n";
+        for (const auto & anArgF : mArgFac.Vec() )
+        {
+            if (anArgF->NbMatch())
+               StdOut() << " OBL=[" << anArgF->Name() << "] [" << anArgF->NameVal()  << "]\n";
+        }
+     }
   }
 
     // By default, if calls is done at top level, assure that everything is init
@@ -881,9 +1114,29 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
      mSeedRand =  std::chrono::system_clock::to_time_t(mT0);
   }
 
+  //  The profile was loaded before the parsing, reload it only when the user explicitly asked
+  //  for another one, which could not be known then
+  if (mMainAppliInsideP && IsInit(&mProfileName))
+  {
+      InitProfile();
+  }
+
+  if (mParamProfile.HasKey("NbProcMax") && !IsInit(&mNbProcAllowed))
+  {
+      auto aNbProcMax = mParamProfile.Get<int>("NbProcMax",mNbProcAllowed);
+      if (aNbProcMax > 0)
+      {
+          mNbProcAllowed = std::min(mNbProcAllowed,aNbProcMax);
+      }
+  }
+
+
   // Don't fully initialize project if this appli is a special MMVII management applu
   const auto aFeatures = mSpecs.Features();
   if (std::find(aFeatures.cbegin(), aFeatures.cend(), eApF::ManMMVII) != aFeatures.cend()) {
+    // MPD : j'avais par erreur mis ce tag, et perdu bcp de temps a comprendre, a voir si ca pollue pas trop ??
+      // FINALEMENT SUPPRIME PK EMPECHE LES COMPLETION AUTO ...
+ //    StdOut() << " *************** MANAGEMENT APPLI EXIT BEFORE FULL INITi *******************\n";
      mForExe = false;   // Don't do special cleaning in cMMVII_Appli destructor
      return;
   }
@@ -897,130 +1150,49 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
   if (!mModeHelp)
      LogCommandIn(NameFileLog(false),false);
 
-  if (mMainAppliInsideP)
-     InitProfile();
-
-  MMVII_INTERNAL_ASSERT_strong(mVecAppliSpecParam.size()%2==0,"Odd size for AppSpecParam");
-  for (size_t aKP=0 ; aKP<mVecAppliSpecParam.size() ; aKP+=2)
-      mMapAppliSpecParam[mVecAppliSpecParam.at(aKP)] =  mVecAppliSpecParam.at(aKP+1);
 }
 
-std::string cMMVII_Appli::AppliSpecValue(const std::string & aKey ) const
+std::string cMMVII_Appli::AppliDevloperSpecValue(const std::string & aKey,const std::string & aComment) const
 {
-    const auto & anIter = mMapAppliSpecParam.find(aKey);
+    const auto & anIter = mMapDevlopperSpecParam.find(aKey);
 
-    if (anIter == mMapAppliSpecParam.end())
+    if (anIter == mMapDevlopperSpecParam.end())
+    {
+        if (mShowUnusedDevKey && (! BoolFind(mUnusedKeyPrinted,aKey)))
+        {
+            mUnusedKeyPrinted.insert(aKey);
+            StdOut() << Color::warning <<  "-- Key-Dev unused : "
+                     << Color::end << aKey
+                     << Color::descr <<  " [" << aComment << "]"
+                     << Color::end   <<   "\n";
+        }
         return MMVII_NONE;
+    }
     return anIter->second;
 }
+bool cMMVII_Appli::ShowUnusedDevKey() const {return mShowUnusedDevKey;}
 
-std::string AppliSpecValue(const std::string & aKey )
+std::string AppliDevloperGetSpecValue(const std::string & aKey,const std::string & aComment)
 {
-    return cMMVII_Appli::CurrentAppli().AppliSpecValue(aKey);
+    return cMMVII_Appli::CurrentAppli().AppliDevloperSpecValue(aKey,aComment);
+}
+
+bool ShowUnusedDevKey() {return cMMVII_Appli::CurrentAppli().ShowUnusedDevKey(); }
+
+bool AppliDevloperHasSpecValue(const std::string & aKey)
+{
+    return    AppliDevloperGetSpecValue(aKey) != MMVII_NONE;
+}
+
+bool AppliDevloperGetBoolSpecValue(const std::string & aKey,const std::string & aComment)
+{
+    std::string aVal = AppliDevloperGetSpecValue(aKey,aComment);
+    if (aVal==MMVII_NONE)
+        return false;
+    return cStrIO<bool>::FromStr(aVal);
 }
 
 
-void cMMVII_Appli::InitProfile()
-{
-  
-  // ========================================================================
-  // ========================  HANDLING PROFILE USER ETC ... ================
-  // ========================================================================
-
-
-  //  part of code that was used to initialize "at hand", soon will be obsolete...
-  if (0)
-  {
-      StdOut() << "NO USEERRRRRRRRRRRRRR " << std::endl; getchar();
-
-      mParamProfile.mUserName = "Unkown";
-      mParamProfile.mNbProcMax = 1000;
-      mParamProfile.mVectDefSerial = eTypeSerial::ecsv;
-      mParamProfile.mTaggedDefSerial = eTypeSerial::ejson;
-      mVectNameDefSerial = E2Str(mParamProfile.mVectDefSerial);
-      mTaggedNameDefSerial = E2Str(mParamProfile.mTaggedDefSerial);
-      return;
-  }
-
-  /*  Compute the name of file containing the profile of user;  this profile is
-   *
-   *     - "MMVII-CurentPofile.xml" if this file exists, to allow tuning by user
-   *     - "Default-MMVII-CurentPofile.xml" if it does not exist, this is the file shared on github
-   */
-  std::string NameFileCurentProfile =  "MMVII-CurentPofile.xml";
-  std::string DefaultNameFileCurentProfile =  "Default-" + NameFileCurentProfile;
-  std::string NameFileUseOfProfile =  "MMVII-UserOfProfile.xml";
-
-  // if the default file  does not exist, we are probably the first time, or in reinit step because
-  // directory has been purged, we create a file containing  the default profile
-  if (! ExistFile(mDirLocalParameters+DefaultNameFileCurentProfile))
-  {
-        cSpecifProfileUserMMVII  aSpec;
-        aSpec.mNameProfile = "Default";
-        SaveInFile(aSpec,mDirLocalParameters+DefaultNameFileCurentProfile);
-  }
-
-  // we set NameFileCurentProfile  to its default or not,
-  if (! ExistFile(mDirLocalParameters+NameFileCurentProfile))
-  {
-      NameFileCurentProfile = DefaultNameFileCurentProfile;
-  }
-
-  /**  Compute the "usage" store in the profile,
-   *   init the variable  "mProfileUsage"  and  "mDirProfileUsage"
-   */
-  {
-      cSpecifProfileUserMMVII aSpec;
-
-      ReadFromFile(aSpec,mDirLocalParameters+NameFileCurentProfile);
-      mProfileUsage = aSpec.mNameProfile;
-      mDirProfileUsage =  mDirLocalParameters + mProfileUsage + StringDirSeparator();
-  }
-
-  /**  if file containing users profile does not exist, we create some default one */
-  if (! ExistFile(mDirProfileUsage+NameFileUseOfProfile))
-  {
-      CreateDirectories(mDirProfileUsage,false);
-
-      mParamProfile.mUserName = "Unkown";
-      mParamProfile.mNbProcMax = 1000;
-      mParamProfile.mVectDefSerial = eTypeSerial::ecsv;
-      mParamProfile.mTaggedDefSerial = eTypeSerial::exml;
-      SaveInFile(mParamProfile,mDirProfileUsage+NameFileUseOfProfile);
-  }
-  ReadFromFile(mParamProfile,mDirProfileUsage+NameFileUseOfProfile);
-  mVectNameDefSerial = E2Str(mParamProfile.mVectDefSerial);
-  mTaggedNameDefSerial = E2Str(mParamProfile.mTaggedDefSerial);
-
-}
-
-const  std::string & cMMVII_Appli::UserName() {return mParamProfile.mUserName;}
-const  std::string & cMMVII_Appli::DirProfileUsage() {return mDirProfileUsage;}
-
-eTypeSerial cMMVII_Appli::VectDefSerial() const
-{
-    CurrentAppli(); // as member is static assure init was done
-    return mParamProfile.mVectDefSerial;
-}
-eTypeSerial cMMVII_Appli::TaggedDefSerial() const
-{
-    CurrentAppli(); // as member is static assure init was done
-    return mParamProfile.mTaggedDefSerial;
-}
-
-const std::string & cMMVII_Appli::VectNameDefSerial   () const
-{
-    CurrentAppli(); // as member is static assure init was done
-    return mVectNameDefSerial;
-}
-const std::string & cMMVII_Appli::TaggedNameDefSerial   () const
-{
-    CurrentAppli(); // as member is static assure init was done
-    return mTaggedNameDefSerial;
-}
-
-const std::string & GlobVectNameDefSerial() {return cMMVII_Appli::CurrentAppli().VectNameDefSerial();}
-const std::string & GlobTaggedNameDefSerial() {return cMMVII_Appli::CurrentAppli().TaggedNameDefSerial();}
 
 const cSpecMMVII_Appli & cMMVII_Appli::Specs() const {return mSpecs;}
 
@@ -1092,7 +1264,7 @@ std::string  cMMVII_Appli::NamePCarGen
              ) const
 {
     std::string aPref = (InPut ? PrefixPCarIn(aNameIm) : PrefixPCarOut(aNameIm));
-    
+
     std::string  aStrMode;
     std::string  aPost;
 
@@ -1116,9 +1288,9 @@ std::string  cMMVII_Appli::NamePCarGen
         aStrMode = "V2AimePCar";
         aPost    = "xml";
     }
-    
+
     std::string aMinus("-");
-    
+
     std::string  aStrTile;
     if (aTile.x()>=0)
     {
@@ -1141,21 +1313,21 @@ void cMMVII_Appli::InitProject()
 {
    // Create Dir for tmp file, process etc ...
    std::string aDir = mDirProject+TmpMMVIIDirGlob;
-   CreateDirectories(aDir,true);
+   CreateDirectories(aDir);
 
    // Create Dir for Caracteristic point, if Appli output them
    if (HasSharedSPO(eSharedPO::eSPO_CarPO))
    {
-      CreateDirectories(mDirProject +TmpMMVIIDirPCar,true);
+      CreateDirectories(mDirProject +TmpMMVIIDirPCar);
    }
 
    aDir += TmpMMVIIProcSubDir;
-   CreateDirectories(aDir,true);
+   CreateDirectories(aDir);
 
    if (! mModeHelp)
    {
       aDir += mPrefixNameAppli;
-      CreateDirectories(aDir,true);
+      CreateDirectories(aDir);
       LogCommandIn(mFileLogTop,true);
    }
 }
@@ -1234,6 +1406,103 @@ static std::string JsonEscaped(const std::string& s)
     return res;
 }
 
+
+/**  Is a semantic published in the generated specifications ? Those printed by the help, plus
+     the ones the bash completion needs although the help deliberately hides them.
+*/
+static bool IsSemanticInSpec(const eTA2007 & aType)
+{
+    return    (aType < eTA2007::AddCom)
+           || (aType == eTA2007::XmlOfTopTag)
+           || (aType == eTA2007::CanRepeat);   // tells the completion the singleton form is allowed
+}
+
+static void AppendFieldSemantics
+(
+    std::string & aJson,
+    const cSpecOneArg2007& aArg,
+    const std::string & anIndent
+)
+{
+    std::vector<std::string> aSemanticNames;
+    std::vector<std::string> anAllowed;
+    std::string aRange;
+    std::string aVectorSize;
+    bool hasDefault = false;
+
+    for (const auto & aSemantic : aArg.SemPL())
+    {
+        if (IsSemanticInSpec(aSemantic.Type()))
+            aSemanticNames.push_back(E2Str(aSemantic.Type()));
+        if (aSemantic.Type() == eTA2007::AllowedValues)
+            FromS(aSemantic.Aux(),anAllowed);
+        if (aSemantic.Type() == eTA2007::Range)
+            aRange = aSemantic.Aux();
+        if (aSemantic.Type() == eTA2007::ISizeV)
+            aVectorSize = aSemantic.Aux();
+        if (aSemantic.Type() == eTA2007::HDV)
+            hasDefault = true;
+    }
+
+    auto AppendStringArray = [&aJson,&anIndent]
+    (
+        const std::string & aName,
+        const std::vector<std::string> & aValues
+    )
+    {
+        if (aValues.empty())
+            return;
+        aJson += ",\n" + anIndent + "\"" + aName + "\": [";
+        for (size_t aK=0 ; aK<aValues.size() ; ++aK)
+        {
+            if (aK != 0)
+                aJson += ",";
+            aJson += "\"" + JsonEscaped(aValues[aK]) + "\"";
+        }
+        aJson += "]";
+    };
+
+    AppendStringArray("semantic",aSemanticNames);
+    AppendStringArray("allowed",anAllowed);
+    if (!aRange.empty())
+        aJson += ",\n" + anIndent + "\"range\": \"" + JsonEscaped(aRange) + "\"";
+    if (!aVectorSize.empty())
+        aJson += ",\n" + anIndent + "\"vsize\": \"" + JsonEscaped(aVectorSize) + "\"";
+    if (hasDefault)
+        aJson += ",\n" + anIndent + "\"default\": \"" + JsonEscaped(aArg.DefaultNameValue()) + "\"";
+    if (aArg.Com().size())
+        aJson  +=  ",\n" + anIndent + "\"comment\": \"" + JsonEscaped(aArg.Com()) + "\"";
+
+}
+
+static void AppendStructFields
+(
+    std::string & aJson,
+    const tVecArg2007 & aFields,
+    const std::string & anIndent
+)
+{
+    if (aFields.empty())
+        return;
+
+    aJson += ",\n" + anIndent + "\"fields\": [";
+    for (size_t aK=0 ; aK<aFields.size() ; ++aK)
+    {
+        const auto & aField = aFields[aK];
+        if (aK != 0)
+            aJson += ",";
+        aJson += "\n" + anIndent + "  {\n";
+        aJson += anIndent + "    \"name\": \"" + JsonEscaped(aField->Name()) + "\",\n";
+        aJson += anIndent + "    \"type\": \"" + JsonEscaped(aField->NameType()) + "\"";
+        if (aField->IsVector())
+            aJson += ",\n" + anIndent + "    \"isVector\": true";
+        AppendFieldSemantics(aJson,*aField,anIndent+"    ");
+        AppendStructFields(aJson,aField->StructFields(),anIndent+"    ");
+        aJson += "\n" + anIndent + "  }";
+    }
+    aJson += "\n" + anIndent + "]";
+}
+
 void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::string& aSpecName, bool aOptional, cGenArgsSpecContext *aArgsSpec)
 {
     if (aOptional)
@@ -1242,9 +1511,9 @@ void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::
         aArgsSpec->jsonSpec += "      \"mandatory\": [";
 
     int num = 1;
-    for (const auto & Arg : aSpecArgs.Vec())
+    for (const auto & aArg : aSpecArgs.Vec())
     {
-        if (Arg->HasType(eTA2007::Internal))
+        if (aArg->HasType(eTA2007::Internal))
             continue;
 
         if (num != 1)
@@ -1253,14 +1522,14 @@ void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::
         // semantic checks
         std::string argName;
         if (aOptional)
-            argName = Arg->Name();
+            argName = aArg->Name();
         else
             argName = "obl #" + std::to_string(num);
         num++;
 
         std::string fileType,dirType;
         bool hasMPF = false;
-        for (const auto& a : Arg->SemPL()) {
+        for (const auto& a : aArg->SemPL()) {
             if (aArgsSpec->fileTypes.find(a.Type()) != aArgsSpec->fileTypes.end()) {
                 if (fileType.length() != 0)
                    aArgsSpec->errors += "WARNING: " + aSpecName + ": " + argName + ": has " + fileType + " and " + E2Str(a.Type()) + " file semantic.\n";
@@ -1277,9 +1546,9 @@ void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::
         if (fileType.length() != 0 && dirType.length() != 0)
             aArgsSpec->errors += "WARNING: " + aSpecName + ": " + argName + ": has " + dirType + " and " + fileType + " semantics.\n";
 
-        if (Arg->IsVector()  && !Arg->HasType(eTA2007::ISizeV))
+        if (aArg->IsVector()  && !aArg->HasType(eTA2007::ISizeV))
             aArgsSpec->errors += "WARNING: " + aSpecName + ": " + argName + ": is a vector with no ISizeV semantic.\n";
-        if (Arg->HasType(eTA2007::FileDirProj) && fileType.length() == 0 && !hasMPF)
+        if (aArg->HasType(eTA2007::FileDirProj) && fileType.length() == 0 && !hasMPF)
             aArgsSpec->errors += "WARNING: " + aSpecName + ": " + argName + ": has FileDirProj semantic with no File type semantic.\n";
 #if 0
 // if no Input/Output/OptionalExist, assume Input
@@ -1295,12 +1564,12 @@ void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::
         std::vector<std::string> allowed;
         std::string range;
         std::string vectorSize;
-        for (const auto& a : Arg->SemPL()) {
-            if (a.Type() < eTA2007::AddCom || a.Type() == eTA2007::XmlOfTopTag) {
+        for (const auto& a : aArg->SemPL()) {
+            if (IsSemanticInSpec(a.Type())) {
                 semantic.push_back(E2Str(a.Type()));
             }
             if (a.Type() == eTA2007::AllowedValues) {
-                allowed = SplitString(a.Aux(),",");
+                FromS(a.Aux(),allowed);
             }
             if (a.Type() == eTA2007::Range) {
                 range = a.Aux();
@@ -1309,14 +1578,13 @@ void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::
                 vectorSize = a.Aux();
             }
         }
-
         aArgsSpec->jsonSpec +=  "\n        {\n";
         if (aOptional) {
-            std::string level = Arg->HasType(eTA2007::Global) ? "global" : Arg->HasType(eTA2007::Tuning) ? "tuning" : "normal";
-            aArgsSpec->jsonSpec +=  "            \"name\": \"" + JsonEscaped(Arg->Name()) + "\",\n";
+            std::string level = aArg->HasType(eTA2007::Global) ? "global" : aArg->HasType(eTA2007::Tuning) ? "tuning" : "normal";
+            aArgsSpec->jsonSpec +=  "            \"name\": \"" + JsonEscaped(aArg->Name()) + "\",\n";
             aArgsSpec->jsonSpec +=  "            \"level\": \"" + level + "\",\n";
         }
-        aArgsSpec->jsonSpec +=  "            \"type\": \"" + JsonEscaped(Arg->NameType()) + "\"";
+        aArgsSpec->jsonSpec +=  "            \"type\": \"" + JsonEscaped(aArg->NameType()) + "\"";
         if (semantic.size()) {
             aArgsSpec->jsonSpec +=  ",\n            \"semantic\": [";
             for (unsigned i=0; i<semantic.size(); i++) {
@@ -1339,10 +1607,11 @@ void cMMVII_Appli::GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::
             aArgsSpec->jsonSpec +=  ",\n            \"range\" : \"" + range + "\"";
         if (vectorSize.size())
             aArgsSpec->jsonSpec +=  ",\n            \"vsize\" : \"" + vectorSize + "\"";
-        if (Arg->HasType((eTA2007::HDV)))
-            aArgsSpec->jsonSpec +=  ",\n            \"default\": \"" + JsonEscaped(Arg->NameValue()) + "\"";
-        if (Arg->Com().size())
-            aArgsSpec->jsonSpec +=  ",\n            \"comment\": \"" + JsonEscaped(Arg->Com()) + "\"";
+        AppendStructFields(aArgsSpec->jsonSpec,aArg->StructFields(),"            ");
+        if (aArg->HasType((eTA2007::HDV)))
+            aArgsSpec->jsonSpec +=  ",\n            \"default\": \"" + JsonEscaped(aArg->DefaultNameValue()) + "\"";
+        if (aArg->Com().size())
+            aArgsSpec->jsonSpec +=  ",\n            \"comment\": \"" + JsonEscaped(aArg->Com()) + "\"";
         aArgsSpec->jsonSpec +=  "\n        }";
     }
     aArgsSpec->jsonSpec +=  "\n      ]";
@@ -1393,114 +1662,195 @@ void cMMVII_Appli::PrintAdditionnalComments(tPtrArg2007 anArg)
    }
 }
 
+static void PrintStructuredFields4Help
+(
+   cMultipleOfs & anOut,
+   const tVecArg2007 & aFields
+)
+{
+   anOut << "[";
+   for (size_t aK=0 ; aK<aFields.size() ; ++aK)
+   {
+      if (aK != 0)
+         anOut << ",";
+      const auto & aField = aFields[aK];
+      const bool isOptional = (!aField->Name().empty()) && (aField->Name().back()=='?');
+      const size_t aNameSize = aField->Name().size() - (isOptional ? 1 : 0);
+      anOut << Color::argument << aField->Name().substr(0,aNameSize) << Color::end;
+      if (isOptional)
+         anOut << Color::warning << "?" << Color::end;
+      if (!aField->StructFields().empty())
+      {
+         anOut << ":";
+         PrintStructuredFields4Help(anOut,aField->StructFields());
+      }
+   }
+   anOut << "]";
+}
+
+static void PrintStructuredFieldsComment4Help
+(
+   cMultipleOfs & anOut,
+   const tPtrArg2007 & anArg
+)
+{
+   if (anArg->StructFields().empty())
+      return;
+   anOut << "    - " << Color::title << "Fields=" << Color::end;
+   PrintStructuredFields4Help(anOut,anArg->StructFields());
+   anOut << "\n";
+}
+
+void cMMVII_Appli::SectionHelp(const std::string & aNameSec)
+{
+    HelpOut() << "\n";
+    HelpOut() << Color::title << " == " << aNameSec << " : ==\n" << Color::end;
+
+}
+
 void cMMVII_Appli::GenerateHelp()
 {
    HelpOut() << "\n";
 
+   HelpOut() << Color::title;
    HelpOut() << "**********************************\n";
    HelpOut() << "*   Help project 2007/MMVII      *\n";
    HelpOut() << "**********************************\n";
+   HelpOut() << Color::end;
 
    HelpOut() << "\n";
-   HelpOut() << "  For command : " << mSpecs.Name() << " \n";
-   HelpOut() << "   => " << mSpecs.Comment() << "\n";
-   HelpOut() << "   => Srce code entry in :" << mSpecs.NameFile() << "\n";
-   HelpOut() << "\n";
+   HelpOut() << Color::title << "  For command : " << Color::command << mSpecs.Name() << Color::end << " \n";
+   HelpOut() << "   => " << Color::descr << mSpecs.Comment() << Color::end << "\n";
 
-   HelpOut() << " == Mandatory unnamed args : ==\n";
+   if (mDoGlobHelp)
+   {
+       HelpOut() << "   => Srce code entry in :" << mSpecs.NameFile() << "\n";
+   }
+
+   SectionHelp("Mandatory unnamed args");
 
    for (const auto & Arg : mArgObl.Vec())
    {
-       HelpOut() << "  * " << Arg->NameType() << Arg->Name4Help() << " :: " << Arg->Com()  << "\n";
+       HelpOut() << "  * " << Arg->NameType() << Arg->Name4Help()  << " :: " << Color::descr << Arg->Com() << Color::end << "\n";
+       PrintStructuredFieldsComment4Help(HelpOut(),Arg);
        PrintAdditionnalComments(Arg);
    }
 
    tNameSelector  aSelName =  AllocRegex(mPatHelp);
 
-   HelpOut() << "\n";
-   HelpOut() << " == Optional named args : ==\n";
-   //  Help to write only once the #### XXXX ###
-   bool InternalMet = false;
-   bool GlobalMet   = false;
-   bool TuningMet   = false;
-   for (int aKTime=0 ; aKTime<2; aKTime++)
+   SectionHelp("Optional named args");
+
+   bool AlreadyGotGlobArg = false;
+   for (const auto & Arg : mArgFac.Vec())
    {
-      for (const auto & Arg : mArgFac.Vec())
-      {
-          const std::string & aNameA = Arg->Name();
-          if (aSelName.Match(aNameA))
-          {
-             bool IsIinternal = Arg->HasType(eTA2007::Internal);
-             bool IsTuning = Arg->HasType(eTA2007::Tuning);
-             if ((! (IsIinternal || IsTuning)) || mDoInternalHelp)
-             {
-                bool IsGlobHelp = Arg->HasType(eTA2007::Global);
-                // First time do std args, second time to others (tune,glob,inter ...)
-                bool DoIt = (aKTime==0) ^  (IsIinternal || IsTuning || IsGlobHelp);
-                if (DoIt && ((!IsGlobHelp) || mDoGlobHelp))
-                {
-                   if (IsTuning && (!TuningMet))
-                   {
-                      HelpOut() << "       ####### TUNING #######\n" ;
-                      TuningMet = true;
-                   }
-                   else if (IsIinternal && (!InternalMet))
-                   {
-                      HelpOut() << "       ####### INTERNAL #######\n" ;
-                      InternalMet = true;
-                   }
-                   else if (IsGlobHelp && (!GlobalMet))
-                   {
-                      HelpOut() << "       ####### GLOBAL   #######\n" ;
-                      GlobalMet = true;
-                   }
+       bool ArgIsInternal = Arg->HasType(eTA2007::Internal);
+       bool ArgIsGlobal = Arg->HasType(eTA2007::Global);
+       bool ArgIsTuning =  Arg->HasType(eTA2007::Tuning);
+       bool ArgIsExtGlob =  Arg->HasType(eTA2007::ExternalCall);
 
-                   HelpOut()  << "  * [Name=" <<  Arg->Name()   << "] " << Arg->NameType() << Arg->Name4Help() << " :: " ;
-                   if (IsIinternal)
-                       HelpOut()  << "(!!== INTERNAL DONT USE DIRECTLY ==!!)";
-                   HelpOut()  << Arg->Com() ;
-                   bool HasDefVal = Arg->HasType(eTA2007::HDV);
-                   if (HasDefVal)
-                   {
-                      HelpOut() << " ,[Default="  << Arg->NameValue() << "]";
-                   }
+       // The rule :
+       //   - if ArgIsInternal : print if mDoInternalHelp (used for internal MMVII purpose)
+       //   - if ArgIsGlobal   :  print if  mDoGlobHelp   (usefull but alwayse the same)
+       //    - else print
 
-                   HelpOut()  << "\n";
+       bool DoIt =     ((!ArgIsInternal) && (!ArgIsGlobal) && (!ArgIsTuning) && (!ArgIsExtGlob))
+                    || (mDoGlobHelp && (!ArgIsInternal))
+                    ||  mDoInternalHelp ;
 
-                   // Check tuning comes at end =  when tuning is reached, we have non standard param
-/*
-                if (TuningMet)
-                {
-                   MMVII_INTERNAL_ASSERT_always
-                   (
-                       (IsIinternal||IsGlobHelp||IsTuning),
-                       "Tuning parameter must comes at end"
-                   );
-                }
-*/
-                }
-                if (DoIt)
-                    PrintAdditionnalComments(Arg);
-             }
-          }
-      }
-   }
-   HelpOut() << "\n";
+       //if (ArgIsTuning && (!mDoGlobHelp))
+       //    DoIt = false;
 
-   // Eventually, print samples of "good" uses , only with Help
-   if (mDoGlobHelp)
-   {
-       std::vector<std::string> aVS = Samples ();
-       if (! aVS.empty())
+       if (DoIt)
        {
-          HelpOut() << " ############## ----  EXAMPLES --------- ##########\n" ;
-          for (const auto & aStr : aVS)
-          {
-              HelpOut() << " - " <<  aStr  << "\n";
+         if (Arg->HasHeadSep())
+         {
+             //  To have a separation between  header of commans and global MMVII header*
+             // we print a new line the first time we enconter a global header
+             if ((!AlreadyGotGlobArg) &&  Arg->GetHeadSep().GlobMMVII())
+             {
+               AlreadyGotGlobArg = true;
+               HelpOut() << "\n";
+             }
+             std::string aDeco1 = "----------------";
+             std::string aDeco2 = "===";
+             Color aColSep = ArgIsExtGlob ? Color::warning  : Color::sub_title;
+
+             HelpOut() << " " << Color::sub_title  << aDeco1 << aDeco2 << " ["
+                        << aColSep
+                        << (ArgIsExtGlob ? std::string("FOR EXTERNAL CALL") : std::string(""))
+                        << Arg->GetHeadSep().GetComment()
+                        << Color::sub_title
+                       <<  "] " << aDeco2 << aDeco1 << Color::end << "\n" ;
+
+         }
+         HelpOut()  << "  * [" << Color::argument << Arg->Name() << Color::end << "] " << Arg->NameType() << Arg->Name4Help() << ": " ;
+
+         if (ArgIsInternal)
+         {
+              HelpOut() << Color::warning  << "(!!== INTERNAL DONT USE DIRECTLY ==!!)" << Color::end ;
           }
+          if (ArgIsTuning)
+          {
+               HelpOut() << Color::warning  << "(Tuning) " << Color::end ;
+          }
+
+
+          HelpOut()  << Color::descr <<  Arg->Com() << Color::end ;
+          bool HasDefVal = Arg->HasType(eTA2007::HDV);
+          if (HasDefVal)
+          {
+             HelpOut() << ", [Default="  << Color::descr << Arg->DefaultNameValue() << Color::end << "]";
+          }
+
+          HelpOut()  << "\n";
+          PrintStructuredFieldsComment4Help(HelpOut(),Arg);
+          PrintAdditionnalComments(Arg);
+
        }
-       HelpOut() << "\n";
    }
+
+
+   std::string aPdfFile =  mDirHelpByCmd + mSpecs.Name() + ".pdf";
+
+   if (ExistFile(aPdfFile))
+   {
+       //  StdOut()  << " PatH=" << mPatHelp << "\n";
+       SectionHelp("Detailled help exist for this command in file");
+
+       HelpOut()  << Color::descr << "       "  << aPdfFile << Color::end << "\n";
+
+       std::string aPdfOpen = mParamProfile.Get("PdfOpen",std::string());
+       //  StdOut() << "HHHHHhh " << aPdfOpen.has_value()  << " UN " << mParamProfile.mUserName << "\n";
+       if (aPdfOpen.size() && (mPatHelp=="pdf"))
+       {
+           cParamCallSys aCom(aPdfOpen,aPdfFile);
+           int aResult = aCom.Execute(true);
+//           int aResult = system(aCom.Com().c_str());
+           if (aResult!= EXIT_SUCCESS)
+           {
+               StdOut() << "Can't run command : '" << aCom.Com() << "'\n";
+           }
+       }
+   }
+
+   // print samples of "good" uses
+   std::vector<cOneHelpSampleCmp> aVSample = Samples ();
+   if (! aVSample.empty())
+   {
+       SectionHelp("Examples of use");
+
+       for (const auto & aSample : aVSample)
+       {
+           if (aSample.mIsHeader)
+               HelpOut() << Color::sub_title << "  --- " <<  aSample.mCmd  << "---"<<  Color::end << "\n";
+           else
+               HelpOut() << "   - " <<  aSample.mCmd  << "\n";
+           for (const auto & aCom : aSample.mVComs)
+               HelpOut() << "      * " <<  Color::descr << aCom << Color::end << "\n";
+
+       }
+   }
+
 }
 
 void cMMVII_Appli::ShowAllParams()
@@ -1510,7 +1860,7 @@ void cMMVII_Appli::ShowAllParams()
     {
         if (( IsInit(Arg->AdrParam()) ||  Arg->HasType(eTA2007::HDV)) &&  (!Arg->HasType(eTA2007::Global)) )
         {
-            StdOut() << " * " <<  Arg->Name() << "=" <<  Arg->NameValue() << std::endl;
+            StdOut() << " * " <<  Arg->Name() << "=" <<  Arg->DefaultNameValue() << std::endl;
         }
     }
 }
@@ -1618,9 +1968,9 @@ bool cMMVII_Appli::ExistAppli()
 
 bool UserIsMPD()
 {
-     return cMMVII_Appli::CurrentAppli().UserName() == "MPD";
+     return UCaseEqual(cMMVII_Appli::CurrentAppli().ProfileName() , "MPD");
 }
- 
+
     // ========== Random seed  =================
 
 const int cMMVII_Appli::msDefSeedRand = 42;
@@ -1634,6 +1984,8 @@ int  cMMVII_Appli::DefSeedRand()
 }
 
 const cCollecSpecArg2007 &   cMMVII_Appli::ArgObl() const { return mArgObl; }
+const cCollecSpecArg2007 &   cMMVII_Appli::ArgFac() const { return mArgFac; }
+
 
 bool cMMVII_Appli::msWithWarning =  true;
 bool cMMVII_Appli::WithWarnings() {return  msWithWarning;}
@@ -1671,7 +2023,7 @@ bool  cMMVII_Appli::IsInSpec(const void * aPtr)
 void cMMVII_Appli::MMVII_WARNING(const std::string & aMes)
 {
    StdOut() << "===================================================================" << std::endl;
-   StdOut() <<  aMes << std::endl;
+   StdOut() <<  Color::warning << aMes << Color::end << std::endl;
    StdOut() << "===================================================================" << std::endl;
 }
 
@@ -1682,17 +2034,26 @@ std::string cMMVII_Appli::mTopDirMMVII;
 std::string cMMVII_Appli::mFullBin;
 std::string cMMVII_Appli::mDirTestMMVII;
 std::string cMMVII_Appli::mDirRessourcesMMVII;
+std::string cMMVII_Appli::mDirHelpByCmd;
 std::string cMMVII_Appli::mDirLocalParameters;
-std::string cMMVII_Appli::mProfileUsage;
-std::string cMMVII_Appli::mDirProfileUsage;
-cParamProfile cMMVII_Appli::mParamProfile;
 std::string cMMVII_Appli::mDirMicMacv2;
 std::string cMMVII_Appli::mVectNameDefSerial;
 std::string cMMVII_Appli::mTaggedNameDefSerial;
 std::string cMMVII_Appli::mMMV1Bin = "mm3d";
 
               // static Accessors
-const std::string & cMMVII_Appli::TmpDirTestMMVII()   {return mTmpDirTestMMVII;}
+const std::string & cMMVII_Appli::TmpDirTestMMVII()
+{
+   //  Created on demand : it lives in the system temporary directory, so it may well
+   //  not exist yet, and only the benches and TestRecall ever need it
+   static bool aFirstCall = true;
+   if (aFirstCall)
+   {
+      aFirstCall = false;
+      CreateDirectories(mTmpDirTestMMVII);
+   }
+   return mTmpDirTestMMVII;
+}
 const std::string & cMMVII_Appli::InputDirTestMMVII() {return mInputDirTestMMVII;}
 const std::string & cMMVII_Appli::TopDirMMVII()       {return mTopDirMMVII;}
 const std::string & cMMVII_Appli::DirBinMMVII()       {return mDirBinMMVII; }
@@ -1702,6 +2063,8 @@ const std::string & cMMVII_Appli::MMV1Bin()           {return mMMV1Bin;}
 
 
 const std::string & cMMVII_Appli::DirRessourcesMMVII()      {return mDirRessourcesMMVII;}
+const std::string & cMMVII_Appli::DirLocalParameters()      {return mDirLocalParameters;}
+
               // Accessors
 const std::string & cMMVII_Appli::DirProject() const  {return mDirProject;}
 int cMMVII_Appli::NbProcAllowed () const {return mNbProcAllowed;}
@@ -1746,7 +2109,7 @@ cParamCallSys  cMMVII_Appli::StrCallMMVII
                   const std::string & aPatInit
                )
 {
-  cParamCallSys aRes(aCom2007);
+  cParamCallSys aRes(aCom2007,false);
   MMVII_INTERNAL_ASSERT_always(&anAObl==&mColStrAObl,"StrCallMMVII use StrObl() !!");
   MMVII_INTERNAL_ASSERT_always(&anAOpt==&mColStrAOpt,"StrCallMMVII use StrOpt() !!");
 
@@ -1762,11 +2125,11 @@ cParamCallSys  cMMVII_Appli::StrCallMMVII
 
    // Theoretically we can create the command  (dealing with unik msTheAppli before !) and check
    // the parameters, but it will be done in the call so maybe it's not worth the price ?
-  
+
    // aComGlob += aCom2007.Name() + " ";
    aRes.AddArgs(aCom2007.Name());
 
-   
+
    // Add mandatory args
    int aK=0;
    for (const auto & aStr : anAObl.V())
@@ -1859,7 +2222,7 @@ std::list<cParamCallSys>  cMMVII_Appli::ListStrCallMMVII
                         )
 {
     std::list<cParamCallSys> aRes;
-     
+
     int aKthCall=0;
     for (const auto & aVal : aLVals)
     {
@@ -1926,7 +2289,7 @@ int  cMMVII_Appli::ExeOnePackComParal(const std::list<cParamCallSys> & aLCom,boo
 {
    if (aLCom.empty()) return EXIT_SUCCESS;
    std::string aNameMk = "MkFile_" + mPrefixNameAppli ;
- 
+
    std::string aName  = NameFileLog(false);
    {
       cMMVII_Ofs  aOfs(aName, eFileModeOut::AppendText);
@@ -2091,9 +2454,9 @@ cParamCallSys cMMVII_Appli::CommandOfMain() const
     return aRes;
 }
 
-std::vector<std::string>  cMMVII_Appli::Samples() const
+std::vector<cOneHelpSampleCmp>  cMMVII_Appli::Samples() const
 {
-   return std::vector<std::string>();
+    return {};
 }
 
 bool IsInit(const void * anAdr)
@@ -2106,6 +2469,43 @@ int  cMMVII_Appli::ExeOnParsedBox()
     MMVII_INTERNAL_ERROR("Call to undefined method ExeOnParsedBox()");
     return EXIT_FAILURE;
 }
+
+/* ******************************************************* */
+/*                                                         */
+/*                    cOneHelpSampleCmp                    */
+/*                                                         */
+/* ******************************************************* */
+
+
+cOneHelpSampleCmp::cOneHelpSampleCmp(const std::string & aCmd) :
+    cOneHelpSampleCmp(aCmd,{})
+{
+}
+
+cOneHelpSampleCmp::cOneHelpSampleCmp(const std::string & aCmd,const std::vector<std::string> & aVComs) :
+    mIsHeader    (false),
+    mCmd (aCmd),
+    mVComs (aVComs)
+{
+}
+
+cOneHelpSampleCmp cOneHelpSampleCmp::Header(const std::string & aCom)
+{
+    cOneHelpSampleCmp aRes(aCom);
+    aRes.mIsHeader = true;
+    return aRes;
+}
+
+
+/*
+cOneHelpSampleCmp::cOneHelpSampleCmp(bool IsHeader,const std::string & aCmd) :
+    cOneHelpSampleCmp(aCmd,{})
+
+{
+    mIsHeader = IsHeader;
+}
+*/
+
 
 };
 

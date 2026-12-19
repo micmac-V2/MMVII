@@ -39,7 +39,8 @@ class  cGlobCalculMetaDataProject;
 class  cBA_Topo;
 class  cBA_GCP;
 class  cDataSolOriTriplet;
-class  cStaticLidar;
+class  cTLS;
+class  cMMVII_BundleAdj;
 
 /**  helper for cPixelDomain, as the cPixelDomain must be serialisable we must separate the
  * minimal data for description, with def contructor from the more "sophisticated" object  */
@@ -54,17 +55,31 @@ class cDataPixelDomain
            cPt2di     mSz;
 };
 
+/*
+class cTagByPtrPixDom
+{
+   public :
+      cTagByPtrPixDom() {}
+};
 
+*/
 /**  base-class  4 definition of validity domaine in image space  */
 class cPixelDomain :  public cDataBoundedSet<tREAL8,2>
 {
         public :
-                cPixelDomain(cDataPixelDomain *);
+              //  cPixelDomain(cDataPixelDomain *);
+               ///(const cNewDataPixelDomain *,cTagByPtrPixDom);
+               cPixelDomain(const cDataPixelDomain &);
+               cPixelDomain(const cPt2di  & aSz);
+
+
                 const cPt2di & Sz() const;
                 // probably to virtualize later
                 tREAL8 DegreeVisibility(const cPt2dr & aP) const;
         private :
-                cDataPixelDomain * mDPD;
+               // cDataPixelDomain * mDPD;
+                cDataPixelDomain   mDPD;
+
 };
 
 
@@ -91,6 +106,21 @@ class cSensorImage  :   public cObj2DelAtEnd,
 
           /// create a sensor in a new coordinate system, default error
           virtual cSensorImage * SensorChangSys(const std::string & aDir, cChangeSysCo &) const ;
+          /// New sensor (caller owns it) for the crop [aP0,aP0+aSz) of this image : pixel P of the crop
+          /// has the ground geometry of pixel P+aP0 of this one, so overlapping crops agree. Default : error.
+          virtual cSensorImage * CropSensor(const cPt2di & aP0, const cPt2di & aSz) const;
+
+          /// Create a RPC sensor with an optional resampling map and an optional change of coordinate system map.
+          /// (Use nullptr to indicate that no map is provided).
+          /// aZintv specifies the Z interval needed for RPC. If none (std::nullopt) is given, the sensor must have a defined Z interval
+          cSensorImage * GenerateSensorRPC(const cDataInvertibleMapping<tREAL8,2>* aResampleMap,
+                                           const cDataInvertibleMapping<tREAL8,3>* aChSysCoMap,
+                                           bool XYisLonLat = true,
+                                           std::optional<std::string> aNameIm  = std::nullopt,
+                                           std::optional<cPt2dr> aZIntv = std::nullopt
+                                          ) const;
+
+          virtual void FixPtPxLoopAroundPP(cPt2dr &aPtPx) const; ///< fix ambiguity for 360 deg sensors
 
           virtual const cPixelDomain & PixelDomain() const = 0;
           const cPt2di & Sz() const;
@@ -175,6 +205,11 @@ class cSensorImage  :   public cObj2DelAtEnd,
          /// 2d & 3d are visible
          bool PairIsVisible(const cPair2D3D &) const  ;
 
+         virtual void FixLoopPixelsInImage(std::vector<cPt2dr> &aVPtInOut) const;
+         virtual void FixLoopPixelsInImage(cPt2dr &aPtInOut) const;  ///< when having a point in a looping image
+         virtual void FixLoopPixelsResiduals(cPt2dr &aResPx) const;  ///< when searching for a residual (difference between two points) in a looping image
+         virtual void FixLoopBundle(cPt2dr &aPtBundle) const;
+
          // =================   Generation of points & correspondance   ===========================
 
          /// return a set point regulary sampled (+/-) on sensor, take care of frontier, default is as simple grid
@@ -213,8 +248,8 @@ class cSensorImage  :   public cObj2DelAtEnd,
 
          // --------------------   Method for computing center of projection, or approximation  --------------------
         
-         ///  For stenope camera return center, for other best approx
-         virtual cPt3dr  PseudoCenterOfProj() const = 0;
+         ///  For stenope camera return center, for other best approx, defaut value by bundle intersect
+         virtual cPt3dr  PseudoCenterOfProj() const ;
          ///  For stenope camera return center, for other nullptr, default return null ptr, its not a stenope
          virtual const cPt3dr * CenterOfPC() const ;
 
@@ -265,6 +300,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
          cDataGenUnTypedIm<2> & LoadImage();
          /// Was the image already loaded
          bool ImageIsLoaded() const;
+         const cDataGenUnTypedIm<2> * GetGenImage() const;
          /// Accesors  to
          //  cDataGenUnTypedIm<2> & GetImage();
 
@@ -276,6 +312,8 @@ class cSensorImage  :   public cObj2DelAtEnd,
                             tREAL8 * aMaxPaxTrsv = nullptr
                        ) const;
 
+         /// Show (debug) information to StdOut
+         virtual void Show() const;
      private :
           cSensorImage(const cSensorImage &) = delete;
 
@@ -291,6 +329,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
      cDataGenUnTypedIm<2> *                         mImage; ///< By default nullptr,
      bool                                           mOwnsImage; ///< Do we have to delete the image
 };
+
 
 
 
@@ -345,8 +384,12 @@ class cMetaDataImage
           cPt2dr  PPPixel(bool SVP=false) const;
           //  generate an identifier specific to data
           std::string InternalCalibGeomIdent() const;
+          bool Has_InternalCalibGeomIdent() const;
 
-          cMetaDataImage(const std::string & aDir,const std::string & aNameIm,const cGlobCalculMetaDataProject * aCalc);
+
+          cMetaDataImage(const std::string & aDir,const std::string & aNameIm,
+                         const cGlobCalculMetaDataProject * aCalc,
+                         const cExifData &);
           cMetaDataImage();
       private :
 
@@ -396,6 +439,9 @@ class cDirsPhProj : public cMemCheck
 {
      public :
 
+         /// Name used in optional arg like  InOri/OutOri
+          static std::string DefNameArgOpt(eTA2007,bool isIn);
+
           cDirsPhProj(eTA2007 aMode,cPhotogrammetricProject & aPhp);
           void Finish();
 
@@ -403,9 +449,21 @@ class cDirsPhProj : public cMemCheck
           tPtrArg2007     ArgDirInMand(const std::string & aMes="");
           tPtrArg2007     ArgDirInMand(const std::string & aMes,std::string * aDest) ;
           /// Input Orientation as optional paramaters
-          tPtrArg2007     ArgDirInOpt(const std::string & aNameVar="",const std::string & aMesg="",bool WithHDV=false) ;
+          tPtrArg2007     ArgDirInOpt
+                          (
+                                const std::string & aNameVar="",
+                                const std::string & aMesg="",
+                                const std::vector<tSemA2007>& = {}
+                          ) ;
 
-          tPtrArg2007  ArgDirInputOptWithDef(const std::string & aDef,const std::string & aNameVar="",const std::string & aMesg="") ;
+          tPtrArg2007  ArgDirInputOptWithDef
+                       (
+                              const std::string & aDef,
+                              const std::string & aNameVar="",
+                              const std::string & aMesg="",
+                              const std::vector<tSemA2007>& = {}
+
+                       ) ;
                                                                             //
           /// Output Orientation as mandatory paramaters
           tPtrArg2007     ArgDirOutMand(const std::string & aMes="");
@@ -415,25 +473,40 @@ class cDirsPhProj : public cMemCheck
           tPtrArg2007  ArgDirOutOptWithDef(const std::string & aDef,const std::string & aNameVar="",const std::string & aMesg="") ;
 
 
+          /// Name of standard folder like Full DirIn, allow to construct w/o PhProj
+          static std::string StdDirOfType(eTA2007,const std::string & aPrefix);
+
+
           void  SetDirIn(const std::string&) ; ///< Modifier, use in case many out params were saved in a xml,like with MeshImageDevlp
+          void  SetFullDirIn(const std::string & aFullDirIn); ///< Modifier, use in case we want to use external ori dir
           void  SetDirInIfNoInit(const std::string&) ; ///< do it only if not init in argopt
           const std::string & DirIn() const;   ///< Accessor
           const std::string & DirOut() const;   ///< Accessor
           const std::string & FullDirIn() const;   ///< Accessor
           const std::string & FullDirOut() const;   ///< Accessor
           const std::string & FullDirInOut(bool In) const;   ///< Facility FullDirIn/FullDirInOut
+          const std::string & DirInOut(bool In) const;   ///< Facility DirIn/lDirInOut
+
+          std::string ComputeFullDir(const std::string& aDirIn) const;
+
 
           const std::string & DirLocOfMode() const;   ///< Accessor
+
+
 
           void SetDirOut(const std::string & aDirOut); ///< Modifier, for example to have defaut value to input
           bool  DirInIsInit() const;  ///< Was initialized and not set to NONE
           bool  DirInIsNONE() const;  ///< Was initialized && Set to NONE
           bool  DirOutIsInit() const;
+          bool  DirIsInit(bool isIn) const;
           void  AssertDirInIsInit() const;
           void  AssertDirOutIsInit() const;
           bool CheckDirExists(bool In, bool DoError=false) const;
 
           void SetDirOutInIfNotInit(); ///< If Dir Out is not init, set it to same value than In
+
+          void SetAllowDirInEmpty();
+          eTA2007 Mode() const; ///< Accessor
      private :
           cDirsPhProj(const cDirsPhProj &) = delete;
 
@@ -449,6 +522,9 @@ class cDirsPhProj : public cMemCheck
           std::string               mFullDirIn;
           std::string               mFullDirOut;
           bool                      mPurgeOut;
+
+          // Allow special case where we allow empty dir in, like creation of bloc
+          bool                      mAllowDirInEmpty;
 };
 
 
@@ -526,7 +602,7 @@ class cPhotogrammetricProject : public cIPhProj
           const std::string & TaggedNameDefSerial() const; /// short to Appli.Nam...
           const std::string & VectNameDefSerial() const; /// short to Appli.Nam...
           cDirsPhProj &   DPOrient(); ///< Accessor
-      cDirsPhProj &   DPOriTriplets(); ///< Accessor
+         cDirsPhProj &   DPOriTriplets(); ///< Accessor
           cDirsPhProj &   DPRadiomData(); ///< Accessor
           cDirsPhProj &   DPRadiomModel(); ///< Accessor
           cDirsPhProj &   DPMeshDev(); ///< Accessor
@@ -537,16 +613,16 @@ class cPhotogrammetricProject : public cIPhProj
           cDirsPhProj &   DPTieP();    ///<  Accessor
           cDirsPhProj &   DPMulTieP();    ///<  Accessor
           cDirsPhProj &   DPBlockInstr();    ///<  Accessor  // RIGIDBLOC
-          cDirsPhProj &   DPRigBloc();    ///<  Accessor  // RIGIDBLOC
-          cDirsPhProj &   DPClinoMeters();    ///<  Accessor  // RIGIDBLOC
+        //  cDirsPhProj &   DPRigBloc();    ///<  Accessor  // RIGIDBLOC
+        //  cDirsPhProj &   DPClinoMeters();    ///<  Accessor  // RIGIDBLOC
           cDirsPhProj &   DPTopoMes();    ///<  Accessor  // TOPO
           cDirsPhProj &   DPMeasuresClino();    ///<  Accessor  // RIGIDBLOC
-      cDirsPhProj &   DPStaticLidar();    ///<  Accessor  // STATIC LIDAR
+      cDirsPhProj &   DPTLS();    ///<  Accessor  // TLS
       cDirsPhProj &   DPOriRel() ;    ///<  Accessor
 
                                     
           const cDirsPhProj &   DPOrient() const; ///< Accessor
-      const cDirsPhProj &   DPOriTriplets() const; ///< Accessor
+          const cDirsPhProj &   DPOriTriplets() const; ///< Accessor
           const cDirsPhProj &   DPRadiomData() const; ///< Accessor
           const cDirsPhProj &   DPRadiomModel() const; ///< Accessor
           const cDirsPhProj &   DPMeshDev() const; ///< Accessor
@@ -557,13 +633,23 @@ class cPhotogrammetricProject : public cIPhProj
           const cDirsPhProj &   DPTieP() const;    ///<  Accessor
           const cDirsPhProj &   DPMulTieP() const;    ///<  Accessor
           const cDirsPhProj &   DPBlockInstr()const;    ///<  Accessor
-          const cDirsPhProj &   DPRigBloc() const;    ///<  Accessor
-          const cDirsPhProj &   DPClinoMeters() const;    ///<  Accessor
+         //  const cDirsPhProj &   DPRigBloc() const;    ///<  Accessor
+          // const cDirsPhProj &   DPClinoMeters() const;    ///<  Accessor
           const cDirsPhProj &   DPTopoMes() const;    ///<  Accessor
           const cDirsPhProj &   DPMeasuresClino() const;    ///<  Accessor
-          const cDirsPhProj &   DPStaticLidar() const;    ///<  Accessor
+          const cDirsPhProj &   DPTLS() const;    ///<  Accessor
 
           const cDirsPhProj &   DPOriRel() const;    ///<  Accessor
+
+          /// Return all the DP that can be used as tiep
+          std::vector<const cDirsPhProj *> AllDpTieP() const;
+          std::vector< cDirsPhProj *> AllDpTieP() ;   
+
+          bool AtLeastOneTiePModeIsInit() const;
+          /// Check exit TieP or MutTieP or ObjMesInstr ...
+          void AssertAtLeastOneTiePModeIsInit() const;
+
+          cCollecSpecArg2007 & AddAllDpTieP( cCollecSpecArg2007 &) ;
 
           // Sometime we need several dir of the same type, like "ReportPoseCmp", or RefPose in bundle
           cDirsPhProj * NewDPIn(eTA2007 aType,const std::string & aDirIn);
@@ -571,11 +657,17 @@ class cPhotogrammetricProject : public cIPhProj
           const std::string &   DirPhp() const;   ///< Accessor
           const std::string &   DirVisu() const;   ///< Accessor
           const std::string &   DirVisuAppli() const;   ///< Accessor
+          const std::string &   DirSimul() const;   ///< Accessor
+          const std::string &   DirSimulAppli() const;   ///< Accessor
+
+          ///         If we want to create a subdir inside the visu, to have visu splited
+          void SetVisuSubDir(const std::string &);
           const std::string &   DirSysCo() const;   ///< Accessor
-      const std::string &   DirStaticLidarRasters() const;   ///< Accessor
+      const std::string &   DirTLSRasters() const;   ///< Accessor
           tPtrArg2007           ArgChSys(bool DefaultUndefined=false);
           /// To fix the "cur" sys co, its In,Out, or InOut, if both and diff use ArgChSys
           tPtrArg2007           ArgSysCo();
+
 
           //===================================================================
           //==================   ORIENTATION      =============================
@@ -587,6 +679,7 @@ class cPhotogrammetricProject : public cIPhProj
           void SaveSensor(const cSensorImage &) const override; ///< Save camera using OutPut-orientation
           void SaveCamPC(const cSensorCamPC &) const override; ///< Save camera using OutPut-orientation
           void SaveCalibPC(const  cPerspCamIntrCalib & aCalib) const override;  ///< Save calibration using  OutPut-orientation
+          void SaveSensorIntermediate(const cSensorImage &, int aNumIter) const; ///< export of ori from current iteration
 
           cSensorCamPC * ReadCamPC(const std::string &,bool ToDeleteAutom,bool SVP=false) const override; ///< Create Camera using Input orientation
           cSensorCamPC * ReadCamPC(const cDirsPhProj&,const std::string &,bool ToDeleteAutom,bool SVP=false) const; ///< Create Camera using Input orientation
@@ -597,7 +690,8 @@ class cPhotogrammetricProject : public cIPhProj
 
 
           /// Load a sensor, try different type (will add RPC , and others ?) use autom delete (dont need to delete it)
-          void ReadSensor(const std::string &NameIm,cSensorImage* &,cSensorCamPC * &,bool ToDeleteAutom,bool SVP=false) const;
+          /// aReadData if heavy data reading is needed
+          void ReadSensor(const std::string &NameIm, cSensorImage* &, cSensorCamPC * &, bool ToDeleteAutom, bool SVP=false) const;
 
           /// return the generic sensor, use autom delete (dont need to delete it)
           cSensorImage* ReadSensor(const std::string  &aNameIm,bool ToDeleteAutom,bool SVP=false) const override;
@@ -615,6 +709,9 @@ class cPhotogrammetricProject : public cIPhProj
           cPerspCamIntrCalib *  InternalCalibFromImage(const std::string &aNameIm) const override;
           ///  compute the standard name of calibration before reading it
           cPerspCamIntrCalib *  InternalCalibFromStdName (const std::string aNameIm,bool isRemanent=true) const override;
+          /// Idem "InternalCalibFromStdName" but dont use default folder
+          cPerspCamIntrCalib *  InternalCalibFromFolderStdName (const std::string & aNameFolder,const std::string aNameIm,bool isRemanent=true) const ;
+
 
       /// compute the calibration from the name of the file
       cPerspCamIntrCalib *  InternalCalibFromStdNameCalib (const std::string aNameIm,bool isRemanent=true) const;
@@ -625,7 +722,7 @@ class cPhotogrammetricProject : public cIPhProj
     //===================================================================
     //void SaveTriplets(const cTripletSet&,bool useXmlraterThanDmp=true) const;
     //cTripletSet * ReadTriplets() const;
-      std::vector<cDataSolOriTriplet> ReadAllTriplets(const std::vector<std::string>& aVImages) const;
+      std::vector<cDataSolOriTriplet> ReadAllTriplets(const std::vector<std::string>& aVImages,bool OkEmpty=false,bool isIn=true) const;
     //===================================================================
     //==================   RELATIVE ORIENTATION    ======================
     //===================================================================
@@ -648,6 +745,8 @@ class cPhotogrammetricProject : public cIPhProj
     std::string OriRel_NameAllTripletsOf1Image(const std::string&aNameIm1,bool isIn, std::string aPost="") const;
     /// Name of file where the "5" (or any) virtual tie point are saved
     std::string OriRel_NameVirtualTieP(const std::string& aNameIm,bool isIn) const;
+    /// Name of file where the triplets selected (by coverage) from the pairs of 1 image are saved, for merge by the driver
+    std::string OriRel_NameSelecTripletsOf1Image(const std::string& aNameIm,bool isIn) const;
     /// Name of file for all pairs of 1 image (only pairs, not orientation)
     std::string OriRel_OrientAllTripletsOf1Image(const std::string&aNameIm1,bool isIn, std::string aPost="") const;
          //===================================================================
@@ -721,7 +820,8 @@ class cPhotogrammetricProject : public cIPhProj
           void LoadImFromFolder(const std::string & aFolder, cSetMesGndPt&, cMes2DDirInfo *aMesDirInfo, const std::string & aNameIm,
                                 cSensorImage * =nullptr, bool SVP=false) const;
 
-          void SaveGCP3D(const cSetMesGnd3D&aMGCP3D, const std::string &aDefaultOutName="", bool aDoAddCurSysCo=false) const; // default out name for measures without cMes3DDirInfo
+          void SaveGCP3D(const cSetMesGnd3D&aMGCP3D, const std::string &aDefaultOutName="",
+                         bool aDoAddCurSysCo=false, cMMVII_BundleAdj * aBA = nullptr) const; // default out name for measures without cMes3DDirInfo
           cSetMesGnd3D LoadGCP3DFromFolder(const std::string &) const;
           cSetMesGnd3D LoadGCP3D() const;
 
@@ -773,6 +873,10 @@ class cPhotogrammetricProject : public cIPhProj
           const cElemCamDataBase * GetCamFromNameCam(const std::string& aNameCam,bool SVP=false) const;
 
 
+          std::string DirCamDataBase(eTypeDBCam) ;
+          std::string FileCamDataBase(eTypeDBCam) ;
+
+
          //===================================================================
          //==================   HOMOLOGOUS Points  ===========================
          //===================================================================
@@ -788,6 +892,11 @@ class cPhotogrammetricProject : public cIPhProj
              const std::string & aNameIm1 ,
              const std::string & aNameIm2,const std::string & aDir="") const;
              //  const std::string & aNameIm2,const std::string & aDir="",bool SVP=false) const;
+
+         bool GenReadHomol (cSetHomogCpleIm &,std::string  aNameIm1 ,std::string  aNameIm2,
+                            const std::string & aDirIn = ""
+                ) const;
+
 
          std::string NameTiePIn(const std::string & aNameIm1,const std::string & aNameIm2,const std::string & aDir="") const;
 
@@ -812,6 +921,15 @@ class cPhotogrammetricProject : public cIPhProj
          std::string  MulTiePDirIn() const override;  ///< Returns DPMulTieP().DirIn()
          bool HasNbMinMultiTiePoints(const std::string & aNameIm,size_t aNbMin,bool AcceptNoDirIn =false) const;
 
+
+        // WithSensor = Maybe  -> read if exist, null ptr else
+         cComputeMergeMulTieP * AllocStdFromMTP(const std::vector<std::string> &aVNames,
+                                     bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                               );
+         cComputeMergeMulTieP * AllocStdFromMTPFromFolder(const std::string& aFolder,const std::vector<std::string> &aVNames,
+                                     bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                               );
+
          //===================================================================
          //==================    Coord Sys           =========================
          //===================================================================
@@ -830,7 +948,7 @@ class cPhotogrammetricProject : public cIPhProj
          cChangeSysCo ChangSysCo(const std::string aS1,const std::string aS2) const;
 
                   //  ======== [1]  Sysco saved in "MMVII-PhgrProj/Ori/"  or "MMVII-PhgrProj/PointsMeasure//"
-         std::string  NameCurSysCo(const cDirsPhProj &,bool IsIn) const;
+         std::string NameCurSysCo(const cDirsPhProj &, bool SVP=false, bool IsIn=true) const;
          tPtrSysCo  CurSysCo(const cDirsPhProj &,bool SVP=false, bool IsIn=true) const;
          tPtrSysCo  CurSysCoOri(bool SVP=false, bool IsIn=true) const;
          tPtrSysCo  CurSysCoGCP(bool SVP=false, bool IsIn=true) const;
@@ -854,10 +972,13 @@ class cPhotogrammetricProject : public cIPhProj
          /// If ChSys.Target() is not init, set it to RTL, considering center is expressed in SysOrigin
          void InitSysCoRTLIfNotReady(const cPt3dr & aCenter);
 
+         /// Used in cDirsPhProj constructor so that it knows all its dir
+         void AddDirProj(const cDirsPhProj*);
+
          //===================================================================
          //==================   Clinometers           ========================
          //===================================================================
-        
+#if (MAINTAIN_OLD_BLOCK)
          /// Standard name for clino file using DPClinoMeters, in or out
          std::string NameFileClino(const std::string &aNameCam ,bool Input, const std::string aClinoName) const;
          /// Save clinometer calib in santdard out folder of DPClinoMeters
@@ -869,7 +990,7 @@ class cPhotogrammetricProject : public cIPhProj
          cOneCalibClino * GetClino(const cPerspCamIntrCalib &, const std::string aClinoName) const;
          void  ReadGetClino(cOneCalibClino&,const cPerspCamIntrCalib &, const std::string aClinoName) const;
          cCalibSetClino  ReadSetClino(const cPerspCamIntrCalib &, const std::vector<std::string> &aClinoName) const;
-
+#endif
          /// Standard name for file of measures clino
          std::string NameFileMeasuresClino(bool Input,const std::string & aNameFile="" ) const;
          void SaveMeasureClino(const cSetMeasureClino &) const;
@@ -879,19 +1000,20 @@ class cPhotogrammetricProject : public cIPhProj
          //===================================================================
          //==================   Rigid Bloc           =========================
          //===================================================================
-         
+#if (MAINTAIN_OLD_BLOCK)
+
                  // RIGIDBLOC
          std::list<cBlocOfCamera *> ReadBlocCams() const;
          cBlocOfCamera *            ReadUnikBlocCam() const;
          void   SaveBlocCamera(const cBlocOfCamera &) const;
-              
+#endif
+
                //  New formalisation
          std::string   NameRigBoI(const std::string &,bool isIn) const;
          /// read a new bloc from existing name, if SVP and dont exist return block empty, else error
          cIrbCal_Block*  ReadRigBoI(const std::string &,bool SVP=false) const;
          void   SaveRigBoI(const cIrbCal_Block &) const;
-     std::vector<std::string>  ListBlockExisting() const;
-
+         std::vector<std::string>  ListBlockExisting() const;
          //===================================================================
          //==================   Topo Mes           =========================
          //===================================================================
@@ -902,17 +1024,16 @@ class cPhotogrammetricProject : public cIPhProj
 
 
      //===================================================================
-     //==================   Static Lidar         =========================
+     //======================        TLS         =========================
      //===================================================================
 
 
-     cStaticLidar * ReadStaticLidar(const cDirsPhProj & aDP,const std::string &aScanName, bool ToDeleteAutom, bool LoadRasters) const; ///< Create Static Lidar
-     cStaticLidar * ReadStaticLidar(const std::string &aScanName, bool ToDeleteAutom, bool LoadRasters) const; ///< Create Static Lidar
-     std::vector<std::string> GetStaticLidarNames(const std::string &aPatSelect) const; ///< pattern without "Ori-Scan-"
+     cTLS * ReadTLS(const cDirsPhProj & aDP, const std::string &aScanName, bool ToDeleteAutom, bool SVP) const; ///< Create TLS
+     cTLS * ReadTLS(const std::string &aScanName, bool ToDeleteAutom, bool SVP) const; ///< Create TLS
          //==================   Camera Data Base     =========================
 
          void MakeCamDataBase();
-         bool OneTestMakeCamDataBase(const std::string & aDir,cCamDataBase &,bool ForceNew);
+         bool OneTestMakeCamDataBase(const std::string & aDir,cCamDataBase &);
       private :
           cPhotogrammetricProject(const cPhotogrammetricProject &) = delete;
 
@@ -922,11 +1043,18 @@ class cPhotogrammetricProject : public cIPhProj
 
           cMMVII_Appli &  mAppli;
           std::string     mFolderProject;
+          std::vector<const cDirsPhProj*> mAllDir;
+
 
           std::string     mDirPhp;
           std::string     mDirVisu;
-          std::string     mDirVisuAppli;
-      std::string     mDirStaticLidarRasters;
+          std::string     mDirVisuAppliInit;
+          std::string     mDirVisuAppliFinal;
+
+          std::string     mDirSimul;
+          std::string     mDirSimulAppli;
+
+          std::string     mDirTLSRasters;
 
           std::string     mDirSysCo;        /// Folder where are stored System of coordinates
           std::string     mNameCurSysCo;      /// Data where we store the system In Or Out if given in std args
@@ -947,15 +1075,16 @@ class cPhotogrammetricProject : public cIPhProj
           cDirsPhProj     mDPMulTieP;         ///<  For multiple Homologous point
           cDirsPhProj     mDPMetaData;
           cDirsPhProj     mDPBlockInstr;       // RIGIDBLOC
-          cDirsPhProj     mDPRigBloc;         // RIGIDBLOC
-          cDirsPhProj     mDPClinoMeters;      // +-  resulta of clino calib (boresight)
+        // cDirsPhProj     mDPRigBloc;         // RIGIDBLOC
+        //  cDirsPhProj     mDPClinoMeters;      // +-  resulta of clino calib (boresight)
           cDirsPhProj     mDPMeasuresClino;     // measure (angles) of clino
           cDirsPhProj     mDPTopoMes;         // Topo
-          cDirsPhProj     mDPStaticLidar;         // Static Lidar
+          cDirsPhProj     mDPTLS;         // TLS
           cDirsPhProj     mDPOriRel;         // Relative orientation
                           //
 
           std::vector<cDirsPhProj*> mDirAdded;
+
           mutable cGlobCalculMetaDataProject *  mGlobCalcMTD;
 
           cCamDataBase   mCamDataBase;
@@ -963,6 +1092,8 @@ class cPhotogrammetricProject : public cIPhProj
 };
 void SaveAndFilterAttrEll(const cPhotogrammetricProject & aPhp,const cSetMesPtOf1Im &  aSetM,const std::set<std::string> & ToRem);
 
+
+#if (0)
 
 /**  In-memory implementation of cIPhProj.
  *   Calibrations, orientations and homologous points are stored
@@ -1029,6 +1160,7 @@ class cPhotogrammetricProjectMemory : public cIPhProj
         std::map<std::pair<std::string,std::string>, cSetHomogCpleIm>  mHomolMap;
         std::map<std::string, cVecTiePMul>                             mMulTiePMap;
 };
+#endif
 
 
 };

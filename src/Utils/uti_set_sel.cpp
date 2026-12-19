@@ -58,6 +58,25 @@ public:
 namespace MMVII
 {
 
+
+eTriBool  FromStdBool(bool isTrue)
+{
+    return isTrue ? eTriBool::True : eTriBool::False;
+}
+
+bool IsFalse(eTriBool a3B) {return  (a3B== eTriBool::False); }
+bool IsTrue(eTriBool a3B) {return  (a3B== eTriBool::True); }
+
+bool MayBeFalse(eTriBool a3B) {return  ! IsTrue(a3B);}
+bool MayBeTrue(eTriBool a3B) {return  ! IsFalse(a3B);}
+
+
+bool ToStdBool(eTriBool a3B)
+{
+    MMVII_INTERNAL_ASSERT_always(a3B!=eTriBool::Maybe,"Cannot convert Maybe to bool");
+    return  IsTrue(a3B);
+}
+
 static bool TheCmp4Op=false;
 
 template <class Type> const Type & cUnOrderedPair<Type>::Min4OP(const Type & aV1,const Type & aV2)
@@ -389,10 +408,10 @@ std::vector<tElemStrInterv> LireInterv(const std::string & aStr)
          aC++;
       }
 
-      // Split string arround ','
+      // Split string around ','
       std::string a2Str(aC0,aC);
       std::string aStrLow,aStrUp;
-      SplitStringArround(aStrLow,aStrUp,a2Str,',');
+      SplitStringAround(aStrLow,aStrUp,a2Str,',');
 
       aRes.push_back(tElemStrInterv(aStrLow,aLowIncl));
       aRes.push_back(tElemStrInterv(aStrUp,anUpIncl));
@@ -547,7 +566,7 @@ bool  MatchRegex(const std::string& aName,const std::string& aPat)
 
 std::string ReplacePattern(const std::string & aPattern,const std::string & aSubst,const std::string & aString, bool aSVP)
 {
-   //  [4JO]
+   //  [4JO]ReplacePattern
    //  to see  jo why
    //     ReplacePattern(".*","15","toto") -> 1515    ???
    //     ReplacePattern("t.*","15","toto") -> 15    as it should be
@@ -561,6 +580,11 @@ std::string ReplacePattern(const std::string & aPattern,const std::string & aSub
    else
    {
        aRes = std::regex_replace(aString,std::regex(aPattern),aSubst, std::regex_constants::format_no_copy);
+   }
+   // A rather special cas, as apparently Res=="" is a convention for no match, if Subst =="" we must handle it ...
+   if ((aRes=="") && (aSubst==""))
+   {
+       return aRes;
    }
    if ((aRes=="") && !aSVP)
    {

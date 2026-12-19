@@ -227,7 +227,7 @@ class cAppliGenerateEncoding : public cMMVII_Appli
         size_t                mPerCircPerm;
         bool                  mMiror;
         bool                  mOkSelfSym;
-    bool                  mShowSelfSym;
+        bool                  mShowSelfSym;
         bool                  mUseAiconCode;
         cCompEquiCodes  *     mCEC;
         std::vector<cCelCC*>  mVOC;
@@ -250,8 +250,8 @@ cAppliGenerateEncoding::cAppliGenerateEncoding
    cMMVII_Appli   (aVArgs,aSpec),
    mPhProj        (*this),
    mMiror         (false),
-   mOkSelfSym     (true),
-   mShowSelfSym   (false),
+   mOkSelfSym     (false),
+   mShowSelfSym   (true),
    mCEC           (nullptr)
 {
 }
@@ -259,7 +259,7 @@ cAppliGenerateEncoding::cAppliGenerateEncoding
 cCollecSpecArg2007 & cAppliGenerateEncoding::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
     return anArgObl
-           <<   Arg2007(mSpec.mType  ,"Type among enumerated values",{AC_ListVal<eTyCodeTarget>()})
+           <<   Arg2007(mSpec.mType  ,"Type among enumerated values")
            <<   Arg2007(mSpec.mNbBits,"Number of bits for the code")
    ;
 }

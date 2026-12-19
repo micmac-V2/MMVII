@@ -26,7 +26,7 @@ class cExtracVerticalLoc : public cOptDiscScorer<cPt3dr>
          }
 
      private :
-         tREAL8 Score(const cPt3dr& aVert) const override
+         tREAL8 Score(const cPt3dr& aVert,int) const override
          {
              return  mTimeS.ScoreVerticalLoc(aVert,mWeightSigma);
          }
@@ -143,7 +143,7 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
 
         // =============  Methods for individual clino ====================
 
-        tREAL8 Score(const cPt3dr&) const override;
+        tREAL8 Score(const cPt3dr&,int) const override;
 
            /// Calibrate a single clino independantly of others
         void Process1ClinoIndep(int aK);
@@ -159,7 +159,7 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
         /*  If we have 2 clino, forced to be orthogonal, we modelize them with
          *  a rotation R such axe I and J of the rotation are the axes of clino 1 and 2
          */
-        tREAL8 Score(const tRotR&) const override;
+        tREAL8 Score(const tRotR&,int) const override;
 
         /// Calibrate a pair of clino forced to be orthog
         void Process2OrthogClino(const cPt2di &);
@@ -175,13 +175,13 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
 
           // =============  Methods for 1 clino + Vertical ====================
 
-          tREAL8 Score(const tPairPt3dr&) const override;
+          tREAL8 Score(const tPairPt3dr&,int) const override;
           void ProcessVerticalAnd1Clino(int  aKClino);
 
 
         // =============  Methods for 2 orthogonal clino + Vertical ====================
 
-          tREAL8 Score(const tPoseAsPair&) const override;
+          tREAL8 Score(const tPoseAsPair&,int) const override;
           void ProcessVerticalAnd2ClinoOrthog(const cPt2di & aK1K2);
 
 
@@ -264,7 +264,7 @@ cCollecSpecArg2007 & cAppli_BlockInstrInitClino::ArgObl(cCollecSpecArg2007 & anA
 {
      return anArgObl
              <<  Arg2007(mSpecImIn,"Pattern/file for images", {{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}}  )
-              << Arg2007(mDOFTested,"Degree of freedom tested in 2,3,4,5 ",{{eTA2007::ISizeV,"[1,4]"}})
+              << Arg2007(mDOFTested,"Degree of freedom tested in 2 [CinoIndep],3[ClinoOrhog],4[Indep+Vert],5[Orthog+Vert] ",{{eTA2007::ISizeV,"[1,4]"}})
              <<  mPhProj.DPBlockInstr().ArgDirInMand()
              <<  mPhProj.DPOrient().ArgDirInMand()
              <<  mPhProj.DPMeasuresClino().ArgDirInMand()
@@ -279,8 +279,8 @@ cCollecSpecArg2007 & cAppli_BlockInstrInitClino::ArgOpt(cCollecSpecArg2007 & anA
             << AOpt2007(mNbSamp1Cl,"NbSS","Number of sample on the sphere ",{{eTA2007::HDV}})
             << AOpt2007(mNumPoseInstr,"NPI","Num of cams used  for estimate pose of intsrument")
             << AOpt2007(mPairOrthog,"PairOrthog","Pair of orthogonal camera (if reset)")
-            << AOpt2007(mUnitShow,"USA","Unity Show Angles",{AC_ListVal<eTyUnitAngle>(),{eTA2007::HDV}})
-            << AOpt2007(mReSetSigma,"ResetSigma","Do we use sigma",{{eTA2007::HDV}})
+            << AOpt2007(mUnitShow,"USA","Unity Show Angles",{eTA2007::HDV})
+            << AOpt2007(mReSetSigma,"ResetSigma","Do we use sigma",{eTA2007::HDV})
             << AOpt2007(mVertApriori,"Vert0","A priori vertical => we compte both clino & vert")
             << AOpt2007(mNbSVert,"NbSV","Number of sample, when both Orthog & Vert, x=>quat, y=>Spher",{eTA2007::HDV})
     ;
@@ -316,7 +316,7 @@ cRes_ClinoInit & cAppli_BlockInstrInitClino::Result(const std::string& aName)
     //=====================================================================
 
 
-tREAL8  cAppli_BlockInstrInitClino::Score(const tPoseAsPair& aPair) const
+tREAL8  cAppli_BlockInstrInitClino::Score(const tPoseAsPair& aPair,int) const
 {
     mBlock->SetVerticalCste(VUnit(aPair.first));
     return Score2OthogClino(aPair.second);
@@ -353,7 +353,7 @@ void cAppli_BlockInstrInitClino::ProcessVerticalAnd2ClinoOrthog(const cPt2di & a
     //=====================================================================
 
 
-tREAL8  cAppli_BlockInstrInitClino::Score(const tPairPt3dr& aPair) const
+tREAL8  cAppli_BlockInstrInitClino::Score(const tPairPt3dr& aPair,int) const
 {
     mBlock->SetVerticalCste(VUnit(aPair.first));
     return Score1Clino(aPair.second,mKCurClino);
@@ -388,7 +388,7 @@ tREAL8 cAppli_BlockInstrInitClino::Score2OthogClino(const tRotR& aR) const
         return (aRes1+aRes2)/2.0;
 }
 
-tREAL8 cAppli_BlockInstrInitClino::Score(const tRotR& aR) const
+tREAL8 cAppli_BlockInstrInitClino::Score(const tRotR& aR,int) const
 {
         return Score2OthogClino(aR);
 }
@@ -421,7 +421,7 @@ tREAL8 cAppli_BlockInstrInitClino::Score1Clino(const cPt3dr& aDir,size_t aKClino
         return mBlock->ScoreDirClino(aDir,aKClino);
 }
 
-tREAL8 cAppli_BlockInstrInitClino::Score(const cPt3dr& aDir) const
+tREAL8 cAppli_BlockInstrInitClino::Score(const cPt3dr& aDir,int) const
 {
     return Score1Clino(aDir,mKCurClino);
 }

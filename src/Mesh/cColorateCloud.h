@@ -78,7 +78,7 @@ class cCamOrthoC  :  public  cSensorImage
 
     private :
        cOrthoProj         mProj;
-       cDataPixelDomain   mDataPixDom;
+       //cDataPixelDomain   mDataPixDom;
        cPixelDomain       mPixelDomain;
 };
 
@@ -98,6 +98,21 @@ class cResImagesPPC
 };
 
 
+class cDemiConeVert
+{
+   public :
+        /// Builds axis + demi-cone angle directly from a camera's pose+calib, valid for off-center/cropped PP
+        cDemiConeVert(const cSensorCamPC & aCam);
+        bool  Inside(const cPt3dr &) const;
+   private :
+        cPt3dr mC;
+        cPt3dr mOptAxis;
+        tREAL8 mTgt2;
+
+};
+
+
+
 class cProjPointCloud
 {
      public :
@@ -115,10 +130,13 @@ class cProjPointCloud
                     tREAL8 aSurResol,
                     const cSensorImage &,
                     tREAL8 aW,
-                    bool ModeImage,
+                    bool  isModeImage,
+                    eModeImaDepth  aMode,
                     const std::string& aMsg,
                     bool  ShowMsg,
-                    bool  ExportIm
+                    bool  ExportIm,
+                    const cDemiConeVert * aPresel= nullptr ///< Presel to avoid most visb test (for accelerate)
+
               );
          
          cResImagesPPC ProcessImage(tREAL8 aSurResol,const cSensorImage &);

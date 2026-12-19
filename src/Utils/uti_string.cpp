@@ -14,6 +14,7 @@
 
 
 #include <filesystem>
+#include <system_error>
 
 #include "MMVII_Sys.h"
 #include "MMVII_util.h"
@@ -26,6 +27,109 @@ namespace fs=std::filesystem;
 
 namespace MMVII
 {
+
+namespace Claude_Format {
+
+/*  Prompt :
+ *    (1) une fonction C++  std::strinf F(double F,int aNb) pour transfomer un double F en un chaine de caractère
+ *      ayant exactement Nb . Si le resultat est trop court la completion de fait par des blanc avant,
+ *      ....
+ *
+ *     (2) Ok, mais je souhait enlever les 0 inutile et avoir plutot des blanc "42.000" => "    42",  "42.1000" => "    42.1"
+ */
+
+#include <string>
+#include <cstdio>
+#include <cmath>
+
+// Enlève les zéros inutiles en fin de mantisse : "42.1000" -> "42.1", "42.000" -> "42"
+static std::string StripZeros(const std::string& aS)
+{
+    // Sépare l'éventuel exposant ("1.500e+08" -> "1.500" + "e+08")
+    size_t aPosE = aS.find_first_of("eE");
+    std::string aMant = (aPosE == std::string::npos) ? aS : aS.substr(0, aPosE);
+    std::string aExp  = (aPosE == std::string::npos) ? "" : aS.substr(aPosE);
+
+    if (aMant.find('.') != std::string::npos)
+    {
+        size_t aLast = aMant.find_last_not_of('0');
+        aMant.erase(aLast + 1);
+        if (!aMant.empty() && aMant.back() == '.')
+            aMant.pop_back();
+    }
+    return aMant + aExp;
+}
+
+static std::string FormatC(const char* aFmt, int aPrec, double aVal)
+{
+    char aBuf[512];
+    std::snprintf(aBuf, sizeof(aBuf), aFmt, aPrec, aVal);
+    return std::string(aBuf);
+}
+
+std::string FixDig(double aVal, int aNb)
+{
+    if (aNb <= 0)
+        return "";
+
+    std::string aRes;
+
+    if (std::isfinite(aVal))
+    {
+        // 1) Notation fixe : max de décimales qui tient dans aNb, puis nettoyage des 0
+        if (std::fabs(aVal) < 1e100)
+        {
+            for (int aDec = aNb; aDec >= 0; aDec--)
+            {
+                std::string aS = FormatC("%.*f", aDec, aVal);
+                if ((int)aS.size() <= aNb)
+                {
+                    // Refuse un résultat qui écrase une valeur non nulle en 0
+                    if ((aVal != 0.0) && (std::stod(aS) == 0.0))
+                        break;
+                    aRes = StripZeros(aS);
+                    break;
+                }
+            }
+        }
+
+        // 2) Notation scientifique si la notation fixe n'a pas convenu
+        if (aRes.empty())
+        {
+            for (int aDec = aNb; aDec >= 0; aDec--)
+            {
+                std::string aS = FormatC("%.*e", aDec, aVal);
+                if ((int)aS.size() <= aNb)
+                {
+                    aRes = StripZeros(aS);
+                    break;
+                }
+            }
+        }
+    }
+    else
+    {
+        aRes = std::isnan(aVal) ? "nan" : (aVal > 0 ? "inf" : "-inf");
+        if ((int)aRes.size() > aNb)
+            aRes.clear();
+    }
+
+    // 3) Rien ne tient
+    if (aRes.empty())
+        return std::string(aNb, '*');
+
+    // 4) Complétion par des blancs à gauche
+    return std::string(aNb - aRes.size(), ' ') + aRes;
+}
+
+
+}; //  namespace Claude_Format
+
+std::string ClaudeToFixDigit(double aVal, int aNb)
+{
+   return Claude_Format::FixDig(aVal,aNb);
+}
+
 
 std::vector<std::string >  AddPostFix(const std::vector<std::string>  & aV,const std::string  & aPost)
 {
@@ -138,7 +242,7 @@ std::vector<std::string>  SplitString(const std::string & aStr,const std::string
 }
 
 
-void  SplitStringArround(std::string & aBefore,std::string & aAfter,const std::string & aStr,char aCharSep,bool SVP,bool PrivPref)
+void  SplitStringAround(std::string & aBefore,std::string & aAfter,const std::string & aStr,char aCharSep,bool SVP,bool PrivPref)
 {
     std::string aStrSep(1,aCharSep);
     std::vector<std::string> aVStr;
@@ -158,7 +262,7 @@ void  SplitStringArround(std::string & aBefore,std::string & aAfter,const std::s
        MMVII_INTERNAL_ASSERT_always
        (
             false,
-              std::string("Cannot split string just in two arround [")+aCharSep
+              std::string("Cannot split string just in two around [")+aCharSep
             + std::string("] nb got=") + ToS(int(aVStr.size()))
             + std::string(" ,input=" ) + aStr
        );
@@ -197,7 +301,7 @@ void  SplitStringArround(std::string & aBefore,std::string & aAfter,const std::s
 std::string Prefix(const std::string & aStr,char aSep,bool SVP,bool PrivPref)
 {
     std::string aBefore,aAfter;
-    SplitStringArround(aBefore,aAfter,aStr,aSep,SVP,PrivPref);
+    SplitStringAround(aBefore,aAfter,aStr,aSep,SVP,PrivPref);
     return aBefore;
 }
 
@@ -209,7 +313,7 @@ std::string LastPrefix(const std::string & aStr,char aSep)
 std::string Postfix(const std::string & aStr,char aSep,bool SVP,bool PrivPref)
 {
     std::string aBefore,aAfter;
-    SplitStringArround(aBefore,aAfter,aStr,aSep,SVP,PrivPref);
+    SplitStringAround(aBefore,aAfter,aStr,aSep,SVP,PrivPref);
     return aAfter;
 }
 
@@ -454,47 +558,57 @@ void SkipWhite(const char * & aC)
 }
 
 
-bool CreateDirectories(const std::string & aDir,bool SVP)
+bool CreateDirectories(const std::string & aDir,bool aSVP)
 {
-    bool Ok = fs::create_directories(aDir);
+    //  The error_code overload is required : the throwing overload raises a std::filesystem_error
+    //  which nobody catches, so a failure would terminate the process through std::terminate,
+    //  bypassing the MMVII error handler, even when aSVP asked for failure to be accepted.
+    //    - if directory is created, return true, aEc is clear
+    //    - if directory is not created because already existing, return false, aEc is clear
+    //    - if directory is not created because of an error, return false and aEc is set
+    std::error_code aEc;
+    fs::create_directories(aDir,aEc);
 
-    if ((! Ok) && (!SVP))
+    if (aEc && (!aSVP))
     {
-        // There is something I dont understand with std::filesystem on error with create_directories,
-        // for me it works but it return false, to solve later ....
-        // Ch. M.: My understanrdfing is :
-        //   - if directory is created, return true
-        //   - if directory not created because already existing, return false
-        //   - if directory not created because of error, exception is throwed
-        //          (use create_directories(aDir, errorCode) to have the noexcept version)
-        if (ExistFile(aDir))
-        {
-            MMVII_INTERNAL_ASSERT_Unresolved(false,"Cannot create directory for arg " + aDir);
-        }
-        else
-        {
-            MMVII_UserError(eTyUEr::eCreateDir,"Cannot create directory for arg " + aDir);
-        }
+        MMVII_UserError(eTyUEr::eCreateDir,"Cannot create directory for arg " + aDir + " : " + aEc.message());
     }
-    return Ok;
+    return ! aEc;
 }
 
-bool RemoveRecurs(const  std::string & aDir,bool ReMkDir,bool SVP)
+bool RemoveRecurs(const  std::string & aDir,bool ReMkDir,bool aSVP)
 {
-    fs::remove_all(aDir);
+    //  The error_code overload is required, for the same reason as in CreateDirectories
+    std::error_code aEc;
+    fs::remove_all(aDir,aEc);   //  a non existing directory is not an error
+
+    MMVII_INTERNAL_ASSERT_User
+    (
+         (!aEc) || aSVP,
+         eTyUEr::eRemoveFile,
+         "Cannot remove recursively directory for arg " + aDir + " : " + aEc.message()
+    );
     if (ReMkDir)
     {
-        bool aRes = CreateDirectories(aDir,SVP);
+        bool aRes = CreateDirectories(aDir,aSVP);
         return aRes;
     }
-    return true;
+    return ! aEc;
 }
 
-bool RemoveFile(const  std::string & aFile,bool SVP)
+bool RemoveFile(const  std::string & aFile,bool aSVP)
 {
-   bool Ok = fs::remove(aFile);
-   MMVII_INTERNAL_ASSERT_User(  Ok||SVP  , eTyUEr::eRemoveFile,"Cannot remove file for arg " + aFile);
-   return Ok;
+   //  The error_code overload is required, for the same reason as in CreateDirectories
+   std::error_code aEc;
+   fs::remove(aFile,aEc);   //  a non existing file is not an error : it just has nothing to remove
+
+   MMVII_INTERNAL_ASSERT_User
+   (
+        (!aEc) || aSVP,
+        eTyUEr::eRemoveFile,
+        "Cannot remove file for arg " + aFile + " : " + aEc.message()
+   );
+   return ! aEc;
 }
 
 /** remove a pattern of file */
@@ -547,16 +661,16 @@ void ActionDir(const std::string & aName,eModeCreateDir aMode)
       break;
 
       case eModeCreateDir::CreateIfNew :
-           CreateDirectories(aName,false);
+           CreateDirectories(aName);
       break;
 
       case eModeCreateDir::CreatePurge :
-           RemoveRecurs(aName,true,false);
+           RemoveRecurs(aName,true);
       break;
 
       case eModeCreateDir::ErrorIfExist :
            MMVII_INTERNAL_ASSERT_strong(!ExistFile(aName),"File was not expected to exist:" + aName);
-           CreateDirectories(aName,false);
+           CreateDirectories(aName);
       break;
 
       case eModeCreateDir::eNbVals : break;  // Because warning
@@ -595,6 +709,10 @@ read_symlink
 std::filesystem::path
 */
 
+static std::string ToS(const std::filesystem::path& aLink2Create)
+{
+    return std::string(aLink2Create.generic_string());
+}
 
 void CreateLink(const std::filesystem::path & aFileTarget,const std::filesystem::path& aLink2Create,bool fileMustExist)
 {
@@ -604,23 +722,43 @@ void CreateLink(const std::filesystem::path & aFileTarget,const std::filesystem:
         std::filesystem::path aPrevTarget  = std::filesystem::read_symlink(aLink2Create);
         if (aPrevTarget == aFileTarget)
         {
-            MMVII_USER_WARNING("Link already exist pointing to same file :" + aLink2Create.native() + "->" + aFileTarget.native() );
+            MMVII_USER_WARNING
+            (
+                 std::string("Link already exist pointing to same file :") + ToS(aLink2Create)
+               + std::string("->") + ToS(aFileTarget)
+            );
         }
         else
         {
              MMVII_USER_WARNING
              (
-                  "Link already exist pointing to diff file, do noting remove before :"
-                + aLink2Create.native() + "->" +  aPrevTarget.native() + "/" + aFileTarget.native()
+                std::string( "Link already exist pointing to diff file, do noting remove before :")
+                + ToS(aLink2Create) + std::string("->") +  ToS(aPrevTarget) + std::string("/") + ToS(aFileTarget)
              );
         }
         return;
     }
     if (fileMustExist)
     {
-        MMVII_INTERNAL_ASSERT_always(ExistFile(aFileTarget),"File "+aFileTarget.native() + " dont exist in CreateLink");
+        MMVII_INTERNAL_ASSERT_always
+        (
+            ExistFile(ToS(aFileTarget)),
+            std::string("File ")+ToS(aFileTarget) + std::string(" dont exist in CreateLink")
+        );
     }
-    std::filesystem::create_symlink(aFileTarget,aLink2Create);
+
+    std::error_code anErrorCode ;
+    std::filesystem::create_symlink(aFileTarget,aLink2Create,anErrorCode);
+
+    // StdOut() << "EROORCODE " << anErrorCode.value() << " " << EXIT_SUCCESS << "\n";
+    if ( anErrorCode.value() != EXIT_SUCCESS)
+    {
+         if (TheSYS==eSYS::Windows)
+         {
+             StdOut() << "\n\n   ****** FOR WINDOW SYMBLOLIC LINK REQUIRE ADMIN or DEVELOPPER PRIVILEGE; ask BILL WHY !!!\n\n";
+         }
+         MMVII_UnclasseUsEr("Cannot create required symbolic link");
+    }
 }
 
     /* =========================================== */

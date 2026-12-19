@@ -27,16 +27,16 @@ cMes2DDirInfo* cMes2DDirInfo::addMes2DDirInfo(cBA_GCP &aBA_GCP, const std::strin
 /*                cMes3DDirInfo                                     */
 /* -------------------------------------------------------------- */
 
-cMes3DDirInfo::cMes3DDirInfo (const std::string &aDirNameIn, const std::string &aDirNameOut, tREAL8 aSGlob) :
-    mDirNameIn(aDirNameIn), mDirNameOut(aDirNameOut), mSGlob(aSGlob)
+cMes3DDirInfo::cMes3DDirInfo (const std::string &aDirNameIn, const std::string &aDirNameOut, tREAL8 aSGlob, bool aDoExportSigmas) :
+    mDirNameIn(aDirNameIn), mDirNameOut(aDirNameOut), mSGlob(aSGlob), mDoExportSigmas(aDoExportSigmas)
 {
 
 }
 
 cMes3DDirInfo* cMes3DDirInfo::addMes3DDirInfo(cBA_GCP &aBA_GCP, const std::string & aDirNameIn,
-                                        const std::string & aDirNameOut, tREAL8 aSGlob)
+                                              const std::string & aDirNameOut, tREAL8 aSGlob, bool aDoExportSigmas)
 {
-    aBA_GCP.mAllMes3DDirInfo.push_back(new cMes3DDirInfo(aDirNameIn,aDirNameOut, aSGlob));
+    aBA_GCP.mAllMes3DDirInfo.push_back(new cMes3DDirInfo(aDirNameIn,aDirNameOut, aSGlob, aDoExportSigmas));
     return aBA_GCP.mAllMes3DDirInfo.back();
 }
 
@@ -57,13 +57,14 @@ cBA_GCP::~cBA_GCP()
 
 void cBA_GCP::AddGCP3D(cMes3DDirInfo * aMesDirInfo, cSetMesGnd3D &aSetMesGnd3D, bool verbose)
 {
+    mDoComputeGCP_UC_UK |= aMesDirInfo->mDoExportSigmas;
     mMesGCP.AddMes3D(aSetMesGnd3D, aMesDirInfo);
 }
 
 
-void cBA_GCP::AddMes2D(cSetMesPtOf1Im &aSetMesIm, cMes2DDirInfo *aMesDirInfo, cSensorImage* cSensorImage, eLevelCheck OnNonExistP)
+void cBA_GCP::AddMes2D(cSetMesPtOf1Im &aSetMesIm, cMes2DDirInfo *aMesDirInfo, cSensorImage* aSensorImage, eLevelCheck OnNonExistP)
 {
-    mMesGCP.AddMes2D(aSetMesIm, aMesDirInfo, cSensorImage, OnNonExistP);
+    mMesGCP.AddMes2D(aSetMesIm, aSensorImage, aMesDirInfo, OnNonExistP);
 }
 
 /* -------------------------------------------------------------- */
@@ -90,7 +91,7 @@ void cMMVII_BundleAdj::InitItereGCP()
 {
     for (const auto & aGCP : mGCP.getMesGCP().MesGCP())
     {
-        if (aGCP.mMesDirInfo->mSGlob>0)
+        if ((!aGCP.mMesDirInfo) || (aGCP.mMesDirInfo->mSGlob>0))
         {
             cPt3dr_UK * aPtrUK = new cPt3dr_UK(aGCP.mPt,aGCP.mNamePt);
             mGCP.mGCP_UK.push_back(aPtrUK);
@@ -114,8 +115,10 @@ void cMMVII_BundleAdj::OneItere_GCP()
     const std::vector<cMultipleImPt> & aVMesIm  = aSet.MesImOfPt() ;
     const std::vector<cSensorImage*> & aVSens   = aSet.VSens() ;
 
-    cWeightAv<tREAL8,tREAL8> aWeightedSqRes;
-    cWeightAv<tREAL8,tREAL8> aUW_SqRes;
+    cWeightAv<tREAL8,tREAL8> aWeightedSqRes;   // Weighted Residual for 2D reproj of point with their initial coord
+    cWeightAv<tREAL8,tREAL8> aWeightedSqResDist; // Residual of distance for Lidar Case
+    cWeightAv<tREAL8,tREAL8> aUW_SqRes;          // Un-weighted residual
+    cWeightAv<tREAL8,tREAL8> aUW_NewGCPSqRes;
 
     // StdOut() << "GCP " << aVMesGCP.size() << " " << aVMesIm.size() << " " << aVSens.size() << std::endl;
 
@@ -123,8 +126,8 @@ void cMMVII_BundleAdj::OneItere_GCP()
 
 
     int aNbGCPVis = 0;
-    int aAvgVis = 0;
-    int aAvgNonVis = 0;
+    int aNbVisib = 0;
+    [[maybe_unused]] int aAvgNonVis = 0; // supress the print , see if we maintain
     if (aNbGCP!=0)
     {
         aNewGCP = aSet; //copy
@@ -148,22 +151,43 @@ void cMMVII_BundleAdj::OneItere_GCP()
     //  Parse all GCP
     for (size_t aKp=0 ; aKp < aNbGCP ; aKp++)
     {
-        const tREAL8 & aSigmaGCP              = aVMesGCP.at(aKp).mMesDirInfo->mSGlob;
+        tREAL8  aSigmaGCP              = aVMesGCP.at(aKp).mMesDirInfo->mSGlob;
         //   W>0  obs is an unknown "like others"
         //   W=0 , obs is fix , use schurr subst and fix the variables
         //   W<0 , obs is substitued
         bool  aGcpUk = (aSigmaGCP>0);  // are GCP unknowns
+        cPt3dr  aPtSigmas = aVMesGCP.at(aKp).SigmasXYZ();
+
+        // MPD=>JMM  If one of the coord is 0 the div by sigma will be complicated ...
+        if (MinAbsCoord(aPtSigmas)==0)
+        {
+            // So far so good, it's just a fixed GCP
+            if (IsNull(aPtSigmas))
+            {
+                aSigmaGCP = 0;
+            }
+            else
+            {
+                // More complicated case, we should process separately each coord, but I am lazy today ...
+                MMVII_USER_WARNING("found sigma null for some coords, but not all ...");
+                aPtSigmas = cPt3dr::PCste(Norm2(aPtSigmas/3.0));
+            }
+        }
+
         bool  aGcpFix = (aSigmaGCP==0);  // is GCP just an obervation
         //  Three temporary unknowns for x-y-z of the 3d point
         std::vector<int> aVIndFix = (aGcpFix ? aVIndGround : std::vector<int>());
 
         const cPt3dr & aPGr = aVMesGCP.at(aKp).mPt;
-        const cPt3dr & aPtSigmas = aVMesGCP.at(aKp).SigmasXYZ();
+       // const cPt3dr & aPtSigmas = aVMesGCP.at(aKp).SigmasXYZ();
         cPt3dr_UK * aPtrGcpUk =  aGcpUk ? aGCP_UK[aKp] : nullptr;
+
+
         cSetIORSNL_SameTmp<tREAL8>  aStrSubst(aPGr.ToStdVector(),aVIndFix);
 
         const std::vector<cPt2dr> & aVPIm  = aVMesIm.at(aKp).VMeasures();
         const std::vector<int> &  aVIndIm  = aVMesIm.at(aKp).VImages();
+        const std::vector<tOptPairR> & aVDistWithSigma  = aVMesIm.at(aKp).VDistWithSigmas();
 
         int aNbImVis  = 0;
         // Parse all image having a measure with this GCP
@@ -173,6 +197,7 @@ void cMMVII_BundleAdj::OneItere_GCP()
             int aIndIm = aVIndIm.at(aKIm);
             cSensorImage * aSens = aVSens.at(aIndIm);
             const cPt2dr & aPIm = aVPIm.at(aKIm);
+            auto & aDistWithSigma = aVDistWithSigma.at(aKIm);
             //StdOut() << "aSensaSensaSens " << aSens->NameImage() << " " << aVIndIm << "\n";
 
             // compute indexe of unknown, if GCp are !UK we have fix index for temporary
@@ -195,28 +220,80 @@ void cMMVII_BundleAdj::OneItere_GCP()
             // Do something only if GCP is visible
             if (aSens->IsVisibleOnImFrame(aPIm) && (aSens->IsVisible(aPGr)))
             {
-                aNbImVis++;
+                //cPt2dr aPtGrProjected = aSens->Ground2Image(aPGr);  ///TODO : l'un ou l'autre
+                //aSens->FixPtPxLoopAroundPP(aPtGrProjected); // be in the same case as aPIm
                 cPt2dr aResidual = aPIm - aSens->Ground2Image(aPGr);
+                if (!aResidual.IsValid())
+                    continue;
+                aSens->FixLoopPixelsResiduals(aResidual);
                 tREAL8 aWeightImage =   aGCPIm_Weighter.SingleWOfResidual(aResidual);
-                aWeightedSqRes.Add(aWeightImage,SqN2(aResidual));
-                aUW_SqRes.Add(1.0,SqN2(aResidual));
-                cCalculator<double> * anEqColin =  aSens->GetEqColinearity();
+
+                cResidualWeighterExplicit<tREAL8> aWeighter(true, {aWeightImage, aWeightImage});
+                if (aWeightImage==0)
+                    continue; // eliminated
+
+                cCalculator<double> * anEqColin = nullptr;
+
                 // the "obs" are made of 2 point and, possibily, current rotation (for PC cams)
                 std::vector<double> aVObs = aPIm.ToStdVector();
 
-                aSens->PushOwnObsColinearity(aVObs,aPGr);
+                // will use dist only if this is as cTLS and we have a distance in mesInstr
+                cTLS * aTLS = dynamic_cast<cTLS*>(aSens);
+                if (aTLS)
+                {
+                    // compute error between precise projection and simple projection
+                    // because formula uses simple projection for derivation
+                    // that is not correct due to approx internal calib
+                    cPt2dr aGCPImPrecise = aTLS->Ground2Image(aPGr);
+                    if (!aGCPImPrecise.IsValid())
+                        continue;
+                    cPt2dr aGCPImApprox = aTLS->cSensorCamPC::Ground2Image(aPGr);
+                    if (!aGCPImPrecise.IsValid())
+                        continue;
+                    cPt2dr aErrProj = aGCPImPrecise-aGCPImApprox;
+                    aSens->FixLoopPixelsResiduals(aErrProj);
+                    //std::cout<<" diff "<<aGCPImPrecise<<" "<<aGCPImApprox<<" -> "<<aErrProj<<"\n";
+                    aErrProj.PushInStdVector(aVObs);
+                }
+
+                if (!aDistWithSigma.has_value())
+                    aTLS = nullptr;
+                anEqColin = aTLS ? aTLS->GetEqColinearityDist() : aSens->GetEqColinearity();
+
+                if (!aTLS)
+                    aSens->PushOwnObsColinearity(aVObs,aPGr);
+                else
+                {
+                    aWeighter.addSigma(aDistWithSigma.value().second);
+                    tREAL4 aMesDistance = aDistWithSigma.value().first;
+                    if (aMesDistance == 0.)
+                        continue; // eliminated, even if 2D may be used...
+                    aTLS->PushOwnObsColinearityDistance(aVObs,aMesDistance);
+                    aWeightedSqResDist.Add(aTLS->Sigma(),Square(aMesDistance-Norm2(aPGr-aTLS->Center())));
+                }
+
+                // obs is validated
+                aNbImVis++;
+                aWeightedSqRes.Add(aWeightImage,SqN2(aResidual));
+                aUW_SqRes.Add(1.0,SqN2(aResidual));
+
+                if (aPtrGcpUk)
+                {
+                    cPt2dr aResNew = aPIm - aSens->Ground2Image(aPtrGcpUk->Pt());
+                    aUW_NewGCPSqRes.Add(1.0,SqN2(aResNew));
+                }
 
                 if (aGcpUk)  // Case Uknown, we just add the equation
                 {
-                    mSys->R_CalcAndAddObs(anEqColin,aVIndGlob,aVObs,aWeightImage);
+                    mSys->R_CalcAndAddObs(anEqColin,aVIndGlob,aVObs,aWeighter);
                 }
                 else  // Case to subst by schur compl,we accumulate in aStrSubst
                 {
-                    mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeightImage);
+                    mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeighter);
                 }
             }
         }
-        aAvgVis += aNbImVis;
+        aNbVisib += aNbImVis;
         aAvgNonVis += aVPIm.size() -aNbImVis;
         aNbGCPVis += (aNbImVis !=0);
 
@@ -227,7 +304,11 @@ void cMMVII_BundleAdj::OneItere_GCP()
 
         cPt3dr aWeightGroundXYZ(1., 1., 1.);
         if (!aGcpFix)
+        {
+            //  MPD=>JMM : here is the problem
+            // StdOut() << "SIGMAS " << aSigmaGCP << " " << aPtSigmas << "\n";
             aWeightGroundXYZ = DivCByC( {1., 1., 1.}, Square(aSigmaGCP)* MulCByC(aPtSigmas,aPtSigmas));
+        }
 
         if (! aGcpUk) // case  subst,  we now can make schurr commpl and subst aSigmaGCP<=0
         {
@@ -238,7 +319,7 @@ void cMMVII_BundleAdj::OneItere_GCP()
                     aStrSubst.AddFixCurVarTmp(aVIndGround[i],aWeightGroundXYZ[i]);
                 }
             }
-            mSys->R_AddObsWithTmpUK(aStrSubst);  // finnaly add obs accummulated
+            mSys->R_AddObsWithTmpUK(aStrSubst,mCurLVMParam);  // finnaly add obs accummulated
         }
         else  // aSigmaGCP >0
         {
@@ -256,13 +337,23 @@ void cMMVII_BundleAdj::OneItere_GCP()
 
     if (mVerbose && (aNbGCP!=0))
     {
-
+        // ---------- Print residual on 2D-Proj of GGP ------
         if (aWeightedSqRes.Nb()!=0)
-            StdOut() << "  WeightedGcp=" << std::sqrt(aWeightedSqRes.Average())
-                     << " UWGcp=" << std::sqrt(aUW_SqRes.Average()) ; // getchar();
-        StdOut() << " PropVis1Im=" << aNbGCPVis /double(aNbGCP)
-                 << " AvgVis=" << aAvgVis/double(aNbGCP)
-                 << " NonVis=" << aAvgNonVis/double(aNbGCP)
+            StdOut() << Color::argument << " *[GCP], coord-3D init: " << Color::end
+                     << Color::descr << " Weighted=" << Color::end <<  std::sqrt(aWeightedSqRes.Average())
+                     << Color::descr  << "  Un-Weigthed=" << Color::end  << std::sqrt(aUW_SqRes.Average()) ;
+
+        if (aUW_NewGCPSqRes.Nb() !=0)
+            StdOut()  << Color::argument << " coord-3D new : " << Color::end
+                    << Color::descr  << "  UW=" << Color::end  << std::sqrt(aUW_NewGCPSqRes.Average()) ;
+
+        // For LIDAR print 3D resisdual
+        if (aWeightedSqResDist.Nb()>0)
+            StdOut()   << Color::descr << "  ResDist="  << Color::end << std::sqrt(aWeightedSqResDist.Average());
+        // F
+        StdOut()  << Color::descr << "  PropVis1Im="  << Color::end << aNbGCPVis /double(aNbGCP)
+                  << Color::descr  << "  Avg vis/GCP=" << Color::end <<  aNbVisib/double(aNbGCP)
+                //  << "  Mes used="<<aAvgVis<<" / not used="<<aAvgNonVis
         ;
         StdOut() << std::endl;
     }
@@ -271,7 +362,7 @@ void cMMVII_BundleAdj::OneItere_GCP()
 
 void cMMVII_BundleAdj::Save_newGCP3D()
 {
-    mPhProj->SaveGCP3D(mGCP.mNewGCP.ExtractSetGCP("NewGCP"), "", true);
+    mPhProj->SaveGCP3D(mGCP.mNewGCP.ExtractSetGCP("NewGCP"), "", true, this);
 }
 
     /* ---------------------------------------- */

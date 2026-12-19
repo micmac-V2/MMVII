@@ -32,38 +32,45 @@ class cComputeMergeMulTieP;
 class cMes2DDirInfo;
 class cMes3DDirInfo;
 
+// optional GCP distance and its sigma
+typedef std::optional<std::pair<tREAL4,tREAL4>>  tOptPairR;
+
 
 /** class for representing  a 3D point paired with it 2d image projection */
 
 struct  cPair2D3D
 {
      public :
-          cPair2D3D(const cPt2dr &,const cPt3dr &);
+          cPair2D3D(const cPt2dr &,const cPt3dr &, const tOptPairR &aOptDist={});
+
+         cPair2D3D();
+
           cPt2dr mP2;
           cPt3dr mP3;
+          tOptPairR mOptDist;
 };
+void AddData(const  cAuxAr2007 & anAux, cPair2D3D  &  aPair);
 
 /** A cPair2D3D + a Weight */
 struct  cWeightedPair2D3D : public cPair2D3D
 {
      public :
-          cWeightedPair2D3D(const cPair2D3D&,double aWeight=1.0);
-          cWeightedPair2D3D(const cPt2dr&,const cPt3dr&,double aWeight=1.0);
+          cWeightedPair2D3D(const cPair2D3D&, double aWeight=1.0, const tOptPairR &aOptDist={});
+          cWeightedPair2D3D(const cPt2dr&,const cPt3dr&,double aWeight=1.0, const tOptPairR &aOptDist={});
 
           double mWeight;
 };
-
 
 
 /**  class for representing  set of pairs 2-3  */
 struct cSet2D3D : public cMemCheck
 {
      public :
-         typedef cWeightedPair2D3D                tPair;
+         typedef cWeightedPair2D3D    tPair;
          typedef std::vector<tPair>   tCont2D3D;
 
          void AddPair(const tPair &);
-         void AddPair(const cPt2dr&,const cPt3dr&,double aWeight=1.0);
+         void AddPair(const cPt2dr&, const cPt3dr&, double aWeight=1.0, const tOptPairR &aOptDist={});
 
          const tCont2D3D &  Pairs() const;
           tCont2D3D &  Pairs() ;
@@ -92,7 +99,8 @@ class cMesIm1Pt
         cPt2dr            mPt;
         std::string       mNamePt;
         cArray<tREAL4,3>  mSigma2;  //< xx xy yy
-        cMes2DDirInfo* mMesDirInfo; //< to recover dir in name and weighter
+        tOptPairR         mDistWithSigma;
+        cMes2DDirInfo*    mMesDirInfo; //< to recover dir in name and weighter
 };
 void AddData(const  cAuxAr2007 & anAux,cMesIm1Pt & aGCPMI);
 
@@ -195,6 +203,7 @@ class cSetMesGnd3D : public cMemCheck
           std::string StdNameFile() const;
 
           const std::vector<cMes1Gnd3D> &   Measures() const;  ///< Accessor
+          std::vector<cMes1Gnd3D> &   Measures();  ///< Accessor
           static  const std::string ThePrefixFiles;
           // return null ptr if not found
           const cMes1Gnd3D * GetAdrMeasureOfNamePt(const std::string& aName,bool SVP=false) const;
@@ -218,20 +227,25 @@ class cMultipleImPt
     cMultipleImPt(int aNum3DP);   ///< Cstr, num of GCP of -1 for tie point
 
     /// Add One image measurement, 4 now WithSigma must be false
-    void Add(const cMesIm1Pt & ,int aNumIm, cMes2DDirInfo *aMesDirInfo);
+    void Add(const cMesIm1Pt & , int aNumIm, cMes2DDirInfo *aMesDirInfo);
 
     ///  Return if any the point of one image
     const cPt2dr * PtOfIm(int) const;
 
+    ///  Return distance for point of one image
+    tOptPairR PtDistOfIm(int aIndIm) const;
+
     const std::vector<cPt2dr> & VMeasures() const;  ///< Accessor
     const std::vector<int>    & VImages()   const;  ///< Accessor
-    const std::vector<cMes2DDirInfo*> & VMesDirInfo() const { return mVMesDirInfo; }  ///< Accessor
+    const std::vector<cMes2DDirInfo*> & VMesDirInfo() const;  ///< Accessor
+    const std::vector<tOptPairR> & VDistWithSigmas() const; ///< Accessor
     int NumPt() const;
 private :
     int                             mNumPt; // Num of Point used as identifier
     std::vector<cPt2dr>             mVMeasures;
     std::vector<cMes2DDirInfo*>     mVMesDirInfo;
     std::vector<int>                mVImages;
+    std::vector<tOptPairR>          mVDistWithSigmas;
 };
 
 
@@ -251,7 +265,7 @@ class cSetMesGndPt : public cMemCheck
             /// For a single GCP (called by AddMes3D)
             void Add1GCP(const cMes1Gnd3D &);
             ///  Add mesure on 1 images, close the possibility for further call to AddMes3D
-            void AddMes2D(const cSetMesPtOf1Im &, cMes2DDirInfo * aMesDirInfo=nullptr, cSensorImage* =nullptr, eLevelCheck OnNonExistP=eLevelCheck::Warning);
+            void AddMes2D(const cSetMesPtOf1Im &, cSensorImage *, cMes2DDirInfo * aMesDirInfo=nullptr, eLevelCheck OnNonExistP=eLevelCheck::Warning);
 
             /// return a set of mesure as 2d/3d corresp : if SVP accept image absent and returns empty
             void ExtractMes1Im(cSet2D3D&,const std::string &aNameIm,bool SVP=false) const;
@@ -266,7 +280,7 @@ class cSetMesGndPt : public cMemCheck
 
             /// suppress mMesGCP & mMesIm with no images measure (eventually can give higher threshold)
             cSetMesGndPt * FilterNonEmptyMeasure(int NbMeasureMin=1) const;
-            int GetNbImMesForPoint(const std::string & aGCPName, bool SVP=false) const;
+            int GetNbImMesForPoint(const std::string & aGCPName, bool SVP=false) const; ///< Number of observations : 2 for 2D, 1 for dist
 
             const cSetMesPtOf1Im  & MesImInitOfName(const std::string &) const;
 
@@ -308,6 +322,7 @@ class cHomogCpleIm
            cPt2dr  mP2;
            const cPt2dr & Pt(bool First) const {return First ? mP1 : mP2;}
 
+           void Swap(); // Swap P1/P2
            void AddData(const  cAuxAr2007 & anAux);
 };
 void AddData(const  cAuxAr2007 & anAux,cHomogCpleIm &);
@@ -327,6 +342,8 @@ class cSetHomogCpleIm
         std::vector<cHomogCpleIm> & SetH() ;
 
         void Add(const cHomogCpleIm &);
+        void Add(const cSetHomogCpleIm &);
+
         /** When we want to use Set Measure Images like Hom (WARN: dont merge when points with
          *  same coodinates already exist, this woul be longer : and another function to write if needed) */
         void AddPairSet(const cSetMesPtOf1Im&,const cSetMesPtOf1Im&);
@@ -341,6 +358,8 @@ class cSetHomogCpleIm
 
         cSetHomogCpleIm  SelectRandom(int aNb) const;
         cSetHomogCpleIm  SelectOnSpatialCriteria(int aNb) const;
+
+         void Swap(); // Swap all cple
 
       private :
         std::vector<cHomogCpleIm>  mSetH;
@@ -407,6 +426,8 @@ class   cVecTiePMul
       public :
           cVecTiePMul(const std::string & = "" );
 
+          void SortId(bool WithWarnIfNotSorted);
+
           std::string           mNameIm;
           std::vector<cTiePMul> mVecTPM;
 };
@@ -420,6 +441,7 @@ class cVal1ConfTPM
         std::vector<double>  mVPZ;     // optional, if mVPIm are bundles, the Z correponds to the 3rd coordinate
         std::vector<int>     mVIdPts;    // optionnal, done when construct from point +id
         std::vector<cPt3dr>  mVPGround;  // optionnal, done when used whith camera
+        std::vector<bool>    mVHasPG;    // optionnal, add with Pose-Complete, becaus not all config have points
 };
 
 class cPMulGCPIm
@@ -434,7 +456,7 @@ class cPMulGCPIm
 
 typedef std::pair<const std::vector<int>,cVal1ConfTPM>  tPairTiePMult;
 typedef std::map<tConfigIm,cVal1ConfTPM>  tMapTiePMult;
-
+typedef  std::list<std::pair<size_t,tPairTiePMult*>> tIndImTiePM;
 
 inline const std::vector<int> & Config(const tPairTiePMult & aPair) {return aPair.first;}
 inline const cVal1ConfTPM     & Val(const tPairTiePMult & aPair)    {return aPair.second;}
@@ -442,9 +464,15 @@ inline cVal1ConfTPM     & Val(tPairTiePMult & aPair)    {return aPair.second;}
 
 size_t NbPtsMul(const tPairTiePMult &) ;
 size_t Multiplicity(const tPairTiePMult&);
-cPt3dr BundleInter(const tPairTiePMult &,size_t aKPts,const std::vector<cSensorImage *> &);
-void   MakePGround(tPairTiePMult &,const std::vector<cSensorImage *>&);
+cPt2dr  KthPt(const tPairTiePMult & aPair, int aKIm,int aKPt);
+
+/// If aVDistAdd!=0, the distance PGroun/Sensor are added, 4 now work only with stenope camera => 2 improve, if Ang<Min no val
+std::optional<cPt3dr> BundleInter(const tPairTiePMult &,size_t aKPts,const std::vector<cSensorImage *> &,std::vector<tREAL8>* aVDistAdd=nullptr,tREAL8 aAngMin=-1);
+// Compute the 3d points of each
+void   MakePGroundOf1Pair(tPairTiePMult &,const std::vector<cSensorImage *>&,std::vector<tREAL8>* aVDistAdd=nullptr,tREAL8 aAngMin=-1);
 void   MakePGroundFromBundles(tPairTiePMult &,const std::vector<cSensorImage *> &);
+
+std::vector<cSensorImage *> VSIOfConf(const std::vector<cSensorImage *> & aVSI,const tConfigIm & aVInd);
 
 
 /**   This class store multiple homologous point,
@@ -461,9 +489,14 @@ class cComputeMergeMulTieP : public cMemCheck
         (
              const  std::vector<std::string> & aVNames,
              cInterfImportHom * =nullptr,
+             eTriBool  WithSensor =  eTriBool::False,
              cIPhProj*  aPhP = nullptr,
              bool WithImageIndex = false
         );
+
+        void SetSensor(int aKIm,cSensorImage*,bool UpDatePGround = false,tREAL8 anAngMin=-1);
+        void SetSensor(const  std::string & aNameIm,cSensorImage*,bool UpDatePGround = false,tREAL8 anAngMin=-1);
+
 
         size_t NbPtsTot() const;
 
@@ -499,10 +532,16 @@ class cComputeMergeMulTieP : public cMemCheck
         //  comptactify each of the point vector
         void Shrink() ;
 
-        const std::vector<std::list<std::pair<size_t,tPairTiePMult*>>> & IndexeOfImages()  const;
+        const std::vector<tIndImTiePM> & IndexesOfImages()  const;
+        const tIndImTiePM & IndexeOf1Image(size_t) const;
+         tIndImTiePM & IndexeOf1Image(size_t) ;
+
         void SetImageIndexe();
         /// compute the Ground coordinates
-        void SetPGround();
+        void SetPGround(tREAL8 aAngMin=-1);
+
+        void MakePGroundOf1Image(int aKIm,tREAL8 anAngMin = -1.0);
+        void MakePGroundOf1Image(const std::string & aNameIm,tREAL8 anAngMin = -1.0);
      private  :
         t2MapStrInt                            mDicoNames;
         // std::vector<std::string>               mVNames;    /// Vector of names of images
@@ -511,6 +550,7 @@ class cComputeMergeMulTieP : public cMemCheck
         /** Usefull if we need to recover for one image the configuration it belongs to, for image K
          *  mImageIndexes[K] will contain all its configuration + the number it has in this config*/
         std::vector<std::list<std::pair<size_t,tPairTiePMult*>>> mImageIndexes;
+         eTriBool  mWithSensor;
 };
 
 /** Class for parsing tiepoint & gcp identically as generating cPMulGCPIm */
@@ -543,7 +583,7 @@ cComputeMergeMulTieP * AllocStdFromMTP
                             const std::vector<std::string> & aVNames,
                             cPhotogrammetricProject & aPhProj,
                             bool  WithPtIndex,
-                            bool  WithSensor,
+                            eTriBool  WithSensor, //  Maybe  -> read if exist, null ptr else
                             bool  WithImageIndexe
                       );
 cComputeMergeMulTieP * AllocStdFromMTPFromFolder
@@ -552,7 +592,7 @@ cComputeMergeMulTieP * AllocStdFromMTPFromFolder
                             const std::vector<std::string> & aVNames,
                             cIPhProj & aPhProj,
                             bool  WithPtIndex,
-                            bool  WithSensor,
+                            eTriBool  WithSensor,
                             bool  WithImageIndexe
                       );
 

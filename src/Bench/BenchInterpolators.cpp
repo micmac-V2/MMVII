@@ -1,4 +1,5 @@
 #include "MMVII_Interpolators.h"
+#include "MMVII_Mappings.h"
 
 namespace MMVII
 {
@@ -324,13 +325,92 @@ void BenchIntrinsiqMMVIIInterpol(const cInterpolator1D & anInt,tREAL8 anExp)
 
 void Bench_cMultiScaledInterpolator();
 
+/**  Test the registry of interpolators : each declared interpolator must be allocatable from
+ *  the example values of its own specification, and the names it publishes must be re-readable.
+ *  Being driven by the registry, this test covers any interpolator added later.
+ */
+void Bench_InterpolRegistry()
+{
+     for (const auto & aSpec : cInterpolSpec::VecAll())
+     {
+         //  the expression of this interpolator : its name, the example value of each of its
+         //  parameters, and, when it wraps another one, an arbitrary leaf to be wrapped
+         std::vector<std::string> aVNames {aSpec->Name()};
+         for (const auto & aParam : aSpec->Params())
+             aVNames.push_back(aParam.mExample);
+         if (aSpec->HasSubInterpol())
+         {
+             aVNames.push_back(cCubicInterpolator::TheNameInterpol);
+             aVNames.push_back("-0.5");
+         }
+
+         cInterpolator1D * anInt = cInterpolator1D::AllocFromNames(aVNames);
+         MMVII_INTERNAL_ASSERT_bench(anInt!=nullptr,"Interpol registry : allocation of " + aSpec->Name());
+         MMVII_INTERNAL_ASSERT_bench(anInt->SzKernel()>0,"Interpol registry : kernel size of " + aSpec->Name());
+
+         //  VNames() is the textual form of the interpolator, it must give back the same object
+         cInterpolator1D * aReRead = cInterpolator1D::AllocFromNames(anInt->VNames());
+         MMVII_INTERNAL_ASSERT_bench(aReRead->VNames()==anInt->VNames(),
+                                     "Interpol registry : names round trip of " + aSpec->Name());
+         MMVII_INTERNAL_ASSERT_bench(std::abs(aReRead->Weight(0.3)-anInt->Weight(0.3))<1e-8,
+                                     "Interpol registry : weight round trip of " + aSpec->Name());
+         delete aReRead;
+         delete anInt;
+     }
+}
+
+/** A constant integer image resampled by a partition-of-unity interpolator must stay constant:
+ *  the interpolated value is only within float noise of the constant, so the integer storage must round. */
+template <class Type> static void TplBench_ResampleConstantIm(int aVal)
+{
+     cIm2D<Type> anIm(cPt2di(60,60),nullptr,eModeInitImage::eMIA_Null);
+     for (const auto & aPix : anIm.DIm())
+         anIm.DIm().SetV(aPix,aVal);
+
+     // translation by a non integer vector, its inverse is the opposite translation
+     cInvertMappingFromElem<cHomot2D<tREAL8>> aMap(cHomot2D<tREAL8>(cPt2dr(0.37,0.21),1.0));
+     const cPixBox<2> aBox(cPt2di(15,15),cPt2di(40,40));
+
+     const std::vector<std::vector<std::string>> aVVNames {{"Linear"},{"Cubic","-0.5"},{"Tabul","1000","SinCApod","5","5"}};
+     for (const auto & aVNames : aVVNames)
+     {
+         const std::string aName = aVNames.at(0) + (aVNames.size()>1 ? "," + aVNames.at(1) : "");
+         std::unique_ptr<cInterpolator1D> anInterp(cInterpolator1D::AllocFromNames(aVNames));
+
+         // value of the interpolation itself, before any storage
+         tREAL8 aMaxDif = 0;
+         for (int aK=0 ; aK<100 ; aK++)
+         {
+             cPt2dr aP(RandInInterval(20.0,40.0),RandInInterval(20.0,40.0));
+             aMaxDif = std::max(aMaxDif,std::abs(anIm.DIm().ClipedGetValueInterpol(*anInterp,aP,0.0,nullptr)-aVal));
+         }
+         MMVII_INTERNAL_ASSERT_bench(aMaxDif<1e-6,"Resample constant im : interpolated value not constant, " + aName + " dev=" + ToStr(aMaxDif));
+
+         // after storage in the integer image
+         std::unique_ptr<cDataGenUnTypedIm<2>> aRes(anIm.DIm().AllocReSampleGen(*anInterp,aMap,aBox));
+         int aNbBad = 0;
+         for (const auto & aPix : *aRes)
+             if (aRes->VD_GetV(aPix) != aVal)
+                aNbBad++;
+         MMVII_INTERNAL_ASSERT_bench(aNbBad==0,"Resample constant im : " + aName + " " + ToStr(aNbBad) + " pixels != " + ToStr(aVal));
+     }
+}
+
+static void Bench_ResampleConstantIm()
+{
+     TplBench_ResampleConstantIm<tU_INT1>(100);
+     TplBench_ResampleConstantIm<tINT2>(-100);   // signed : rounding of a negative value
+}
 
 void  BenchInterpol(cParamExeBench & aParam)
 {
      if (! aParam.NewBench("Interpol")) return;
 
+     Bench_InterpolRegistry();
 
      Bench_cMultiScaledInterpolator();
+
+     Bench_ResampleConstantIm();
 
      // This one, obviously should not pass the "unity partition test"
      //  --  BenchIntrinsiqOneInterpol(cSinCApodInterpolator(5,5),true,true);
@@ -544,31 +624,37 @@ tREAL8 CubAppGaussVal(const tREAL8& aV)
  *  Formalisation :
  *
  *      - we have pixel out  Co
- *      - we have an image weighing arround Co  W(P) = BiCub((P-Co)/aSzK)
+ *      - we have an image weighing around Co  W(P) = BiCub((P-Co)/aSzK)
  *      - let S be the support of W(P) we compute the box of M-1(S)
  *
  */
 
-cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const cAff2D_r & aMapO2I, double aSzK)
+// cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const cAff2D_r & aMapO2I, double aSzK)
+ cRessampleWeigth::cRessampleWeigth(const cPt2dr & aCenterOut, const cDataInvertibleMapping<tREAL8,2> &  aMapO2IGen, double aSzK)
 {
-     cRessampleWeigth aRes;
 
      // [1] compute the box in input image space
-     cPt2dr aSzW = cPt2dr::PCste(aSzK);
-     cBox2dr aBoxOut(aCenterOut-aSzW,aCenterOut+aSzW);
-     cBox2di aBoxIn =  ImageOfBox(aMapO2I,aBoxOut).Dilate(1).ToI();
+     cPt2dr aSzWOut = cPt2dr::PCste(aSzK);  // in target space the sz of weigthing func
+     cBox2dr aBoxOut(aCenterOut-aSzWOut,aCenterOut+aSzWOut); // box around targt pixel
+     cBox2di aBoxIn =aMapO2IGen.BoxOfCorners(aBoxOut).Dilate(1).ToI();  // Box in Input space (where there is an image)
+   //  cBox2di aBoxIn =  ImageOfBox(aMapO2I,aBoxOut).Dilate(1).ToI();
 
-     cAff2D_r  aMapI2O = aMapO2I.MapInverse();
+   //  aMapO2IGen.BoxOfCorners(aBoxOut);
+   // StdOut() <<  ImageOfBox(aMapO2I,aBoxOut) << " " <<  aMapO2IGen.BoxOfCorners(aBoxOut) << "\n";
+
+   //  cAff2D_r  aMapI2O = aMapO2I.MapInverse();
 
      double aSomW = 0.0;
      for (const auto & aPixIn : cRect2(aBoxIn))
      {
-         cPt2dr aPixOut = aMapI2O.Value(ToR(aPixIn));
+        // cPt2dr aPixOut = aMapI2O.Value(ToR(aPixIn));
+         //StdOut() << " Iiii" << aPixOut - aMapO2IGen.Inverse(ToR(aPixIn)) << "\n";
+         cPt2dr  aPixOut =   aMapO2IGen.Inverse(ToR(aPixIn));
          double aW =  CubAppGaussVal(Norm2(aPixOut-aCenterOut)/aSzK);
          if (aW>0)
          {
-            aRes.mVPts.push_back(aPixIn);
-            aRes.mVWeight.push_back(aW);
+            mVPts.push_back(aPixIn);
+            mVWeight.push_back(aW);
             aSomW += aW;
          }
      }
@@ -576,16 +662,29 @@ cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const c
      // if not empty  , som W = 1
      if (aSomW>0)
      {
-        for (auto & aW : aRes.mVWeight)
+        for (auto & aW : mVWeight)
         {
             aW /= aSomW;
         }
      }
-
-     return aRes;
 }
-#if (0)
-#endif
+
+cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const tAff2Dr & aMapO2I, double aSzK)
+{
+    return  cRessampleWeigth(aCenterOut,cInvertMappingFromElem<tAff2Dr>(aMapO2I),aSzK);
+}
+cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const tHom2Dr & aMapO2I, double aSzK)
+{
+    return  cRessampleWeigth(aCenterOut,cInvertMappingFromElem<tHom2Dr>(aMapO2I),aSzK);
+}
+
+/*
+cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const tAff2Dr & aMapO2I, double aSzK)
+{
+    cInvertMappingFromElem<tAff2Dr>  aMapTplO2I(aMapO2I);
+    const cDataInvertibleMapping<tREAL8,2> &  aMapO2IGen =aMapTplO2I;
+   return  cRessampleWeigth(aCenterOut,aMapO2IGen,aSzK);
+}*/
 
 };
 

@@ -29,6 +29,8 @@ class cExternalSensor : public cSensorImage
 
          /// Used to set image after read
          void ResetRead();
+
+         void Show() const override;
       protected :
          // ====  Methods overiiding for being a cSensorImage =====
          tSeg3dr  Image2Bundle(const cPt2dr &) const override;
@@ -294,6 +296,17 @@ void cExternalSensor::ResetRead()
     SetNameImage(mData.mNameImage);
 }
 
+void cExternalSensor::Show() const
+{
+    cSensorImage::Show();
+    StdOut() << "   FileIni: " << mData.mNameFileInit << std::endl;
+    StdOut() << "   Image  : " << mData.mNameImage << std::endl;
+    StdOut() << "   Type   : " << ToS(mData.mType) << std::endl;
+    StdOut() << "   Format : " << ToS(mData.mFormat) << std::endl;
+    StdOut() << "* Origin sensor :" << std::endl;
+    mSensorInit->Show();
+}
+
      // =============   METHOD FOR BEING a cSensorImage =====================
 
 tSeg3dr  cExternalSensor::Image2Bundle(const cPt2dr & aP) const
@@ -359,7 +372,7 @@ class cAppliImportInitialExternSensor : public cMMVII_Appli
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
-        std::vector<std::string>  Samples() const override;
+        std::vector<cOneHelpSampleCmp>  Samples() const override;
 
         void ImportOneImage(const std::string &);
 
@@ -398,11 +411,12 @@ cCollecSpecArg2007 & cAppliImportInitialExternSensor::ArgOpt(cCollecSpecArg2007 
    ;
 }
 
-std::vector<std::string>  cAppliImportInitialExternSensor::Samples() const
+std::vector<cOneHelpSampleCmp>  cAppliImportInitialExternSensor::Samples() const
 {
    return {
-              "MMVII ImportPushbroom AllIm.xml '[SPOT_(.*).tif,RPC_$1.xml]' SPOT_Init",
-              "MMVII ImportPushbroom AllIm.xml '[SPOT_(.*).tif,RPC_$1.xml]' SPOT_Init"
+              {"MMVII ImportPushbroom AllIm.xml '[SPOT_(.*).tif,RPC_$1.xml]' SPOT_Init"},
+              {"MMVII ImportPushbroom AllIm.xml '[SPOT_(.*).tif,RPC_$1.xml]' SPOT_Init"},
+              {"MMVII ImportInitExtSens SPOT_.*.tif '[SPOT_(.*).tif,RPC_$1.txt]' SPOT_Init"}
         };
 }
 
@@ -413,8 +427,22 @@ void  cAppliImportInitialExternSensor::ImportOneImage(const std::string & aNameI
     // supress the name of folder that may exist
     std::string aNameSensor = FileOfPath(aFullNameSensor,false);
 
-    //  Make a local copy of the initial sensor (that maybe located anyway and may disapear later)
-    CopyFile(aFullNameSensor,mPhProj.DirImportInitOri()+aNameSensor);
+    if (IsRPCTxt(aFullNameSensor))
+    {
+        // Text RPC : the xml converted in the project replaces the file, the image gives the size of the pixel domain
+        if (! ExistFile(aNameIm))
+           MMVII_UserError(eTyUEr::eOpenFile,"The image " + aNameIm + " is required to import the RPC text file " + aFullNameSensor);
+        const cPt2di aSzIm = cDataFileIm2D::Create(aNameIm,eForceGray::No).Sz();
+        const std::string aNameTxt = aFullNameSensor;
+        aNameSensor = (aNameSensor.find('.')==std::string::npos ? aNameSensor : LastPrefix(aNameSensor)) + ".xml";
+        aFullNameSensor = mPhProj.DirImportInitOri() + aNameSensor;
+        RPCTxt2Dimap(aNameTxt,aFullNameSensor,aSzIm,aNameIm);
+    }
+    else
+    {
+        //  Make a local copy of the initial sensor (that maybe located anyway and may disapear later)
+        CopyFile(aFullNameSensor,mPhProj.DirImportInitOri()+aNameSensor);
+    }
 
     // Make analyse to recognize automatically the kind of file
     //   ######## cAnalyseTSOF  anAnalyse (aNameSensor);

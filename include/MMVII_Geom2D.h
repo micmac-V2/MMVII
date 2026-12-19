@@ -4,6 +4,7 @@
 #include "MMVII_Matrix.h"
 #include "MMVII_Triangles.h"
 #include "MMVII_ImageInfoExtract.h"
+#include "MMVII_Tpl_ElemStrToVal.h"
 
 
 namespace MMVII
@@ -112,6 +113,9 @@ template <class Type> class cSegment2DCompiled : public cSegmentCompiled<Type,2>
     private :
        tPt     mNorm;
 };
+
+tREAL8  DistSegSeg(const cSegment2DCompiled<tREAL8>&, const cSegment2DCompiled<tREAL8> &);
+
 
 /** this class a represent a "closed" segment , it has same data than cSegment2DCompiled,
  * but as a set/geometric primitive, it is limited by extremities
@@ -374,6 +378,12 @@ template <class Type>  class cSim2D
           tPt mTr;
           tPt mSc;
 };
+typedef cSim2D<tREAL8> tSim2dR;
+tSim2dR AppLSQSim(const cPt2dr * In , const cPt2dr * Out,int aNb);
+tSim2dR AppLSQSim(const std::vector<cPt2dr> &,const std::vector<cPt2dr> &);
+tSim2dR AppLSQSim(const tTri2dr&,const tTri2dr&);
+
+
 
 /** Class for a rotation  2D , implemeted using similitude with ||Sc|| = 1 */
 
@@ -546,10 +556,11 @@ template <class Type>  class cAffin2D
           tPt   mVInvX;
           tPt   mVInvY;
 };
-typedef  cAffin2D<tREAL8>  cAff2D_r;
-cBox2dr  ImageOfBox(const cAff2D_r & aAff,const cBox2dr & aBox);
+typedef  cAffin2D<tREAL8>  tAff2Dr;
+cBox2dr  ImageOfBox(const tAff2Dr & aAff,const cBox2dr & aBox);
 
-void AddData(const  cAuxAr2007 & anAux,cAff2D_r&);
+
+void AddData(const  cAuxAr2007 & anAux,tAff2Dr&);
 
 template <class Type>  class cHomogr2D
 {
@@ -580,6 +591,11 @@ template <class Type>  class cHomogr2D
 //==================
           cHomogr2D(const tElemH & aHX,const tElemH & aHY,const tElemH & aHZ);
           cHomogr2D() ;
+          /// Perfect conversion from affinity to homography
+          cHomogr2D(const cAffin2D<Type> &) ;
+          void AddData(const  cAuxAr2007 & anAux);
+
+
 
           cDenseMatrix<Type>  Mat() const;
           static tTypeMap  FromMat(const cDenseMatrix<Type> &);
@@ -639,6 +655,11 @@ template <class Type>  class cHomogr2D
           tElemH  mIHY;
           tElemH  mIHZ;
 };
+
+
+typedef  cHomogr2D<tREAL8>  tHom2Dr;
+cBox2dr  ImageOfBox(const tHom2Dr & aAff,const cBox2dr & aBox);
+void AddData(const  cAuxAr2007 & anAux,tHom2Dr&);
 
 
 /** idem but result returned */
@@ -722,6 +743,9 @@ class cEllipse
        cEllipse(cDenseVect<tREAL8> aDV,const cPt2dr & aC0);
        ///  A more physicall creation
        cEllipse(const cPt2dr & aCenter,tREAL8 aTeta,tREAL8 aLGa,tREAL8 aLSa);
+
+    /// in
+       static cEllipse EllipseNotOk();
        /// Create a circle
        cEllipse (const cPt2dr & aCenter,tREAL8 aRay);
        cEllipse Scale(tREAL8 aScale) const;
@@ -771,6 +795,7 @@ class cEllipse
        /// get points on ellipse that are +- less regularly sampled at a given step
        void GetTetasRegularSample(std::vector<tREAL8> & aVTetas,const tREAL8 & aDist);
 
+       cPixBox<2> GetBoundingBox(const cPt2dr& aScale={1.,1.}) const;
 
     private :
        inline void AssertOk() const;
@@ -892,13 +917,19 @@ struct cSaveExtrEllipe
 
           cSaveExtrEllipe ();
           static std::string NameFile(const cPhotogrammetricProject & ,const cSetMesPtOf1Im &,bool Input);
+          static const std::string PrefixAttr ;         ///< Used in extraction
+          static const std::string PrefixGroundTruth ;  ///< Used in simulation
 
-          cAff2D_r    mAffIm2Ref;
+
+
+          tAff2Dr    mAffIm2Ref;
           cEllipse    mEllipse;
           std::string mNameCode;
           tREAL4 mBlack;
           tREAL4 mWhite;
 };
+extern std::string NameGTSimulTargetFromIm(const std::string & aNameIm);
+
 void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipe & aCTE);
 
 
@@ -909,6 +940,21 @@ template <class TypeMap>  void CheckSzInOut(const  typename TypeMap::tVPts& aVIn
 }
 
 
+struct cParamNoise
+{
+    tREAL8 mSigma ;
+    tREAL8 mWeight  ;
+
+
+    ARG2007_STRUCT_FIELDS (
+        mSigma,FieldSem({{eTA2007::AddCom,"Sigma on noise"}}),
+        mWeight, FieldSem({{eTA2007::AddCom,"Weight on noise"}})
+    )
+
+};
+
+void AddImageNoise(cDataIm2D<tREAL8>& aDIm,const std::vector<cParamNoise> & aParamNoise);
+cIm2D<tREAL8> CreateImageNoise(const cPt2di & aSz,tREAL8 anOffset,const std::vector<cParamNoise> & aParamNoise);
 
 };
 

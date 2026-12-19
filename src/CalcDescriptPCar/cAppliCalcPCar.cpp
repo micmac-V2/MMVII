@@ -1,5 +1,6 @@
 #include "MMVII_AimeTieP.h"
 #include "MMVII_Tpl_Images.h"
+#include "MMVII_Tpl_ElemStrToVal.h"
 
 namespace MMVII
 {
@@ -14,9 +15,33 @@ class cAppliCalcDescPCar;
     code that require specialisation is done in cTplAppliCalcDescPCar
 */
 
-template <class Type> class  cTplAppliCalcDescPCar
+struct cParamPyram
+{
+    bool mDoIt;
+    tREAL8 mExpMulScale;
+
+    cParamPyram(bool doIt,tREAL8 anExpScale) :
+        mDoIt (doIt),
+        mExpMulScale (anExpScale)
+    {
+    }
+
+    cParamPyram() : cParamPyram(true,0.0) {}
+
+    ARG2007_STRUCT_FIELDS (
+        mDoIt,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Do the pyram"}}),
+        mExpMulScale,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Exponent of scale in post norm"}})
+    )
+};
+
+
+template <class TypeTpl> class  cTplAppliCalcDescPCar
 {
     public :
+        // Dirty trick, but when above types are template, cannot follow links in QT
+        typedef  tREAL4  Type;
+
+
         typedef cIm2D<Type>            tIm;
         typedef cGP_OneImage<Type>     tGPIm;
         typedef cGP_OneOctave<Type>    tOct;
@@ -46,7 +71,7 @@ template <class Type> class  cTplAppliCalcDescPCar
         tREAL4               mTargAmpl;///< Amplitude after dynamic adaptation
         cRect2               mBoxIn;   ///< Current Input Box
         cPt2di               mSzIn;    ///< Current size of inputs
-        cRect2               mBoxOut;  ///< Current Output Box, inside wich we muste save data
+        cRect2               mBoxOut;  ///< Current Output Box, inside wich we must save data
         int                  mNbTiles;  ///< Number of tiles, usefull to know if we need to merge at end
 
         // To adapt dynamic  StoredVal = (RealVal-mVC) / mDyn
@@ -78,13 +103,17 @@ class cAppliCalcDescPCar : public cMMVII_Appli
         int         mSzTile;    ///<  sz of tiles for spliting in sub processe
         int         mOverlap;   ///< sz of  overlap between tiles
         int         mNbOct;
+        int         mNbMaxOct;
         int         mSzMinOct;  ///< Avoid too small octave who generate bugs
         int         mNbLevByOct;
         int         mNbOverLapByO;
         bool        mSaveIms;
-        bool        mDoLapl;
-        bool        mDoCorner;
-        bool        mDoOriNorm;
+       // bool        mDoLapl;
+       // bool        mDoCorner;
+       // bool        mDoOriNorm;
+        cParamPyram mParamLapl;
+        cParamPyram mParamCorner;
+        cParamPyram mParamOriNorm;
         double      mEstSI0; // Estimation of Sigma of first image
         double      mSDON;  ///< Scale 4 Orig Normalized
         double      mCI0;   ///<  Convol Im0
@@ -115,7 +144,9 @@ template<class Type> cTplAppliCalcDescPCar<Type>::cTplAppliCalcDescPCar(cAppliCa
       double aRatioLarg = MinAbsCoord(mDFI.Sz()) / double(anAppli.mSzMinOct) ;
       double aLog2Larg = std::log(aRatioLarg) / std::log(2);
 
-      anAppli.mNbOct = std::min(anAppli.mNbOct,round_down(aLog2Larg));
+      StdOut() << " CALNBO , " <<  MinAbsCoord(mDFI.Sz())  << " " <<  double(anAppli.mSzMinOct) << " R=" << aRatioLarg << " L="  << aLog2Larg << "\n";
+
+      anAppli.mNbOct = std::min(anAppli.mNbMaxOct,1+round_ni(aLog2Larg));
    }
 }
 
@@ -131,6 +162,7 @@ template<class Type> void cTplAppliCalcDescPCar<Type>::ExeGlob()
    }
 }
 
+cIm2D<tREAL4> ImTestAutoCorrel(const cIm2D<tREAL4> anImIn,int aSzW,int aSzFit);
 
 template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di & anIndex,const cParseBoxInOut<2>& aPBI)
 {
@@ -141,6 +173,7 @@ template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di &
     mBoxOut = aPBI.BoxOutput(anIndex);
     cGP_Params aGP(mSzIn,mAppli.mNbOct,mAppli.mNbLevByOct,mAppli.mNbOverLapByO,&mAppli,true);
 
+    // StdOut() << "NBOCTAVE=" << mAppli.mNbOct << "\n";
     // Value cPt2di(-1,-1) : special value indicating that tiles must not be written at end
     aGP.mNumTile    = (mNbTiles==1) ? cPt2di(-1,-1)  : anIndex;
     // aGP.mPrefixSave = mAppli.mPrefixOut ;
@@ -153,6 +186,15 @@ template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di &
        aGP.mEstimSigmInitIm0 =  mAppli.mEstSI0;
     aGP.mFPC  = mAppli.mFPC;
 
+    if (1)
+    {
+        StdOut() << "BEGIN AUTO CORREL \n";
+        cIm2D<tREAL4> aIm0 =  cIm2D<tREAL4>::FromFile(mAppli.mNameIm);
+
+        cIm2D<tREAL4> aImAC =  ImTestAutoCorrel(aIm0,2,2);
+        aImAC.DIm().ToFile("AUTO-CORREL-"+mAppli.mNameIm);
+        StdOut() << "END AUTO CORREL \n";
+    }
      
     mPyr = tPyr::Alloc(aGP,mAppli.mNameIm,mBoxIn,mBoxOut);
 
@@ -192,7 +234,7 @@ template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di &
     // Compute Gaussian pyramid
     {
        cAutoTimerSegm aATS("ImGaussPyr");
-       mPyr->ComputGaussianFilter();
+       mPyr->ComputGaussianPyram();
     }
     if (mAppli.mSaveIms)
     {
@@ -201,34 +243,40 @@ template<class Type>  void cTplAppliCalcDescPCar<Type>::ExeOneBox(const cPt2di &
        StdOut() << "   ######   NAME="  <<    mAppli.mNameIm  << std::endl;
        StdOut() << "   ############################################ " << std::endl;
     }
+
+    StdOut() <<  " ExeOneBoxExeOneBox " << __LINE__ << "\n";
     mPyr->SaveInFile(0,mAppli.mSaveIms);
 
+    StdOut() <<  " ExeOneBoxExeOneBox " << __LINE__ << "\n";
+
+//    return;
+
     // Compute Normalized Original Image required
-    if (mAppli.mDoOriNorm)
+    if (mAppli.mParamOriNorm.mDoIt)
     {
        {
           cAutoTimerSegm aATS("ImOriNorm");
-          mPyrOriNom =  mPyr->PyramOrigNormalize();
+          mPyrOriNom =  mPyr->PyramOrigNormalize(mAppli.mParamOriNorm.mExpMulScale);
        }
        mPyrOriNom->SaveInFile(0,mAppli.mSaveIms);
     }
 
     // Compute Lapl by diff of gauss if required
-    if (mAppli.mDoLapl)
+    if (mAppli.mParamLapl.mDoIt)
     {
        {
           cAutoTimerSegm aATS("ImDifLapl");
-          mPyrLapl =  mPyr->PyramDiff();
+          mPyrLapl =  mPyr->PyramDiff(mAppli.mParamLapl.mExpMulScale);
        }
        mPyrLapl->SaveInFile(0,mAppli.mSaveIms);
     }
 
     // Compute corner images required
-    if (mAppli.mDoCorner)
+    if (mAppli.mParamCorner.mDoIt)
     {
        {
           cAutoTimerSegm aATS("ImCorner");
-          mPyrCorner =  mPyr->PyramCorner();
+          mPyrCorner =  mPyr->PyramCorner(mAppli.mParamCorner.mExpMulScale);
        }
        mPyrCorner->SaveInFile(0,mAppli.mSaveIms);
     }
@@ -260,14 +308,19 @@ cAppliCalcDescPCar:: cAppliCalcDescPCar(const std::vector<std::string> &  aVArgs
   mIntPyram     (false),
   mSzTile       (7000),
   mOverlap      (300),
-  mNbOct        (7),
+  mNbOct        (-1),
+  mNbMaxOct     (8),
   mSzMinOct     (20),
   mNbLevByOct   (5),
   mNbOverLapByO (3),
   mSaveIms      (false),
-  mDoLapl       (true),
-  mDoCorner     (true),
-  mDoOriNorm    (true),
+  //mDoLapl       (true),
+  //mDoCorner     (true),
+
+ // mDoOriNorm    (true),
+  mParamLapl     (true,0.0),
+  mParamCorner   (true,3.0),
+  mParamOriNorm  (true,1.0),
   mSDON         (20.0),
   mCI0          (0.7),
   mCC0          (0.7),
@@ -286,19 +339,37 @@ cCollecSpecArg2007 & cAppliCalcDescPCar::ArgObl(cCollecSpecArg2007 & anArgObl)
 cCollecSpecArg2007 & cAppliCalcDescPCar::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
    return anArgOpt
-       << AOpt2007(mIntPyram,"IntPyr","Gauss Pyramid in integer",{eTA2007::HDV})
+
+       << cHeaderSectionArg("Pyramid parameters")
+       << AOpt2007(mIntPyram,"IntPyr","Gauss Pyramid is integer",{eTA2007::HDV})
        << AOpt2007(mSzTile,"TileSz","Size of tile for spliting computation",{eTA2007::HDV})
        << AOpt2007(mOverlap,"TileOL","Overlao of tile to limit sides effects",{eTA2007::HDV})
-       << AOpt2007(mNbOct,"PyrNbO","Number of octaves in Pyramid",{eTA2007::HDV})
-       << AOpt2007(mSzMinOct,"SzMinOct","Minimal size for an octave",{eTA2007::HDV})
+       << AOpt2007(mNbOct,"PyrNbO","Force number of octaves in Pyramid")
+        << AOpt2007(mNbMaxOct,"PyrMaxNbO","Number max of octaves in Pyramid (when commputed auto)",{eTA2007::HDV})
+
+       << AOpt2007(mSzMinOct,"PyrSzMinOct","Minimal size for an octave",{eTA2007::HDV})
        << AOpt2007(mNbLevByOct,"PyrNbL","Number of level/Octaves in Pyramid",{eTA2007::HDV})
        << AOpt2007(mNbOverLapByO,"PyrNbOverL","Number of overlap  in Pyram(change only for Save Image)",{eTA2007::HDV})
+
+        << cHeaderSectionArg("Selection of carac")
+
+       //<< AOpt2007(mDoLapl,"DoLapl","Do laplacien",{eTA2007::HDV})
+      // << AOpt2007(mDoOriNorm,"DoOri","Do Original Normalized images, experimental",{eTA2007::HDV})
+
+       << AOpt2007(mParamLapl,"ParLapl","Parameters for laplacien (+- std sift)")
+       << AOpt2007(mParamCorner,"ParCorner","Parameters for corner extraction ")
+       << AOpt2007(mParamOriNorm,"ParOriN","Parameters for Original Normalized images, experimental")
+
+       //<< AOpt2007(mDoCorner,"DoCorner","Do corner images",{eTA2007::HDV})
+
+
+
        << AOpt2007(mSaveIms,"SaveIms","Save images (tuning/debuging/teaching)",{eTA2007::HDV})
        << AOpt2007(mSDON,"SON","Scale Orig Normalized",{eTA2007::HDV})
        << AOpt2007(mCI0,"ConvI0","Convolution top image",{eTA2007::HDV})
        << AOpt2007(mCC0,"ConvC0","Additional Corner Convolution",{eTA2007::HDV})
-       << AOpt2007(mDoOriNorm,"DON","Do Original Normalized images, experimental",{eTA2007::HDV})
-       << AOpt2007(mDoCorner,"DOC","Do corner images",{eTA2007::HDV})
+
+
        << AOpt2007(mEstSI0,"ESI0","Estimation of sigma of first image, by default suppose a well sampled image")
        << AOpt2007(mFPC.AutoC(),"AC","Param 4 AutoCorrel [Val,?LowVal,?LowValIntCor]",{eTA2007::HDV,{eTA2007::ISizeV,"[1,3]"}})
        << AOpt2007(mFPC.PSF(),"PSF","Param 4 Spatial Filtering [Dist,MulRay,PropNoFS]",{eTA2007::HDV,{eTA2007::ISizeV,"[3,3]"}})
@@ -326,7 +397,7 @@ int cAppliCalcDescPCar::Exe()
       }
    }
 */
-   CreateDirectories(PrefixPCar(mNameIm,""),true);
+   CreateDirectories(PrefixPCar(mNameIm,""));
    mPrefixOut = PrefixPCarOut(mNameIm);
 
    // Single image, do the job ...

@@ -12,7 +12,6 @@ namespace MMVII
 */
 
 template <class Type>  class cIm2D;
-template <const int Dim> void IncrementPixBoxIteratorGen(cPixBoxIterator<Dim>&);
 
 /**  Class allow to iterate the pixel of an image (in fact a rectangular object) using the
 same syntax than stl iterator => for (auto aP : anIma) ....
@@ -20,29 +19,26 @@ same syntax than stl iterator => for (auto aP : anIma) ....
 template <const int Dim>  class cPixBoxIterator
 {
      public :
-       friend void IncrementPixBoxIteratorGen<Dim>(cPixBoxIterator<Dim>&);
+        friend class cPixBox<Dim>;
 
         typedef cPtxd<int,Dim>        tPt;
         typedef cPixBoxIterator<Dim>  tIter;
         typedef cPixBox<Dim>          tPB;
-        friend class cPixBox<Dim>;
 
         bool operator == (const tIter& aIt2) const {return  mPCur==aIt2.mPCur;}  ///< Equal iff current point are =
         bool operator != (const tIter& aIt2) const {return  mPCur!=aIt2.mPCur;}  ///< !Equal iif not equal ...
-        tPt & operator * () {return mPCur;}         ///< classic operator dereference
-        tPt & operator * () const {return mPCur;}   ///< classic operator dereference
-        tPt * operator ->() {return &mPCur;}        ///< classic operator dereference
-        tPt * operator ->() const {return &mPCur;}  ///< classic operator dereference
+        const tPt& operator * () const {return mPCur;}   ///< classic operator dereference (non const version not needed : we always return a const, we cannot allow mPcur to be modified)
+        const tPt * operator ->() const {return &mPCur;}  ///< classic operator dereference, const tPt* : we cannot allow mPcur to be modified
 
         /// standard prefix incrementation
         tIter &  operator ++();
         /// Just a "facility" to allow post-fix
-        tIter &  operator ++(int) {return ++(*this);}
+        tIter operator ++(int) { tIter Old(*this); ++(*this); return Old; }
      protected :
-        
-        cPixBoxIterator(tPB & aRO,const  tPt & aP0) : mRO (&aRO),mPCur (aP0) {}
 
-        tPB * mRO;  ///< The rectangular object
+        cPixBoxIterator(const tPB & aRO,const  tPt & aP0) : mRO (&aRO),mPCur (aP0) {}
+
+        const tPB * mRO;  ///< The rectangular object
         tPt             mPCur; ///< The current point
 };
 
@@ -59,22 +55,21 @@ template <const int Dim>  class cPixBoxIterator
 template <const int Dim>  class cPixBox : public cTplBox<int,Dim>
 {
     public :
-
         typedef int                   tScalPt;
         typedef cPtxd<tScalPt,Dim>        tPt;
         typedef cTplBox<tScalPt,Dim>      tBox;
         typedef cPixBoxIterator<Dim> iterator; ///< For auto ...
+        typedef cPixBoxIterator<Dim> const_iterator; ///< iteraror = const_iteraror because cPixBoxIterator never gives access to cPixBox
         static const cPixBox<Dim>    TheEmptyBox;
         //  --- Iterator ----------------
-        iterator &  begin() {return mBegin;}   ///< For auto
-        iterator &  end()   {return mEnd;}   ///< For auto
-        const iterator &  begin() const {return mBegin;}   ///< For auto
-        const iterator &  end()   const {return mEnd;}   ///< For auto
+        iterator begin() {return iterator(*this, this->mP0);}   ///< For auto
+        iterator end()   {return  iterator(*this, CalPEnd(this->mP0, this->mP1));}   ///< For auto
+        const_iterator begin() const {return iterator(*this, this->mP0);}   ///< For auto
+        const_iterator end()   const {return iterator(*this, CalPEnd(this->mP0, this->mP1)); } ///< For auto
         tINT8     IndexeLinear(const tPt &) const; ///< Num of pixel when we iterate
         tPt     FromIndexeLinear(tINT8 ) const; ///< Num of pixel when we iterate
         tINT8   IndexeUnorderedPair(const tPt &,const tPt &) const; ///< create a unique index for pair, AB~BA
-        /// Required by iterators  as they do not copy well becaus of ptr
-        cPixBox(const cPixBox<Dim> &) ;
+
         cPixBox(const tPt & aP0,const tPt & aP1,bool AllowEmpty = false);
         static cPixBox<Dim>  BoxWindow(int aSz); ///<  Box of window around pix !! symetric   [-Sz,+aSz]
         static cPixBox<Dim>  BoxWindow(const tPt &aC,int aSz); ///<  with center
@@ -102,10 +97,15 @@ template <const int Dim>  class cPixBox : public cTplBox<int,Dim>
         }
         // Call SignalAtFrequence with linear index
         bool SignalAtFrequence(const tPt & anIndex,double aFreq) const;
+    private:
+        cPtxd<int,Dim> CalPEnd(const cPtxd<int,Dim> & aP0,const cPtxd<int,Dim> & aP1) const
+        {
+            cPtxd<int,Dim> aRes = aP0;
+            aRes[Dim-1] = aP1[Dim-1] ;
+            return aRes;
+        }
 
-    private :
-        iterator  mBegin; ///< Beging iterator
-        iterator  mEnd;   ///< Ending iterator
+
 };
 
 
@@ -168,14 +168,14 @@ template <const int Dim>  class cBorderPixBoxIterator : public cPixBoxIterator<D
        typedef cPixBoxIterator<Dim>  tPBI;
        typedef cBorderPixBox<Dim>    tBPB;
 
-       cBorderPixBoxIterator(tBPB & ,const  tPt & aP0);
+       cBorderPixBoxIterator(const tBPB & ,const  tPt & aP0);
         /// standard prefix incrementation
        tIter &  operator ++();
         /// Just a "facility" to allow post-fix
-       tIter &  operator ++(int);
+       tIter operator ++(int) { tIter Old(*this); ++(*this); return Old; }
 
    private :
-       tBPB *  mBPB;  ///< Pointer to the border for handling "special" incrementation
+       const tBPB *  mBPB;  ///< Pointer to the border for handling "special" incrementation
 };
 
 ///  Class allowing to iterate on the border itsef
@@ -191,27 +191,33 @@ template <const int Dim>  class cBorderPixBox
 {
    public :
        typedef cBorderPixBoxIterator<Dim>  iterator;
+       typedef cBorderPixBoxIterator<Dim>  const_iterator;
        typedef cPixBox<Dim>          tPB;
        typedef cPtxd<int,Dim>        tPt;
 
        cBorderPixBox(const tPB & aRO,const tPt & aSz) ;
        cBorderPixBox(const tPB & aRO,int aSz) ;
-       cBorderPixBox(const cBorderPixBox<Dim> &);
 
-       iterator &  begin() {return mBegin;}   ///< For auto
-       iterator &  end()   {return mEnd;}   ///< For auto
-       iterator   begin() const  {return mBegin;}   ///< For auto
-       iterator   end()   const  {return mEnd;}   ///< For auto
-       tPB &    PB();
-       void IncrPt(tPt &); ///< Make the incrementation specific to border
+       iterator begin() {return iterator(*this,mPB.P0());}   ///< For auto
+       iterator end()   {return iterator(*this,CalPEnd(mPB.P0(),mPB.P1()));}   ///< For auto
+       const_iterator begin() const  {return iterator(*this,mPB.P0()); }   ///< For auto
+       const_iterator end()   const  {return iterator(*this,CalPEnd(mPB.P0(),mPB.P1()));}   ///< For auto
+       const tPB& PB() const { return mPB; }
+       void IncrPt(tPt &) const; ///< Make the incrementation specific to border
+
    private :
-       tPB              mPB; ///< The Pix Box arround the border
+       cPtxd<int,Dim> CalPEnd(const cPtxd<int,Dim> & aP0,const cPtxd<int,Dim> & aP1) const
+       {
+           cPtxd<int,Dim> aRes = aP0;
+           aRes[Dim-1] = aP1[Dim-1] ;
+           return aRes;
+       }
+
+       tPB              mPB; ///< The Pix Box around the border
        tPt              mSz;  ///< Sz of border
        cTplBox<int,Dim> mBoxInt;  ///< Interior box
        int              mX0;      ///< first X of interior box
        int              mX1;      ///< last X of interior box
-       iterator         mBegin;   ///< memorization of iterator , begin
-       iterator         mEnd;     ///< memorization of iterator , end
 };
 
 
@@ -263,54 +269,41 @@ template <const int Dim>  class cParseBoxInOut
 
 
 /* Iterator allowing to visit rectangles */
-
-template <> inline cPixBoxIterator<1> &  cPixBoxIterator<1>::operator ++()
+/* let the compiler optimizer do its job for small Dim, it is very good at that */
+template <int Dim>
+inline cPixBoxIterator<Dim>& cPixBoxIterator<Dim>::operator++()
 {
-   mPCur.x()++;
-   return *this;
-}
-template <> inline cPixBoxIterator<2> &  cPixBoxIterator<2>::operator ++()
-{
-    // std::cout << "OPPPPPP " << mPCur << " " << mRO->P0() << mRO->P1() << "\n";
-    mPCur.x()++;
-    if (mPCur.x() == mRO->P1().x())
+    static_assert(Dim >= 1, "cPixBoxIterator requires Dim >= 1");
+    for (int aD=0 ; aD<Dim-1 ; aD++)
     {
-        mPCur.x() = mRO->P0().x();
-        mPCur.y()++;
-    }
-
-    return *this;
-}
-template <> inline cPixBoxIterator<3> &  cPixBoxIterator<3>::operator ++()
-{
-    mPCur.x()++;
-    if (mPCur.x() == mRO->P1().x())
-    {
-        mPCur.x() = mRO->P0().x();
-        mPCur.y()++;
-        if (mPCur.y() == mRO->P1().y())
+        if (++mPCur[aD] != mRO->P1()[aD])
         {
-           mPCur.y() = mRO->P0().y();
-           mPCur.z()++;
+            return *this;
         }
+        mPCur[aD] = mRO->P0()[aD];
     }
-
+    ++ mPCur[Dim-1];
     return *this;
 }
 
-// Higher dimension are not often used, and by the way, the gain to inlining and
-// specialization becomes low, so for theses dimension we use the "slower" generic methods
-template <> inline cPixBoxIterator<4> &  cPixBoxIterator<4>::operator ++()
+
+
+template <const int Dim>
+cBorderPixBoxIterator<Dim>& cBorderPixBoxIterator<Dim>::operator ++()
 {
-    IncrementPixBoxIteratorGen(*this);
+    tPBI::operator ++ ();
+    mBPB->IncrPt(tPBI::mPCur);
     return *this;
 }
 
-template <> inline cPixBoxIterator<5> &  cPixBoxIterator<5>::operator ++()
+
+template <const int Dim>  void cBorderPixBox<Dim>::IncrPt(tPt& aP) const
 {
-   IncrementPixBoxIteratorGen(*this);
-   return *this;
+    if ((aP.x() == mX0) && (mBoxInt.Inside(aP)))
+        aP.x() = mX1;
+
 }
+
 
 
 ///  Abstract class allowing to manipulate images independanlty of their type
@@ -331,13 +324,14 @@ template <const int Dim> class cDataGenUnTypedIm : public cPixBox<Dim>,
 
         typedef cPtxd<int,Dim>             tPixI;
         typedef cPtxd<tREAL8,Dim>          tPixR;
-;
+
         cDataGenUnTypedIm(const cPtxd<int,Dim> & aP0,const cPtxd<int,Dim> & aP1);
 
         virtual ~cDataGenUnTypedIm();
 
+        virtual eTyNums TypeVal() const { return eTyNums::eTN_UnKnown; }    ///< Return pixel type
 
-         
+
            // Get Value, integer coordinates
                 /// Pixel -> Integrer Value
         virtual int VI_GetV(const tPixI & aP)  const =0;
@@ -355,14 +349,35 @@ template <const int Dim> class cDataGenUnTypedIm : public cPixBox<Dim>,
 
         virtual double GetVBL(const  tPixR & aP) const  = 0;
 
+
+        cDataGenUnTypedIm<Dim>* AllocReSampleGen(
+            const cInterpolator1D &anInterpol,
+            const cDataInvertibleMapping<tREAL8, Dim> &aMap,
+            const cPixBox<Dim> aBox,
+            double aDefValOut=0) const;
+        std::pair<cPtxd<int,Dim>,cDataGenUnTypedIm<Dim>*> AllocReSampleGen(
+            const cInterpolator1D &anInterpol,
+            const cDataInvertibleMapping<tREAL8, Dim> &aMap,
+            double aDefVal = 0) const;
+        /// Interpolated value, using a generic interpolator
+        virtual double ClipedGetValueInterpol(const cInterpolator1D &,const cPtxd<double,Dim> & aP,double  aDefVal=0,bool * Ok=nullptr) const;
         /// Interpolated value+derivative, using a generic diffentiable interpolator
-        virtual std::pair<tREAL8,cPt2dr> GetValueAndGradInterpol(const cDiffInterpolator1D &,const cPt2dr & aP) const;
+        virtual std::pair<tREAL8,cPtxd<double,Dim>> GetValueAndGradInterpol(const cDiffInterpolator1D &,const cPtxd<double,Dim> & aP) const;
+
+        virtual void ToFile(const std::string& aName, const std::vector<std::string>& aOptions={}) const = 0;
 };
 
+/// Allocate
+template<int Dim>
+cDataGenUnTypedIm<Dim> * AllocImGen(const cPtxd<int,Dim>& aSz, eTyNums aType);
+
+template<int Dim>
+cDataGenUnTypedIm<Dim> * AllocImGen(const cPtxd<int,Dim>& aP0, const cPtxd<int,Dim>& aP1, eTyNums aType);
+
 /// Specfy the box, if EmptyBox full file
-cDataGenUnTypedIm<2> * ReadIm2DGen(const std::string &aName, cBox2di );
-/// Read full file
-cDataGenUnTypedIm<2> * ReadIm2DGen(const std::string &aName);
+cDataGenUnTypedIm<2> * ReadIm2DGen(const std::string &aName, const cBox2di& aBox = cBox2di::Empty());
+/// Dynamically force type od image. Specfy the box, if EmptyBox full file
+cDataGenUnTypedIm<2> * ReadIm2DGen(const std::string &aName, eTyNums aType, const cBox2di& aBox = cBox2di::Empty());
 
 
 ///  Classes for   ram-image containg a given type of pixel
@@ -378,7 +393,7 @@ template <class Type,const int Dim> class cDataTypedIm : public cDataGenUnTypedI
     public :
         // tINT8     IndexeLinear(const tPt &) const; ///< Num of pixel when we iterate
         //    tPB::AssertInside(aP);
-        
+
 
      // ======================================
 
@@ -387,6 +402,8 @@ template <class Type,const int Dim> class cDataTypedIm : public cDataGenUnTypedI
         typedef typename tTraits::tBase  tBase;
         typedef cPixBox<Dim>            tPB;
         typedef cPtxd<int,Dim>          tPix;
+
+        eTyNums TypeVal() const override { return tElemNumTrait<Type>::TyNum(); }    ///< Return pixel type
 
         const tINT8 & NbElem() const {return tPB::NbElem();} ///< Number total of pixel
         const tPix & P0() const {return tPB::P0();}  ///< facility
@@ -435,13 +452,18 @@ template <class Type,const int Dim> class cDataTypedIm : public cDataGenUnTypedI
         double SqL2Norm(bool Avg=true) const;   ///< Norm square
 
         Type     MinVal() const;
+        Type     MinValNotNull(const cPixBox<Dim> &aBox) const;
         Type     MaxVal() const;
+        Type     MaxVal(const cPixBox<Dim> &aBox) const;
         tREAL16  SomVal() const;
+        tREAL16  SomVal(const cPixBox<Dim> &aBox) const;
         tREAL16  MoyVal() const;
+        tREAL16  MoyVal(const cPixBox<Dim> &aBox) const;
 
         void DupIn(cDataTypedIm<Type,Dim> &) const;  ///< Duplicate raw data
         void ChSignIn(cDataTypedIm<Type,Dim> &) const;  ///< Duplicate with sign change in raw data
         void DupInVect(std::vector<Type> &) const;  ///< Duplicate raw data in a vect
+
 
         // Defaults values quitt slow but may be usefull
         int VI_GetV(const cPtxd<int,Dim> & aP)  const override;
@@ -459,6 +481,9 @@ template <class Type,const int Dim> class cDataTypedIm : public cDataGenUnTypedI
             MMVII_INTERNAL_ERROR("No Im3D::GetVBL");
             return 0.0;
         }
+
+        void ToFile(const std::string& aName, const std::vector<std::string>& aOptions={}) const override;
+
     protected :
 
         ///< Test 4 writing
@@ -548,7 +573,17 @@ template <class Type>  class cDataIm1D  : public cDataTypedIm<Type,1>
             tBI::AssertValueOk(aVP+aV2Add);
             aVP += aV2Add;
         }
-        
+
+        // Safe version of AddV, clip the adress and trunc the value
+        void ClipTruncThenAddVal( int  aP,const tBase & aV2Add)
+        {
+            aP = std::max(X0(),std::min(aP,X1()-1));
+            tVal & aVP =   Value(aP);
+            aVP =  tNumTrait<Type>::Trunc(aVP+aV2Add);;
+        }
+        void ClipTruncThenAddValBL( tREAL8  aP,const tBase & aV2Add);
+
+
         void  AddVBL(const tREAL8 & aX,const double & aVal)
         {
            tPB::AssertInsideBL(cPt1dr(aX));
@@ -597,6 +632,10 @@ template <class Type>  class cDataIm1D  : public cDataTypedIm<Type,1>
         virtual ~cDataIm1D();
         /// Raw image, lost all waranty is you use it...
         tVal * ExtractRawData1D() {return mRawData1D;}
+        const tVal * ExtractRawData1D() const {return mRawData1D;}
+
+        cIm1D<Type> Dup() const;
+
 
         inline tBase  SomInterv(int aX0,int aX1) const;
         inline tREAL8  AvgInterv(int aX0,int aX1) const;
@@ -612,7 +651,7 @@ template <class Type>  class cDataIm1D  : public cDataTypedIm<Type,1>
         cDataIm1D(const cDataIm1D<Type> &) = delete;  ///< No copy constructor for big obj, will add a dup()
         void operator = (const cDataIm1D<Type> &) = delete;  ///< No copy constructor for big obj, will add a dup()
 
-        
+
         Type & Value(const int & aX)   {return mRawData1D[aX];} ///< Data Access
         const Type & Value(const int & aX) const   {return mRawData1D[aX];} /// Cont Data Access
 
@@ -658,11 +697,15 @@ template <class Type>  class cIm1D
        cIm1D(const int & aSz, Type * DataLin=nullptr,eModeInitImage=eModeInitImage::eMIA_NoInit);
        cIm1D(const std::vector<Type> &);
 
+       static cIm1D<Type> ImCste(int aSz,Type aVal);
+       static cIm1D<Type> ImComb(int aSz,const std::vector<cPt2dr>&,Type aValBackGround=Type(0));
+
+
        // tDIM & Im() {return *(mSPtr.get());}
        tDIM & DIm() {return *(mPIm);}
        const tDIM & DIm() const {return *(mPIm);}
        cIm1D<Type>  Dup() const;
-      
+
        // void Read(const cDataFileIm2D &,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::Empty00);  // 1 to 1
        // void Write(const cDataFileIm2D &,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::Empty00);  // 1 to 1
        // static cIm2D<Type> FromFile(const std::string& aName);
@@ -707,6 +750,8 @@ template <class Type>  class cDataIm3D  : public cDataTypedIm<Type,3>
         virtual ~cDataIm3D();
 
         cDataIm3D(const cPt3di & aSz,Type * aRawDataLin=nullptr,eModeInitImage aModeInit=eModeInitImage::eMIA_NoInit) ;
+        cDataIm3D(const cPt3di & aP0,const cPt3di & aP1,Type * aRawDataLin=nullptr,eModeInitImage aModeInit=eModeInitImage::eMIA_NoInit);
+
 
     private :
         cDataIm3D(const cDataIm3D &) = delete;
@@ -742,12 +787,14 @@ template <class TypeH,class TypeCumul>  class cHistoCumul
          cHistoCumul();  ///< For case where default constructor are required
          cHistoCumul(int aNbVal);
          void AddV(const int & aP,const TypeH & aV2Add);
+         void AddV(const tREAL8 & aP,const TypeH & aV2Add);
+
          void MakeCumul();
          tREAL8  PropCumul(const int & aP) const;
          tREAL8  PropCumul(const tREAL8 & aP) const;
          const cDataIm1D<TypeH>&   H() const;
          void AddData(const cAuxAr2007 & anAux);
-         
+
           //  Different stats on the distribution of errors
           double  PercBads(double aThr) const;     // Classical % of  bads value over a threshold
           double  AvergBounded(double aThr,bool Apod=false) const; // Average of value bounded by a threshold  Min(T,X)
@@ -766,8 +813,9 @@ template <class TypeH,class TypeCumul>  class cHistoCumul
          cDataIm1D<TypeCumul>* mDHC;
          bool                mHCOk;
          tREAL8              mPopTot;
-    
+
 };
+typedef cHistoCumul<tREAL8,tREAL8> tHistoCumulrr;
 
 class cTabulFonc1D : public cFctrRR
 {

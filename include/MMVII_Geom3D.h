@@ -3,10 +3,17 @@
 
 #include "MMVII_Triangles.h"
 #include "MMVII_Matrix.h"
+#include "MMVII_enums.h"
+
+namespace happly
+{
+class PLYData;
+}
 
 namespace MMVII
 {
 
+typedef cRotation3D<tREAL8> tRotR;
 typedef cSegment<tREAL8,3>         tSeg3dr;
 typedef cSegmentCompiled<tREAL8,3> tSegComp3dr;
 
@@ -35,9 +42,12 @@ template <class Type> inline cPtxd<Type,3> PSymXY (const cPtxd<Type,3> & aP)
 cPt3dr Cart2Cyl(const cPt3dr & aPtCart);
 cPt3dr Cyl2Cart(const cPt3dr & aPtspher);
 ///  Phi-longitude[0,2PI],Teta-latitude [-PI/2,PI/2] ,Rho  =>  x,y,z
-cPt3dr spher2cart(const cPt3dr & aPtspher);
+
+template <class Type>
+cPtxd<Type,3> spher2cart(const cPtxd<Type,3> & aPtspher);
 /// Invert spher2cart
-cPt3dr cart2spher(const cPt3dr & aPtCart);
+template <class Type>
+cPtxd<Type,3> cart2spher(const cPtxd<Type,3> & aPtCart);
 
 
 
@@ -56,7 +66,16 @@ template<class T> cPtxd<T,3>  VOrthog(const cPtxd<T,3> & aP);
 
 template<class Type> cPtxd<Type,3> NormalUnit(const cTriangle<Type,3> &);  // V01 ^ V02
 template<class Type> cPtxd<Type,3> Normal(const cTriangle<Type,3> &);  // V01 ^ V02
-                                                                       
+
+/** Unit directions D of orthogonal projection such that proj of 3D triangle is similar to 2D triangle (include symetry) */
+std::vector<cPtxd<tREAL8,3>> DirProjSimilar(const cTriangle<tREAL8,3> & aTri3,const cTriangle<tREAL8,2> & aTri2);
+/// Dir proj of Tri3 and similar to Tri2 (no sym allowed)
+std::pair<tRotR,tTri2dr>  ProjSimilarSameOrient(const tTri3dr & aTri3,const tTri2dr & aTri2);
+/// Retunr the orthorgoonal pojrction of Tri in direction aDirP
+std::pair<tRotR,tTri2dr> OrthogProjTri(const tTri3dr & aTri,const tPt3dr & aDirP );
+
+
+
 template<class Type>  cTriangle<Type,3> RandomTriangRegul(Type aRegulMin,Type aAmpl);
 template<class Type>  cTriangle<Type,3> RandomTetraTriangRegul(Type aRegulMin,Type aAmpl);
 
@@ -92,7 +111,7 @@ template<class T> cPtxd<T,4>  Matr4x42Quat  (const cDenseMatrix<T>&);
 
      This class is also used for reprensting ortho normal repair as it the same object
      with two different interpretation
-     
+
 
      Also they will be almost always used with double, they are templated in case
      long double would be necessary.
@@ -112,6 +131,8 @@ template <class Type> class cRotation3D
        typedef std::vector<tPt>   tVPts;
        typedef const tVPts&       tCRVPts;
        typedef tPt   tTabMin[NbPtsMin];  // Used for estimate with min number of point=> for ransac
+       typedef std::vector<Type> tVVals;
+       typedef const tVVals *    tCPVVals;
 
        /// Create a "dummy" rotation, initialized with null matrix (to force problem if not init later)
        cRotation3D();
@@ -138,7 +159,7 @@ template <class Type> class cRotation3D
        static cRotation3D<Type> CompleteRON(const tPt & aPt,int aNumP0=0);
        /// Compute a normal repair, first vector being colinear to P1, second in the plane P1,P2
        static cRotation3D<Type> CompleteRON(const tPt & aP0, const tPt & aP1, bool SVP=false); // SVP=return Identity if impossible
-       /// Compute a rotation arround a given axe and with a given angle
+       /// Compute a rotation around a given axe and with a given angle
        static cRotation3D<Type> RotFromAxe(const tPt & anAxe,Type aTeta);
        ///  Axiator close to Rot From but teta=Norm !!  exp(Mat(^Axe))
        static cRotation3D<Type> RotFromAxiator(const tPt & anAxe);
@@ -187,9 +208,9 @@ template <class Type> class cRotation3D
         ///  Call robust avh with PseudoMediane initialization
         static tTypeMap  RobustMedAvg(const std::vector<tTypeMap> & aV,const std::vector<tREAL8> aWeight,int aNbIter,int aNbProg=-1);
 
-       //  0-> arround I, 1->arround J ...
-        static cRotation3D RotArroundKthAxe(int aNum);
-       
+       //  0-> around I, 1->around J ...
+        static cRotation3D RotAroundKthAxe(int aNum);
+
        //// Compute a normal repair, first vector being colinear to P1, second in the plane P1,P2
       // static cRotation3D<Type> CompleteRON(const tPt & aP0,const tPt & aP1);
 
@@ -208,11 +229,11 @@ template <class Type> class cRotation3D
        /// extrecat Omega Phi Kapa from rotation
        tPt                       ToWPK() const;
 
-       /// Rotation arround X
+       /// Rotation around X
        static cDenseMatrix<Type> RotOmega(const tREAL8 & aOmega);
-       /// Rotation arround Y
+       /// Rotation around Y
        static cDenseMatrix<Type> RotPhi(const tREAL8 & aPhi);
-       /// Rotation arround Z
+       /// Rotation around Z
        static cDenseMatrix<Type> RotKappa(const tREAL8 & aKappa);
 
        ///  0-> Omega   1->Phi  2-> Kappa
@@ -222,11 +243,36 @@ template <class Type> class cRotation3D
        static cRotation3D<Type>  RotFromYPR(const tPt & aWPK);
        tPt                       ToYPR() const;
 
+
+       // ********************************************************************************************
+       // **********************  MAP ESTIMATION *****************************************************
+       // ********************************************************************************************
+
+       //  --------------------- Function to do the map estimate (Ransac/LeastSq ...) usign ge
+       ///  Estimate using ransac
+       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+      ///  Refine least square solution
+      tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
+      /// Global estimate Ransac + Weight Least squares
+      static tTypeMap StdGlobEstimate ( tCRVPts aVIn, tCRVPts aVOut, tTypeElem* aRes, tCPVVals   aVW, cParamCtrlOpt aParam);
+
+       /// Estimate from 3 point , interface to "FromTriOut"  for  "RansacL1Estimate"
+       static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
+      /// Basic   Value(aPIn) - aPOUt
+      tPt DiffInOut(const tPt & aPIn,const tPt & aPOUt) const;
+      /// compute the vector used in least square equation
+      static void ToEqParam(tPt & aRHS,std::vector<cDenseVect<Type>>&,const tPt &In,const tPt & Out);
+      ///  evaluate from a vec [TrX,TrY,ScX,ScY], typycally result of mean square
+      static tTypeMap  FromParam(const cDenseVect<Type> &);
+
+      /// return a rotation such that 2 first vector are computed by  OrthogonalizePair
+      static  tTypeMap RotInPlane(const tTabMin&);
+
     private :
        cDenseMatrix<Type>  mMat;
 };
 
-typedef cRotation3D<tREAL8> tRotR;
+// typedef cRotation3D<tREAL8> tRotR;
 void AddData(const  cAuxAr2007 & anAux,tRotR&);
 /** Make aq "pretty print" of line aY of matrice Rot,  assume |coeffs| <=1,
  * print them as int, assure a "perfect" allignment */
@@ -323,7 +369,7 @@ template <class Type> class cIsometry3D
       ///  Refine least square solution
       tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
       /// Global estimate Ransac + Weight Least squares
-      tTypeMap StdGlobEstimate ( tCRVPts aVIn, tCRVPts aVOut, tTypeElem* aRes, tCPVVals   aVW, cParamCtrlOpt aParam);
+      static tTypeMap StdGlobEstimate ( tCRVPts aVIn, tCRVPts aVOut, tTypeElem* aRes, tCPVVals   aVW, cParamCtrlOpt aParam);
 
        /// Estimate from 3 point , interface to "FromTriOut"  for  "RansacL1Estimate"
        static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
@@ -403,7 +449,7 @@ template <class Type> class cSimilitud3D
       ///  Refine least square solution
       tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
       /// Global estimate Ransac + Weight Least squares
-      tTypeMap StdGlobEstimate ( tCRVPts aVIn, tCRVPts aVOut, tTypeElem* aRes, tCPVVals   aVW, cParamCtrlOpt aParam);
+      static tTypeMap StdGlobEstimate ( tCRVPts aVIn, tCRVPts aVOut, tTypeElem* aRes, tCPVVals   aVW, cParamCtrlOpt aParam);
 
        /// Estimate from 3 point , interface to "FromTriOut"  for  "RansacL1Estimate"
        static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
@@ -531,7 +577,7 @@ class cPlane3D
          const cPt3dr& AxeI() const; ///< Accessor
          const cPt3dr& AxeJ() const; ///< Accessor
          const cPt3dr& AxeK() const; ///< Accessor
-         
+
          /** Return the intersection of the planes consider  as vector space , used eigen decomposition
           * to get the best solutuob if Nb>2, if Sz=1 or 0 and aSzMin is Ok, return a random acceptable solution */
          static cPt3dr DirInterPlane(const std::vector<const cPlane3D*>& aVPlanes,int aSzMin=2);
@@ -558,7 +604,7 @@ cPt3dr  BundleInters(const std::vector<tSeg3dr> & aVSeg,const std::vector<tREAL8
 ///  Specialization for 2 lines, supposed to be faster,  Weight: 1.0 ->on line 1 , 0.0 -> one line 2
 cPt3dr  BundleInters(const tSeg3dr & aSeg1,const tSeg3dr & aSeg2,tREAL8 aW12=0.5);
 ///  If we want to have the coeff of intersection
-cPt3dr  BundleInters(cPt3dr & aCoeff,const tSeg3dr & aSeg1,const tSeg3dr & aSeg2,tREAL8 aW12=0.5);
+cPt3dr  BundleInters(cPt3dr & aCoeff,const tSeg3dr & aSeg1,const tSeg3dr & aSeg2,tREAL8 aW12=0.5,bool aNormalize=false);
 ///   Return point on bundle having given Z Value
 cPt3dr  BundleFixZ(const tSeg3dr & aSeg1,const tREAL8 &);
 
@@ -673,62 +719,13 @@ class cSampleSphere3D
 };
 
 
-class cEllipse3D
-{
-    public:
-        static void Bench();
-
-        cEllipse3D();
-
-        void AddData(const cPt3dr&, double);
-        void Normalise();
-        void Reset();
-
-
-        cPt3dr & CDG();
-        const cPt3dr & CDG()const ;
-
-        double & Sxx();
-        const double & Sxx()const ;
-
-        double & Syy();
-        const double & Syy()const ;
-
-        double & Szz();
-        const double & Szz()const ;
-
-        double & Sxy();
-        const double & Sxy()const ;
-
-        double & Sxz();
-        const double & Sxz()const ;
-
-        double & Syz();
-        const double & Syz()const ;
-
-        double & Pds();
-        const double & Pds()const ;
-
-        bool & Norm();
-        const bool & Norm()const ;
-
-    private:
-        cPt3dr mCDG;
-        double mSxx;
-        double mSyy;
-        double mSzz;
-        double mSxy;
-        double mSxz;
-        double mSyz;
-        double mPds;
-        bool mNorm;
-
-};
-
 class cGenGauss3D
 {
     public :
-        cGenGauss3D(const cEllipse3D & anEl );
+        cGenGauss3D(const cDenseMatrix<double> &aVecEig,
+                    const cDenseVect<double> &aValEig,
+                    const cDenseVect<double> &aCG);
+
         const double & ValP(int aK) const {return mVP(aK);};
         const cDenseVect<tREAL8>   VecP(int aK) const {return mVecP.ReadCol(aK); };
         const cPt3dr  & CDG() const {return mCDG;}
@@ -737,8 +734,19 @@ class cGenGauss3D
         //indiqué par (2*aN1+1),(2*aN2+1),(2*aN3+1) et Gauss
         void GetDistribGaus(std::vector<cPt3dr> &,int,int,int);
 
+        //generate a requested distribution
+        void GetDistribNPts(std::vector<cPt3dr> &,eDistrVirTPs,double aSca=1.0);
+
         //5-pts distribution
         void GetDistrib5Pts(std::vector<cPt3dr> &,double aSca=1.0);
+
+        //9-pts distribution
+        void GetDistrib9Pts(std::vector<cPt3dr> &,double aSca=1.0);
+
+        //27-pts distribution
+        void GetDistrib27Pts(std::vector<cPt3dr> &,double aSca=1.0);
+
+        static void Bench();
 
     private :
 
@@ -749,6 +757,22 @@ class cGenGauss3D
 };
 
 
+class cPlyVertices
+{
+public:
+    cPlyVertices();
+    ~cPlyVertices();
+    void AddVert(const std::array<double, 3> &aVert, const std::array<double, 3> &aColor={1.,1.,1.});
+    void AddVert(const cPt3dr &aVert, const cPt3dr &aColor={1.,1.,1.});
+    void ToPly(const std::string & aFileName, bool aIsBinary);
+protected:
+    std::vector<std::array<double, 3>> mPlyVerts;
+    std::vector<std::array<double, 3>> mPlyColors;
+    happly::PLYData * mPlyOut;
+};
+
+
+cPt3dr getNextColor(double& aCurrHue);
 
 };
 

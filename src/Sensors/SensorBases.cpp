@@ -38,13 +38,27 @@ void cDataPixelDomain::AddData(const cAuxAr2007 & anAux)
 
       //  ============ cPixelDomain  ================
 
-cPixelDomain::cPixelDomain(cDataPixelDomain * aDPD) :
-     cDataBoundedSet<tREAL8,2>(cBox2dr(cPt2dr(0,0),ToR(aDPD->Sz()))),
+cPixelDomain::cPixelDomain(const cDataPixelDomain & aDPD) :
+     cDataBoundedSet<tREAL8,2>(cBox2dr(cPt2dr(0,0),ToR(aDPD.Sz()))),
      mDPD  (aDPD)
 {
 }
 
-const cPt2di & cPixelDomain::Sz() const {return mDPD->Sz();}
+/*
+cPixelDomain::cPixelDomain(const cDataPixelDomain * aDPD,cTagByPtrPixDom) :
+    cPixelDomain(*aDPD)
+{
+
+}
+*/
+
+
+cPixelDomain::cPixelDomain(const cPt2di & aSz) :
+    cPixelDomain(cDataPixelDomain(aSz))
+{
+}
+
+const cPt2di & cPixelDomain::Sz() const {return mDPD.Sz();}
 
 tREAL8 cPixelDomain::DegreeVisibility(const cPt2dr & aP) const
 {
@@ -217,6 +231,15 @@ void cSensorImage::ToFile(const std::string &) const
     MMVII_INTERNAL_ERROR("cSensorImage::ToFile not implemanted");
 }
 
+cPt3dr  cSensorImage::PseudoCenterOfProj() const
+{
+    double aY = Sz().y() / 2.0;
+    tSeg3dr aBund0 = Image2Bundle(cPt2dr(0,              aY));
+    tSeg3dr aBund1 = Image2Bundle(cPt2dr(Sz().x(), aY));
+    return BundleInters(aBund0, aBund1);
+}
+
+
 
 cPt2dr cSensorImage::GetIntervalZ() const
 {
@@ -265,6 +288,12 @@ cPt3dr cSensorImage::ImageAndDepth2Ground(const cPt2dr & aP2,const double & aDep
 bool   cSensorImage::HasImageAndDepth() const {return false;}
 bool   cSensorImage::HasIntervalZ() const {return false;}
 
+cSensorImage * cSensorImage::CropSensor(const cPt2di &, const cPt2di &) const
+{
+    MMVII_INTERNAL_ERROR("cSensorImage::CropSensor not implemanted for this sensor");
+    return nullptr;
+}
+
 cPt3dr  cSensorImage::EpsDiffGround2Im(const cPt3dr &) const
 {
     MMVII_INTERNAL_ERROR("EspDiffGround2Im has not been defined for sensor class : " + V_PrefixName());
@@ -299,7 +328,10 @@ tProjImAndGrad  cSensorImage::DiffGround2Im(const cPt3dr & aPt) const
 
 
 
-
+void cSensorImage::FixPtPxLoopAroundPP(cPt2dr& aPtPx) const
+{
+    return; // nothing to do in general case
+}
 
 const cPt2di & cSensorImage::Sz() const {return PixelDomain().Sz();}
 
@@ -429,6 +461,15 @@ bool cSensorImage:: PairIsVisible(const cPair2D3D & aPair) const
         return IsVisible(aPair.mP3) && IsVisibleOnImFrame(aPair.mP2) ;
 }
 
+void cSensorImage::FixLoopPixelsInImage(std::vector<cPt2dr> &aVPtInOut) const
+{}
+void cSensorImage::FixLoopPixelsInImage(cPt2dr &aPtInOut) const
+{}
+void cSensorImage::FixLoopPixelsResiduals(cPt2dr &aResPx) const
+{}
+void cSensorImage::FixLoopBundle(cPt2dr &aPtBundle) const
+{}
+
 cPt3dr cSensorImage::Image2PlaneInter(const cPlane3D & aPlane,const cPt2dr & aPIm) const
 {
     return aPlane.Inter(Image2Bundle(aPIm));
@@ -555,6 +596,11 @@ bool cSensorImage::ImageIsLoaded() const
     return mImage;
 }
 
+const cDataGenUnTypedIm<2> * cSensorImage::GetGenImage() const
+{
+    return mImage;
+}
+
 cIm2D<tREAL4> cSensorImage::ImageDepth2ImagePax
               (
                    cIm2D<tREAL4> aImDepth,
@@ -581,6 +627,16 @@ cIm2D<tREAL4> cSensorImage::ImageDepth2ImagePax
 
     return aImPax;
 }
+
+void cSensorImage::Show() const
+{
+    StdOut() << "Sensor : " << V_PrefixName() << std::endl;
+    StdOut() << "   Image  : " << NameImage() << " : " << std::endl;
+    StdOut() << "   Size   : " << Sz() << std::endl;
+    StdOut() << "   SysCo  : " << (HasCoordinateSystem() ? GetCoordinateSystem() : "None") << std::endl;
+}
+
+
 /* ******************************************************* */
 /*                                                         */
 /*                   cSIMap_Ground2ImageAndProf            */

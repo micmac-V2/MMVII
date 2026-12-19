@@ -18,7 +18,7 @@ template <class Type> class  cLeasSq ;
 template <class Type> class  cLeasSqtAA ;
 template <class Type> class  cBufSchurSubst;
 template <class Type> class  cSetIORSNL_SameTmp;
-template <class Type> class cResidualWeighter;
+template <class Type> class cBasicWeighter;
 // template <class Type> class cObjOfMultipleObjUk;
 template <class Type> class cObjWithUnkowns;
 template <class Type> class cSetInterUK_MultipeObj;
@@ -29,12 +29,13 @@ template <class Type>  class  cResolSysNonLinear; //  The implementation
 /**  Class for weighting residuals : compute the vector of weight from a
      vector of residual; default return {1.0,1.0,...}
  */
-template <class Type> class cResidualWeighter
+template <class Type> class cBasicWeighter
 {
        public :
             typedef std::vector<Type>     tStdVect;
 
-            cResidualWeighter(const Type & aVal=1.0);
+            cBasicWeighter(const Type & aVal=1.0);
+            virtual ~cBasicWeighter();
             virtual tStdVect WeightOfResidual(const tStdVect &) const;
        private :
              Type mVal;
@@ -43,17 +44,19 @@ template <class Type> class cResidualWeighter
 
 /**  Class for weighting residuals with explicit weight of each residual
  */
-template <class Type> class cResidualWeighterExplicit: public cResidualWeighter<Type>
+template <class Type> class cResidualWeighterExplicit: public cBasicWeighter<Type>
 {
        public :
             typedef std::vector<Type>     tStdVect;
 
             cResidualWeighterExplicit(bool isSigmas, const tStdVect & aData);
             virtual tStdVect WeightOfResidual(const tStdVect &) const override;
-            const tStdVect & getSigmas() const { return mSigmas; }
-            tStdVect & getSigmas() { return mSigmas; }
-            const tStdVect & geWeights() const { return mWeights; }
-            tStdVect & geWeights() { return mWeights; }
+            const tStdVect & getSigmas() const;
+            tStdVect & getSigmas();
+            const tStdVect & geWeights() const;
+            tStdVect & geWeights();
+            void addSigma( Type aSigma);
+            void addWeight( Type aWeight);
             int size() const { return mWeights.size(); }
             void AddData(const  cAuxAr2007 & anAuxInit);
        private :
@@ -77,14 +80,14 @@ void AddData(const cAuxAr2007 & anAux, cResidualWeighterExplicit<Type> &aWeighte
 }
 
 
-template <class Type> class cREAL8_RWAdapt : public cResidualWeighter<Type>
+template <class Type> class cREAL8_RWAdapt : public cBasicWeighter<Type>
 {
        public :
             typedef std::vector<Type>     tStdVect;
-            cREAL8_RWAdapt(const cResidualWeighter<tREAL8> * aRW) ;
+            cREAL8_RWAdapt(const cBasicWeighter<tREAL8> * aRW) ;
             tStdVect WeightOfResidual(const tStdVect & aVIn) const override;
        private :
-            const cResidualWeighter<tREAL8>* mRW;
+            const cBasicWeighter<tREAL8>* mRW;
 };
 
 
@@ -121,7 +124,7 @@ class cREAL8_RSNL
           typedef cSparseVect<tREAL8>                             tSVect;
           typedef std::vector<int>                                tVectInd;
           typedef std::vector<tREAL8>                             tStdVect;
-          typedef cResidualWeighter<tREAL8>                       tResidualW;
+          typedef cBasicWeighter<tREAL8>                          tResidualW;
           typedef NS_SymbolicDerivative::cCalculator<tREAL8>      tCalc;
           typedef cSetIORSNL_SameTmp<tREAL8>                      tSetIO_ST;
           typedef cObjWithUnkowns<tREAL8>                         tObjWUk;
@@ -149,7 +152,7 @@ class cREAL8_RSNL
 
           virtual void  R_AddEq2Subst (tSetIO_ST & aSetIO,tCalc *,const tVectInd &,
                                        const tStdVect& aVObs,const tResidualW & = tResidualW()) = 0;
-          virtual void  R_AddObsWithTmpUK (const tSetIO_ST & aSetIO) =0;
+          virtual void  R_AddObsWithTmpUK (const tSetIO_ST & aSetIO,const tREAL8) =0;
 
            virtual void  R_SetFrozenVar(int aK,const  tREAL8 &) = 0;  ///< seti var var frozen /unfrozen
 
@@ -161,6 +164,9 @@ class cREAL8_RSNL
           // To update with Shared
           int   CountFreeVariables() const;          ///< number of free variables
 
+          int NbVar() const;
+          int  NbLVMFrozen() const;
+           bool  LVMFrozenUsed(int aK) const;
           // ------------------ Handling shared unknowns --------------------
           void   SetShared(const std::vector<int> &  aVUk);
           void   SetUnShared(const std::vector<int> &  aVUk);
@@ -179,11 +185,13 @@ class cREAL8_RSNL
           int                  mNbVar;
           bool                 mInPhaseAddEq;   ///< check that dont modify val fixed after adding  equations
           std::vector<bool>    mVarIsFrozen;    ///< indicate for each var is it is frozen
+          int                  mNbLVMFrozenUSed; ///< Number of case where LVM Frozen was used
+          std::vector<bool>    mLVMFrozenUsed;  ///< Autom frozen was used on this car
           int                  mNbIter;         ///< Number of iteration made
           // int                  mNbUnkown;
           int                  mCurMaxEquiv;       ///< Used to label the
           std::vector<int>     mEquivNum;       ///< Equivalence numerotation, used for shared unknowns
-      bool                 mUseWarningNotEnoughObs; ///< Allow to avoid this warning for some special case
+          bool                 mUseWarningNotEnoughObs; ///< Allow to avoid this warning for some special case
 };
 
 
@@ -276,7 +284,7 @@ template <class Type> class cResolSysNonLinear : public cREAL8_RSNL
           typedef std::vector<Type>                             tStdVect;
           typedef std::vector<int>                              tVectInd;
           typedef cResolSysNonLinear<Type>                      tRSNL;
-          typedef cResidualWeighter<Type>                       tResidualW;
+          typedef cBasicWeighter<Type>                          tResidualW;
           typedef cObjWithUnkowns<Type>                         tObjWUk;
 
            /// basic constructor, using a mode of matrix + a solution  init
@@ -349,8 +357,8 @@ template <class Type> class cResolSysNonLinear : public cREAL8_RSNL
 
           /** Once "aSetIO" has been filled by multiple calls to  "AddEq2Subst",  do it using for exemple schur complement
            */
-          void  AddObsWithTmpUK (const tSetIO_ST & aSetIO);
-          void  R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aSetIO) override;
+          void  AddObsWithTmpUK (const tSetIO_ST & aSetIO,const Type);
+          void  R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aSetIO, const tREAL8 aEpsLVM) override;
 
                //    frozen  checking
 
@@ -515,6 +523,8 @@ template <class Type> class cSetIORSNL_SameTmp
             cSetIORSNL_SameTmp(bool Fake,const cSetIORSNL_SameTmp<tREAL8> &) ;
 
             int  NbRedundacy() const;
+
+            const cDenseVect<Type> &  LVMW() const;
         private :
             cSetIORSNL_SameTmp(const cSetIORSNL_SameTmp&) = delete;
 
@@ -528,6 +538,8 @@ template <class Type> class cSetIORSNL_SameTmp
             tStdVect           mValueFrozenVarTmp;    ///< value of frozen tmp
             size_t             mNbEq;
             cSetIntDyn         mSetIndTmpUk;
+
+            cDenseVect<Type>   mLVMW; /// sum of square diag use if levenberg markad is used
 };
 
 
@@ -567,7 +579,7 @@ template <class Type> class cLinearOverCstrSys  : public cMemCheck
              - treat temporary as unknowns and increase the size of their unknowns
              - refuse to process =>default is error ...
         */
-       void PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&);
+       void PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aEpsLVM);
 
        /// Do the common stuff to "Reset", before calling SpecificReset
        void PublicReset();
@@ -660,7 +672,7 @@ template <class Type> class cLinearOverCstrSys  : public cMemCheck
        ///  May contain a specialization for sparse system, default use generik, (unused at the time being ...)
        virtual cDenseVect<Type>  SpecificSparseSolve() ;
 
-       virtual void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&);
+       virtual void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,Type aLVMEps);
 };
 
 template <class Type>  cLinearOverCstrSys<Type> *  AllocL1_Barrodale(size_t aNbVar);
@@ -729,7 +741,7 @@ template <class Type> class  cLeasSqtAA  :  public cLeasSq<Type>
        /// Use  sparse cholesky , usefull for "sparse dense" system ...
        cDenseVect<Type>  SpecificSparseSolve() override ;
 
-       void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&) override;
+       void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aLVMEps) override;
 
        //  ================  Accessor used in Schur elim ========  :
        
@@ -781,7 +793,7 @@ template <class Type> class  cBufSchurSubst
           /// constructor , just alloc the vector to compute subset of unknosn
           cBufSchurSubst(size_t aNbVar);
           /// Make the computation from the set of equations
-          void CompileSubst(const tSetEq &);
+          void CompileSubst(const tSetEq &,const Type aEpsilonLVM);
 
           //  ==== 3 accessors to the result
 

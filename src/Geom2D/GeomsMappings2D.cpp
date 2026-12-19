@@ -252,6 +252,42 @@ template <class Type>  cSimilitud3D<Type> cSim2D<Type>::Ext3D() const
 
 }
 
+tSim2dR AppLSQSim(const cPt2dr * In , const cPt2dr * Out,int aNb)
+{
+    cPt2dr aAvgIn(0,0);
+    cPt2dr aAvgOut(0,0);
+    for (int aK=0 ; aK<aNb ; aK++)
+    {
+        aAvgIn += In[aK];
+        aAvgOut += Out [aK];
+    }
+    aAvgIn  /= tREAL8(aNb);
+    aAvgOut /= tREAL8(aNb);
+
+    cPt2dr aScale(0,0);
+    for (int aK=0 ; aK<aNb ; aK++)
+    {
+        aScale += (Out[aK]-aAvgOut) / (In[aK]-aAvgIn);
+    }
+    aScale /= tREAL8(aNb);
+    return tSim2dR
+            (
+                aAvgOut -aAvgIn*aScale,
+                aScale
+            );
+}
+
+tSim2dR AppLSQSim(const std::vector<cPt2dr> & aVIn,const std::vector<cPt2dr> &aVOut)
+{
+    MMVII_INTERNAL_ASSERT_always(aVIn.size()==aVOut.size(),"AppLSQSim");
+    return AppLSQSim(aVIn.data(),aVOut.data(),aVIn.size());
+}
+tSim2dR AppLSQSim(const tTri2dr& aTriIn,const tTri2dr & aTriOut)
+{
+    return AppLSQSim(aTriIn.RawPt(),aTriOut.RawPt(),3);
+}
+
+
 static constexpr int SimIndTrx = 0;
 static constexpr int SimIndTry = 1;
 static constexpr int SimIndScx = 2;
@@ -390,7 +426,7 @@ template <class Type>  cAffin2D<Type> cAffin2D<Type>::MapInverse() const
          *this = cAffin2D<Type>(mTr,mVX,mVY);
  }
 
-void AddData(const  cAuxAr2007 & anAux,cAff2D_r& anAff)
+void AddData(const  cAuxAr2007 & anAux,tAff2Dr& anAff)
 {
     anAff.AddData(anAux);
 }
@@ -592,6 +628,37 @@ template <class Type> cHomogr2D<Type>::cHomogr2D() :
     cHomogr2D<Type>(tElemH(1,0,0),tElemH(0,1,0),tElemH(0,0,1))
 {
 }
+
+//     return  mTr + mVX * aP.x() + mVY *aP.y();
+
+template <class Type> cHomogr2D<Type>::cHomogr2D(const cAffin2D<Type> &aA)  :
+    cHomogr2D<Type>
+    (
+        tElemH(aA.VX().x(),aA.VY().x(),aA.Tr().x()),
+        tElemH(aA.VX().y(),aA.VY().y(),aA.Tr().y()),
+        tElemH(0,0,1)
+    )
+{
+
+}
+
+template <class Type>  void cHomogr2D<Type>::AddData(const  cAuxAr2007 & anAux)
+{
+    MMVII::AddData(cAuxAr2007("Hx",anAux),mHX);
+    MMVII::AddData(cAuxAr2007("Hy",anAux),mHY);
+    MMVII::AddData(cAuxAr2007("Hz",anAux),mHZ);
+
+    if (anAux.Ar().Input())
+        *this = cHomogr2D<Type>(mHX,mHY,mHZ);
+}
+
+
+void AddData(const  cAuxAr2007 & anAux,tHom2Dr& aH)
+{
+    aH.AddData(anAux);
+
+}
+
 
 template <class Type> cHomogr2D<Type> cHomogr2D<Type>::FromParam(const cDenseVect<Type> & aV)
 {

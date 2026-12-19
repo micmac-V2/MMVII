@@ -81,7 +81,8 @@ class cCam2_Line_2Dto3D : public cMemCheck
 {
     public :
 
-       static std::vector<cCam2_Line_2Dto3D*> AllocV(const std::vector<cSensorCamPC *> &,const cPhotogrammetricProject &);
+       static std::vector<cCam2_Line_2Dto3D*>
+            AllocV(const std::vector<cSensorCamPC *> &,const cPhotogrammetricProject &,const std::string & aFolder);
 
        const tSegComp3dr & Seg3d () const;               //< Accessor
        const std::string & NameLine() const;             //< Accessor
@@ -256,7 +257,13 @@ cCam2_Line_2Dto3D::cCam2_Line_2Dto3D
 
 }
 
-std::vector<cCam2_Line_2Dto3D*> cCam2_Line_2Dto3D::AllocV(const std::vector<cSensorCamPC *> & aVCam,const cPhotogrammetricProject & aPhProj)
+std::vector<cCam2_Line_2Dto3D*>
+     cCam2_Line_2Dto3D::AllocV
+     (
+          const std::vector<cSensorCamPC *> & aVCam,
+          const cPhotogrammetricProject & aPhProj,
+          const std::string & aFolder
+      )
 {
    std::vector<cCam2_Line_2Dto3D*> aResult;
 
@@ -264,7 +271,7 @@ std::vector<cCam2_Line_2Dto3D*> cCam2_Line_2Dto3D::AllocV(const std::vector<cSen
 
    for (const auto & aCam : aVCam)
    {
-       cLinesAntiParal1Im aLAP = aPhProj.ReadLines(aCam->NameImage());
+       cLinesAntiParal1Im aLAP = aPhProj.ReadLinesFolder(aFolder,aCam->NameImage());
        aMML.AddLAP(aLAP);
    }
 
@@ -482,19 +489,16 @@ void cUK_Line3D_4BA::AddEquation()
 /*                                                             */
 /* *********************************************************** */
 
-void cMMVII_BundleAdj::AddLineAdjust(const std::vector<std::string> & aVParam)
+void cMMVII_BundleAdj::AddLineAdjust(const std::string & aFolder, tREAL8 aSigmaIm, int aNbPtsSampl)
 {
     for (auto aCam : mVSCPC)
         aCam->InternalCalib()->SetAndGet_EqProjSeg();
 
-    tREAL8 aSigmaIm =  cStrIO<double>::FromStr(aVParam.at(0));
-    int    aNbPts   =  cStrIO<int>::FromStr(aVParam.at(1));
-
-    std::vector<cCam2_Line_2Dto3D*> aVecL =  cCam2_Line_2Dto3D::AllocV(mVSCPC,*mPhProj);
+    std::vector<cCam2_Line_2Dto3D*> aVecL =  cCam2_Line_2Dto3D::AllocV(mVSCPC,*mPhProj,aFolder);
 
     for (const auto & aPtrL : aVecL)
     {
-       mVecLineAdjust.push_back( new cUK_Line3D_4BA(aPtrL,this,aSigmaIm,aNbPts));
+       mVecLineAdjust.push_back( new cUK_Line3D_4BA(aPtrL,this,aSigmaIm,aNbPtsSampl));
         mSetIntervUK.AddOneObj(mVecLineAdjust.back());
     }
 }

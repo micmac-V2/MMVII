@@ -10,6 +10,50 @@
 
 namespace MMVII
 {
+std::string ArithmReplace(const std::string & aStrIn0,const std::regex& aPat,const std::vector<std::string> & aVArg)
+{
+    std::string anOp = aVArg[0];
+    int aOffset = cStrIO<int>::FromStr(aVArg[1]);
+    int aKExpr = cStrIO<int>::FromStr(aVArg[2]);
+
+    std::smatch aBoundMatch;
+    bool aGotMatch = std::regex_search(aStrIn0, aBoundMatch, aPat);
+    MMVII_INTERNAL_ASSERT_tiny(aGotMatch,"cCRegex::BoundsMatch no match");
+
+  //  StdOut() << " KKK=" << aKExpr  << " BM=" << aBoundMatch.size() << "\n";
+
+    if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
+    {
+     //   StdOut() << " PAT=" << <<"\n";
+         MMVII_UnclasseUsEr("In ARITHMETIC replace : num of expr incompatible with pattern : " );
+    }
+
+    // auto aMatch  = aBoundMatch[aKExpr];
+
+    std::string aStrNumIn = aBoundMatch[aKExpr];
+
+  //  StdOut() << " NNNN [" << aStrNumIn << "]\n";
+    int aNum    = cStrIO<int>::FromStr(aStrNumIn);
+
+    if (anOp=="+")
+       aNum += aOffset;
+    else if (anOp=="-")
+       aNum -= aOffset;
+    else if (anOp=="%")
+       aNum %= aOffset;
+    else
+    {
+       MMVII_UnclasseUsEr("Bad operand in arithmetic : " + aVArg[0]);
+    }
+
+    int aNbDig = (aVArg.size()> 3) ? cStrIO<int>::FromStr(aVArg[3]) : aStrNumIn.size();
+    std::string aStrNumOut = ToStr(aNum,aNbDig);
+
+    std::string aStrIn = aStrIn0;
+    aStrIn.replace(aBoundMatch.position(aKExpr),aBoundMatch.length(aKExpr),aStrNumOut);
+
+    return aStrIn;
+}
 
 /*
 void CreateLink(const std::string & aFileTarget,const std::string & aLink2Create,bool fileMustExist = true)
@@ -247,13 +291,21 @@ cSpecMMVII_Appli  TheSpecDicoRename
 class cAppli_Rename : public cMMVII_Appli
 {
      public :
-        cAppli_Rename(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli &);  ///< constructor
+        cAppli_Rename(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli &,bool isModeRec);  ///< constructor
         int Exe() override;                                             ///< execute action
+
+        int OldExe();
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override; ///< return spec of  mandatory args
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override; ///< return spec of optional args
      protected :
      private :
-        std::vector<std::string>  Samples() const override;
+
+        int NewExe();
+
+        std::string ComputeReplace(const std::string & aNameIn) const;
+        bool mModeRecurs;  // false => old  Dir + pat    , true : new for recursive with pattern in folder
+
+        std::vector<cOneHelpSampleCmp>  Samples() const override;
 
         void TestSet(const std::string & aName);
 
@@ -274,10 +326,12 @@ class cAppli_Rename : public cMMVII_Appli
 
 cCollecSpecArg2007 & cAppli_Rename::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
-   return anArgObl
-            << Arg2007(mPatternGlob,"Pattern of file to replace",{{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}})
-            << Arg2007(mSubst,"Pattern of substituion")
-;
+    if (mModeRecurs)
+       anArgObl << Arg2007(mPatternGlob,"Dir with pattern of file to replace");
+    else
+       anArgObl << Arg2007(mPatternGlob,"(Dir +) Pattern of file to replace",{{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}});
+
+    return  anArgObl       << Arg2007(mSubst,"Pattern of substituion");
 }
 
 cCollecSpecArg2007 & cAppli_Rename::ArgOpt(cCollecSpecArg2007 & anArgOpt)
@@ -292,10 +346,11 @@ cCollecSpecArg2007 & cAppli_Rename::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 }
 
 
-cAppli_Rename::cAppli_Rename(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
+cAppli_Rename::cAppli_Rename(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec,bool isModeRec) :
   cMMVII_Appli (aVArgs,aSpec),
+  mModeRecurs  (isModeRec),
   mDoReplace   (false),
-  mByLink      (false)
+  mByLink      (true)
 
 {
 }
@@ -309,16 +364,133 @@ void cAppli_Rename::TestSet(const std::string & aNameOut)
     mSetOut.insert(aNameOut);
 }
 
-std::vector<std::string>  cAppli_Rename::Samples() const
+std::vector<cOneHelpSampleCmp>  cAppli_Rename::Samples() const
 {
   return {
-             "MMVII UtiRename \"948_(.*).JPG\" \"\\$&\" AR=[-,1,1] DoReplace=true",
-             "MMVII UtiRename  'CCAM_(.*)' 'CCAMBefore_$1'  FFI0=[0000,0030]  PatFFI0=['CCAM_.*_(.*).tif','$1'] DoReplace=true"
+            { "MMVII UtiRename \"948_(.*).JPG\" \"\\$&\" AR=[-,1,1] DoReplace=true"},
+            { "MMVII UtiRename  'CCAM_(.*)' 'CCAMBefore_$1'  FFI0=[0000,0030]  PatFFI0=['CCAM_.*_(.*).tif','$1'] DoReplace=true"}
          };
 }
 
-int cAppli_Rename::Exe()
+
+
+
+std::string cAppli_Rename::ComputeReplace(const std::string & aStrIn0) const
 {
+    //StdOut() << "aStrIn0aStrIn0=[" << aStrIn0 << "]\n";
+
+   std::regex aPat(mPatternRepl);
+
+   std::string aStrIn = aStrIn0;
+   if (IsInit(&mArithmReplace))
+      aStrIn =  ArithmReplace(aStrIn0, aPat,mArithmReplace);
+
+  //StdOut() << "P="<< mPatternRepl  << " Sub=" << mSubst  << " Str=" << aStrIn << "\n";
+   aStrIn =  ReplacePattern(mPatternRepl,mSubst,aStrIn);
+
+   return aStrIn;
+}
+
+
+int cAppli_Rename::NewExe()
+{
+    std::vector<std::string>  aVecFullName = RecGetFilesFromDir(".",AllocRegex(mPatternGlob),0,10);
+
+    for (const auto &aFullName : aVecFullName)
+    {
+        StdOut() << DirOfPath(aFullName)  << "+++" << FileOfPath(aFullName) << "\n";
+    }
+
+
+
+    return EXIT_SUCCESS;
+}
+
+
+int cAppli_Rename::Exe()
+{ 
+
+    SetIfNotInit(mShow,!mDoReplace);
+    std::vector<std::string> aVecNamesIn;
+
+    if (mModeRecurs)
+    {
+        aVecNamesIn =  RecGetFilesFromDir(".",AllocRegex(mPatternGlob),0,10);
+    }
+    else
+    {
+         aVecNamesIn =  VectMainSet(0);
+    }
+
+    // Not the defaut value is not Pattern glob but mPatOfMS, because with single file
+    // the pattern has been replaced by the file (used for parallelization)
+    if (!IsInit(&mPatternRepl))
+    {
+        if (mModeRecurs)
+            mPatternRepl = mPatternGlob; // FileOfPath(mPatternGlob,false);
+        else
+            mPatternRepl = FileOfPath(mPatOfMS[0],false);
+    }
+
+
+    // Compute the map Replace <= [Init1,Init2...]
+    bool gotAmbig = false;
+    std::map<std::string,std::vector<std::string>> aMapTransfo;
+    for (const auto & aStrIn0 : aVecNamesIn)
+    {
+        std::string aReplace = ComputeReplace(aStrIn0);
+        aMapTransfo[aReplace].push_back(aStrIn0);
+        if ( aMapTransfo[aReplace].size()>1)
+            gotAmbig = true;
+        if (mShow)
+           StdOut()  << "STR IN=" << aStrIn0 << " => " << aReplace << "\n";
+    }
+
+
+
+    // is there was any replacement coming from multiple input => error
+    if (gotAmbig)
+    {
+        StdOut() << "=== BAD REPLACE FOR ===============\n";
+        for (const auto & [aOut,aIn]: aMapTransfo)
+        {
+            if (aOut.size()>1)
+            {
+                StdOut() << " * "<< aOut << " <=== " << aIn << "\n";
+            }
+        }
+        MMVII_UnclasseUsEr("Renaming woul lead to lost file");
+    }
+
+    if (mDoReplace)
+    {
+        for (const auto & [aOut,aVecIn]: aMapTransfo)
+        {
+            std::string aIn= DirProject() + aVecIn.at(0);
+            std::string aDirOut = DirOfPath(aOut,false);
+            if ( ExistFile(aDirOut))
+                CreateDirectories(aDirOut);
+          //  StdOut() << "DIOOOO=" << aDirOut  << " " << ExistFile(aDirOut) << "\n";
+            if (mByLink)
+            {
+                CreateLink(aIn,aOut);
+            }
+            else
+            {
+                 RenameFiles(aIn,aOut);
+            }
+
+        }
+    }
+
+    return EXIT_SUCCESS;
+}
+
+
+#if(0)
+int cAppli_Rename::OldExe()
+{
+
     std::set<std::string> aSetStr;
     //  StdOut() <<  "============= Proposed replacement  ====== " << std::endl;
 
@@ -450,12 +622,12 @@ int cAppli_Rename::Exe()
 
     return EXIT_SUCCESS;
 }
-
+#endif
 
 
 tMMVII_UnikPApli Alloc_Rename(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
 {
-   return tMMVII_UnikPApli(new cAppli_Rename(aVArgs,aSpec));
+   return tMMVII_UnikPApli(new cAppli_Rename(aVArgs,aSpec,false));
 }
 
 cSpecMMVII_Appli  TheSpecRename
@@ -470,4 +642,20 @@ cSpecMMVII_Appli  TheSpecRename
     __FILE__
 );
 
+tMMVII_UnikPApli Alloc_SubFoldRename(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
+{
+   return tMMVII_UnikPApli(new cAppli_Rename(aVArgs,aSpec,true));
+}
+
+cSpecMMVII_Appli  TheSpecRenameSubFolder
+(
+    "UtiRename_SubFold",
+    Alloc_SubFoldRename,
+    "This command renames files using regexpr and eventually arithmetic AND SUBFOLDER IN NAMES",
+    {eApF::Project},
+    //  {eApF::ManMMVII, eApF::Project},  JOE ?  j'ai enleve eApF::ManMMVI, je sais plus qui l'a mis
+    {eApDT::FileSys},
+    {eApDT::FileSys},
+    __FILE__
+);
 }

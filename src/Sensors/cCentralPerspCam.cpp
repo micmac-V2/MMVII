@@ -59,11 +59,34 @@ cDataPerspCamIntrCalib:: cDataPerspCamIntrCalib
     mSzBuf           (aSzBuf)
 {
     // correct vect param, when first use, parameter can be empty meaning all 0
+   /* if (mVTmpCopyParams.size() != mDir_VDesc.size())
+    {
+       MMVII_INTERNAL_ASSERT_strong(mVTmpCopyParams.empty(),"cPerspCamIntrCalib Bad size for params");
+       mVTmpCopyParams.resize(mDir_VDesc.size(),0.0);
+    }*/
+    ResizeVTmpCopyParams();
+}
+
+void cDataPerspCamIntrCalib::ResizeVTmpCopyParams()
+{
     if (mVTmpCopyParams.size() != mDir_VDesc.size())
     {
        MMVII_INTERNAL_ASSERT_strong(mVTmpCopyParams.empty(),"cPerspCamIntrCalib Bad size for params");
        mVTmpCopyParams.resize(mDir_VDesc.size(),0.0);
+
+     //  StdOut() << "ResizeVTmpCopyParamsResizeVTmpCopyParams" << mVTmpCopyParams << "\n";
     }
+}
+
+
+const std::vector<double>& cDataPerspCamIntrCalib::VTmpCopyParams() const
+{
+    return mVTmpCopyParams;
+}
+
+void cDataPerspCamIntrCalib::SetVTmpCopyParams(const std::vector<double>& aVParam)
+{
+    mVTmpCopyParams = aVParam;
 }
 
 cDataPerspCamIntrCalib::cDataPerspCamIntrCalib
@@ -95,6 +118,7 @@ cDataPerspCamIntrCalib::cDataPerspCamIntrCalib
 }
 
 const std::string & cDataPerspCamIntrCalib::Name() const {return mName;}
+void cDataPerspCamIntrCalib::SetSzPix(const cPt2di & aSz) {mDataPixDomain = cDataPixelDomain(aSz);}
     
 void cDataPerspCamIntrCalib::AddData(const cAuxAr2007 & anAux0)
 {
@@ -183,7 +207,9 @@ cPerspCamIntrCalib::cPerspCamIntrCalib(const cDataPerspCamIntrCalib & aData) :
     cDataPerspCamIntrCalib (aData),
     mVoidDist           (mDir_Degr==cPt3di(0,0,0)),
     mDefProj            (cDefProjPerspC::ProjOfType(mTypeProj)),
-    mPixDomain          (&mDataPixDomain),
+  //  mPixDomain          (&mDataPixDomain,cTagByPtrPixDom()),
+    mPixDomain           (mDataPixDomain),
+
         // ------------ direct -------------
     mDir_Proj           ( new  cDataMapCalcSymbDer<tREAL8,3,2>
                                (
@@ -228,6 +254,28 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::Alloc(const cDataPerspCamIntrCalib & aD
      cPerspCamIntrCalib * aRes =  new cPerspCamIntrCalib(aData);
 
      return aRes;
+}
+
+
+cPerspCamIntrCalib * cPerspCamIntrCalib::Duplicate() const
+{
+    cDataPerspCamIntrCalib aData = *this;
+
+    aData.SetVTmpCopyParams(VParamDist());
+    //StdOut()  << "DUUUp:" << VTmpCopyParams() << aData.VTmpCopyParams() << "\n"; getchar();
+   // aData.ResizeVTmpCopyParams();
+    return Alloc(aData);
+}
+
+cPerspCamIntrCalib * cPerspCamIntrCalib::CropCalib(const cPt2di & aP0,const cPt2di & aSz,const std::string & aName) const
+{
+    cDataPerspCamIntrCalib aData = *this;
+    aData.SetVTmpCopyParams(VParamDist());
+    aData.MapPProj2Im().PP() -= ToR(aP0);
+    aData.SetSzPix(aSz);
+    cPerspCamIntrCalib * aRes = Alloc(aData);
+    aRes->SetName(aName);
+    return aRes;
 }
 
         //  ==================  read/write 2 files  ====================
@@ -355,9 +403,9 @@ cPt2dr cPerspCamIntrCalib::PtSeedInv() const
 {
      /**  Regarding the seed :
       *      - if we put at PP we have problem if PP is outside image (like with shift lense camera)
-      *      - if we put it in midle with have problem with orthographik camera if midle is outside definition
+      *      - if we put it in midle with have problem with orthographic camera if midle is outside definition
       *
-      *      However the case of thes orthographik camera, with short F and PP far from middle is very unrealistic
+      *      However the case of thes orthographic camera, with short F and PP far from middle is very unrealistic
       *      due to simulation , so we maintain it at midle for now , maybe more sophisticated later ...
      */
 
@@ -416,15 +464,17 @@ const  std::vector<cPt2dr> &  cPerspCamIntrCalib::Values(tVecOut & aV3 ,const tV
      mDir_Proj->Values(aV1,aV0);
      mDir_Dist->Values(aV2,aV1);
      mMapPProj2Im.Values(aV3,aV2);
-     FixLoop(aV3);
+     FixLoopPixelsInImage(aV3);
      return aV3;
 }
 
 
-double cPerspCamIntrCalib::DegreeVisibilityOnImFrame(const cPt2dr & aPIm) const
+double cPerspCamIntrCalib::DegreeVisibilityOnImFrame(const cPt2dr & aPImIn) const
 {
      double MaxCalc = 10.0;
      //  For domain where dist is inversible this should be sufficient
+     cPt2dr aPIm = aPImIn;
+     FixLoopPixelsInImage(aPIm);
      double aRes1 = mPixDomain.InsidenessWithBox(aPIm);
      // dont want to do inversion too far it may overflow ...
      if (aRes1<-MaxCalc)
@@ -433,6 +483,7 @@ double cPerspCamIntrCalib::DegreeVisibilityOnImFrame(const cPt2dr & aPIm) const
      UpdateLSQDistIfRequired();
 
      cPt2dr  aPDist   =  mMapIm2PProj.Value(aPIm);  //  point with dist
+     FixLoopBundle(aPDist);
      cPt2dr  aPUndist =  mDist_DirInvertible->Inverse(aPDist);   //  point w/o dist
      cPt2dr aPDistBack  = mDir_Dist->Value(aPUndist);   // dist again, should go back to aPDist is we are invertible
 
@@ -466,7 +517,7 @@ double cPerspCamIntrCalib::DegreeVisibility(const cPt3dr & aP) const
 
      //  For domain where dist is inversible this should be sufficient
      cPt2dr aPIm   = mMapPProj2Im.Value(aPDist);
-     FixLoop(aPIm);
+     FixLoopPixelsInImage(aPIm);
      double aRes1 = mPixDomain.InsidenessWithBox(aPIm);
      // dont want to do inversion too far it may overflow ...
      if (aRes1<-MaxCalc)
@@ -530,7 +581,7 @@ cPt2dr  cPerspCamIntrCalib::Undist(const tPtOut & aP0) const
     cPt2dr aP1 = Proj(aPt) / aPt.z();
 
     cPt2dr aPout = mMapPProj2Im.Value(aP1);
-    FixLoop(aPout);
+    FixLoopPixelsInImage(aPout);
     return aPout;
 }
 
@@ -553,7 +604,7 @@ cPt2dr cPerspCamIntrCalib::InterpolOnUDLine(const tSeg2dr& aSeg,tREAL8 aWeightP1
      return Redist(Centroid(aWeightP1,aPU1,1.0-aWeightP1,aPU2));
 }
 
-void cPerspCamIntrCalib::FixLoop(tPtOut &aPtInOut) const
+void cPerspCamIntrCalib::FixLoopPixelsInImage(cPt2dr &aPtInOut) const
 {
     if (mTypeProj==eProjPC::eEquiRect)
     {
@@ -565,13 +616,39 @@ void cPerspCamIntrCalib::FixLoop(tPtOut &aPtInOut) const
     }
 }
 
-void cPerspCamIntrCalib::FixLoop(tVecOut &aVPtInOut) const
+void cPerspCamIntrCalib::FixLoopPixelsResiduals(cPt2dr &aResPx) const
+{
+    if (mTypeProj==eProjPC::eEquiRect)
+    {
+        tREAL8 aW2piInPixels = mMapPProj2Im.F()*2*M_PI;
+        if (aResPx.x() >= aW2piInPixels/2) aResPx.x() -= aW2piInPixels;
+        if (aResPx.x() < -aW2piInPixels/2) aResPx.x() += aW2piInPixels;
+    } else {
+        // noting to do
+    }
+}
+
+
+void cPerspCamIntrCalib::FixLoopBundle(cPt2dr &aPtBundle) const
+{
+    if (mTypeProj==eProjPC::eEquiRect)
+    {
+        if (aPtBundle.x()<-M_PI)
+            aPtBundle.x() += 2*M_PI;
+        if (aPtBundle.x()>M_PI)
+            aPtBundle.x() -= 2*M_PI;
+    } else {
+        // noting to do
+    }
+}
+
+void cPerspCamIntrCalib::FixLoopPixelsInImage(std::vector<cPt2dr> &aVPtInOut) const
 {
     if (mTypeProj==eProjPC::eEquiRect)
     {
         for (auto & aPtInOut: aVPtInOut)
         {
-            FixLoop(aPtInOut);
+            FixLoopPixelsInImage(aPtInOut);
         }
     } else {
         // noting to do
@@ -579,7 +656,7 @@ void cPerspCamIntrCalib::FixLoop(tVecOut &aVPtInOut) const
 }
 
 
-tREAL8  cPerspCamIntrCalib::InvProjIsDef(const tPtOut & aPix ) const
+tREAL8  cPerspCamIntrCalib::InvProjIsDef(const tPtOut &aPix ) const
 {
     return mDefProj->P2DIsDef(mDist_DirInvertible->Inverse(mMapIm2PProj.Value(aPix)));
 }
@@ -933,13 +1010,21 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
     cPt2di aSz (aS1,aS2);
 
     cPt2dr aMidle = ToR(aSz)/2.0;
-    tREAL8 v1 = aSz.x()*(0.5+0.1*RandUnif_C());
-    tREAL8 v2 = aSz.y()*(0.5+0.1*RandUnif_C());
+
+    auto genPPcoord = [](tREAL8 aCoord) -> tREAL8 {
+        return aCoord * (0.5 + 0.1 * RandUnif_C());
+    };
+
+    tREAL8 v1 = genPPcoord(aSz.x());
+    tREAL8 v2 = genPPcoord(aSz.y());
     cPt2dr aPP(v1,v2);
     tREAL8  aFoc =  aDiag * (0.2 + 3.0*RandUnif_0_1());
     if (aTypeProj==eProjPC::eEquiRect)
     {
-        aSz.x() = 2 * M_PI * aFoc; // makes it a 360 degree image
+        aSz.x() = round(2 * M_PI * aFoc);
+
+        // the principal point should be updated accordingly
+        aPP.x() = genPPcoord(aSz.x());
     }
 
     UpdateMax(aFoc,2* Norm2(aPP-aMidle));
@@ -957,7 +1042,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
                                                 std::vector<double>(),
                                                 cMapPProj2Im(aFoc,aPP),
                                                 cDataPixelDomain(aSz),
-                                            aDegInv.at(aKDeg),
+                                                 aDegInv.at(aKDeg),
                                                 100
                                          )
                                 );
@@ -973,6 +1058,16 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
            StdOut() << "Kkkkkkkkkkkkkkkkk" << std::endl;
 
        return aCam;
+}
+
+tREAL8  F35toFPix(const tREAL8 aFocEq35,cPt2di aSzIm)
+{
+   return    aFocEq35 * Norm2(aSzIm) / Norm2(cPt2dr(24,36));
+}
+
+tREAL8  FPixtoF35(const tREAL8 aFocPix,cPt2di aSzIm)
+{
+   return    aFocPix * Norm2(cPt2dr(24,36)) / Norm2(aSzIm);
 }
 
 tSeg2dr  cPerspCamIntrCalib::ExtenSegUndistIncluded
@@ -1193,7 +1288,7 @@ void BenchCentralePerspective(cParamExeBench & aParam)
    }
 
 
-    BenchCentralePerspective(aParam,eProjPC::eOrthoGraphik);
+    BenchCentralePerspective(aParam,eProjPC::eOrthoGraphic);
 
     BenchStenopeSat();
     BenchImAndZ();

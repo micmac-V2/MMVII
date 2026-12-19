@@ -8,7 +8,7 @@ namespace MMVII
     object) domain defined by ZMin/ZMax.
 
     As it may be instandiated with any value, put it in header with all inline ....
-    
+
     As usuall  there is the cLayerData3D / cLayer3D
  */
 
@@ -41,21 +41,27 @@ template <class TObj,class TLayer>  class cLayer3D
 /*                                                        */
 /* ****************************************************** */
 
-template <class Type>  cDataIm3D<Type>::cDataIm3D(const cPt3di & aSz,Type * aRawDataLin,eModeInitImage aModeInit) :
-    cDataTypedIm<Type,3> (cPt3di(0,0,0),aSz,aRawDataLin,aModeInit),
+template <class Type>  cDataIm3D<Type>::cDataIm3D(const cPt3di & aSz,Type * aRawDataLin,eModeInitImage aModeInit)
+    : cDataIm3D<Type>::cDataIm3D(cPt3di(0,0,0),aSz,aRawDataLin,aModeInit)
+{
+}
+
+
+template <class Type>  cDataIm3D<Type>::cDataIm3D(const cPt3di & aP0,const cPt3di & aP1,Type * aRawDataLin,eModeInitImage aModeInit) :
+    cDataTypedIm<Type,3> (aP0,aP1,aRawDataLin,aModeInit),
     mRawData3D           (cMemManager::AllocMat<tPVal>(Sz().y(),Sz().z()))
 {
-
     Type *  aRDL =  tBI::mRawDataLin ;   // Pointer to raw data, will be increased in loop
     for (int aZ=0 ; aZ<Sz().z() ;aZ++)
     {
-        for (int aY=0 ; aY<aSz.y() ; aY++)
+        for (int aY=0 ; aY<Sz().y() ; aY++)
         {
             mRawData3D[aZ][aY]  = aRDL;
             aRDL += Sz().x();
         }
     }
 }
+
 
 template <class Type>  cDataIm3D<Type>::~cDataIm3D()
 {
@@ -185,6 +191,7 @@ template <class Type> void TplBenchIm3D(const cPt3di & aSz)
 
 void BenchIm3D()
 {
+
      cBox3di aBox(cPt3di::PCste(1),cPt3di::PCste(20));
      for (int aK=0 ; aK<100 ; aK++)
      {
@@ -194,6 +201,21 @@ void BenchIm3D()
          TplBenchIm3D<tREAL4>(aP);
 
          TestLayer3D(cPt2di(aP.x(),aP.y()));
+     }
+
+     cRect3 aRect = cPixBox(cPt3di(0,0,0),cPt3di(255,255,255));
+     for (const auto & aRGB0 : aRect)
+     {
+         // just to accelerate a little bit
+         if ((aRGB0.x()%5==0) && (aRGB0.y()%5==0) && (aRGB0.z()%5==0))
+         {
+            cPt3di aRGB1 =  HSI_2_RGB(RGB_2_HSI(aRGB0));
+            if (aRGB0 != aRGB1)
+            {
+               StdOut() << aRGB0 << aRGB1 << "\n";
+            }
+            MMVII_INTERNAL_ASSERT_bench(aRGB0==aRGB1,"RGB -> HSI -> RGB");
+         }
      }
 }
 

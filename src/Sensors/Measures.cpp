@@ -85,6 +85,10 @@ void cHomogCpleIm::AddData(const  cAuxAr2007 & anAux)
 void AddData(const  cAuxAr2007 & anAux,cHomogCpleIm & aCple)  {aCple.AddData(anAux);}
 
 
+void cHomogCpleIm::Swap()
+{
+    std::swap(mP1,mP2);
+}
 
 
 
@@ -108,6 +112,11 @@ void cSetHomogCpleIm::Add(const cHomogCpleIm & aCple)
         mSetH.push_back(aCple);
 }
 
+void cSetHomogCpleIm::Add(const cSetHomogCpleIm & aSet)
+{
+   AppendIn(mSetH,aSet.mSetH);
+}
+
 void cSetHomogCpleIm::AddData(const  cAuxAr2007 & anAux)
 {
      MMVII::AddData(anAux,mSetH);
@@ -117,6 +126,11 @@ void AddData(const  cAuxAr2007 & anAux,cSetHomogCpleIm & aSet)
     aSet.AddData(anAux);
 }
 
+void cSetHomogCpleIm::Swap()
+{
+    for (auto & aCple : mSetH)
+        aCple.Swap();
+}
 
 void cSetHomogCpleIm::AddPairSet(const cSetMesPtOf1Im& aSet1,const cSetMesPtOf1Im& aSet2)
 {
@@ -312,6 +326,7 @@ void cMultipleImPt::Add(const cMesIm1Pt & aMes, int aNumIm, MMVII::cMes2DDirInfo
     mVMeasures.push_back(aMes.mPt);
     mVImages.push_back(aNumIm);
     mVMesDirInfo.push_back(aMesDirInfo);
+    mVDistWithSigmas.push_back(aMes.mDistWithSigma);
 }
 
 const cPt2dr * cMultipleImPt::PtOfIm(int aIndIm) const
@@ -322,8 +337,20 @@ const cPt2dr * cMultipleImPt::PtOfIm(int aIndIm) const
      return nullptr;
 }
 
+tOptPairR cMultipleImPt::PtDistOfIm(int aIndIm) const
+{
+    for (size_t aK=0; aK<mVImages.size() ; aK++)
+        if (mVImages[aK] == aIndIm)
+            return mVDistWithSigmas[aK];
+    return {};
+}
+
+
 const std::vector<cPt2dr> & cMultipleImPt::VMeasures() const  {return mVMeasures;}
 const std::vector<int>    & cMultipleImPt::VImages()   const  {return mVImages  ;}
+const std::vector<cMes2DDirInfo*> & cMultipleImPt::VMesDirInfo() const { return mVMesDirInfo;}
+const std::vector<tOptPairR> & cMultipleImPt::VDistWithSigmas() const  {return mVDistWithSigmas;}
+
 
 int cMultipleImPt::NumPt() const {return mNumPt;}
 
@@ -406,7 +433,7 @@ cPt3dr  cSetMesGndPt::BundleInter(const cMultipleImPt & aMPT) const
      std::vector<tSeg3dr>  aVSeg;
      for (size_t aKI=0 ; aKI<aMPT.VMeasures().size() ; aKI++)
      {
-         cSensorImage * aSIm = mVSens.at(aMPT.VImages().at(aKI));
+         const cSensorImage * aSIm = mVSens.at(aMPT.VImages().at(aKI));
          MMVII_INTERNAL_ASSERT_tiny(aSIm,"No sensor in  cSetMesImGCP::BundleInter");
          aVSeg.push_back(aSIm->Image2Bundle(aMPT. VMeasures().at(aKI)));
      }
@@ -416,8 +443,9 @@ cPt3dr  cSetMesGndPt::BundleInter(const cMultipleImPt & aMPT) const
 
 
 
-void cSetMesGndPt::AddMes2D(const cSetMesPtOf1Im & aSetMesIm, MMVII::cMes2DDirInfo *aMesDirInfo, cSensorImage* aSens, eLevelCheck aOnNonExistGCP)
+void cSetMesGndPt::AddMes2D(const cSetMesPtOf1Im & aSetMesIm, cSensorImage *aSens, MMVII::cMes2DDirInfo *aMesDirInfo, eLevelCheck aOnNonExistGCP)
 {
+
     //  Are we beginning  the  image measurement phase
     {
         if (! mPhaseGCPFinished)
@@ -441,8 +469,13 @@ void cSetMesGndPt::AddMes2D(const cSetMesPtOf1Im & aSetMesIm, MMVII::cMes2DDirIn
         MMVII_INTERNAL_ASSERT_tiny(mVSens.at(aNumIm) == aSens,"Variable sensor in cSetMesImGCP::AddMes2D");
     }
 
-    for (auto & aMes : aSetMesIm.Measures())
+
+
+    for (auto & aMesIni : aSetMesIm.Measures())
     {
+        auto aMes = aMesIni;
+        if (aSens)
+            aSens->FixPtPxLoopAroundPP(aMes.mPt);
         int aNumPt = m2MapPtInt.Obj2I(aMes.mNamePt,true);
         if (aNumPt>=0)
         {
@@ -461,6 +494,7 @@ void cSetMesGndPt::AddMes2D(const cSetMesPtOf1Im & aSetMesIm, MMVII::cMes2DDirIn
             }
         }
     }
+
 }
 
 const std::vector<cMes1Gnd3D> &        cSetMesGndPt::MesGCP()    const  {return mMesGCP3D; }
@@ -481,9 +515,11 @@ void cSetMesGndPt::ExtractMes1Im(cSet2D3D&  aS23,const std::string &aNameIm,bool
 
     for (size_t aKp=0 ;  aKp<mMesGCP3D.size() ; aKp++)
     {
+
          const cPt2dr * aP2 = mMesImOfPt[aKp].PtOfIm(aNumIm);
+         auto aOptDist = mMesImOfPt[aKp].PtDistOfIm(aNumIm);
          if (aP2)
-            aS23.AddPair(*aP2,mMesGCP3D[aKp].mPt);
+            aS23.AddPair(*aP2,mMesGCP3D[aKp].mPt, 1., aOptDist);
     }
 }
 
@@ -501,7 +537,17 @@ int cSetMesGndPt::GetNbImMesForPoint(const std::string & aGCPName, bool SVP) con
     else if ((size_t)aKGCP>=mMesImOfPt.size())
         return 0;
     else
-        return mMesImOfPt[aKGCP].VImages().size();
+    {
+        // compute number of total obs (2D + distance if exists)
+        int aNbObs = 0;
+        for (size_t i=0;i<mMesImOfPt[aKGCP].VImages().size();++i)
+        {
+            aNbObs += 2;
+            if (mMesImOfPt[aKGCP].VDistWithSigmas()[i].has_value())
+                aNbObs += 1;
+        }
+        return aNbObs;
+    }
 }
 
 cSetMesGndPt *  cSetMesGndPt::FilterNonEmptyMeasure(int aNbMeasureMin) const
@@ -521,7 +567,7 @@ cSetMesGndPt *  cSetMesGndPt::FilterNonEmptyMeasure(int aNbMeasureMin) const
 
   for (size_t aKIm=0 ; aKIm<mMesImInit.size() ; aKIm++)
   {
-     aRes->AddMes2D(mMesImInit.at(aKIm),nullptr,mVSens.at(aKIm)); //aMesDirInfo=nullptr means keep original MesDirInfo
+     aRes->AddMes2D(mMesImInit.at(aKIm),mVSens.at(aKIm)); //aMesDirInfo=nullptr means keep original MesDirInfo
   }
 
    return aRes;
@@ -587,6 +633,7 @@ void AddData(const  cAuxAr2007 & anAux,cMesIm1Pt & aMes)
    MMVII::AddData(cAuxAr2007("Name",anAux),aMes.mNamePt);
    MMVII::AddData(cAuxAr2007("Pt",anAux),aMes.mPt);
    MMVII::AddData(cAuxAr2007("Sigma2",anAux),aMes.mSigma2);
+   AddOptData(anAux,"DistWithSigma",aMes.mDistWithSigma);
 }
 
 /* ********************************************* */
@@ -813,7 +860,7 @@ cPt3dr cMes1Gnd3D::SigmasXYZ() const
 {
     if (mOptSigma2)
     {
-        return {sqrt((*mOptSigma2)[IndXX]), sqrt((*mOptSigma2)[IndXX]), sqrt((*mOptSigma2)[IndXX]) };
+        return {sqrt((*mOptSigma2)[IndXX]), sqrt((*mOptSigma2)[IndYY]), sqrt((*mOptSigma2)[IndZZ]) };
     } else {
         return cPt3dr::Dummy();
     }
@@ -906,6 +953,7 @@ void cSetMesGnd3D::ToFile(const std::string & aNameFile) const
 
 
 const std::vector<cMes1Gnd3D> &   cSetMesGnd3D::Measures() const {return mMeasures;}
+std::vector<cMes1Gnd3D> &   cSetMesGnd3D::Measures() {return mMeasures;}
 
 cSetMesGnd3D  cSetMesGnd3D::Filter(const std::string &aFilter, const std::string &aFiltrAdditionalInfo) const
 {
@@ -966,10 +1014,23 @@ const cMes1Gnd3D & cSetMesGnd3D::GetMeasureOfNamePt(const std::string& aName) co
 /*                                            */
 /**********************************************/
 
- cPair2D3D::cPair2D3D(const cPt2dr & aP2,const cPt3dr & aP3) :
+ cPair2D3D::cPair2D3D(const cPt2dr & aP2, const cPt3dr & aP3, const tOptPairR &aOptDist) :
     mP2  (aP2),
-    mP3  (aP3)
+    mP3  (aP3),
+    mOptDist(aOptDist)
 {
+}
+
+cPair2D3D::cPair2D3D() :
+    mP2 (cPt2dr::Dummy()),
+    mP3 (cPt3dr::Dummy())
+{
+}
+
+void AddData(const  cAuxAr2007 & anAux, cPair2D3D  &  aPair)
+{
+    AddData(cAuxAr2007("Ground",anAux),aPair.mP3);
+    AddData(cAuxAr2007("Ima",anAux),aPair.mP2);
 }
 
 /**********************************************/
@@ -978,14 +1039,14 @@ const cMes1Gnd3D & cSetMesGnd3D::GetMeasureOfNamePt(const std::string& aName) co
 /*                                            */
 /**********************************************/
 
- cWeightedPair2D3D::cWeightedPair2D3D(const cPair2D3D & aPair,double  aW) :
+ cWeightedPair2D3D::cWeightedPair2D3D(const cPair2D3D & aPair,double  aW, const tOptPairR &aOptDist) :
     cPair2D3D (aPair),
     mWeight   (aW)
 {
 }
 
-cWeightedPair2D3D::cWeightedPair2D3D(const cPt2dr& aPIm,const cPt3dr& aPGround,double aWeight) :
-    cWeightedPair2D3D(cPair2D3D(aPIm,aPGround),aWeight)
+cWeightedPair2D3D::cWeightedPair2D3D(const cPt2dr& aPIm, const cPt3dr& aPGround, double aWeight, const MMVII::tOptPairR &aOptDist) :
+    cWeightedPair2D3D(cPair2D3D(aPIm,aPGround,aOptDist),aWeight)
 {
 }
 
@@ -1000,9 +1061,9 @@ void cSet2D3D::AddPair(const tPair & aP23)
      mPairs.push_back(aP23);
 }
 
-void cSet2D3D::AddPair(const cPt2dr& aPIm,const cPt3dr& aPGround,double aWeight)
+void cSet2D3D::AddPair(const cPt2dr& aPIm, const cPt3dr& aPGround, double aWeight, const MMVII::tOptPairR &aOptDist)
 {
-    AddPair(tPair(aPIm,aPGround,aWeight));
+    AddPair(tPair(aPIm,aPGround,aWeight,aOptDist));
 }
 
 
@@ -1083,7 +1144,7 @@ void cFilterMesIm::AddInOrOut(const cPt2dr & aPtIm,const std::string & aNamePt,b
 void cFilterMesIm::SetFinished()
 {
     if (! mFinished)
-       mImGCP.AddMes2D(mMesIm);
+       mImGCP.AddMes2D(mMesIm,nullptr);
 
     mFinished = true;
 }
@@ -1133,6 +1194,31 @@ void AddData(const cAuxAr2007 & anAux,cTiePMul & aPMul)
 cVecTiePMul::cVecTiePMul(const std::string & anIm) :
    mNameIm (anIm)
 {
+}
+
+void cVecTiePMul::SortId(bool WithWarnIfNotSorted)
+{
+    bool isSorted = true;
+
+    for (size_t aK=1 ; (aK<mVecTPM.size()) && isSorted; aK++)
+    {
+        if (mVecTPM.at(aK-1).mId>=mVecTPM.at(aK).mId)
+            isSorted = false;
+    }
+
+    if (!isSorted)
+    {
+         if (WithWarnIfNotSorted)
+         {
+             MMVII_USER_WARNING("cVecTiePMul indexe not sorted, sort them");
+         }
+         std::sort
+         (
+              mVecTPM.begin(),
+              mVecTPM.end(),
+             [](const auto& aV1,const auto & aV2) {return aV1.mId < aV2.mId;}
+         );
+    }
 }
 
 

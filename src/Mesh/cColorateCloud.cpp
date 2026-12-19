@@ -113,8 +113,8 @@ const  std::vector<cPt3dr> &  cOrthoProj::Inverses(tVecP3 & aVOut,const tVecP3 &
 cCamOrthoC::cCamOrthoC(const std::string &aNameImage,const cOrthoProj & aProj,const cPt2di & aSz) :
      cSensorImage (aNameImage),
      mProj        (aProj),
-     mDataPixDom  (aSz),
-     mPixelDomain (&mDataPixDom)
+    // mDataPixDom  (aSz),
+     mPixelDomain (aSz)
 {
 }
       
@@ -275,15 +275,45 @@ void cProjPointCloud::ColorizePC()
    }
 }
 
+tREAL8 DepthOfPoint(const cSensorImage & aSensor,const cPt3dr & aPGround,eModeImaDepth aMode)
+{
+    if (aMode==  eModeImaDepth::eZGround )
+        return aPGround.z();
+
+    cPt3dr aPLoc =   aSensor.GetSensorCamPC()-> Pt_W2L(aPGround);
+    if (aMode==  eModeImaDepth::ePlaneSweep )
+    {
+        return aPLoc.z();
+    }
+    if (aMode==  eModeImaDepth::eSphere )
+    {
+        return Norm2(aPLoc) * ( (aPLoc.z()>=0.0) ? 1.0 : -1.0) ;
+    }
+
+
+    MMVII_INTERNAL_ERROR("No DepthOfPoint for " + E2Str(aMode));
+    return -1e30;
+}
+
+tREAL8 DepthIsSignK (const cSensorImage & aSensor,eModeImaDepth aMode)
+{
+    if (aMode==  eModeImaDepth::eZGround )
+        return -1;
+    return 1;
+}
+
+
 void cProjPointCloud::ProcessOneProj
      (
              tREAL8 aSurResol,
              const cSensorImage & aSensor,
              tREAL8 aWeight,
              bool isModeImage,
+             eModeImaDepth  aMode,
              const std::string & aMsg,
              bool  ShowMsg,
-             bool  ExportIm
+             bool  ExportIm,
+             const cDemiConeVert * aPreSel
      )
 {
 
@@ -305,6 +335,8 @@ void cProjPointCloud::ProcessOneProj
      mVPtsInit = & mGlobPtsInit;  // Default case , take all the point
      std::vector<cPt3dr>  aVPtsSel;  // will contain the selection if required, must be at the same scope
 
+     //StdOut() << "ProcessOneProjProcessOneProj at L=" << __LINE__ << "\n";
+
      // this index of selected is required as in mode image the index of mGlobPtsInit in point cloud are different of mVPtsInit
      std::vector<int> aVIndeSel;
      if (isModeImage)
@@ -313,10 +345,13 @@ void cProjPointCloud::ProcessOneProj
          for (size_t aKPt=0 ; aKPt<mGlobPtsInit.size() ; aKPt++)
          {
              const auto & aPt = mGlobPtsInit.at(aKPt);
-             if (aSensor.DegreeVisibility(aPt)>0)
+             if ( (aPreSel==nullptr) || (aPreSel->Inside(aPt)))
              {
-                aVPtsSel.push_back(aPt);
-                aVIndeSel.push_back(aKPt);
+                 if (aSensor.DegreeVisibility(aPt)>0)
+                 {
+                   aVPtsSel.push_back(aPt);
+                   aVIndeSel.push_back(aKPt);
+                 }
              }
          }
          mVPtsInit  = & aVPtsSel;
@@ -327,10 +362,16 @@ void cProjPointCloud::ProcessOneProj
                 aVIndeSel.push_back(aKPt);
      }
 
-   //  StdOut() << " Ratio Sel " << aVPtsSel.size() / double(mGlobPtsInit.size()) << "\n";
+
+
+
+     //if (isModeImage)
+     //    StdOut() << " Ratio Sel " << aVPtsSel.size() / double(mGlobPtsInit.size()) << "\n";
      
      //    [0.1] ---  Compute 3D proj+ its 2d-box ----
      mVPtsProj.clear();
+     cPt3dr aCenter3D   (0,0,0);
+
      for (const auto & aPt : *mVPtsInit)
      {
          /*
@@ -342,12 +383,20 @@ void cProjPointCloud::ProcessOneProj
          }*/
 
           mVPtsProj.push_back(aSensor.Ground2ImageAndDepth(aPt));
-
+          aCenter3D +=   aPt;
      }
+     aCenter3D = aCenter3D / tREAL8(mVPtsInit->size());
 
+
+
+     //  In "std" mode the image is a private one, its origin is the min of projections; the offset must be
+     //  the exact min : initialized at (0,0) it stays at 0 as soon as the projection does not reach the
+     //  origin, the indexes then start at P0>0 while mSzIm is computed from the size only => all the points with
+     //  index >= mSzIm silently fall outside the image and are never seen as visible.
      cPt2dr aPMin(0.0,0.0);
-     if (! isModeImage)
+     if ((! isModeImage) && (! mVPtsProj.empty()))
      {
+        aPMin = Proj(mVPtsProj.at(0));
         for (const auto & aPt : mVPtsProj)
         {
             SetInfEq(aPMin,Proj(aPt));
@@ -367,7 +416,9 @@ void cProjPointCloud::ProcessOneProj
          mVPtImages.push_back(anInd);
      }
 
-     mSzIm = ( isModeImage ?    mBoxInd.CurBox().P1() : mBoxInd.CurBox().Sz())   + cPt2di(1,1);
+     //  indexes are >=0 in both modes, so P1+1 is the size that contains them all (in std mode P0 is now
+     //  0 by construction, so this is equivalent to the size of the box, but robust to any rounding)
+     mSzIm = mBoxInd.CurBox().P1() + cPt2di(1,1);
 
 
      if (false && isModeImage)
@@ -387,7 +438,7 @@ void cProjPointCloud::ProcessOneProj
 
      mDImIndex  = & (mImIndex.DIm());
      mDImIndex->Resize(mSzIm);
-   //   StdOut() << "xxxSZ_IM=" << mSzIm << "\n";
+     // StdOut() << "xxxSZ_IM=" << mSzIm << "\n";
      mDImIndex->InitCste(NoIndex);
 
 
@@ -417,8 +468,8 @@ void cProjPointCloud::ProcessOneProj
      //    [0.4]  ---------- Alloc vector SzLeaf -> neighboor in image coordinate (time efficiency) ----------------
      std::vector<std::vector<cPt2di>> aVVdisk(256);  // as size if store 8-byte, its sufficient
      {
-         cPt3dr aCenter = mPC.Centroid();
-         tREAL8 aGS = aSensor.Gen_GroundSamplingDistance(aCenter);
+        // cPt3dr aCenter = mPC.Centroid();
+         tREAL8 aGS = aSensor.Gen_GroundSamplingDistance(aCenter3D);
          for (int aK=0 ; aK<=255 ; aK++)
          {
              tREAL8 aSzL = mPC.ConvertInt2SzLeave(aK) / aGS;
@@ -547,15 +598,37 @@ void cProjPointCloud::ProcessOneProj
              << "\n";
     }
 
-    // Now put z in image depth
+    // Now put depth  in image depth
 
+    tREAL8 aDepthMax = 1e8;  // compute depth min in
+    tREAL8 aSign = DepthIsSignK(aSensor,aMode);
+    for (const auto & aPix : *mDImIndex)
+    {
+        int aIndex =  mDImIndex->GetV(aPix);
+        if (aIndex!=NoIndex)
+        {
+            tREAL8 aDepth = DepthOfPoint(aSensor,mVPtsInit->at(aIndex),aMode);
+            mDImDepth->SetV(aPix,aDepth);
+            UpdateMax(aDepthMax,aDepth*aSign);
+        }
+    }
+    aDepthMax = (aDepthMax+100.0) * aSign;
+    for (const auto & aPix : *mDImIndex)
+    {
+        if ( mDImIndex->GetV(aPix)==NoIndex)
+        {
+            mDImDepth->SetV(aPix,aDepthMax);
+        }
+    }
+
+    /*
     for (const auto & aPix : *mDImIndex)
     {
         int aIndex =  mDImIndex->GetV(aPix);
         tImageDepth aDepth= (aIndex==NoIndex) ?  (aVMinInit - 100.0) : mVPtsInit->at(aIndex).z();
 
         mDImDepth->SetV(aPix,aDepth);
-    }
+    }*/
 
     if (ExportIm)
     {

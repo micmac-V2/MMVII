@@ -187,16 +187,16 @@ class cReadMTP_Std
                      const std::vector<std::string> &aVNames,
                      cIPhProj & aPhProj,
                      bool WithInd,
-                     bool WithSensor
+                     eTriBool WithSensor
               );
 
               cComputeMergeMulTieP *      CompMerge();
-              bool WithSensor() const { return mWithSensor;}
+              eTriBool WithSensor() const { return mWithSensor;}
 
       private :
               bool GetNextConfig();
               bool                        mWithIndex;
-              bool                        mWithSensor;
+              eTriBool                    mWithSensor;
               std::vector<cVecTiePMul>    mVTpm;
               tHeap                       mHeap;
               cComputeMergeMulTieP      * mCompMerge;
@@ -258,13 +258,13 @@ cReadMTP_Std::cReadMTP_Std
     const std::vector<std::string> &aVNames,
     cIPhProj & aPhProj,
     bool  WithIndex,
-    bool  WithSensor
+    eTriBool  withSensor
 ) :
      mWithIndex   (WithIndex),
-     mWithSensor  (WithSensor),
+     mWithSensor  (withSensor),
      mVTpm        (aVNames.size(),cVecTiePMul("")),
      mHeap        (The_cParamHeap_MTP),
-     mCompMerge   (new cComputeMergeMulTieP(aVNames,nullptr,(WithSensor ? &aPhProj : nullptr)))
+     mCompMerge   (new cComputeMergeMulTieP(aVNames,nullptr,withSensor,(withSensor!=eTriBool::False) ? &aPhProj : nullptr))
 {
      bool GotSomething = false;
      for (size_t aKIm=0 ; aKIm<aVNames.size() ; aKIm++)
@@ -299,7 +299,7 @@ cComputeMergeMulTieP * AllocStdFromMTPFromFolder
                             const std::vector<std::string> &aVNames,
                             cIPhProj & aPhProj,
                             bool  WithIndexPt,
-                            bool  WithSensor,
+                            eTriBool  WithSensor,
                             bool  WithIndexImages
                       )
 {
@@ -316,7 +316,7 @@ cComputeMergeMulTieP * AllocStdFromMTP
                             const std::vector<std::string> &aVNames,
                             cPhotogrammetricProject & aPhProj,
                             bool  WithIndexPt,
-                            bool  WithSensor,
+                            eTriBool  WithSensor,
                             bool  WithIndexImages
                       )
 {

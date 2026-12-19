@@ -2,17 +2,23 @@
 
 **Table of Contents**
 - [Description](#description)
-- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Installation from binary (Windows only)](#installation-from-binary-windows-only)
 - [Installation from sources (Linux/Windows)](#installation-from-sources)
+	- [Prerequisites](#prerequisites)
 	- [Linux Ubuntu distribution](#linux-ubuntu-distribution)
  	- [Windows](#windows)
+ 	- [Mac](#mac)
 	- [Additionnal notes](#additionnal-notes)
 		- [Compilation details](#compilation-details)
 		- [Compilation with MicMac V1 API](#compilation-with-micmac-v1-api)
 		- [Graphical User Interface vMMVII](#graphical-user-interface-vmmvii)
-- [Installation from binary (Windows only)](#installation-from-binary-windows-only)
+- [Running MMVII from a container image](#running-mmvii-from-a-container-image)
+	- [Docker](#docker)
+	- [Singularity / Apptainer](#singularity--apptainer)
+	- [Command completion in your own shell](#command-completion-in-your-own-shell)
 - [Run a test](#run-a-test)
-- [Documentation](#documentation)
+- [Building Documentation](#building-documentation)
 - [MMVII Command Completion](#mmvii-command-completion)
 - [License](#license)
 - [Useful links](#useful-links)
@@ -22,8 +28,39 @@
 **[MicMac](https://github.com/micmacIGN/micmac)** is a free open-source photogrammetry solution developed at (**[IGN](https://www.ign.fr/)**) - French Mapping Agency - since 2003. 
 This repository contains the second version named **MMVII** aimed at facilitating external contributions and being more maintainable in the long term has been in development since 2020.
 
-# Prerequisites
-Compilation tools need to be present on your system to build **MMVII** properly:
+# Getting Started
+Learn how to start using **MMVII** on the Wiki: [https://github.com/micmac-V2/MMVII/wiki](https://github.com/micmac-V2/MMVII/wiki)
+
+The latest version of the (work in progress) documentation can be downloaded directly **[HERE](https://github.com/micmac-V2/MMVII/releases/download/MMVII_Documentation/Doc2007_a4.pdf)**.
+
+
+# Installation from binary (Windows only)
+**WARNING**: MMVII is essentially a command line tool with a somewhat specific syntax.
+
+
+Download the MMVII archive file [here](https://github.com/micmac-V2/MMVII/releases/download/Windows_MMVII_build/mmvii_windows.zip).\
+Extract the .zip file in the directory of you choice (avoid **c:\Program Files**), c:\pgms for example.\
+The main executable will be  **c:\pgms\MMV2\bin\MMVII.EXE**. There is a graphical front-end to help writing command line: **c:\pgms\MMV2\bin\vMMVII.EXE**.\
+
+
+You can add the MMVI\bin path (in this example, c:\pgms\MMVII\bin) to your environment PATH variable.
+
+
+# Installation from sources
+This section covers the compilation of **MMVII** source code to generate binaries.\
+(Pre-compiled binaries for Windows are available **[HERE](https://github.com/micmacIGN/micmac/releases)**)
+
+Some specific MMVII commands may require the MicMac V1 binary and will complain if it is not found.
+In this case, install [micmac v1](https://github.com/micmacIGN/micmac) and make sure that **micmac/bin** is in you PATH environment variable.
+
+Compilation procedure is described below for:
+- **[Linux Ubuntu distribution](#linux-ubuntu-distribution)**
+- **[Windows](#windows)**
+- **[Mac](#mac)**
+- **[a container image](#building-in-a-container-image)**, which installs no dependency on your machine
+
+## Prerequisites
+Compilation tools are required to build **MMVII**:
 - **C++ compiler (g++ or clang on Linux, MSVC++ on Windows)**
 - **[Git](https://git-scm.com/)** to clone the repository
 - **[CMake](https://cmake.org/)** to generate build files
@@ -38,28 +75,13 @@ Some external libraries need to be present on your system (installation is descr
 - **[PROJ additional data](https://download.osgeo.org/proj/)** grids for coordinates tranformations (optional, see doc)
 - **[GDAL](https://gdal.org/)** for image files handling
 
-# Installation from sources
-This section covers the compilation of **MMVII** source code to generate binaries.\
-(Pre-compiled binaries for Windows are available **[HERE](https://github.com/micmacIGN/micmac/releases)**)
-
-Some specific MMVII commands may require the MicMac V1 binary and will complain if it is not found.
-In this case, install [micmac v1](https://github.com/micmacIGN/micmac) and make sure that **micmac/bin** is in you PATH environment variable.
-
-Compilation procedure is described below for:
-- **[Linux Ubuntu distribution](#linux-ubuntu-distribution)**
-- **[Windows](#windows)**
-
-
-
 ## Linux Ubuntu distribution
-
-Under Linux (Ubuntu) distribution the installation procedure is as follows:
 
 - Open a terminal
 
 - Install dependancies specific to MMVII:
 	```bash
-	sudo apt install pkg-config libproj-dev libgdal-dev libxerces-c-dev
+	sudo apt install cmake pkg-config libproj-dev libgdal-dev libxerces-c-dev
 	```
 
 - Access the folder:
@@ -87,7 +109,6 @@ Under Linux (Ubuntu) distribution the installation procedure is as follows:
 	```
 
 ## Windows
-Under Windows the installation procedure is as follows:
 
 ### Install vcpkg 
 - Open a **Git Bash** terminal
@@ -129,6 +150,65 @@ Under Windows the installation procedure is as follows:
 	```bash
 	"C:\src\MMVII\bin"
 	```
+
+## Mac
+
+- Install dependencies 
+	```bash
+    brew install cmake proj gdal xerces-c
+	```
+- Clone MMVII repository
+	```bash
+	git clone https://github.com/micmac-V2/MMVII.git
+	```
+- Change directory to MMVII
+	```bash
+	cd MMVII
+	```
+- Build and compile
+	```bash
+	mkdir build && cd build
+    cmake .. -DCMAKE_CXX_FLAGS="-Wno-deprecated-declarations"
+    make full -j$(sysctl -n hw.logicalcpu)
+	```
+- Add to PATH
+	```bash
+	echo 'export PATH=/Users/your_username/MMVII/bin:$PATH' >> ~/.zshrc
+    source ~/.zshrc
+	```
+- Run benchmarks
+	```bash
+    MMVII Bench 1
+	```
+Bench passes if it does not end with a fatal error block.
+
+## Building in a container image
+
+A second image, distinct from the one that *runs* MMVII, carries the whole build
+toolchain — g++ and clang-18, PROJ, GDAL, Xerces, pybind11 and the LaTeX set — and no
+MMVII: it compiles the sources you give it, so nothing has to be installed on your
+machine.
+
+```sh
+docker pull ghcr.io/micmac-v2/build-mmvii
+cd <your MMVII source directory>
+docker run --rm -it -v "$PWD:$PWD" -w "$PWD" ghcr.io/micmac-v2/build-mmvii
+```
+
+That opens a shell in your own source directory, where `cmake`, `ninja`,
+`make -C Doc a4` and `pip wheel` work exactly as described above. The single command
+`mmvii-build` does the whole `full` cycle, and takes its compiler from `CC` and `CXX`:
+
+```sh
+docker run --rm -e CC=clang-18 -e CXX=clang++-18 \
+	-v "$PWD:$PWD" -w "$PWD" ghcr.io/micmac-v2/build-mmvii mmvii-build
+```
+
+As for the MMVII image, `--user` is optional and `-w` is what makes the container adopt
+your identity, so the build products (`bin/`, `build/`, `src/GeneratedCodes/`) belong to
+you and never to root. The ccache of the build lives in `<build directory>/ccache`. The
+image converts to a Singularity/Apptainer image as well; use `singularity run` there
+rather than `exec`, so that the entry point applies.
 
 ## Additionnal notes
 ### Compilation details
@@ -179,24 +259,151 @@ Please note:
 - The tool is in beta, so some MMVII parameters may be misinterpreted or may not have the appropriate File Dialog helper.
 
 
-# Installation from binary (Windows only)
-**WARNING**: MMVII is essentially a command line tool with a somewhat specific syntax.
 
+# Running MMVII from a container image
 
-Download the MMVII archive file [here](https://github.com/micmac-V2/MMVII/releases/download/Windows_MMVII_build/mmvii_windows.zip).\
-Extract the .zip file in the directory of you choice (avoid **c:\Program Files**), c:\pgms for example.\
-The main executable will be  **c:\pgms\MMV2\bin\MMVII.EXE**. There is a graphical front-end to help writing command line: **c:\pgms\MMV2\bin\vMMVII.EXE**.\
+A ready-to-use image containing a compiled **MMVII** is published for each version of
+the `main` branch:
 
+```
+ghcr.io/micmac-v2/mmvii:latest
+```
 
-You can add the MMVI\bin path (in this example, c:\pgms\MMVII\bin) to your environment PATH variable.
+Nothing has to be compiled or installed: the image carries MMVII, its data directories
+and all its libraries. It is a **Linux x86-64** image; on Windows and macOS it runs
+through Docker Desktop.
 
+The image is built for Docker, and converts to a Singularity/Apptainer image without
+any change. 
+
+## Docker
+
+Get the image:
+
+```sh
+docker pull ghcr.io/micmac-v2/mmvii
+```
+
+Commands that need no data of yours require nothing else:
+
+```sh
+docker run --rm ghcr.io/micmac-v2/mmvii MMVII            # list the MMVII commands
+docker run --rm ghcr.io/micmac-v2/mmvii MMVII Bench 1    # run the self tests
+```
+
+To work on **your own files**, the container must see them, run as **you**, and start
+in the current directory:
+
+```sh
+docker run --rm -it \
+	--user "$(id -u):$(id -g)" -e HOME="$HOME" \
+	-v "$HOME:$HOME" -v "$PWD:$PWD" -w "$PWD" \
+	ghcr.io/micmac-v2/mmvii MMVII <command> <arguments>
+```
+
+`--user` is optional: given none, the container drops root immediately and adopts the
+owner of the directory named by `-w`, so it writes your files as you and never runs your
+command as root. `-w "$PWD"` is what carries that identity — without it the container
+starts in a directory of its own and falls back to an account that cannot write in your
+files, and MMVII fails as soon as it writes its log file. Passing `--user` explicitly
+remains valid, and is what the `MMVII` shell function of the next section does. Mounting
+`$HOME` and passing `HOME` is what keeps your MMVII profile from one container to the
+next; without them MMVII works in a temporary home, with its default settings. Mounting
+the directories under **the same paths as on the host** means an absolute path
+designates the same file on both sides.
+
+That command line is too long to type repeatedly: see
+[Command completion in your own shell](#command-completion-in-your-own-shell), which
+turns it into a plain short `MMVII` command.
+
+Without a command, the image opens an interactive **bash session, with the MMVII
+command completion already enabled** — useful to chain several commands at the cost of
+a single container:
+
+```sh
+docker run --rm -it \
+	--user "$(id -u):$(id -g)" -e HOME="$HOME" \
+	-v "$HOME:$HOME" -v "$PWD:$PWD" -w "$PWD" \
+	ghcr.io/micmac-v2/mmvii
+```
+
+The prompt of that session displays `I have no name!`, because your user id is unknown
+inside the image; this is only cosmetic.
+
+## Singularity / Apptainer
+
+Build the image once, from the published Docker image (replace `singularity` with
+`apptainer` throughout if that is what you use):
+
+```sh
+singularity build mmvii.sif docker://ghcr.io/micmac-v2/mmvii:latest
+```
+
+Then run MMVII, from any directory:
+
+```sh
+singularity exec mmvii.sif MMVII            # list the MMVII commands
+singularity exec mmvii.sif MMVII Bench 1    # run the self tests
+singularity exec mmvii.sif MMVII <command> <arguments>
+```
+
+**Nothing has to be mounted and no user option is needed**: Singularity/Apptainer runs
+as you, keeps the current directory and makes your home directory available, so paths
+already designate the same files inside and outside. This is also why the read-only
+image is enough — an image file is read only by construction.
+
+Without a command, the image opens an interactive **bash session, with the MMVII
+command completion already enabled**:
+
+```sh
+singularity run mmvii.sif
+```
+
+Use `run` and not `singularity shell`, which starts a bash that does not read its
+initialisation files, and therefore has no completion.
+
+## Command completion in your own shell
+
+Optionally, `mmvii-bash-init` sets up your **own** bash — outside any container — so
+that you no longer have to type a `docker run` or `singularity exec` command line. It:
+
+- defines an **`MMVII` command**, which runs the container on the current directory,
+	so that `MMVII Bench 1` or `MMVII <command> <arguments>` are enough;
+- enables the **`<TAB>` command completion** of MMVII, on command names, argument
+	names and argument values, exactly as if MMVII were installed on your system.
+
+Nothing is installed on your system. Ask the image for the command to type:
+
+```sh
+docker run --rm ghcr.io/micmac-v2/mmvii mmvii-bash-init
+singularity exec mmvii.sif mmvii-bash-init
+```
+
+It prints the command, which you then type — one line, with the image it came from
+already filled in:
+
+```sh
+source <(docker run --rm ghcr.io/micmac-v2/mmvii mmvii-bash-init --emit)
+source <(singularity exec mmvii.sif mmvii-bash-init --emit)
+```
+
+You can put that line in your `${HOME}/.bashrc` so that every new terminal is set up;
+each one then starts one container, which takes about a second. Run it again after
+updating the image, so that the completion follows the new version.
+
+`MMVII` is defined as an exported bash function, so it is also available in the **bash
+scripts** started from that shell, without their having to set anything up. It is not
+available to a `/bin/sh` script, nor to a program calling `MMVII` directly; those must
+use the full `docker run` or `singularity exec` command.
 
 # Run a test
 - In a terminal type:
 	```sh
 	MMVII Bench 1
 	```
-There may be a lot of cryptic messages and some **"##   - Nb Warning "** at the end, but the test passed if execution **does not** end with a message of the form:
+There may be a lot of cryptic messages and some **"##   - Nb Warning "** at the end,
+ but the test passed if execution displays "Bench is successful." near the end and
+ specifically  **does not** end with a message of the form:
 ```
 	######################################
 	Level=[UserEr:xxxxxxx]
@@ -206,11 +413,9 @@ There may be a lot of cryptic messages and some **"##   - Nb Warning "** at the 
 ```
 	
 
-# Documentation
+# Building Documentation
 
-The latest version of the (work in progress) documentation can be downloaded directly **[HERE](https://github.com/micmac-V2/MMVII/releases/download/MMVII_Documentation/Doc2007_a4.pdf)**.
 You can build documentation from sources if you have installed the MMVII sources:
-
 
 ### Building Doxygen HTML documentation
 - Ensure you have doxygen installed (on Ubuntu, you can use the following command):
@@ -243,13 +448,18 @@ You can build documentation from sources if you have installed the MMVII sources
 # MMVII Command Completion
 You can enable command completion for **MMVII** in Linux Bash, which simplifies the use of **MMVII** commands.
 
+This section describes the completion for an MMVII **installed on your system**. If you
+use the container image instead, the completion is already enabled inside it, and one
+command enables it in your own shell: see
+**[Running MMVII from a container image](#running-mmvii-from-a-container-image)**.
+
 **Requirements:**
 - `bash-completion`
-- `python-is-python3`
+- `python3`
 
 These are typically installed by default on Ubuntu. If not, you can install them using:
 	```bash
-	sudo apt install bash-completion python-is-python3`
+	sudo apt install bash-completion python3
 	```
 
 **Configuration:**

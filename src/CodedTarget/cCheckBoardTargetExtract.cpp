@@ -13,7 +13,7 @@
 */
 
 #include "cCheckBoardTargetExtract.h"
-
+#include "MMVII_TLS.h"
 
 namespace MMVII
 {
@@ -48,6 +48,7 @@ cAppliCheckBoardTargetExtract::cAppliCheckBoardTargetExtract(const std::vector<s
    mNbBlur1          (1),
    mStrShow          (""),
    mScales           {1.0},
+   mPatRejectCodes   (""),
    mDistMaxLocSad    (10.0),
    mDistRectInt      (20),
 
@@ -62,9 +63,10 @@ cAppliCheckBoardTargetExtract::cAppliCheckBoardTargetExtract(const std::vector<s
    mNumDebugMT       (-1),
    mNumDebugSaddle   (-1),
    mNbMinPtEllipse   (6),
-   mTryC             (true),
+   mTryC             (false),
    mStepHeuristikRefinePos    (-1),
    mStepGradRefinePos (1e-4),
+   mModeDistance     (eTargetDistanceEstim::ePlaneEstim),
    mZoomVisuDetec    (9),
    mDefSzVisDetec    (150),
    mSpecif           (nullptr),
@@ -80,7 +82,7 @@ cAppliCheckBoardTargetExtract::cAppliCheckBoardTargetExtract(const std::vector<s
    mDImLabel         (nullptr),
    mImTmp            (cPt2di(1,1)),
    mDImTmp           (nullptr),
-   mCurScale         (false),
+   mCurScale         (-1.0),
    mMainScale        (true),
    mInterpol         (nullptr)
 {
@@ -109,17 +111,19 @@ cCollecSpecArg2007 & cAppliCheckBoardTargetExtract::ArgOpt(cCollecSpecArg2007 & 
              <<  AOpt2007(mLInitTeta,"LSIT","Length Segment Init, for teta",{eTA2007::HDV})
              <<  AOpt2007(mNbBlur1,"NbB1","Number of blurr with sz1",{eTA2007::HDV})
              <<  AOpt2007(mStrShow,"StrV","String for generate Visu : J-peg(glob)  T-if(glob) L-abels E-llipse N-ums",{eTA2007::HDV})
-             <<  AOpt2007(mRayCalcSym0,"SymRay","Ray arround point for initial computation of symetry",{eTA2007::HDV})
+             <<  AOpt2007(mRayCalcSym0,"SymRay","Ray around point for initial computation of symetry",{eTA2007::HDV})
              <<  AOpt2007(mLInitProl,"LSIP","Length Segment Init, for prolongation",{eTA2007::HDV})
              <<  AOpt2007(mNbMinPtEllipse,"NbMinPtEl","Number minimal of point for ellipse estimation",{eTA2007::HDV})
              <<  AOpt2007(mTryC,"TryC","Try also circle when ellipse fails",{eTA2007::HDV})
              <<  AOpt2007(mStepHeuristikRefinePos,"HeuristikStepRefinePos","Step Gradient-Refine final position with SinC interpol & over sampling (<0 : no refine)",{eTA2007::HDV,eTA2007::Tuning})
+             <<  AOpt2007(mModeDistance,"ModeDist","With TLS, how to estimate target distance",{eTA2007::HDV})
 
              <<  AOpt2007(mStepGradRefinePos,"GradStepRefinePos","Step Gradient-Refine final position with SinC interpol & over sampling (<0 : no refine)",{eTA2007::HDV})
              <<  AOpt2007(mScales,"Scales","Diff scales of compute (! 0.5 means bigger)",{eTA2007::HDV})
              <<  AOpt2007(mOptimSegByRadiom,"OSBR","Optimize segement by radiometry",{eTA2007::HDV})
              <<  AOpt2007(mNbMaxBlackCB,"NbMaxBlackCB","Number max of point in black part of check-board ",{eTA2007::HDV})
              <<  AOpt2007(mPropGrayDCD,"PropGrayDCD","Proportion of gray for find coding part",{eTA2007::HDV})
+             <<  AOpt2007(mPatRejectCodes,"PatRejectCodes","Pattern of codes to reject",{eTA2007::HDV})
              <<  AOpt2007(mNumDebugMT,"NumDebugMT","Num marq target for debug",{eTA2007::Tuning})
              <<  AOpt2007(mNumDebugSaddle,"NumDebugSaddle","Num Saddle point to debug",{eTA2007::Tuning})
 
@@ -180,13 +184,14 @@ cRGBImage  cAppliCheckBoardTargetExtract::GenImaRadiom(cCdRadiom & aCdR,int aSzI
     // Parse all pixel, read radiom, and modify it to "maximize" dynamic
     if (aLocalDyn)
     {
-          const auto & aDImR = aIm.ImR().DIm();
-          for (const auto & aPix : cRect2(cPt2di(0,0),aSz) )
-          {
-              tREAL8 aGray = aDImR.GetV(aPix*mZoomVisuDetec);
-              aGray = 255.0 * (aGray-aCdR.mBlack) /(aCdR.mWhite-aCdR.mBlack);
-              aIm.SetGrayPix(aPix,round_ni(aGray));
-          }
+        auto aImR = aIm.ImR();  // avoid a false dangling reference report on next line from g++ > 13
+        const auto & aDImR = aImR.DIm();
+        for (const auto & aPix : cRect2(cPt2di(0,0),aSz) )
+        {
+            tREAL8 aGray = aDImR.GetV(aPix*mZoomVisuDetec);
+            aGray = 255.0 * (aGray-aCdR.mBlack) /(aCdR.mWhite-aCdR.mBlack);
+            aIm.SetGrayPix(aPix,round_ni(aGray));
+        }
     }
     
 
@@ -300,13 +305,16 @@ void cAppliCheckBoardTargetExtract::GenerateVisuFinal() const
       //  "G" => G-lobal image with rectangles : "green" : target with code OK, "red" : target shape but no code
       if ( contains(mStrShow,'J') || contains(mStrShow,'T')  )
       {
-         cRGBImage  aIm = cRGBImage::FromFile(mNameIm);
+         std::string aImFileName = mNameIm;
+         if (cTLS::IsNameTLS(mNameIm))
+             aImFileName = cTLS::RasterIntensityPath(mPhProj,mNameIm);
+         cRGBImage  aIm = cRGBImage::FromFile(aImFileName);
          aIm.ResetGray();
          for (auto & aCdt :  mVCdtMerged)
          {
              cPt3di aCoul =  aCdt.Code() ?  (aCdt.IsCircle() ? cRGBImage::Cyan : cRGBImage::Green)  : cRGBImage::Red;
              aIm.SetRGBrectWithAlpha(ToI(aCdt.mC0),50,aCoul, 0.5);
-             if (aCdt.mScale!= 1.0)
+             if (aCdt.mScaleDetec!= 1.0)
                 aIm.SetRGBBorderRectWithAlpha(ToI(aCdt.mC0),60,10,cRGBImage::Blue, 0.5);
 
              if (aCdt.Code())
@@ -444,13 +452,16 @@ void cAppliCheckBoardTargetExtract::ComputeTopoSadles()
          // select 1 point in conected component
 
     cAutoTimerSegm aTSMaxCC(mTimeSegm,"2.1-MaxCCSad");
-    std::vector<cPt2di>  aVCC;
     const std::vector<cPt2di> & aV8 = Alloc8Neighbourhood();
 
     for (const auto& aPix : *mDImLabel)
     {
          if (mDImLabel->GetV(aPix)==eTopo0)
          {
+          //  StdOut() << "BEGIN ConnectedComponent\n";
+             std::vector<cPt2di>  aVCC;
+
+
              ConnectedComponent(aVCC,*mDImLabel,aV8,aPix,eTopo0,eTopoTmpCC);
              cWhichMax<cPt2di,tREAL8> aBestPInCC;
              for (const auto & aPixCC : aVCC)
@@ -460,6 +471,9 @@ void cAppliCheckBoardTargetExtract::ComputeTopoSadles()
 
              cPt2di aPCC = aBestPInCC.IndexExtre();
              SetLabel(ToR(aPCC),eTopoMaxOfCC);
+
+            // StdOut() << "BEGIN ConnectedComponent\n";
+
          }
     }
 }
@@ -489,7 +503,7 @@ void cAppliCheckBoardTargetExtract::SaddleCritFiler()
          if (mDImLabel->GetV(aPix)==eTopoMaxOfCC)
          {
              tREAL8 aCritS = aCalcSBlur.CalcSaddleCrit(*mDImBlur,aPix);
-             mVCdtSad.push_back(cCdSadle(ToR(aPix),aCritS,IsPtTest(ToR(aPix))) );
+             mVCdtSad.push_back(cCdSadle(mCurScale,ToR(aPix),aCritS,IsPtTest(ToR(aPix))) );
          }
     }
     mNbSads.push_back(mVCdtSad.size()); // memo size for info
@@ -543,7 +557,7 @@ void cAppliCheckBoardTargetExtract::SymetryFiler()
 
 void  cAppliCheckBoardTargetExtract::AddCdtE(const cCdEllipse & aCDE)
 {
-     cCdMerged aNewCdM(mDImIn0,aCDE,mCurScale);
+     cCdMerged aNewCdM(mDImIn0,aCDE);
 
      for (auto & aCdM : mVCdtMerged)
      {
@@ -564,22 +578,67 @@ void  cAppliCheckBoardTargetExtract::DoExport()
 {
      std::vector<cSaveExtrEllipe>  aVSavE;
      cSetMesPtOf1Im  aSetM(FileOfPath(mNameIm));
+
+     cTLS* aLidar = nullptr;
+     // return to reduced size if TLS
+     cPt2dr aImFactor(1.,1.);
+     if (cTLS::IsNameTLS(mNameIm))
+     {
+         auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mNameIm,true);
+         aLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+         aImFactor =  RDivCByC(aLidar->PixelDomain().Sz(), mSzIm0);
+     }
+
      for (const auto & aCdtM : mVCdtMerged)
      {
          if (aCdtM.Code())
          {
              std::string aCode = aCdtM.Code()->Name() ;
              cMesIm1Pt aMesIm(aCdtM.mC0,aCode,1.0);
+             aMesIm.mPt = MulCByC(aMesIm.mPt, aImFactor);
+
+             cEllipse anEl = aCdtM.Ell().Scale(aCdtM.mScaleDetec);
+             cSaveExtrEllipe aSEE(anEl,aCdtM.mBlack,aCdtM.mWhite,aCode);
+             aSEE.mAffIm2Ref = aCdtM.AffImZ1ToMod();
+             aVSavE.push_back(aSEE);
+
+
+             if (aLidar)
+             {
+                 switch (mModeDistance) {
+                 case eTargetDistanceEstim::eRawDist:
+                     aMesIm.mDistWithSigma.emplace( aLidar->Image2Distance(aMesIm.mPt), aLidar->Sigma() );
+                     break;
+                 case eTargetDistanceEstim::ePlaneEstim:
+                 {
+                     auto aEllipseBBox = anEl.GetBoundingBox(aImFactor);
+                     std::cout<< "Ellipse " << aCdtM.Code()->Name() << " "
+                               << anEl.LGa() * anEl.VGa() << " " << anEl.LSa() * anEl.VSa() <<"\n";
+                     auto [aD,aS,aNgnd,aGr] = aLidar->getDistSigmaNormalPlanGrad(aMesIm.mPt,aEllipseBBox);
+                     std::cout<< "Diff " << aCdtM.Code()->Name() << " " << aD - aLidar->Image2Distance(aMesIm.mPt)<<"    "<<
+                         aLidar->Image2Distance(aMesIm.mPt)<< " " <<
+                         aLidar->Image2NormalInstr1Pt(aMesIm.mPt) << " => "
+                               << aD <<" " << aS << " " << aNgnd<<"\n";
+
+                     aMesIm.mDistWithSigma.emplace( aD, aS );
+                     break;
+                 }
+                 case eTargetDistanceEstim::eNoDist:
+                 case eTargetDistanceEstim::eNbVals:
+                     break;
+                 }
+
+
+             }
              aSetM.AddMeasure(aMesIm);
              Tpl_AddOneObjReportCSV(*this,mIdExportCSV,aMesIm);
 
-             cEllipse anEl = aCdtM.Ell().Scale(aCdtM.mScale);
-             cSaveExtrEllipe aSEE(anEl,aCdtM.mBlack,aCdtM.mWhite,aCode);
-             aSEE.mAffIm2Ref = aCdtM.AffIm2Mod();
-             aVSavE.push_back(aSEE);
              //  cSaveExtrEllipe anESave(*anEE,aCode);
          }
      }
+
+     if (aLidar)
+         delete aLidar;
 
      aSetM.SortMes();
      mPhProj.SaveMeasureIm(aSetM);
@@ -595,11 +654,22 @@ void cAppliCheckBoardTargetExtract::DoOneImage()
    // Redirect the reports on folder of result
    SetReportRedir(mIdExportCSV,mPhProj.DPGndPt2D().FullDirOut());
 
-
+   // if TLS name, use intensity raster
+   std::string aOriginalNameIm = mNameIm;
+   if (cTLS::IsNameTLS(mNameIm))
+       mNameIm = cTLS::RasterIntensityPath(mPhProj,mNameIm);
 
     mInterpol = new   cTabulatedDiffInterpolator(cSinCApodInterpolator(5.0,5.0));
 
     mSpecif = cFullSpecifTarget::CreateFromFile(mNameSpecif);
+
+    MMVII_INTERNAL_ASSERT_User(
+        (mSpecif->Type()==eTyCodeTarget::eIGNIndoor)
+        ||(mSpecif->Type()==eTyCodeTarget::eIGNDroneSym)
+        ||(mSpecif->Type()==eTyCodeTarget::eIGNDroneTop),
+        eTyUEr::eBadEnum,
+        "This command does not support targets type "+ToStr(mSpecif->Type()))
+
 
     mImIn0 =  tIm::FromFile(mNameIm);
     mDImIn0 = &mImIn0.DIm() ;
@@ -634,6 +704,8 @@ void cAppliCheckBoardTargetExtract::DoOneImage()
 
     cAutoTimerSegm aTSMakeIm(mTimeSegm,"OTHERS");
 
+    // restore original name
+    mNameIm = aOriginalNameIm;
     GenerateVisuFinal();
     DoExport();
     delete mSpecif;
@@ -707,6 +779,11 @@ void cAppliCheckBoardTargetExtract::DoOneImageAndScale(tREAL8 aScale,const  tIm 
                 if (aCDE.Code())
                   {
                      // StdOut() << "aCDE.mC,eFilterCodedTargetaCDE.mC,eFilterCodedTarget \n";
+                    if ((!mPatRejectCodes.empty()) && MatchRegex(aCDE.Code()->Name(),mPatRejectCodes))
+                     {
+                         StdOut() << "Found target "<<aCDE.Code()->Name()<<" but this code is forbidden\n";
+                         continue;
+                     }
                      SetLabel(aCDE.mC,eFilterCodedTarget);
                      aNbEllWCode++;
                      GotIt = true;

@@ -12,6 +12,8 @@
 namespace MMVII
 {
 
+//#define  TOTO(A,B) {StdOut() << A << B;}
+//#define TOTO(A) {TOTO(A,"B")}
 
 /* ************************************************************************ */
 /*                                                                          */
@@ -25,7 +27,7 @@ cStdWeighterResidual::cStdWeighterResidual(tREAL8 aSGlob,tREAL8 aSigAtt,tREAL8 a
    mSig2Att     (Square(aSigAtt)),
    mWithThr     (aThr>0),
    mSig2Thrs    (Square(aThr)),
-   mExpS2       (aExp/2.0)
+   mExp         (aExp)
 {
 }
 
@@ -59,7 +61,7 @@ tREAL8  cStdWeighterResidual::SingleWOfResidual(const std::vector<tREAL8> & aVRe
    if (!mWithAtt)
       return  mWGlob;
 
-   return  mWGlob /  (1.0 + std::pow(aSumSquare/mSig2Att,mExpS2) );
+   return  mWGlob /  std::sqrt(1.0 + std::pow(aSumSquare/mSig2Att,mExp) );
 }
 
 tREAL8  cStdWeighterResidual::SingleWOfResidual(const cPt2dr & aPt) const
@@ -72,6 +74,40 @@ std::vector<tREAL8> cStdWeighterResidual::WeightOfResidual(const tStdVect & aVRe
    return std::vector<tREAL8>( aVResidual.size() , SingleWOfResidual(aVResidual) );
 }
 
+
+/* ************************************************************************ */
+/*                                                                          */
+/*                        cLinearWeighterResidual                           */
+/*                                                                          */
+/* ************************************************************************ */
+
+cLinearWeighterResidual::cLinearWeighterResidual(tREAL8 aSGlob,tREAL8 aThr1,tREAL8 aThr2) :
+    mWGlob       (1/Square(aSGlob)),
+    mThrs1       (aThr1),
+    mThrs2       (aThr2)
+{
+    if (mThrs1>mThrs2)
+        std::swap(mThrs1, mThrs2);
+}
+
+tREAL8   cLinearWeighterResidual::SingleWOfResidual(tREAL8 aRes) const
+{
+    aRes = fabs(aRes);
+    if (aRes<=mThrs1)
+        return mWGlob;
+    if (aRes>=mThrs2)
+        return 0;
+    return mWGlob*(1-(abs(aRes)-mThrs1)/(mThrs2-mThrs1));
+}
+
+std::vector<tREAL8> cLinearWeighterResidual::WeightOfResidual(const tStdVect & aVResidual) const
+{
+    std::vector<tREAL8> aVW;
+    aVW.reserve(aVResidual.size());
+    for (auto & aRes: aVResidual)
+        aVW.push_back(SingleWOfResidual(aRes));
+    return aVW;
+}
 
 
 /* ************************************************************************ */
@@ -89,44 +125,96 @@ cMMVII_BundleAdj::cMMVII_BundleAdj(cPhotogrammetricProject * aPhp) :
     mPatFrozenCenter (""),
     mPatFrozenOrient (""),
     mPatFrozenClinos (""),
-    mPatFrozenTSL    (""),
     //mMesGCP           (nullptr),
     //mSigmaGCP         (-1),
-    mBlRig            (nullptr),
-    mBlClino            (nullptr),
+
     mTopo             (nullptr),
+    mBA_TLS_PhotoTieP (nullptr),
     mFolderRefCam     (""),
     mSigmaTrRefCam    (-1.0),
     mSigmaRotRefCam   (-1.0),
     mPatternRef       (".*"),
     mDirRefCam        (nullptr),
+
+    mUseGauge         (false),
+    mKPoseMainGauge   (-1),
+    mKPoseSecondGauge (-1),
+    mKCoordSecondGauge (-1),
     mSigmaViscAngles  (-1.0),
     mSigmaViscCenter  (-1.0),
     mNbMaxIter        (-1),
     mIter             (0),
     mVerbose          (true),
     mShow_UC_UK       (false),
+    mCompute_Uncert   (false),
     mRUCSUR           (nullptr),
-    mVecLineAdjust    ()
+    mVecLineAdjust    (),
+    mNbCamPC          (0)
 {
 }
 
+
 cMMVII_BundleAdj::~cMMVII_BundleAdj()
 {
+
+    ShowLVMFrozenVar();
+
     mSetIntervUK.SIUK_Reset();
     delete mSys;
     // delete mMesGCP;
     DeleteAllAndClear(mVTieP);
-    delete mBlRig;
     delete mTopo;
-    delete mBlClino;
     delete mRUCSUR;
     // DeleteAllAndClear(mGCP_UK);
     DeleteAllAndClear(mVBA_Lidar);
-    DeleteAllAndClear(mVBA_LidarLidar);
+    DeleteAllAndClear(mVBA_TLS_photo);
+    DeleteAllAndClear(mVBA_TLS_TLS);
+    if (mBA_TLS_PhotoTieP)
+        delete mBA_TLS_PhotoTieP;
 
     DeleteLineAdjust();
     DeleteBlockInstr();
+}
+
+void cMMVII_BundleAdj::ShowLVMFrozenVar()
+{
+    // surprinsinglyy cMMVII_BundleAdj can be constructed but not used in some appli,
+    // this make fail the GenArgSpec
+    if (mSys==nullptr)    return;
+
+    if (mSys->NbLVMFrozen() ==0) return;
+
+    StdOut() << " ------------  VAR W/O OBSERVATION FROZEN IN LVM -------------\n";
+    size_t aIndV0 = 0;
+
+    // Process parameters
+    std::string aPatType = GetDef(mParam_UC_UK,0,std::string(".*"));  // Type selection, def=all
+    std::string aPatName = GetDef(mParam_UC_UK,1,std::string(".*"));  // NameGroup selection, def=all
+    std::string aPatVar =  GetDef(mParam_UC_UK,2,std::string(".*"));  // NameVar selection, def=all
+    mCompute_Uncert = cStrIO<bool>::FromStr(GetDef(mParam_UC_UK,3,std::string("1")));  // Compute Uncert, def=true
+
+    for (size_t aKObj=0 ; aKObj<  mSetIntervUK.NumberObject() ; aKObj++)
+    {
+        cObjWithUnkowns<tREAL8> & anObj = mSetIntervUK.KthObj(aKObj);
+        cGetAdrInfoParam<tREAL8> aGIP (".*",anObj,false); // extract information
+        size_t aNbVLoc = aGIP.VNames().size();
+
+        for (size_t aKLoc=0 ; aKLoc< aNbVLoc ; aKLoc++)
+        {
+            size_t aKSys =  aKLoc +aIndV0;
+            if (mSys->LVMFrozenUsed(aKSys))
+            {
+                 StdOut()  << "   * "
+                           <<  " K="<< aKSys
+                            <<  " Type=" << aGIP.NameType()
+                             << " IdO="  << aGIP.IdObj()
+                             << " Var="  <<  aGIP.VNames().at(aKLoc)
+                           << "\n";
+            }
+
+        }
+        aIndV0 += aNbVLoc;
+    }
 }
 
 void cMMVII_BundleAdj::ShowUKNames(const std::vector<std::string> & aParam, const std::string &aSuffix, cMMVII_Appli * anAppli)
@@ -177,6 +265,41 @@ void cMMVII_BundleAdj::ShowUKNames(const std::vector<std::string> & aParam, cons
      // StdOut() << "=================== ShowUKNamesShowUKNames "<< aParam << " ===============\n";
 }
 
+cPt3dr cMMVII_BundleAdj::GetGCP_UC_UK(const std::string & aGCPName) const
+{
+    cPt3dr aSigma = cPt3dr::Dummy();
+    cDenseVect<tREAL8>   aVUk = mSetIntervUK.GetVUnKnowns() ;
+    for (const auto & aBBNV : mVBBNamedV)
+    {
+
+        if (aBBNV.mIdObj == aGCPName)
+        for (size_t aKV=0 ; aKV<aBBNV.mNamesVar.size() ; aKV++)
+        {
+                // StdOut() << "    ************ " <<  aBBNV.mType << " : " << aBBNV.mIdObj  << "\n";
+            if (aBBNV.mActivVar.at(aKV))
+            {
+                int aIndGlob = aBBNV.mIndVar0 + aKV;
+                //StdOut() << "      N=" << aBBNV.mNamesVar.at(aKV)  << " V=" << aVUk(aBBNV.mIndVar0 + aKV) << "\n";
+                if (mRUCSUR)
+                {
+                    // StdOut()  << " UC=" <<aUC;
+                    if (!mR8_Sys->VarIsFrozen(aIndGlob))
+                    {
+                        tREAL8 aUC = std::sqrt(mRUCSUR->UK_VarCovarEstimate(aIndGlob,aIndGlob));
+                        if (aBBNV.mNamesVar.at(aKV)=="x")
+                            aSigma.x() = aUC;
+                        if (aBBNV.mNamesVar.at(aKV)=="y")
+                            aSigma.y() = aUC;
+                        if (aBBNV.mNamesVar.at(aKV)=="z")
+                            aSigma.z() = aUC;
+                    }
+                }
+            }
+        }
+    }
+    return aSigma;
+}
+
 void cMMVII_BundleAdj::Set_UC_UK(const std::vector<std::string> & aParam)
 {
      mShow_UC_UK    = true;
@@ -213,6 +336,16 @@ void cMMVII_BundleAdj::InitIteration()
     mSys =  mR8_Sys;
     CompileSharedIntrinsicParams(false);
 
+    // check if we have to add GCP UC_UK to export
+    if (getGCP().getDoComputeGCP_UC_UK())
+    {
+        mShow_UC_UK = true;
+        if (mParam_UC_UK.empty())
+            mParam_UC_UK.push_back("GCP");
+        else
+            mParam_UC_UK.at(0)="("+mParam_UC_UK.at(0)+"|GCP)";
+    }
+
     if (mShow_UC_UK)
     {
        size_t aIndV0 = 0;
@@ -223,6 +356,7 @@ void cMMVII_BundleAdj::InitIteration()
        std::string aPatVar =  GetDef(mParam_UC_UK,2,std::string(".*"));  // NameVar selection, def=all
        mCompute_Uncert = cStrIO<bool>::FromStr(GetDef(mParam_UC_UK,3,std::string("1")));  // Compute Uncert, def=true
 
+       //StdOut() <<"All unknowns:\n";
        // Parse all "object"
        for (size_t aKObj=0 ; aKObj<  mSetIntervUK.NumberObject() ; aKObj++)
        {
@@ -234,6 +368,10 @@ void cMMVII_BundleAdj::InitIteration()
            aBBNV.mIdObj = aGIP.IdObj();
            aBBNV.mIndVar0 = aIndV0;
            aBBNV.mNamesVar =  aGIP.VNames();
+           //StdOut() <<"    "<<aGIP.NameType()<<" "<<aGIP.IdObj()<<": ";
+           //for (auto & aS:aGIP.VNames())
+           //    StdOut() << aS << " ";
+           //StdOut() << "\n";
            
            if (MatchRegex(aBBNV.mType,aPatType) && MatchRegex(aBBNV.mIdObj,aPatName) ) // If type and ident match
            {
@@ -256,18 +394,26 @@ void cMMVII_BundleAdj::InitIteration()
     }
 }
 
-void cMMVII_BundleAdj::Iterate(int aNbMaxIter, tREAL8 mLVM, bool aShow_Cond)
+void cMMVII_BundleAdj::Iterate(int aNbMaxIter, tREAL8 mLVM, bool aShow_Cond, bool aExportIntermediateOri)
 {
     mNbMaxIter = aNbMaxIter;
     for (int aKIter=0 ; aKIter<NbMaxIter() ; aKIter++)
     {
         OneIteration(aKIter==0,mLVM,aShow_Cond);
+        if (aExportIntermediateOri)
+        {
+            for (auto & aSI : VSIm())
+                mPhProj->SaveSensorIntermediate(*aSI,aKIter);
+        }
     }
 }
+
+tREAL8   cMMVII_BundleAdj::CurLVMParam() const {return mCurLVMParam;}
 
 
 void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCond)
 {
+    mCurLVMParam = aLVM;
     MMVII_INTERNAL_ASSERT_tiny (mNbMaxIter>0,"BA: mNbMaxIter is not initialized");
 
     bool isLastIter =  (mIter==(mNbMaxIter-1)) ;
@@ -291,18 +437,28 @@ void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCo
             mR8_Sys->SetFrozenFromPat(*aPtrCal,mPatParamFrozenCalib,true);
         }
     }
-    for (const auto & aVPat : mPatternFreeCalib)
+    for (const auto & aPat : mPatternFreeCalib)
     {
-        std::string aPatNameCam = aVPat.at(0);
-        tREAL8 aWeight = cStrIO<tREAL8>::FromStr(GetDef(aVPat,2,std::string("-1.0")));
-        //if (aVPat.size()>=3)
         for (const  auto & aPtrCal : mVPCIC)
         {
-            if (MatchRegex(aPtrCal->Name(),aPatNameCam))
+            if (MatchRegex(aPtrCal->Name(),aPat.PatCal))
             {
-               mR8_Sys->SetFrozenFromPat(*aPtrCal,aVPat.at(1),false,aWeight);
+               mR8_Sys->SetFrozenFromPat(*aPtrCal,aPat.PatParam,false,aPat.Weight);
             }
         }
+    }
+
+    if (mUseGauge)
+    {
+        cSensorCamPC * aMainCamGauge   = mVSCPC.at(mKPoseMainGauge);
+        cSensorCamPC * aSecondCamGauge = mVSCPC.at(mKPoseSecondGauge);
+
+        mR8_Sys->SetFrozenVarCurVal(*aMainCamGauge,aMainCamGauge->Center());
+        mR8_Sys->SetFrozenVarCurVal(*aMainCamGauge,aMainCamGauge->Omega());
+
+        tREAL8 & aCoord = aSecondCamGauge->Center()[mKCoordSecondGauge];
+        mR8_Sys->SetFrozenVarCurVal(*aSecondCamGauge,aCoord);
+
     }
 
     // if necessary, fix frozen centers of external calibration
@@ -341,39 +497,14 @@ void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCo
     // if necessary fix hard cosntraint onf Gauge of Rigid-Block of instrument
     SetHardGaugeBlockInstr();
 
-    if (mPatFrozenClinos != "" && mBlClino)
-    {
-        mBlClino->SetFrozenVar(*mR8_Sys, mPatFrozenClinos);
-    }
-    
-    // if necessary, fix frozen poses of static lidar
-    if (mPatFrozenTSL !="")
-    {
-        // Freeze full pose (TODO: be able to to fix only verticalization)
-        tNameSelector aSel = AllocRegex(mPatFrozenTSL);
-        int nbMatches = 0;
-        for (auto & [aScanName, aLidar] : mMapTSL)
-        {
-            if (aSel.Match(aScanName))
-            {
-                mR8_Sys->SetFrozenVarCurVal(*aLidar,aLidar->Center());
-                mR8_Sys->SetFrozenVarCurVal(*aLidar,aLidar->Omega());
-                nbMatches++;
-            }
-        }
-        if (mVerbose && isFirstIter)
-            StdOut() << "Frozen TSL poses: " << nbMatches << ".\n";
-    }
-
-    if (mBlRig) // RIGIDBLOC
-    {
-        mBlRig->SetFrozenVar(*mR8_Sys);
-    }
 
     if (mTopo) // TOPO
     {
         mTopo->SetFrozenAndSharedVars(*mR8_Sys);
     }
+
+    ShareTLSPoses();
+
 
     // ================================================
     //  [2]   Add "Soft" constraint
@@ -393,45 +524,31 @@ void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCo
 
     OneItere_GCP();   // add GCP informations
     OneItere_TieP();  // ad tie-points information
-                      //
-
-    if (mBlRig)
-    {
-        mBlRig->AddRigidityEquation(*mR8_Sys);
-    }
-    // StdOut() << "SYS=" << mR8_Sys->GetNbObs() << " " <<  mR8_Sys->NbVar() << std::endl;
-
-    if (mBlClino)
-    {
-        mBlClino->addEquations(*mR8_Sys);
-        if (mVerbose)
-        {
-            mBlClino->printRes();
-        }
-    }
-
-
-    if (mTopo) // TOPO
-    {
-        mTopo->AddTopoEquations(*mR8_Sys);
-    #ifdef VERBOSE_TOPO
-        mTopo->print();
-    #endif
-        if (mVerbose)
-            mTopo->printObs(false);
-    }
 
     for (const auto & aLidarPh : mVBA_Lidar )
         aLidarPh->AddObs();
 
-    for (const auto & aLidarLidar : mVBA_LidarLidar )
-        aLidarLidar->AddObs();
+    for (const auto & aTLSPhoto : mVBA_TLS_photo )
+        aTLSPhoto->AddObs();
+
+    for (const auto & aTLSTLS : mVBA_TLS_TLS )
+        aTLSTLS->AddObs();
 
     // Add observation for line adjustment
     IterAdjustOnLine();
     //  Add observation for block of instrument
     IterOneBlockInstr();
 
+    // add topo last to compute sigma0 will all constraints
+    if (mTopo) // TOPO
+    {
+        mTopo->AddTopoEquations(*mR8_Sys);
+#ifdef VERBOSE_TOPO
+        mTopo->print();
+#endif
+        if (mVerbose)
+            mTopo->printObs(false);
+    }
 
     if (mCompute_Uncert && isLastIter)
     {
@@ -439,19 +556,24 @@ void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCo
         mRUCSUR = new cResult_UC_SUR<tREAL8>(false,false,mIndCompUC);
     }
 
+    mR8_Sys->SysLinear(); // to force SetPhaseEq(); to init constraints if no AddObs
+
     const auto & aVectSol = mR8_Sys->SolveUpdateReset(aLVM,{},{mRUCSUR},doShowCond);
     mSetIntervUK.SetVUnKnowns(aVectSol);
 
     mIter++;
     if(mVerbose)
     {
-        StdOut() << "---------------------- "
+        StdOut() << Color::title
+                 << "---------------------- "
                  << " End Iter" << mIter
-                  << " StdDevLast=" << std::sqrt(mR8_Sys->VarLastSol())
-                  << " StdDevCur=" << std::sqrt(mR8_Sys->VarCurSol())
+                  << " StdDevLast=" <<   Color::end<< std::sqrt(mR8_Sys->VarLastSol()) << Color::title
+                  << " StdDevCur=" <<  Color::end << std::sqrt(mR8_Sys->VarCurSol()) << Color::title
                   //<< " VarLast=" << mR8_Sys->VarLastSol()
                  //<< " ?VarCur?=" << mR8_Sys->VarCurSol()
-                 << " ---------------" << std::endl;
+                 << " ---------------"
+                 << Color::end
+                 <<  std::endl;
     }
 
 }
@@ -486,23 +608,22 @@ void cMMVII_BundleAdj::AddSensor(cSensorImage* aSI)
 
 void cMMVII_BundleAdj::AddCamPC(cSensorCamPC * aCamPC)
 {
-    AddCalib(aCamPC->InternalCalib());
+    mNbCamPC++;
+    if (aCamPC->DoAddCalibToUk())
+        AddCalib(aCamPC->InternalCalib());
 }
 
-void cMMVII_BundleAdj::AddReferencePoses(const std::vector<std::string> & aVec)
+void cMMVII_BundleAdj::AddReferencePoses(const std::string & aOri, tREAL8 aSigmaTr, tREAL8 aSigmaRot, const std::string & aPatApply)
 {
      MMVII_INTERNAL_ASSERT_tiny(mVSCPC.empty(),"Must Add Ref Pose before any cam");
      AssertPhpAndPhaseAdd();
 
-     mFolderRefCam = aVec.at(0);
+     mFolderRefCam = aOri;
      mDirRefCam  = mPhProj->NewDPIn(eTA2007::Orient,mFolderRefCam);
 
-     mSigmaTrRefCam = cStrIO<tREAL8>::FromStr(aVec.at(1));
-     if (aVec.size() > 2)
-        mSigmaRotRefCam = cStrIO<tREAL8>::FromStr(aVec.at(2));
-
-     if (aVec.size() > 3)
-        mPatternRef =  aVec.at(3);
+     mSigmaTrRefCam = aSigmaTr;
+     mSigmaRotRefCam = aSigmaRot;
+     mPatternRef = aPatApply;
 }
 
 
@@ -543,7 +664,7 @@ cPhotogrammetricProject  & cMMVII_BundleAdj::PhProj() {return *mPhProj;}
 
 
 cSetInterUK_MultipeObj<tREAL8> &   cMMVII_BundleAdj::SetIntervUK() {return mSetIntervUK;}
-
+int cMMVII_BundleAdj::NbCamPC() const {return mNbCamPC;}
 
     /* ---------------------------------------- */
     /*            Frozen/Shared                 */
@@ -554,19 +675,14 @@ void cMMVII_BundleAdj::SetParamFrozenCalib(const std::string & aPattern)
     mPatParamFrozenCalib = aPattern;
 }
 
-void cMMVII_BundleAdj::SetParamFreeCalib(const std::vector<std::vector<std::string>> & aVVPat)
+void cMMVII_BundleAdj::SetParamFreeCalib(const std::vector<cFreeCalibPattern> & aVPat)
 {
-    mPatternFreeCalib = aVVPat;
+    mPatternFreeCalib = aVPat;
 }
 
 void cMMVII_BundleAdj::SetFrozenCenters(const std::string & aPattern)
 {
     mPatFrozenCenter = aPattern;
-}
-
-void cMMVII_BundleAdj::SetFrozenTSL(const std::string & aPattern)
-{
-    mPatFrozenTSL = aPattern;
 }
 
 void cMMVII_BundleAdj::SetFrozenOrients(const std::string & aPattern)
@@ -579,7 +695,7 @@ void cMMVII_BundleAdj::SetFrozenClinos(const std::string & aPattern)
     mPatFrozenClinos = aPattern;
 }
 
-void cMMVII_BundleAdj::SetSharedIntrinsicParams(const std::vector<std::string> & aVParams)
+void cMMVII_BundleAdj::SetSharedIntrinsicParams(const std::vector<cSharedIPParam> & aVParams)
 {
     mVPatShared = aVParams;
 }
@@ -588,11 +704,10 @@ typedef std::tuple<int,std::string,tREAL8 *> tISRP;
 
 void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
 {
-    MMVII_INTERNAL_ASSERT_tiny((mVPatShared.size()%2)==0,"Expected even size for shared intrinsic params");
     bool  Show = ForAvg;
 
     // Parse the pair Pattern Name Cam / Pattern Name Params
-    for (size_t aKPat=0 ; aKPat<mVPatShared.size() ; aKPat+=2)
+    for (const auto & aPatShared : mVPatShared)
     {
         std::map<std::string,std::vector<int>> aMapSharedIndexes; // store the shared index of a given param name
         std::map<std::string,std::vector<std::string>> aMapNames; // store the sharing as name, for show
@@ -600,10 +715,10 @@ void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
         // Parse the calib and select those which name match the pattern name cam
         for (auto  aPtrCal : mVPCIC)
         {
-            if (MatchRegex(aPtrCal->Name(),mVPatShared[aKPat]))
+            if (MatchRegex(aPtrCal->Name(),aPatShared.PatCal))
             {
                 // Extract information on parameter macthing the pattern of params
-                cGetAdrInfoParam<tREAL8>  aGIP(mVPatShared[aKPat+1],*aPtrCal,false);
+                cGetAdrInfoParam<tREAL8>  aGIP(aPatShared.PatParam,*aPtrCal,false);
                 for (size_t aKParam=0 ; aKParam<aGIP.VAdrs().size() ; aKParam++)
                 {
                     tREAL8 * aAdr                 = aGIP.VAdrs().at(aKParam);
@@ -621,8 +736,8 @@ void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
         if (Show)
         {
                 StdOut()  << "=========== Shared params for"
-                          << " PatName ={" << mVPatShared[aKPat] << "}"
-                          << " PatCal={" << mVPatShared[aKPat+1] << "}"
+                          << " PatCal={" << aPatShared.PatCal << "}"
+                          << " PatParam={" << aPatShared.PatParam << "}"
                           << " ============ " << std::endl;
         }
         for (const auto & [aNamePar,aVTuple] : aMapValues)
@@ -656,8 +771,8 @@ void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
            if (Show)
            {
                 StdOut()  << "=========== Shared params for"
-                          << " PatName ={" << mVPatShared[aKPat] << "}"
-                          << " PatCal={" << mVPatShared[aKPat+1] << "}"
+                          << " PatCal={" << aPatShared.PatCal << "}"
+                          << " PatParam={" << aPatShared.PatParam << "}"
                           << " ============ " << std::endl;
                 for (const auto & [aNamePar,aVNameCam] : aMapNames)
                 {
@@ -679,6 +794,143 @@ void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
     }
 }
 
+void cMMVII_BundleAdj::ShareTLSPoses()
+{
+    std::vector<cTLS*> aVScans;
+    for (const auto & aPtrCam : VSCPC())
+    {
+        cTLS* aPtrScan = dynamic_cast<cTLS*>(aPtrCam);
+        if (aPtrScan)
+            aVScans.push_back(aPtrScan);
+    }
+    std::vector<std::string> aVStationsDone;
+    for (size_t i=0;i<aVScans.size();++i)
+    {
+        cTLS* aScan_a= aVScans[i];
+
+        if (find(aVStationsDone.begin(), aVStationsDone.end(), aScan_a->StationName())
+            !=aVStationsDone.end())
+            continue; // this station is already treated
+
+        // for all scans sharing this station, all the poses uk indices
+        std::vector<int> aVAllIndUk; // index Uk x1,y1,z1,w1,p1,k1, x2,y2,z2,w2,p2,k2,...
+        for (size_t j=i;j<aVScans.size();++j)
+        {
+            cTLS* aScan_b= aVScans[j];
+            if (aScan_a->StationName()==aScan_b->StationName())
+            {
+                MMVII_INTERNAL_ASSERT_always(
+                    (aScan_a->Pose().Tr()-aScan_b->Pose().Tr()==cPt3dr(0.,0.,0.))
+                    &&(aScan_a->Pose().Rot().ToWPK()-aScan_b->Pose().Rot().ToWPK()==cPt3dr(0.,0.,0.)),
+                    "Error: different poses for same station: "
+                    +aScan_a->NameImage()+" and "+aScan_b->NameImage());
+                aScan_b->PushIndexes(aVAllIndUk);
+            }
+        }
+        if (aVAllIndUk.size()>6)
+        {
+            std::array<std::vector<int>,6> aVVInd; // split index by uk type (x, y...)
+            size_t aNbPoses = aVAllIndUk.size()/6;
+            for (auto& aVind : aVVInd)
+                aVind.reserve(aNbPoses);
+            for (size_t i = 0; i < aVAllIndUk.size(); ++i)
+                aVVInd[i%6].push_back(aVAllIndUk[i]);
+            for (auto& aVind : aVVInd)
+                mSys->SetShared(aVind);
+            aVStationsDone.push_back(aScan_a->StationName());
+            StdOut()<<aNbPoses<<" scans share the station "<<aScan_a->StationName()<<".\n";
+        }
+    }
+}
+
+
+int cMMVII_BundleAdj::IndexOfPCPose(const std::string &aNameIm,bool SVP ) const
+{
+    for (size_t aKP=0 ; aKP<mVSCPC.size() ; aKP++)
+    {
+        if (mVSCPC.at(aKP) && (mVSCPC.at(aKP)->NameImage()==aNameIm))
+            return aKP;
+    }
+    MMVII_INTERNAL_ASSERT_always(SVP,"IndexOfPCPose, cannot get name :"+aNameIm);
+    return -1;
+}
+
+void cMMVII_BundleAdj::SetGaugeRelPause(const cParamFixGauge & aParam)
+{
+
+    cWhichMax<cPt3di,tREAL8> aWMaxInd;
+
+    //  an empty field means "not fixed" : the system then chooses it
+    const std::string & aN1 = aParam.MainIm;
+    const std::string & aN2 = aParam.SecIm;
+
+    bool aN1Fix =    ! aN1.empty();
+    bool aN2Fix =    ! aN2.empty();
+    bool aCoordFix = ! aParam.Coord.empty();
+
+    std::vector<std::string> aVCoord{"x","y","z"};
+    int aKCoord = -1;
+    if (aCoordFix)
+    {
+        auto anIter = std::find(aVCoord.begin(),aVCoord.end(),aParam.Coord);
+        MMVII_INTERNAL_ASSERT_always(anIter!=aVCoord.end(),"SetGaugeRelPause bad coord");
+        aKCoord = anIter - aVCoord.begin();
+    }
+
+    int aKCoordBegin = aCoordFix      ?  aKCoord    : 0 ;
+    int aKCoordEnd   = aCoordFix      ? (aKCoord+1) : 3 ;
+
+
+
+    for (size_t aKP1=0 ; aKP1<mVSCPC.size() ; aKP1++)
+    {
+        cSensorCamPC * aCam1 = mVSCPC.at(aKP1);
+        if (aCam1 && ((!aN1Fix) || (aCam1->NameImage()==aN1))  )
+        {
+           cPt3dr aC1 = aCam1->Center();
+           int aBeginKP2 = aN1Fix ? 0 : (aKP1+1);
+           for (size_t aKP2=aBeginKP2 ; aKP2<mVSCPC.size() ; aKP2++)
+           {
+                cSensorCamPC * aCam2 = mVSCPC.at(aKP2);
+                if (aCam2 && ((!aN2Fix) || (aCam2->NameImage()==aN2)) )
+                {
+                    cPt3dr aV12 = aCam2->Center() - aC1;
+                    for (int aKCoord=aKCoordBegin; aKCoord<aKCoordEnd ; aKCoord++)
+                    {
+                        aWMaxInd.Add(cPt3di(aKP1,aKP2,aKCoord),std::abs(aV12[aKCoord]));
+                    }
+                }
+           }
+        }
+    }
+
+    MMVII_INTERNAL_ASSERT_always(aWMaxInd.IsInit(),"Cannot compute relative gauge");
+
+    cPt3di aIndMax = aWMaxInd.IndexExtre();
+
+    if (1)
+    {
+        StdOut() << "GAUGE SET "
+                 << " Im1=" << mVSCPC.at(aIndMax.x())->NameImage()
+                 << " Im2=" << mVSCPC.at(aIndMax.y())->NameImage()
+                 << " Coord=" << aVCoord.at(aIndMax.z())
+                 << " Dist=" << aWMaxInd.ValExtre()
+                 << "\n";
+
+
+    }
+    mUseGauge = true;
+    mKPoseMainGauge = aIndMax.x();
+    mKPoseSecondGauge = aIndMax.y();
+    mKCoordSecondGauge = aIndMax.z();
+
+
+//    aMaxInd
+}
+
+
+//void SetGaugeRelPause(int aKPoseMain,int aKposeSec,int aKCoord);
+
 
 bool cMMVII_BundleAdj::CheckGCPConstraints() const
 {
@@ -698,13 +950,12 @@ bool cMMVII_BundleAdj::CheckGCPConstraints() const
                     aNbTopoElementObs += obs->getMeasures().size();
                 }
             }
-            if (aNbImObs*2+aNbTopoElementObs<3)
+            if (aNbImObs+aNbTopoElementObs<3)
                 aNames += aMesGCP.mNamePt + " ";
         }
     }
     if (aNames.size())
-        MMVII_UserError(eTyUEr::eConstraintsError,
-                          "Not enough observations for points: "+aNames);
+        MMVII_USER_WARNING("Not enough observations for points: "+aNames);
 
     return true;
 }
@@ -777,102 +1028,54 @@ void cMMVII_BundleAdj::AddConstrainteRefPose(cSensorCamPC & aCam,cSensorCamPC & 
     /*            Rigid Bloc                    */
     /* ---------------------------------------- */
 
-void cMMVII_BundleAdj::AddBlocRig(const std::vector<double>& aSigma,const std::vector<double>& aSigmaRat)  // RIGIDBLOC
-{
-    AssertPhpAndPhaseAdd();
-    mBlRig = new cBA_BlocRig(*mPhProj,aSigma,aSigmaRat);
-
-    mBlRig->AddToSys(mSetIntervUK);
-}
-void cMMVII_BundleAdj::AddCamBlocRig(const std::string & aNameIm) // RIGIDBLOC
-{
-    cSensorCamPC * aCam = mPhProj->ReadCamPC(aNameIm,/*ToDel*/true,/*SVP*/false);
-    if (aCam == nullptr)
-       return;
-
-    mBlRig->AddCam(aCam);
-}
-void cMMVII_BundleAdj::SaveBlocRigid()
-{
-    if (mBlRig  && mPhProj->DPRigBloc().DirOutIsInit())  // RIGIDBLOC
-    {
-       mBlRig->Save();
-    }
-}
 
 
-
-    /* ---------------------------------------- */
-    /*            Clino Bloc                    */
-    /* ---------------------------------------- */
-
-void cMMVII_BundleAdj::AddClinoBloc()
-{
-    AssertPhpAndPhaseAdd();
-    mBlClino = new cBA_Clino(mPhProj);
-
-    mBlClino->AddToSys(mSetIntervUK);
-}
-
-void cMMVII_BundleAdj::AddClinoBloc(cBA_Clino * aBAClino){
-    mBlClino = aBAClino;
-    mBlClino->AddToSys(mSetIntervUK);
-}
-
-void cMMVII_BundleAdj::SaveClino()
-{
-    if (mBlClino)
-    {
-       mBlClino->Save();
-    }
-}
 
 /* ---------------------------------------- */
 /*                 Lidar                    */
 /* ---------------------------------------- */
 
-void cMMVII_BundleAdj::Add1AdjLidarPhotogra(const std::vector<std::string> &aParam)
+void cMMVII_BundleAdj::Add1AdjLidarPhotogra(eImatchCrit aMode, const std::string & aPlyFile, double aSigma,
+                                            const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch)
 {
-    mVBA_Lidar.push_back(new cBA_LidarPhotograTri(mPhProj, *this,aParam));
+    mVBA_Lidar.push_back(new cBA_LidarPhotograTri(mPhProj, *this, aMode, aPlyFile, aSigma, aInterp, aPertubate, aNbPtsPerPatch));
 }
 
-void cMMVII_BundleAdj::Add1AdjLidarPhoto(const std::vector<std::string> &aParam)
+void cMMVII_BundleAdj::Add1AdjTLSPhoto(eImatchCrit aMode, const std::string & aPatScan, double aSigma,
+                                         const std::vector<std::string> & aInterp, double aScaleInit, double aScaleFinal,
+                                         double aThreshold, int aNbPtsPerPatch)
 {
-    mVBA_Lidar.push_back(new cBA_LidarPhotograRaster(mPhProj, *this,aParam));
+    mVBA_TLS_photo.push_back(new cBA_TLS_photometry(mPhProj, *this, aMode, aPatScan, aSigma, aInterp,
+                                                     aScaleInit, aScaleFinal, aThreshold, aNbPtsPerPatch));
 }
 
-cStaticLidar * cMMVII_BundleAdj::AddStaticLidar(const std::string &aScanFileName)
+bool cMMVII_BundleAdj::AddTLS(cTLS* aTLS)
 {
     AssertPhpAndPhaseAdd();
-    // fisrt, read xml to get sensor name
-    cStaticLidar * aLidarTmp = mPhProj->ReadStaticLidar(aScanFileName, true, false);
 
-    if (mMapTSL.count(aLidarTmp->NameImage())==0)
+    if (mMapTLS.count(aTLS->NameImage())==0)
     {
-        cStaticLidar * aLidarData = mPhProj->ReadStaticLidar(aScanFileName, true, true);
-        MMVII_INTERNAL_ASSERT_User(aLidarData,
-                                   eTyUEr::eUnClassedError,"Error opening static scans " + aScanFileName);
-        mMapTSL[aLidarData->NameImage()] = aLidarData;
-
-        MMVII_INTERNAL_ASSERT_tiny (!aLidarData->UkIsInit(),"Multiple add of TSL : " + aLidarData->NameImage());
-        mSetIntervUK.AddOneObj(aLidarData);
-        aLidarData->SetAndGetEqColinearity(true,10,true);  // WithDer, SzBuf, ReUse
+        MMVII_INTERNAL_ASSERT_tiny (mMapTLS.count(aTLS->NameImage())==0,"Multiple add of TLS : " + aTLS->NameImage());
+        mMapTLS[aTLS->NameImage()] = aTLS;
     }
-    return mMapTSL.at(aLidarTmp->NameImage());
+    return true;
 }
 
-const std::unordered_map<std::string, cStaticLidar *> &cMMVII_BundleAdj::MapTSL() const {return mMapTSL;}
+const std::unordered_map<std::string, cTLS *> &cMMVII_BundleAdj::MapTLS() const {return mMapTLS;}
 
-void cMMVII_BundleAdj::Add1AdjLidarLidar(const std::vector<std::string> &aParam)
+void cMMVII_BundleAdj::Add1AdjTLSTLS(const std::string & aPatScan, double aSigma, const cPt2dr & aThresholdDistInitFinal,
+                                         const cPt2dr & aThresholdAngInitFinal, const std::vector<std::string> & aInterpD,
+                                         const cWeighterParam & aWParamDist, const cWeighterParam & aWParamAngle)
 {
-    mVBA_LidarLidar.push_back(new cBA_LidarLidarRaster(mPhProj, *this,aParam));
+    mVBA_TLS_TLS.push_back(new cBA_TLS_TLS(mPhProj, *this, aPatScan, aSigma, aThresholdDistInitFinal,
+                                           aThresholdAngInitFinal, aInterpD, aWParamDist, aWParamAngle));
 }
 
 
-void cMMVII_BundleAdj::SaveTSL()
+void cMMVII_BundleAdj::AddAdjTLS_PhotoTieP(const std::string &aPatScan, double aSigma, const cPt2dr & aThresholdDistInitFinal,
+                                           const std::vector<std::string> & aInterpD, const cWeighterParam & aWParamDist)
 {
-    for (auto & [aScanName, aLidar] : mMapTSL)
-        aLidar->ToFile(mPhProj->DPOrient().FullDirOut() + aLidar->NameOriStd());
+    mBA_TLS_PhotoTieP = new cBA_TLS_PhotoTieP(mPhProj, this, aPatScan, aSigma, aThresholdDistInitFinal, aInterpD, aWParamDist);
 }
 
 /* ---------------------------------------- */
@@ -890,8 +1093,8 @@ void cMMVII_BundleAdj::SaveTopo()
 
 void cMMVII_BundleAdj::AddTopo() // TOPO
 {
-    mTopo = new cBA_Topo(mPhProj);
-    mTopo->AddPointsFromDataToGCP(mGCP);
+    mTopo = new cBA_Topo(mPhProj, this);
+    mTopo->AddPointsFromDataToGCP( mPhProj);
 }
 
 }; // MMVII

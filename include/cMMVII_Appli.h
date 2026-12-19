@@ -6,6 +6,8 @@
 #include "MMVII_Bench.h"
 #include "MMVII_GenArgsSpec.h"
 #include <set>
+#include <deque>
+#include <mutex>
 
 
 namespace MMVII
@@ -23,7 +25,6 @@ class cMMVII_Appli;
 // class cSetName;
 class cColStrAObl;
 class cColStrAOpt;
-typedef std::pair<std::string,std::string> t2S;
 class cAppliBenchAnswer; // With this class, an Appli indicate how it deal with Bench
 
 
@@ -210,31 +211,55 @@ class cMMVII_Ap_NameManip
  *     Each time an cAutoTimerSegm is created on a cTimerSegm, the name is
  *     changed (so accumulation is done on another name), when cAutoTimerSegm is
  *     destroyed, the current state is destroyed
+ *
+ *     Thread-safe: each thread accumulates in its own table ; Times()/TimesInclusive()
+ *     merge them under a lock, call once threads have joined. TimesInclusive() also
+ *     counts time spent in nested segments.
  */
 
 class cAutoTimerSegm;
 typedef std::string tIndTS;
 typedef std::map<tIndTS,double> tTableIndTS;
+
 class cTimerSegm
 {
    public :
-        
+
        friend class cAutoTimerSegm;
 
        cTimerSegm(cMMVII_Ap_CPU *);
        void  SetIndex(const tIndTS &);
-       const tTableIndTS &  Times() const;
+       tTableIndTS  Times() const;           ///< self ("exclusive") time, summed over all threads
+       tTableIndTS  TimesInclusive() const;  ///< self+nested ("inclusive") time, summed over all threads
        void Show();
        ~cTimerSegm();
        /// Force to have no show at del, usefull for handling parameter in bench
        void SetNoShowAtDel();
-       double  CurBeginTime() const ; ///< Accessor
+       /// Show a per-thread breakdown in Show() ; off by default
+       void SetShowPerThread(bool);
+       /// Default mShowPerThread of cTimerSegm constructed after this call
+       static void SetDefaultShowPerThread(bool);
+       double  CurBeginTime() const ; ///< Accessor, current thread's cursor
    private :
-       tTableIndTS          mTimers;
-       tIndTS               mLastIndex;
-       cMMVII_Ap_CPU *      mAppli;
-       double               mCurBeginTime;
-       bool                 mShowAtDel;
+       /// Per-thread state : cursor, its begin time, and this thread's own accumulators
+       struct cThreadState
+       {
+            cThreadState(const tIndTS & aFirstIndex,double aT0);
+            tIndTS       mLastIndex;
+            double       mCurBeginTime;
+            tTableIndTS  mExclusive;
+            tTableIndTS  mInclusive;
+       };
+       /// Get (creating on first call from a given thread) this thread's private state
+       cThreadState & CurThreadState() const;
+
+       const tU_INT8                      mId;      ///< unique id, stable across cTimerSegm lifetimes
+       cMMVII_Ap_CPU *                    mAppli;
+       bool                               mShowAtDel;
+       bool                               mShowPerThread; ///< print the per-thread breakdown in Show()
+       static bool                        TheDefaultShowPerThread; ///< default mShowPerThread of new instances
+       mutable std::mutex                 mMutex;         ///< protects mThreadStates, not the hot path
+       mutable std::deque<cThreadState>   mThreadStates;  ///< one entry per thread
 };
 
 
@@ -253,6 +278,7 @@ class cAutoTimerSegm
           cAutoTimerSegm(const cAutoTimerSegm&) = delete;
           cTimerSegm * mTS;  // save the global timer
           tIndTS  mSaveInd;  // save the curent index in TS to restore it at end
+          double  mBeginTime;  // this activation's own start time (self+nested/"inclusive" accounting)
 };
 
 /**  Class for executing some acion at given period */
@@ -322,7 +348,10 @@ class cParamCallSys
 {
     public :
        cParamCallSys();
-       explicit cParamCallSys(const cSpecMMVII_Appli & aCom2007);
+
+       /// if A2FirsArgs=true : Add MMVII + name of command
+       explicit cParamCallSys(const cSpecMMVII_Appli & aCom2007,bool A2FirsArgs);
+
 
        template<typename ... Targs>
        explicit cParamCallSys(Targs... args)
@@ -331,6 +360,30 @@ class cParamCallSys
        }
 
        void AddArgs(const std::string &);
+       /// Add Arg Opt in MMVII Style, require mSpec exist
+       void AddMMVIIArgsOpt(const std::string & aName,const std::string & aVal);
+
+       /// Add arg for "standard" directory with "standard" name like InOri/OutOri
+       void AddMMVIIArgsOpt(eTA2007,bool IsIn,const std::string & aVal);
+
+       /// Add arg of "standard" directory in or out, if it was initialized
+       void AddMMVIIArgsOptIfInit(const cDirsPhProj&,bool IsIn);
+
+       /// Add arg of tie points that were used
+       void AddMMVIIAllTiepInInit(const cPhotogrammetricProject&);
+
+       /// copy  mandatory & opt args of command
+       void AddArgsOfAppli(const cMMVII_Appli &,const std::vector<std::string> & aVNumOrNames);
+       void AddOneArgOfAppli(const cMMVII_Appli &,const std::string & aName);
+       void AddOneMandArgOfAppli(const cMMVII_Appli &,int aK);
+       void AddMandArgsOfAppli(const cMMVII_Appli &,const std::vector<int>);
+       void AddAllMandArgsOfAppli(const cMMVII_Appli &);
+       /// Add something like  "StdOut=NONE"
+       void AddNoMsg();
+
+
+
+
        template<typename ... Targs>
        void AddArgs(const std::string &arg, Targs... args)
        {
@@ -339,6 +392,9 @@ class cParamCallSys
        }
 
        int Execute(bool forceExternal) const;
+       /// run execute external, add StdOut=NONE
+       int ExecuteWithoutMsg(bool ShowCom=false) ;
+
        const std::string & Com() const ; ///< Accessor
     private :
        const cSpecMMVII_Appli * mSpec;
@@ -351,7 +407,7 @@ class cParamCallSys
 
 cMultipleOfs& StdOut(); /// Call the ostream of cMMVII_Appli if exist (else std::cout)
 cMultipleOfs& HelpOut();
-cMultipleOfs& ErrOut();
+cMultipleOfs& ErrOut();  /// Same model as StdOut, but on std::cerr, and never silenced
 
 
 /// Mother class of all appli
@@ -376,11 +432,46 @@ typedef const char * tConstCharPtr;
 
 struct cParamProfile
 {
-       public :
-           std::string   mUserName;
-           int           mNbProcMax;
-           eTypeSerial   mTaggedDefSerial;  // xml or json
-           eTypeSerial   mVectDefSerial;     // generally csv, can be xml/json
+public :
+    cParamProfile();
+    bool HasKey(const std::string& key) { return mMap.find(key) != mMap.end(); }
+
+    template <typename T>
+    T Get(const std::string &key, const T &aDef) const
+    {
+        auto it = mMap.find(key);
+        if (it == mMap.end()) {
+            MMVII_USER_WARNING("Missing profile key: " + key + ", using default value: " + cStrIO<T>::ToStr(aDef));
+            return aDef;
+        }
+        try {
+            return cStrIO<T>::FromStr(it->second, true);
+        } catch(StrIOException& e) {
+            MMVII_USER_WARNING("User Profile, Key '" + key + "': " + e.what());
+            return aDef;
+        }
+    }
+    template <typename T>
+    void Set(const std::string& aKey, const T& aVal) { mMap[aKey] = cStrIO<T>::ToStr(aVal);}
+    std::vector<std::string> Keys() const
+    {
+        std::vector<std::string> keys;
+        for (const auto& pair : mMap) {
+            keys.push_back(pair.first);
+        }
+        return keys;
+    }
+
+    void Remove(const std::string& aKey) { mMap.erase(aKey);}
+
+    void AddData(const cAuxAr2007 & anAux);
+
+    auto begin() const -> auto {return mMap.begin();}
+    auto end() const -> auto {return mMap.end();}
+
+
+private:
+    std::map<std::string,std::string> mMap;
 };
 
 bool UserIsMPD();
@@ -401,6 +492,20 @@ struct  cAttrReport
         std::string    mDirRedirect;
         bool           mIsMul;
         bool           m2Merge;
+};
+
+
+struct cOneHelpSampleCmp
+{
+    public :
+
+       static cOneHelpSampleCmp Header(const std::string &);
+       cOneHelpSampleCmp(const std::string & aCmd) ;
+       cOneHelpSampleCmp(const std::string & aCmd,const std::vector<std::string> & aVComs) ;
+
+       bool                       mIsHeader;
+       std::string                mCmd;
+       std::vector<std::string>  mVComs;
 };
 
 
@@ -427,6 +532,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         cMultipleOfs & StdOut() const;
         cMultipleOfs & HelpOut();
         cMultipleOfs & ErrOut();
+        bool OutIsNone() const;  /// mParamStdOut == NONE ; may be used to enforce silence in calling sub-processe
 
         /// External call sys : use GlobalSysCall + register the command in log files
         int ExtSysCall(const cParamCallSys & aCom, bool SVP);
@@ -460,7 +566,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
 
         void LogCommandAbortOnError(std::string &aMessage);  ///< Used in MMVII_errors.cpp to log error message in main log
 
-        virtual std::vector<std::string>  Samples() const; ///< For help, gives samples of "good" use
+        virtual std::vector<cOneHelpSampleCmp>  Samples() const; ///< For help, gives samples of "good" use
         bool ModeHelp() const;              ///< If we are in help mode, don't execute
         bool ModeArgsSpec() const;          ///< If called only to output args specs, don't execute
         virtual ~cMMVII_Appli();            ///< Always virtual Dstrctr for "big" classes
@@ -477,7 +583,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         void  ShowAllParams() ;
 
         /// Access to mMapAppliSpecParam
-        std::string AppliSpecValue(const std::string & ) const;
+        std::string AppliDevloperSpecValue(const std::string &,const std::string & aComment="") const;
 
 
         template <typename T> inline T ValWithDef(const T & aVar,const T & aDefVal)
@@ -496,8 +602,8 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         static void SignalInputFormat(int); ///< indicate that a xml file was read in the given version
         static bool        OutV2Format() ;  ///<  Do we write in V2 Format
 
+        void BeginParamFacShared();
         void InitParam(cGenArgsSpecContext *aArgsSpec = nullptr);  ///< Parse the parameter list, aArgsSpecs must be nullptr. (only cMMVII_GenArgsSpec use aArgsSpec)
-        void InitProfile();  ///< init the profile of usage/user ....
         void SetNot4Exe(); ///< Indicate that the appli was not fully initialized
 
         const cSpecMMVII_Appli & Specs() const; ///< Accessor to appli specification
@@ -537,15 +643,17 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         static void InitMMVIIDirs(const std::string& aMMVIIDir);
 
         static const std::string & DirRessourcesMMVII();       ///< Location of all ressources
-
-        static const std::string & UserName();
-        static const std::string & DirProfileUsage();
+        static  const std::string & DirLocalParameters() ;
+        static const std::string & ProfileName();
+        static const std::string & DirUserProfile();
 
         const std::string & PrefixGMA () const; /// Accessor
         const std::string & Prefix_TIM_GMA () const; /// Accessor
 
         eTypeSerial TaggedDefSerial() const; ///< Accessor
         eTypeSerial VectDefSerial() const; ///< Accessor
+
+        bool ShowUnusedDevKey() const; ///< Accessor
 
         // For now in=out, may be later separate
         const std::string & VectNameDefSerial() const;     ///< Accessor
@@ -592,7 +700,17 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         const std::string & NameFileCSVReport(const std::string & anId) const;
 
         /// if "aPatSubst" was initialized, make a pattern replacement with aPatSubst[0] as pattern and aPatSubst[1] as substitution
-        void ChgName(const std::vector<std::string>& aPatSub,std::string & aName) const;
+        bool ChgName(const std::vector<std::string>& aPatSub,std::string & aName) const;
+        bool ChgNameIfMatch(const std::vector<std::string>& aPatSub,std::string & aName,bool DefVal=false) const;
+
+        static const std::string & FullBin();            ///< (Public now) accessor to full pathname of MMVII executable
+        static const std::string & DirTestMMVII();       ///< (Public now) accessor to dir to read/write test bench
+        const cCollecSpecArg2007 &                ArgObl() const;        ///< Mandatory args
+        const cCollecSpecArg2007 &                ArgFac() const;        ///< Optional/Facultative args
+
+
+
+
     private:
         void  AddOneReport(const std::string &anId,const std::string & VecMsg);
         void  DoMergeReport();
@@ -622,11 +740,14 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         int  ResultMultiSet() const; /// Iff RunMultiSet was execute
         tPtrArg2007 AOptBench();  ///< to add in args mode if command can execute in bench mode
 
-        static const std::string & FullBin();            ///< Protected accessor to full pathname of MMVII executable
-        static const std::string & DirTestMMVII();       ///< Protected accessor to dir to read/write test bench
+        void InitProfile();               ///< init the profile of user ....
+        std::string GetProfileName();     ///< get the current profile for user
+
+
     private :
         // not very clean, but mutable dont seem enough
         cMultipleOfs & NC_StdOut();
+        cMultipleOfs & NC_ErrOut();
 
         cMMVII_Appli(const cMMVII_Appli&) = delete ; ///< New C++11 feature , forbid copy
         cMMVII_Appli & operator = (const cMMVII_Appli&) = delete ; ///< New C++11 feature , forbid copy
@@ -650,6 +771,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         void GenerateOneArgSpec(cCollecSpecArg2007& aSpecArgs, const std::string& aSpecName, bool aOptional, cGenArgsSpecContext *aArgsSpec);
 
         void                                      GenerateHelp(); ///< In Help mode print the help
+        void SectionHelp(const std::string & aNameSec);
         void PrintAdditionnalComments(tPtrArg2007 anArg); ///< Print the optional comm in mode glob help
 
         void                                      InitProject();  ///< Create Dir (an other ressources) that may be used by all processe
@@ -663,7 +785,6 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         static bool                               msWithWarning;  ///<   do we print warnings
         void                                      AssertInitParam() const; ///< Check Init was called
     protected :
-        const cCollecSpecArg2007 &                ArgObl() const;        ///< Mandatory args
         virtual int                               DefSeedRand();  ///< Clas can redefine instead of msDefSeedRand, value <=0 mean init from time:w
         cMemState                                 mMemStateBegin; ///< To check memory management
 
@@ -677,6 +798,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         std::string                               mFileLogTop;    ///< File for login the top command
         bool                                      mModeHelp;      ///< Is help present on parameter
         bool                                      mDoGlobHelp;    ///< Include common parameter in Help
+        int                                       mNbMinusInHelp;  ///< Used to know id we run auto the pdf opener
         bool                                      mDoInternalHelp;///< Include internal parameter in Help
         std::string                               mPatHelp;       ///< Possible filter on name of optionnal param shown
         bool                                      mModeArgsSpec;  ///< Called to only output args specs to stdout
@@ -690,10 +812,12 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         bool                                      mInitParamDone; ///< To Check Post Init was not forgotten
         cColStrAObl                               mColStrAObl;    ///< To use << for passing multiple string
         cColStrAOpt                               mColStrAOpt;    ///< To use << for passing multiple pair
+        static const int                          NbMaxMainSets=3; ///< seems sufficient, Do not hesitate to increase if one command requires more
+        std::string                               mPatOfMS[NbMaxMainSets]; ///<Initial pattern of main set, in case was modified
+
     private :
         cCollecSpecArg2007                        mArgObl;        ///< Mandatory args
         cCollecSpecArg2007                        mArgFac;        ///< Optional args
-        static const int                          NbMaxMainSets=3; ///< seems sufficient, Do not hesitate to increase if one command requires more
         std::vector<tNameSet>                     mVMainSets;  ///< For a many commands probably
         int                                       mResulMultiS;///< Save Result of Mutlti Set Recall in //
         bool                                      mRMSWasUsed; ///< Indicate if MultiCall was used
@@ -712,12 +836,15 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         // For controling output
         std::unique_ptr<cMMVII_Ofs>               mFileStdOut;  ///< Redirection of std output
         cMultipleOfs                              mStdCout;     ///< Standard Ouput (File,Console, both or none)
+        cMultipleOfs                              mStdCerr;     ///< Error Ouput, console and, if any, same file as mStdCout
         std::string                               mParamStdOut; ///< Users value
         int                                       mSeedRand;    ///< Seed for random generator
-        std::vector<std::string>                  mVecAppliSpecParam; ///< To allow each part of code  some dyn behave
-        std::map<std::string,std::string>         mMapAppliSpecParam; ///< Mat created from mVecAppliSpecParam
+        std::map<std::string,std::string>         mMapDevlopperSpecParam; ///< Mat created from mVecAppliSpecParam
+        bool                                      mShowUnusedDevKey; ///< Print a key if called by prog and not init by user
+        mutable std::set<std::string>             mUnusedKeyPrinted; ///< Memo Unused key already printed, to print once
      //   std::string                               mAppliSpecParam;
-        bool                                      mExtandPattern;  ///<  If false Interpret the pattern as single  , def=true !!
+        bool                                      mExtendPattern;  ///<  If false Interpret the pattern as single  , def=true !!
+        bool                                      mShowTimePerThread; ///< Global opt : show per-thread breakdown in TimerSegm reports
         // Control position/hierachy of call
         int                                       mNumCallInsideP; ///< Numero of Appli in the process of creation
         bool                                      mMainAppliInsideP; ///< Is the main/firsy Appli inside the process
@@ -728,6 +855,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         std::string                               mPrefix_TIM_GMA;    ///< Sting Id of Time of Global main appli
         std::string                               mDirProjGMA;        ///< Dir Project Main Appli
      
+  protected :
         static std::string                        mDirBinMMVII;   ///< where is the binary
         static std::string                        mTopDirMMVII;   ///< directory  mother of src/ bin/ ...
 
@@ -738,11 +866,13 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         static std::string                        mTmpDirTestMMVII;  ///< Tmp files (not versionned)
         static std::string                        mInputDirTestMMVII;  ///< Input files (versionned on git)
         static std::string                        mDirRessourcesMMVII;  ///< Directory for read/write bench files
+        static std::string                        mDirHelpByCmd; ///< Directory where the help of commands can be found
         static std::string                        mDirLocalParameters;  ///< Directory for parameters local to an install
-        static std::string                        mProfileUsage;        ///< The "usage" profile stored in "MMVII-CurentPofile.xml"
-        static std::string                        mDirProfileUsage;     ///< The full dir containing the information of a profile
+        static std::string                        mProfileName;         ///< Name selected in MMVII-Current-Profile.xml
+        static std::string                        mUserProfile;        ///< Full path of the profile effectively loaded
+        static std::string                        mDirUserProfile;     ///< OS-specific directory containing user profiles
 
-        static cParamProfile                      mParamProfile;   ///< Parameters of the profile (as user name)
+        static cParamProfile                      mParamProfile;   ///< Parameters of the profile
         static std::string                        mVectNameDefSerial;  ///< the string "csv", or "xml", "json" ...
         static std::string                        mTaggedNameDefSerial;  ///< the string "xml", "json" ...
 
@@ -783,6 +913,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
 
         std::string                        mPatternInitGMA;
         static bool                        mIsMultiThread;  /// memorize the multi thread state
+        bool                               mArgGlobHasBegun; /// To make once separation with arg glob
 };
 
 #define ASSERT_NO_MUTI_THREAD() \
@@ -798,9 +929,18 @@ std::vector<std::string> VInt2VStrPerc(const std::vector<int> & aVPerc,const cSt
 
 const std::string & GlobVectNameDefSerial() ; ///< of current appli
 const std::string & GlobTaggedNameDefSerial() ; ///< of current appli
+std::vector<std::string> GlobProfileNames(); ///< Names of user profiles, sorted
 
-/// Access to AppliSpecValue of cMMVII_Appli::CurrentAppli()
-std::string AppliSpecValue(const std::string & );
+/// Access to AppliDevloperSpecValue of cMMVII_Appli::CurrentAppli(), return NONE if false
+std::string AppliDevloperGetSpecValue(const std::string & ,const std::string & aComment="");
+///  Is there a key for AppliDevloperGetSpecValue
+bool AppliDevloperHasSpecValue(const std::string & );
+/// return conv to boolean , NoKey -> false, Bad Value -> error (not catcthed)
+bool AppliDevloperGetBoolSpecValue(const std::string &,const std::string & aComment="" );
+
+/// return ShowUnusedDevKey of cMMVII_Appli::CurrentAppli()
+bool ShowUnusedDevKey();
+
 
 bool    IsInit(const void *);  ///< Call IsInit on the appli def
 

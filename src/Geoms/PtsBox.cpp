@@ -158,6 +158,24 @@ template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::MedianSigma(const
    return SigmaDist(aContPts,MedianCentroids(aContPts),0.5);
 }
 
+template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::StdDev(const tContPts & aVPt,const tREAL8&aDef)
+{
+    size_t aNb = aVPt.size();
+    if (aNb<2)
+        return aDef;
+
+    cPtxd<tREAL8,tPts::TheDim>  aC = Centroid(aVPt);
+    tREAL8 aSomD2=0.0;
+    for (const auto & aPt :  aVPt)
+    {
+        aSomD2+= SqN2(aC-ToR(aPt));
+    }
+
+    aSomD2 /= tREAL8(aNb-1.0);
+    return std::sqrt(aSomD2);
+
+}
+
 
 
 
@@ -186,7 +204,7 @@ template class cComputeCentroids<std::vector<cPtxd<tREAL16,3> >>;
 #define MACRO_ORTHOG_PAIR(TYPE_PT)\
 template std::pair<TYPE_PT,TYPE_PT>  OrthogonalizePair(const TYPE_PT & aP1,const TYPE_PT & aP2);
 
- MACRO_ORTHOG_PAIR(cPt3dr)
+ //MACRO_ORTHOG_PAIR(cPt3dr)
 
 /* ========================== */
 /*        cSegment            */
@@ -264,6 +282,37 @@ template <class Type,const int Dim> Type  cSegmentCompiled<Type,Dim>::Dist(const
     return Norm2(aPt-Proj(aPt));
 }
 
+template <class Type,const int Dim> Type  cSegmentCompiled<Type,Dim>::DistSeg(const tPt & aPt) const
+{
+  Type  anAbscissa = Abscissa(aPt);
+
+  if (anAbscissa<0)
+      return Norm2(aPt-this->P1());
+
+  if (anAbscissa>mN2)
+      return  Norm2(aPt-this->P2());
+
+  return Dist(aPt);
+}
+
+bool Cross(const cSegment2DCompiled<tREAL8>& aS1, const cSegment2DCompiled<tREAL8>& aS2)
+{
+      return      (aS1.ToCoordLoc(aS2.P1()).y()>0 )
+              !=  (aS1.ToCoordLoc(aS2.P2()).y()>0 );
+}
+
+tREAL8  DistSegSeg(const cSegment2DCompiled<tREAL8>& aS1, const cSegment2DCompiled<tREAL8>& aS2)
+{
+    if (Cross(aS1,aS2) && (Cross(aS2,aS1)))
+        return 0.0;
+
+    return std::min
+            (
+                  std::min(  aS1.DistSeg(aS2.P1())  ,  aS1.DistSeg(aS2.P2())  )  ,
+                  std::min(  aS2.DistSeg(aS1.P1())  ,  aS2.DistSeg(aS1.P2())  )
+            );
+}
+
 
 
 template <class Type,const int Dim> const Type &   cSegmentCompiled<Type,Dim>::N2 () const {return mN2;}
@@ -281,48 +330,26 @@ template <const int Dim> cPtxd<int,Dim> CalPEnd(const cPtxd<int,Dim> & aP0,const
     return aRes;
 }
 
+template <class Type,const int Dim> bool LexicoCmp(const cPtxd<Type,Dim>&  aP1,const cPtxd<Type,Dim>&  aP2)
+{
+    return  std::lexicographical_compare
+            (
+                aP1.PtRawData(),
+                aP1.PtRawData() + Dim,
+                aP2.PtRawData(),
+                aP2.PtRawData() + Dim
+            );
+}
 
 /* ========================== */
 /*   cBorderPixBoxIterator    */
 /* ========================== */
 
 template <const int Dim>
-  cBorderPixBoxIterator<Dim>::cBorderPixBoxIterator(tBPB & aBPB,const  tPt & aP0) :
+  cBorderPixBoxIterator<Dim>::cBorderPixBoxIterator(const tBPB & aBPB,const  tPt & aP0) :
       cPixBoxIterator<Dim>  (aBPB.PB(),aP0),
       mBPB                  (&aBPB)
 {
-}
-
-template <const int Dim>
-  cBorderPixBoxIterator<Dim>  & cBorderPixBoxIterator<Dim>::operator ++(int)
-{
-   return ++(*this);
-}
-
-
-template <const int Dim>
-  cBorderPixBoxIterator<Dim>  & cBorderPixBoxIterator<Dim>::operator ++()
-{
-    //cPixBoxIterator<Dim>::operator ++ ();
-    tPBI::operator ++ ();
-
-    mBPB->IncrPt(tPBI::mPCur);
-    return *this;
-}
-
-template <const int Dim> void IncrementPixBoxIteratorGen(cPixBoxIterator<Dim>& anIter)
-{
-   for (int aD=0 ; aD<Dim-1 ; aD++)
-   {
-        if (++anIter.mPCur[aD] == anIter.mRO->P1()[aD])
-        {
-             anIter.mPCur[aD] = anIter.mRO->P0()[aD];
-        }
-        else
-            return;
-   }
-
-   anIter.mPCur[Dim-1]++;
 }
 
 
@@ -338,9 +365,7 @@ template <const int Dim>
     mSz     (aSz),
     mBoxInt (mPB.Dilate(-mSz)),
     mX0     (mBoxInt.P0().x()),
-    mX1     (mBoxInt.P1().x()),
-    mBegin  (*this,mPB.P0()),
-    mEnd    (*this,CalPEnd(mPB.P0(),mPB.P1()))
+    mX1     (mBoxInt.P1().x())
 {
 }
 template <const int Dim>
@@ -348,23 +373,6 @@ template <const int Dim>
       cBorderPixBox<Dim>(aPB,tPt::PCste(aSz))
 {
 }
-
-template <const int Dim>
-  cBorderPixBox<Dim>::cBorderPixBox(const cBorderPixBox<Dim> & aBPB) :
-    cBorderPixBox<Dim>(mPB,mSz)
-{
-}
-
-template <const int Dim>  cPixBox<Dim> &   cBorderPixBox<Dim>::PB() {return mPB;}
-
-
-template <const int Dim>  void cBorderPixBox<Dim>::IncrPt(tPt & aP)
-{
-   if  ((aP.x()==mX0) && (mBoxInt.Inside(aP)))
-      aP.x() = mX1;
-
-}
-
 
 
 
@@ -833,22 +841,41 @@ template <class Type> std::ostream & operator << (std::ostream & OS,const cPtxd<
 
 static std::string MesNegSz="Negative size in rect object";
 
+
+
+template <const int Dim> std::vector<cPtxd<tREAL8,Dim>>  RegularGrid(cPtxd<int,Dim> aSz,int aNbPts)
+{
+    tREAL8 aElemVol = MulCoord(ToR(aSz))/aNbPts;    // elementary volume of each elem box
+    tREAL8 aStep = pow(aElemVol,1/tREAL8(Dim));
+    cPtxd<int,Dim> aPNb =  Pt_round_up(ToR(aSz)/aStep);  // How many shoudl be required for each dim
+
+    std::vector<cPtxd<tREAL8,Dim>> aRes;
+
+    cTplBox<int,Dim> aBox(cPtxd<int,Dim>::PCste(0),aPNb)   ;
+    cPixBox<Dim>   aRect( aBox );
+
+
+    for (const auto aPix : aRect )
+    {
+        cPtxd<tREAL8,Dim>  aP01 = DivCByC(ToR(aPix)+cPtxd<tREAL8,Dim>::PCste(0.5),ToR(aPNb));
+        cPtxd<tREAL8,Dim> aPGrid = MulCByC(aP01,ToR(aSz));
+        aRes.push_back(aPGrid);
+    }
+
+    return aRes;
+}
+
+
 /* ========================== */
 /*          cPixBox           */
 /* ========================== */
 
 
 template <const int Dim>   cPixBox<Dim>::cPixBox(const cPtxd<int,Dim> & aP0,const cPtxd<int,Dim> & aP1,bool AllowEmpty) :
-     cTplBox<int,Dim>(aP0,aP1,AllowEmpty),
-     mBegin  (*this,aP0),
-     mEnd    (*this,CalPEnd(aP0,aP1))
+     cTplBox<int,Dim>(aP0,aP1,AllowEmpty)
 {
 }
 
-template <const int Dim>   cPixBox<Dim>::cPixBox(const cPixBox<Dim> & aR) :
-   cPixBox<Dim>(aR.mP0,aR.mP1,true)
-{
-}
 
 template <const int Dim> cPixBox<Dim>  cPixBox<Dim>::BoxWindow(const tPt & aC,const tPt & aSz)
 {
@@ -1039,6 +1066,7 @@ template <class Type,const int Dim>
     for (int aK=0 ; aK<Dim ; aK++)
     {
        mSz[aK] = mP1[aK] - mP0[aK];
+ //StdOut() << "KKKKKkk " << aK << " Sz="<<     mSz[aK] << " P0=" << mP0[aK]  << " P1=" << mP1[aK]  << "\n";
        if (AllowEmpty)
        {
           // make coherent but empty
@@ -1587,7 +1615,16 @@ template  TYPE DistDirLine(const cPtxd<TYPE,DIM> &,const cPtxd<TYPE,DIM> &,const
 template  cPtxd<TYPE,DIM>  VUnit(const cPtxd<TYPE,DIM> & aP);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::FromPtInt(const cPtxd<int,DIM> & aPInt);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::FromPtR(const cPtxd<tREAL8,DIM> & aPInt);\
-template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::OrientInSameDir(const cPtxd<TYPE,DIM> & aPInt)const;
+template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::OrientInSameDir(const cPtxd<TYPE,DIM> & aPInt)const;\
+template std::pair<cPtxd<TYPE,DIM>,cPtxd<TYPE,DIM>>  OrthogonalizePair(const cPtxd<TYPE,DIM> & aP1,const cPtxd<TYPE,DIM> & aP2);\
+template  bool LexicoCmp(const cPtxd<TYPE,DIM>&  aP1,const cPtxd<TYPE,DIM>&  aP2);
+
+
+
+//template tREAL8  DistSegSeg(const cSegmentCompiled<tREAL8,2>& aS1, const cSegmentCompiled<tREAL8,2>& aS2);
+
+
+//MACRO_ORTHOG_PAIR(cPtxd<TYPE,DIM>)
 
 
 // AbsLineAngleTrnk
@@ -1608,7 +1645,6 @@ template cPtxd<int,DIM> Pt_round_ni(const cPtxd<TYPE,DIM>&  aP);\
 
 
 #define MACRO_INSTATIATE_PRECT_DIM(DIM)\
-template  void IncrementPixBoxIteratorGen(cPixBoxIterator<DIM>&);\
 MACRO_INSTATIATE_POINT(DIM)\
 template class cAffineSpace<DIM>;\
 template const std::vector<std::vector<cPtxd<int,DIM>>> & TabGrowNeigh(int);\
@@ -1630,7 +1666,9 @@ template class cTplBoxOfPts<tREAL8,DIM>;\
 template class cTplBoxOfPts<tREAL16,DIM>;\
 template class cPixBox<DIM>;\
 template  int NbPixVign(const cPtxd<int,DIM> & aVign);\
-template <> const cPixBox<DIM> cPixBox<DIM>::TheEmptyBox(cPtxd<int,DIM>::PCste(0),cPtxd<int,DIM>::PCste(0),true);
+template <> const cPixBox<DIM> cPixBox<DIM>::TheEmptyBox(cPtxd<int,DIM>::PCste(0),cPtxd<int,DIM>::PCste(0),true);\
+template  std::vector<cPtxd<tREAL8,DIM>>  RegularGrid(cPtxd<int,DIM> aSz,int aNbPts);
+
 
 template void MakeBoxNonEmptyWithMargin(cPtxd<tREAL8,2>&,cPtxd<tREAL8,2>&,tREAL8,tREAL8,tREAL8);
 

@@ -176,8 +176,8 @@ cCollecSpecArg2007 & cAppliSimulSphere::ArgOpt(cCollecSpecArg2007 & anArgOpt)
              <<   mPhProj.DPOrient().ArgDirInOpt()
              <<   AOpt2007(mBlurSz,"BlurSz","Size of blurring at frontier",{eTA2007::HDV})
              <<   AOpt2007(mNbSphere,"NbSph","Number of spheres",{eTA2007::HDV})
-             <<   AOpt2007(mTypeProj,"TProj","Type of projection",{{eTA2007::HDV},{AC_ListVal<eProjPC>()}})
-             <<   AOpt2007(mFocPDiag,"FDiag","Focal as a prop of diag",{{eTA2007::HDV},{AC_ListVal<eProjPC>()}})
+             <<   AOpt2007(mTypeProj,"TProj","Type of projection",{eTA2007::HDV})
+             <<   AOpt2007(mFocPDiag,"FDiag","Focal as a prop of diag",{eTA2007::HDV})
    ;
 }
 
@@ -304,7 +304,7 @@ int  cAppliSimulSphere::Exe()
       mCalib =   cPerspCamIntrCalib::SimpleCalib
                  (
                      "SimulSphere",
-                     // eProjPC::eStereroGraphik,
+                     // eProjPC::eStereographic,
                      mTypeProj,
                      mSzIm,
                      cPt3dr(mSzIm.x()/2.0,mSzIm.y()/2.0,aDiag*mFocPDiag),
@@ -357,7 +357,7 @@ int  cAppliSimulSphere::Exe()
        cPerspCamIntrCalib::SimpleCalib
        (
             "SimulSphereStereo",
-             eProjPC::eStereroGraphik,
+             eProjPC::eStereoGraphic,
              aSzOut,
              cPt3dr(aSzOut.x()/2.0,aSzOut.y()/2.0,mCalib->F()),
              cPt3di(0,0,0)

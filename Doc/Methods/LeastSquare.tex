@@ -134,8 +134,8 @@ It is parametrized by:
 
 \begin{itemize}
   \item $\sigma$: the classical variance
-  \item $\sigma_{att}$: an attenuation parameter
-  \item $Exp$: an other attenuation parameter
+  \item $\sigma_{att}$: an attenuation parameter, when $r = \sigma_{att}$, weight factor is 0.7
+  \item $Exp$: an other attenuation parameter, should be kept at 1
   \item $Thrs$: the threshold above which the observation is cancelled
 \end{itemize}
 
@@ -145,7 +145,7 @@ $$ w(r) =
 \left\{
     \begin{array}{ll}
         0 & \mbox{if } |r|>Thrs \\
-        \frac{1}{\sigma^2} \cdot \frac{1}{1+ \left(\frac{r^2}{\sigma_{att}^2}\right)^{\frac{Exp}{2}}}  & \mbox{else}
+        \frac{1}{\sigma^2} \cdot \frac{1}{\sqrt{1+ \left(\frac{r^2}{\sigma_{att}^2}\right)^{Exp}}}  & \mbox{else}
     \end{array}
 \right.
 $$
@@ -165,19 +165,57 @@ The defaults values are:
 \end{figure}
 
 \begin{comment}
+sigma = 1
 Thrs = 10
 set samples 1000
 set yrange [-0.1 : 1.1]
-w(r, sigma, sigma_att, Exp) = (abs(r) > Thrs) ? 0 : (1 / sigma**2) * (1 / (1 + (r**2 / sigma_att**2)**(Exp/2)))
+w(r, sigma, sigma_att, Exp) = (abs(r) > Thrs) ? 0 : (1 / sigma**2) * (1 / sqrt(1 + (r**2 / sigma_att**2)**Exp))
 set xlabel "r"
 set ylabel "w(r)"
 plot [-Thrs-1:Thrs+1] \
     (1 / sigma**2) with lines title "sigma=1, sigma_{att}=-1, Exp=1, Thrs=-1", \
     w(x, 1, 1, 1.) with lines title "sigma=1, sigma_{att}=1, Exp=1, Thrs=10", \
     w(x, 1, 2, 1.) with lines title "sigma=1, sigma_{att}=2, Exp=1, Thrs=10", \
-    w(x, 1, 2, 2.) with lines title "sigma=2, sigma_{att}=2, Exp=2, Thrs=10"
+    w(x, 1, 5, 1.) with lines title "sigma=2, sigma_{att}=5, Exp=1, Thrs=10"
 \end{comment}
 
+
+
+\subsection{cLinearWeighterResidual}
+
+Is a simple Weighter function designed to have standard least-squares weighting for correct measurements and a linear attenuation for suspicious measurements.
+
+Is is aimed at keeping a big number of observations on early stages of adjustment, when parameters are not be well initialized.
+
+
+It is parametrized by:
+
+\begin{itemize}
+  \item $\sigma$: the classical variance
+  \item $Thrs1$: the threshold below which the observation weight is $1/\sigma^2$
+  \item $Thrs2$: the threshold above which the observation weight is 0
+\end{itemize}
+
+Between $Thrs1$ and $Thrs2$, the observation weight decreases linearly.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=10cm]{Methods/Images/cLinearResidual}\caption{cLinearWeighterResidual $w(r)$ representation}
+        \label{fig:cLinearWeighterResidual}
+\end{figure}
+
+
+\begin{comment}
+sigma = 1
+th2 = 3
+set samples 1000
+set yrange [-0.1 : 1.1]
+w(r, sigma, th1, th2) = (abs(r) > th2) ? 0 : (abs(r) < th1) ? (1 / sigma**2) : (1 / sigma**2)*(1-(abs(r)-th1)/(th2-th1))
+set xlabel "r"
+set ylabel "w(r)"
+plot [-th2-1:th2+1] \
+    w(x, 1, 1, 3) with lines title "sigma=1, Thrs1=1, Thrs2=3"
+\end{comment}
 
 %-----------------------------------------------------------------------
 %-----------------------------------------------------------------------

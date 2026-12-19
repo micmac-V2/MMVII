@@ -8,6 +8,7 @@
 #include "CodedTarget_Tpl.h"
 #include "MMVII_2Include_Serial_Tpl.h"
 #include "MMVII_Interpolators.h"
+#include "MMVII_TLS.h"
 
 #include <cmath>
 
@@ -19,6 +20,22 @@
 
 namespace MMVII
 {
+
+
+cBaseTE::cBaseTE(const cPt2dr & aPt,tREAL4 aBlack,tREAL4 aWhite) :
+   mPt      (aPt),
+   mGT      (nullptr),
+   mVBlack  (aBlack),
+   mVWhite  (aWhite)
+{
+}
+
+cBaseTE::cBaseTE(const cPt2dr & aPt) :
+     cBaseTE(aPt,-1,-1)
+{
+}
+
+
 
 /**   Class for vehiculing all the threshold parameters relative to circ target extraction
  */
@@ -187,7 +204,7 @@ cSaveExtrEllipe::cSaveExtrEllipe(const cCircTargExtr & aCTE,const std::string & 
 
 
 cSaveExtrEllipe::cSaveExtrEllipe()  :
-    mAffIm2Ref (cAff2D_r::Translation(cPt2dr(0,0))),
+    mAffIm2Ref (tAff2Dr::Translation(cPt2dr(0,0))),
     mEllipse (cEllipse(cDenseVect<tREAL8>(std::vector<tREAL8>{1,0,1,0,0}) ,cPt2dr(0,0)))
 {
 }
@@ -202,6 +219,9 @@ void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipe & aCTE)
      AddData(cAuxAr2007("White",anAux)    , aCTE.mWhite);
 }
 
+const std::string cSaveExtrEllipe::PrefixAttr = "Attribute";
+const std::string cSaveExtrEllipe::PrefixGroundTruth = "GroundTruth";
+
 std::string cSaveExtrEllipe::NameFile(const cPhotogrammetricProject & aPhp,const cSetMesPtOf1Im &  aSetM,bool Input)
 {
     return  (Input ? aPhp.DPGndPt2D().FullDirIn() :   aPhp.DPGndPt2D().FullDirOut() )
@@ -209,6 +229,7 @@ std::string cSaveExtrEllipe::NameFile(const cPhotogrammetricProject & aPhp,const
             +  aSetM.StdNameFile()
     ;
 }
+
 
 /* ********************************************* */
 /*                                               */
@@ -233,7 +254,16 @@ class cCCDecode
 
 
 
-         cCCDecode(cCircTargExtr & anEE,tCDIm & aDIm,tCDIm & aDGx , tCDIm & aDGy,const cFullSpecifTarget &,const cThresholdCircTarget &);
+         cCCDecode
+         (
+                 const cPhotogrammetricProject  & anAppli,
+                 cCircTargExtr & anEE,
+                 tCDIm & aDIm,
+                 tCDIm & aDGx ,
+                 tCDIm & aDGy,
+                 const cFullSpecifTarget &,
+                 const cThresholdCircTarget &
+            );
 
          void ShowCDecoded(const std::string & aPrefix);
 
@@ -270,6 +300,7 @@ class cCCDecode
          int KEndInterv(int aK0,int aNumBit) const;
 
 
+         const cPhotogrammetricProject &            mPhProj;
          cCircTargExtr &           mEE;
          const cDataIm2D<tREAL4> & mDIm;
          const cDataIm2D<tREAL4> & mDGx;
@@ -313,6 +344,7 @@ class cCCDecode
 
 cCCDecode::cCCDecode
 (
+   const cPhotogrammetricProject &            aPhProj ,
    cCircTargExtr & anEE,
    tCDIm & aDIm,
    tCDIm & aDGx,
@@ -320,6 +352,7 @@ cCCDecode::cCCDecode
    const cFullSpecifTarget & aSpec,
    const cThresholdCircTarget & aThresh
 ) :
+        mPhProj       (aPhProj),
         mEE          (anEE),
         mDIm         (aDIm),
         mDGx         (aDGx),
@@ -703,7 +736,7 @@ void  cCCDecode::ShowCDecoded(const std::string & aPrefix)
        }
     }
 
-    aIm.ToJpgFileDeZoom(aPrefix + "_ImPolar_"+ToStr(aCpt)+".tif",1);
+    aIm.ToJpgFileDeZoom(mPhProj.DirVisuAppli()+ aPrefix + "_ImPolar_"+ToStr(aCpt)+".tif",1);
 
     StdOut() << "Adr=" << mEnCode << " Ok=" << mOK << " BitCode=" << StrOfBitFlag(mFlagCode,2<<mNbB) ;
     if (mEnCode)
@@ -778,6 +811,7 @@ class cAppliExtractCircTarget : public cMMVII_Appli,
         double                      mNbMaxMT_Init;    ///< Number of Multiple Target OK for 0 image
         double                      mNbMaxMT_PerIm;    ///<  Number of Multiple Target OK per additional image
         double                      mNbMaxMulTargetTot;  ///<  Number of Multiple Target OK per additional image
+        eTargetDistanceEstim        mModeDistance; // for TLS, which target distance estimation mode
 
         cThresholdCircTarget        mThresh;
 
@@ -787,6 +821,7 @@ class cAppliExtractCircTarget : public cMMVII_Appli,
         tREAL8                              mStepRefineGrad;
         cDiffInterpolator1D *               mInterpol;
         std::string                         mIdExportCSV;
+        std::string                         mOriginalNameImage;
 };
 
 
@@ -812,6 +847,7 @@ cAppliExtractCircTarget::cAppliExtractCircTarget
    mRatioDMML        (1.5),
    mNbMaxMT_Init     (2.0),
    mNbMaxMT_PerIm    (0.1),
+   mModeDistance     (eTargetDistanceEstim::ePlaneEstim),
    mStepRefineGrad   (1e-4),
    mInterpol         (nullptr)
 {
@@ -842,18 +878,37 @@ cCollecSpecArg2007 & cAppliExtractCircTarget::ArgOpt(cCollecSpecArg2007 & anArgO
              << AOpt2007(mZoomVisuElFinal,"ZoomVisuEllipse","Make a visualisation extracted ellispe & target",{eTA2007::HDV})
              << AOpt2007(mShowOnlyMul,"ShowOnlyMul","Show Only Mutlipe detectection",{eTA2007::HDV})
              << AOpt2007(mPatHihlight,"PatHL","Pattern for highliting targets in visu",{eTA2007::HDV})
+             <<  AOpt2007(mModeDistance,"ModeDist","With TLS, how to estimate target distance",{eTA2007::HDV})
 
              << AOpt2007(mNbMaxMT_Init,"NbMMT0","Nb max of multiple target acceptable initial (for 0 image)",{eTA2007::HDV})
              << AOpt2007(mNbMaxMT_PerIm,"NbMMT1","Nb max of multiple target acceptable per image",{eTA2007::HDV})
 
              << AOpt2007(mStepRefineGrad,"StepRefineGrad","Step Refine Sym Grad",{eTA2007::HDV})
              <<   mPhProj.DPGndPt2D().ArgDirOutOptWithDef("Std")
+             <<   mPhProj.DPMulTieP().ArgDirOutOpt("","For exporting also in multiple tiep format")
+
           );
 }
 
 void cAppliExtractCircTarget::DoExport()
 {
      int aCptUnCoded=0;
+     cTLS* aLidar = nullptr;
+     // return to reduced size if TLS
+     cPt2dr aImFactor(1.,1.);
+     if (cTLS::IsNameTLS(mOriginalNameImage))
+     {
+         auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(mOriginalNameImage,true);
+         aLidar = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+         auto aDImIn = cDataFileIm2D::Create(mNameIm, eForceGray::No);
+         aImFactor =  RDivCByC(aLidar->PixelDomain().Sz(), aDImIn.Sz());
+     }
+
+     mNameIm = mOriginalNameImage;
+     cVecTiePMul aVTPMul(mNameIm); //FakeUseIt(aVTPMul);
+
+   //  bool mDoExportPtsMul = true;
+    // std::string mExportPtsMul = "PtsMul";
 
      cSetMesPtOf1Im  aSetM(FileOfPath(mNameIm));
      std::vector<cSaveExtrEllipe>  mVSavE;
@@ -863,6 +918,27 @@ void cAppliExtractCircTarget::DoExport()
          {
              std::string aCode = anEE->mWithCode ?  anEE->mEncode.Name() : (MMVII_NONE +"_" + ToStr(aCptUnCoded,mSpec->NbBits()));
              cMesIm1Pt aMesIm(anEE->mPt,aCode,1.0);
+             aMesIm.mPt = MulCByC(aMesIm.mPt, aImFactor);
+
+             if (aLidar)
+             {
+                 switch (mModeDistance) {
+                 case eTargetDistanceEstim::eRawDist:
+                     aMesIm.mDistWithSigma.emplace( aLidar->Image2Distance(aMesIm.mPt), aLidar->Sigma() );
+                     break;
+                 case eTargetDistanceEstim::ePlaneEstim:
+                 {
+                     auto aEllipseBBox = anEE->mEllipse.GetBoundingBox();
+                     auto [aD,aS,aNgnd,aGr] = aLidar->getDistSigmaNormalPlanGrad(aMesIm.mPt,aEllipseBBox);
+                     aMesIm.mDistWithSigma.emplace( aD, aS );
+                     break;
+                 }
+                 case eTargetDistanceEstim::eNoDist:
+                 case eTargetDistanceEstim::eNbVals:
+                     break;
+                 }
+             }
+
              aSetM.AddMeasure(aMesIm);
              Tpl_AddOneObjReportCSV(*this,mIdExportCSV,aMesIm);
 
@@ -872,11 +948,26 @@ void cAppliExtractCircTarget::DoExport()
 
 
              if (! anEE->mWithCode) aCptUnCoded++;
+
+             if (anEE->mWithCode )
+             {
+                 cTiePMul aTiePM(anEE->mPt,anEE->mEncode.Num());
+                 aVTPMul.mVecTPM.push_back(aTiePM);
+             }
          }
      }
 
+     if (aLidar)
+         delete aLidar;
+
      aSetM.SortMes();
      mPhProj.SaveMeasureIm(aSetM);
+
+     if (mPhProj.DPMulTieP().DirOutIsInit())
+     {
+         aVTPMul.SortId(false);
+         mPhProj.SaveMultipleTieP(aVTPMul,mNameIm);
+     }
 
      //SaveInFile(mVSavE,mPhProj.DPPointsMeasures().FullDirOut()+ "Attribute-"+  aSetM.StdNameFile());
      SaveInFile(mVSavE,cSaveExtrEllipe::NameFile(mPhProj,aSetM,false));
@@ -1077,7 +1168,7 @@ void cAppliExtractCircTarget::TestOnSimul()
 
 int cAppliExtractCircTarget::ExeOnParsedBox()
 {
-   mIdExportCSV     = "CircCodedTarget" + mNameIm;
+   mIdExportCSV     = "CircCodedTarget" + mOriginalNameImage;
    //  Create a report with header computed from type
    Tpl_AddHeaderReportCSV<cMesIm1Pt>(*this,mIdExportCSV,false);
    // Redirect the reports on folder of result
@@ -1130,7 +1221,7 @@ int cAppliExtractCircTarget::ExeOnParsedBox()
    {
        if (anEE.mSeed.mMarked4Test)
        {
-          anEE.ShowOnFile(mNameIm,21,mPrefixOut);
+          anEE.ShowOnFile(mNameIm,21,mPhProj.DirVisuAppli()+mPrefixOut);
        }
        if (anEE.mValidated  || anEE.mSeed.mMarked4Test)
        {
@@ -1140,7 +1231,7 @@ int cAppliExtractCircTarget::ExeOnParsedBox()
 
    for (auto & anEE : mVCTE)
    {
-       cCCDecode aCCD(*anEE,APBI_DIm(),mExtrEll->DGx(),mExtrEll->DGy(),*mSpec,mThresh);
+       cCCDecode aCCD(mPhProj,*anEE,APBI_DIm(),mExtrEll->DGx(),mExtrEll->DGy(),*mSpec,mThresh);
        if (anEE->mMarked4Test)
        {
              aCCD.ShowCDecoded(mPrefixOut);
@@ -1275,7 +1366,7 @@ int  cAppliExtractCircTarget::Exe()
    }
    if (mUseSimul)  // If use it, read the ground truth
    {
-       std::string aNameResSim = LastPrefix(APBI_NameIm()) + ThePostfixGTSimulTarget;
+       std::string aNameResSim = NameGTSimulTargetFromIm(APBI_NameIm());// LastPrefix(APBI_NameIm()) + ThePostfixGTSimulTarget;
        mGT_Simul = cResSimul::FromFile(aNameResSim);
    }
 
@@ -1283,6 +1374,12 @@ int  cAppliExtractCircTarget::Exe()
    */
 
    mSpec = cFullSpecifTarget::CreateFromFile(mNameSpec);
+
+   MMVII_INTERNAL_ASSERT_User(
+       mSpec->Type()==eTyCodeTarget::eCERN,
+       eTyUEr::eBadEnum,
+       "This command does not support targets type "+ToStr(mSpec->Type()))
+
 
    // mPhProj.FinishInit();
 
@@ -1294,7 +1391,14 @@ int  cAppliExtractCircTarget::Exe()
    }
 
 
+   // if TLS name, use intensity raster
+   //std::string aOriginalNameIm = mNameIm;
+   mOriginalNameImage = mNameIm;
+   if (cTLS::IsNameTLS(mNameIm))
+       mNameIm = cTLS::RasterIntensityPath(mPhProj.DirTLSRasters()+cTLS::NameFromId(mNameIm, false));
+
    APBI_ExecAll();  // run the parse file  SIMPL
+
 
 
    delete mSpec;

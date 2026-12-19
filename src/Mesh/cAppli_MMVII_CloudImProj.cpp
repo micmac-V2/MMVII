@@ -14,6 +14,38 @@
 namespace MMVII
 {
 
+
+cDemiConeVert::cDemiConeVert(const cSensorCamPC & aCam) :
+  mC       (aCam.Center()),
+  mOptAxis (aCam.AxeK()),
+  mTgt2    (0.0)
+{
+    const cPerspCamIntrCalib & aCalib = *aCam.InternalCalib();
+    const cPt2dr & aPP  = aCalib.PP();
+    tREAL8         aF   = aCalib.F();
+    cPt2dr         aSz  = ToR(aCalib.SzPix());
+
+    // Exact max angle to any of the 4 corners = squint (PP to crop-center) + half-FOV (Sz/2/F),
+    // combined per axis then Pythagorean-summed; reduces to the SqN2(PP)/F^2 when PP is centered.
+    cPt2dr aHalfFOV = aSz * 0.5;
+    cPt2dr aSquint  = aHalfFOV - aPP;
+    tREAL8 aDx = std::abs(aSquint.x()) + aHalfFOV.x();
+    tREAL8 aDy = std::abs(aSquint.y()) + aHalfFOV.y();
+
+    mTgt2 = (Square(aDx) + Square(aDy)) / Square(aF);
+}
+
+bool  cDemiConeVert::Inside(const cPt3dr& aPt) const
+{
+    cPt3dr aVec = aPt - mC;
+    tREAL8 aDot = Scal(aVec,mOptAxis);   // component of aVec along the optical axis
+    if (aDot<=0) return false;           // behind the camera
+
+    tREAL8 aTg2 = (SqN2(aVec)-Square(aDot)) / Square(aDot);   // tan^2 of angle to axis
+
+    return aTg2 < mTgt2;
+}
+
 /* =============================================== */
 /*                                                 */
 /*             cAppli_MMVII_CloudImProj            */
@@ -33,9 +65,14 @@ class cAppli_MMVII_CloudImProj : public cMMVII_Appli
 
         void ProcessOrthoMode(cPointCloud  &,cProjPointCloud&);
         void ProcessConikMode(cPointCloud  &,cProjPointCloud&);
+        void ProcessConikModeWithOri(cPointCloud  &,cProjPointCloud&);
+
+        void GenerateSynthImage(cProjPointCloud&,const cSensorImage &,const cDemiConeVert*);
+
 
         int                     mMode;
         cPhotogrammetricProject mPhProj;
+        eModeImaDepth           mModeDepth;
         // --- Mandatory ----
         std::string   mNameCloudIn;
         // --- Optionnal ----
@@ -44,6 +81,7 @@ class cAppli_MMVII_CloudImProj : public cMMVII_Appli
         bool mMakeImRectified;
         bool mSaveImDepth;
         std::string mPrefixImGen ;
+        std::string mPatIm;
 
 
         tREAL8        mResolOrthoC;
@@ -76,10 +114,12 @@ cAppli_MMVII_CloudImProj::cAppli_MMVII_CloudImProj
      cMMVII_Appli      (aVArgs,aSpec),
      mMode             (aMode),
      mPhProj           (*this),
+     mModeDepth        (eModeImaDepth::eZGround),
      mSurResolSun      (2.0),
      mMakeImRectified  (false),
      mSaveImDepth      (false),
      mPrefixImGen      ("C_"),
+     mPatIm            (""),
      mResolOrthoC      (0.2),
      mOverLap          (0.8,0.6),
      mRInsideMin      (0.5),
@@ -123,6 +163,7 @@ cCollecSpecArg2007 & cAppli_MMVII_CloudImProj::ArgObl(cCollecSpecArg2007 & anArg
 cCollecSpecArg2007 & cAppli_MMVII_CloudImProj::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
    anArgOpt
+      //-----------    << mPhProj.DPOrient().ArgDirInOpt("","Input orientations")  -- MPD : only in mode 1 thei make sens ?
           << AOpt2007(mPrefixOut,CurOP_Out,"Preifix for out images, def= Ima+Input")
           << AOpt2007(mSun,"Sun","Sun : Dir3D=(x,y,1)  ,  Z=WEIGHT !! ")
           << AOpt2007(mNameSavePCSun,"CloudSun","Name of cloud with sun, if sun was added")
@@ -140,10 +181,13 @@ cCollecSpecArg2007 & cAppli_MMVII_CloudImProj::ArgOpt(cCollecSpecArg2007 & anArg
    else if (mMode==1)
    {
        anArgOpt
+           << mPhProj.DPOrient().ArgDirInOpt("","Input orientations")
            << AOpt2007(mOverLap,"Overlap","Ratio of overlap between images",{eTA2007::HDV})
            << AOpt2007(mRInsideMin,"MinInside","Minimal insideness ratio ",{eTA2007::HDV})
            << AOpt2007(mFOV,"FOV","Field of view, in radian",{eTA2007::HDV})
            << AOpt2007(mPrefixImGen,"PrefixIm","Prefix for generating names",{eTA2007::HDV})
+           << AOpt2007(mPatIm,"PatIm","Pattern of images for generation from known orientations")
+           << AOpt2007(mModeDepth,"ModeDepth","Mode of generation of depth in enum value",{eTA2007::HDV})
        ;
    }
 
@@ -173,7 +217,7 @@ int  cAppli_MMVII_CloudImProj::Exe()
           StdOut() << " SUN, cart:" << aDirSun  << "\n";
        std::unique_ptr<cCamOrthoC> aCam (aPPC.PPC_CamOrtho(0,false,aDirSun));
 
-       aPPC.ProcessOneProj(mSurResolSun,*aCam,mSun.z(),false,"",false,false);
+       aPPC.ProcessOneProj(mSurResolSun,*aCam,mSun.z(),false,mModeDepth,"",false,false);
 
        aPPC.ColorizePC();
 
@@ -187,10 +231,67 @@ int  cAppli_MMVII_CloudImProj::Exe()
    }
    else
    {
-       ProcessConikMode(aPC_In,aPPC);
+        if (mPhProj.DPOrient().DirInIsInit())
+            ProcessConikModeWithOri(aPC_In,aPPC);
+       else
+            ProcessConikMode(aPC_In,aPPC);
    }
 
    return EXIT_SUCCESS;
+}
+
+void cAppli_MMVII_CloudImProj::GenerateSynthImage(cProjPointCloud& aPPC,const cSensorImage &aSensor,const cDemiConeVert* aDCV)
+{
+    std::string aDirIm = mPhProj.DPOrient().FullDirOut();
+    std::string aNameIm = aSensor.NameImage();
+    aPPC.ProcessOneProj(mSurResCloud*mSensDownSample,aSensor,0.0,true,mModeDepth,"",false,false,aDCV);
+
+    cResImagesPPC aResIm = aPPC.ProcessImage(mSurResCloud*mSensDownSample,aSensor);
+
+    aResIm.mImRadiom.DIm().ToFile(aDirIm+aNameIm);
+    aResIm.mImWeight.DIm().ToFile(aDirIm+aNameIm+"Weight-"+".tif");
+    aResIm.mImDepth.DIm().ToFile (aDirIm+aNameIm+"Depth-" +".tif");
+}
+
+void cAppli_MMVII_CloudImProj::ProcessConikModeWithOri(cPointCloud  & aPC_In,cProjPointCloud& aPPC)
+{
+    aPPC.SetComputeProfMax(false);
+
+    std::string aDirIn = mPhProj.DPOrient().FullDirIn();
+    std::string aOriPrefix = cSensorImage::PrefixName() + "-" + cSensorCamPC::PrefixName() + "-";
+    std::string aOriSuffix = "." + GlobTaggedNameDefSerial();
+
+    // Get all CamPC orientation files from the input dir
+    auto aVOriFiles = GetFilesFromDir(aDirIn, AllocRegex(aOriPrefix + ".*"));
+
+    // Extract image names and filter by mPatIm
+    tNameSelector aSel = AllocRegex(mPatIm);
+    std::vector<std::string> aSetNames;
+    for (const auto & aF : aVOriFiles)
+    {
+        std::string aImName = aF.substr(aOriPrefix.size(),
+                                        aF.size() - aOriPrefix.size() - aOriSuffix.size());
+        if (aSel.Match(aImName))
+            aSetNames.push_back(aImName);
+    }
+
+    for (const auto & aNameIm : aSetNames)
+    {
+        cSensorCamPC * aCam = mPhProj.ReadCamPC(aNameIm,true,false);
+
+        std::string aDirIm =  mPhProj.DPOrient().FullDirOut();
+
+        cDemiConeVert aDCV(*aCam);
+
+        GenerateSynthImage(aPPC,*aCam,&aDCV);
+
+        mPhProj.SaveCamPC(*aCam);
+
+        StdOut() << aNameIm << "\n";
+
+    }
+
+
 }
 
 
@@ -202,14 +303,17 @@ void cAppli_MMVII_CloudImProj::ProcessConikMode(cPointCloud  & aPC_In,cProjPoint
     cPt3dr aCenter = aPC_In.Centroid();
 
     tREAL8 aFocal = Norm2(mSzIm) / mFOV ;
+    cPt2dr aPP (mSzIm.x()/2.0,mSzIm.y()/2.0);
     mCalib = cPerspCamIntrCalib::SimpleCalib
             (
                 "Cam-" + mPrefixImGen,
                 eProjPC::eStenope,
                 mSzIm,  // sz
-                cPt3dr(mSzIm.x()/2.0,mSzIm.y()/2.0,aFocal),  // PP + F
+                TP3z(aPP,aFocal),  // PP + F
                 cPt3di(0,0,0)  // degree
             );
+
+   // tREAL8 aTgt2 = SqN2(aPP) / Square(aFocal);
 
     tREAL8  aResol = aPC_In.GroundSampling() *  mSensDownSample;
 
@@ -242,17 +346,14 @@ void cAppli_MMVII_CloudImProj::ProcessConikMode(cPointCloud  & aPC_In,cProjPoint
 
              std::string aDirIm =  mPhProj.DPOrient().FullDirOut();
 
+             //cDemiConeVert aDCV(aC3,aTgt2);
+             cDemiConeVert aDCV(aCam);
 
-            aPPC.ProcessOneProj(mSurResCloud*mSensDownSample,aCam,0.0,true,"",false,false); // HERE
-            cResImagesPPC aResIm = aPPC.ProcessImage(mSurResCloud*mSensDownSample,aCam);
-
-            aResIm.mImRadiom.DIm().ToFile(aDirIm+aNameImage);
-            aResIm.mImWeight.DIm().ToFile(aDirIm+aPrefix+"Weight-"+".tif");
-            aResIm.mImDepth.DIm().ToFile (aDirIm+aPrefix+"Depth-" +".tif");
+            GenerateSynthImage(aPPC,aCam,&aDCV);
 
             mPhProj.SaveCamPC(aCam);
 
-            StdOut() << "Doneee=" << aNameImage << "\n";
+            StdOut() << aNameImage << "\n";
         }
 
     }
@@ -310,7 +411,7 @@ void cAppli_MMVII_CloudImProj::ProcessOrthoMode(cPointCloud  & aPC_In,cProjPoint
 
        if (mShow)
            StdOut() << "Doing image : " << aCam1->NameImage() << " SzPixInit=" << aCam1->Sz() << "\n";
-       aPPC.ProcessOneProj(mSurResCloud*mSensDownSample,*aCam1,0.0,true,"",false,false); // HERE
+       aPPC.ProcessOneProj(mSurResCloud*mSensDownSample,*aCam1,0.0,true,mModeDepth,"",false,false); // HERE
        cResImagesPPC aResIm = aPPC.ProcessImage(mSurResCloud*mSensDownSample,*aCam1);
 
       std::string aPost =aCam1->NameImage()+".tif";

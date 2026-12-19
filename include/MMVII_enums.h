@@ -20,6 +20,21 @@ namespace MMVII
 /// Defined in MMVII_sys.h
 enum class eSYS;
 
+///  Basic "fuzzy bool",  maybe ;-) will add operator on it later
+enum class eTriBool
+           {
+                True,
+                False,
+                Maybe
+           };
+
+eTriBool  FromStdBool(bool);
+bool IsFalse(eTriBool);
+bool IsTrue(eTriBool);
+bool MayBeFalse(eTriBool);
+bool MayBeTrue(eTriBool);
+bool ToStdBool(eTriBool); //  Error if Maybe
+
 
 /// Type for Semantic of Arg 2007
 enum class eTA2007
@@ -29,6 +44,7 @@ enum class eTA2007
                 DirProject,    ///< Exact Dir of Proj
                 FileDirProj,   ///< File that define the  Dir Proj
                 FileImage,     ///< File containing an image
+                FileTLS,       ///< File containing a TLS identifiant
                 FileDmp,       ///< File ending by ".dmp"
                 FileCloud,     ///< File containing a cloud file (ply ?)
                 File3DRegion,  ///< File containing a 3D region
@@ -55,13 +71,14 @@ enum class eTA2007
                 Clino,         ///< Clinometer
                 MeasureClino,  ///< Clinometer
                 TypeInstr,     ///< Type of instrument, like cam, clino ...
-                StaticLidar,   ///< Static Lidar
+                TLS,           ///< TLS
                 Topo,          ///< Topo
                 SysCo,         ///< System coord
                 Input,         ///< Is this parameter used as input/read
                 Output,        ///< Is this parameter used as output/write
                 OptionalExist, ///< if given, the file (image or other) can be unexisting (interface mut allow seizing "at hand")
                 PatParamCalib, ///< It's a pattern for parameter of calibration
+                Interpol,      ///< Parameter is an interpolator, see cInterpolSpec
             // !!!!! AddCom must be last UNPRINTED  !!! because of test in Name4Help()
                 AddCom,        ///< Not an attribute, used to embed additionnal comment in Help mode
                 AllowedValues, ///< String of possible values for enums type, automagically added for args of enum type
@@ -70,8 +87,10 @@ enum class eTA2007
                 Shared,        ///< Parameter  Shared by many (several) command
                 Global,        ///< Parameter  Common to all commands
                 Internal,      ///< Reserved to internall use by MMVII
+                ExternalCall,  ///< Parameter that are use when MMVII calls itself, not tuning, but no usefull for users
                 Tuning,        ///< Used for testing/tuning command but not targeted for user
                 HDV,           ///< Has Default Value, will be printed on help
+                CanRepeat,     ///< Parameter can be repeated several times, and will be stored in a vector
                 ISizeV,        ///< Interval size vect, print on help
                 XmlOfTopTag,   ///< Parameter must be a XML-file containing certain tag
                 Range,         ///< Range of allowed numerical values: "[min,max]" | "[min,]" | "[,max]"
@@ -163,7 +182,7 @@ enum class eApDT
               Radiom,   ///< Orientations files
               Ply,           ///< Ply file
               MMVIICloud,    ///< MMVII-dmp internal format
-              StaticScan,    ///< Static scan internal format
+              TLS,     ///< TLS scan internal format
               Topo,    ///< Topo files
               None,     ///< Nothing
               ToDef,     ///< still unclassed
@@ -234,6 +253,11 @@ enum class eTyW
 enum class eTyUEr
            {
               eCreateDir,
+              eDirInDoesntExist,
+              eUnExpectedEmptyData,
+              eLVM_NoConstraint,       ///<  => warning if an unknown has no obs and LVM is active
+              eLVM_SchurrNoConstraint, ///<  => idem eLVM_NoConstraint bit in Schurr case
+              eForceGauge,             ///<  =>  warnig if gauge is added and was not required
               eRemoveFile,
               eEmptyPattern,
               eBadPattern,
@@ -268,6 +292,7 @@ enum class eTyUEr
               eNoFocaleEqui35,
               eNoNumberPixel,
               eNoCameraName,
+              eNoTiePOrEquiv,
               eMultipleTargetInOneImage,
               eSysCo,
               eConstraintsError,
@@ -425,6 +450,14 @@ enum class eModeEpipMatch
    eNbVals
 };
 
+/** Mode of geometry */
+enum class eModeGeom
+{
+    eGEOM_EPIP,
+    eGEOM_DEPTH,
+    eNbVals
+};
+
 /**  Mode os system "sur resolus"  */
 enum class eModeSSR
 {
@@ -435,6 +468,25 @@ enum class eModeSSR
       eNbVals
 };
 
+/** Mode  for target distance estimation */
+
+enum class eTargetDistanceEstim
+{
+    eNoDist,       // no distance
+    eRawDist,      // use direct distance
+    ePlaneEstim,   // estimate a plane then get distance to plane
+    eNbVals
+};
+
+/** Mode  for weighter */
+
+enum class eModeWeighter
+{
+//    eExpl,     // cResidualWeighterExplicit
+    eStd,      // cStdWeighterResidual
+    eLin,      // cLinearWeighterResidual
+    eNbVals
+};
 
 /** Mode "Padding" callable in DenseMatchEpipGen */
 
@@ -443,7 +495,7 @@ enum class eModePaddingEpip
    eMPE_NoPad,  // No padding, natural size MicMac V1
    eMPE_PxPos,  // Padding force positive paralax
    eMPE_PxNeg,  // Padding force negative paralax
-   eMPE_SzEq,  //  Centerd padding, size equal
+   eMPE_SzEq,  //  Centered padding, size equal
    eNbVals
 };
 
@@ -561,7 +613,7 @@ enum class eModeCaracMatch
 
 enum class eDCTFilters
 {
-   eSym,       // symetry filters arround pts
+   eSym,       // symetry filters around pts
    eBin,       // binarity of the  histogramm
    eRad,       // radiality of the distribution
    eGrad,      // average  gradient
@@ -583,15 +635,30 @@ enum class eFormatSensor
 };
 
 
+enum class eModeImaDepth
+{
+    eZGround,
+    ePlaneSweep,
+    eSphere,
+    eNbVals
+};
 
+enum class eStepOriRelPipeline
+{
+    eSelectSets,
+    eOriPairs,
+    eOriTriplets,
+    eOriAll,
+    eNbVals
+};
 
 enum class eProjPC
 {
      eStenope,
      eFE_EquiDist,
      eFE_EquiSolid,
-     eStereroGraphik,
-     eOrthoGraphik,
+     eStereoGraphic,
+     eOrthoGraphic,
      eEquiRect,
      eNbVals
 };
@@ -649,9 +716,23 @@ enum class eTyCodeTarget
 };
 bool IsCircularTarge(eTyCodeTarget);
 
+
+
+
+/// Type of data base for camera
+enum class eTypeDBCam
+           {
+              eLocalFolder,   ///< Data base local to working folder
+              eLocalUser,     ///< if we fix the 35 equiv focale
+              eLocalMVVI,     ///< if we fix directly the focal in pixel
+              eGlobalMMVII,   ///< if we fix firectly the principal point in pixel
+              eNbVals
+           };
+
 enum class eMTDIm
            {
               eFocalmm,   //< if we fix the focal in mm
+              eFocalEqui35, //< if we fix the 35 equiv focale
               eFocalPix,  //< if we fix directly the focal in pixel
               ePPPix,     //< if we fix firectly the principal point in pixel
               eAperture,  //< aperture, used for radiometric model
@@ -675,6 +756,24 @@ enum class eModResBund
 bool ModResBund_IsMode12(eModResBund);
 bool ModResBund_IsModeGen(eModResBund);
 
+/// Distribution of virtual points generated on the ellipsoid of a 3D pointcloud
+enum class eDistrVirTPs
+{
+    e5Pts,
+    e9Pts,
+    e27Pts,
+    eNbVals
+};
+int NbPtsOfDistrib(eDistrVirTPs);   ///< number of points generated by a distribution
+
+/// Pool of candidate third images in the selection of triplets by coverage
+enum class eTriCandPool
+{
+    eAllOriTri,   ///< all C such that (A,C) and (B,C) are oriented
+    eCycleSel,    ///< third images of the triplets selected by cycles (OriPoseSelecAllPAir)
+    eNbVals
+};
+
 const std::string & E2Str(const eModeFusionData &);
 const std::string & E2Str(const eTyClino &);
 const std::string & E2Str(const eTyInstr &);
@@ -688,6 +787,10 @@ const std::string & E2Str(const eFormatExtern &);
 const std::string & E2Str(const eTypeSerial &);
 const std::string & E2Str(const eTAAr &);
 const std::string & E2Str(const eProjPC &);
+const std::string & E2Str(const eModeImaDepth &);
+const std::string & E2Str(const eStepOriRelPipeline &);
+
+
 const std::string & E2Str(const eSysCo &);
 const std::string & E2Str(const eTopoObsSetType &);
 const std::string & E2Str(const eTopoObsType &);
@@ -709,6 +812,9 @@ const std::string & E2Str(const eModePaddingEpip &);
 const std::string & E2Str(const eModeCaracMatch &);
 const std::string & E2Str(const eModeSSR &);
 const std::string & E2Str(const eModResBund &);
+const std::string & E2Str(const eTypeDBCam &);
+const std::string & E2Str(const eDistrVirTPs &);
+const std::string & E2Str(const eTriCandPool &);
 
 
 template <class Type> Type  Str2E(const std::string &,bool WithDef=false);

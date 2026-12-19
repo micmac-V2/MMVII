@@ -2,6 +2,7 @@
 #include "MMVII_Linear2DFiltering.h"
 #include "MMVII_DeclareCste.h"
 #include "MMVII_Geom2D.h"
+#include "MMVII_Interpolators.h"
 
 namespace MMVII
 {
@@ -123,18 +124,58 @@ template <class Type> Type * cDataIm2D<Type>::GetLine(int aY)
    AssertYInside(aY);
    return mRawData2D[aY];
 }
-template <class Type>  void cDataIm2D<Type>::ToFile(const std::string & aName,eTyNums aType, const tFileOptions& aOptions) const
+
+template <class Type> void  cDataIm2D<Type>::WriteLine(cDataIm1D<Type>&anIm,int  anY) const
+{
+    int aSzX = Sz().x();
+    MMVII_INTERNAL_ASSERT_always(anIm.Sz()==aSzX,"size in DataIm2D<Type>::WriteLine");
+
+    for (int anX=0 ; anX<aSzX ; anX++)
+        anIm.SetV(anX,GetV(cPt2di(anX,anY)));
+}
+template <class Type> void  cDataIm2D<Type>::ReadLine(const cDataIm1D<Type>&anIm,int  anY)
+{
+    int aSzX = Sz().x();
+    MMVII_INTERNAL_ASSERT_always(anIm.Sz()==aSzX,"size in DataIm2D<Type>::WriteLine");
+
+    for (int anX=0 ; anX<aSzX ; anX++)
+        SetV(cPt2di(anX,anY),anIm.GetV(anX));
+}
+
+template <class Type> void  cDataIm2D<Type>::WriteCol(cDataIm1D<Type>&anIm,int  anX) const
+{
+    int aSzY = Sz().y();
+    MMVII_INTERNAL_ASSERT_always(anIm.Sz()==aSzY,"size in DataIm2D<Type>::WriteLine");
+
+    for (int anY=0 ; anY<aSzY ; anY++)
+        anIm.SetV(anY,GetV(cPt2di(anX,anY)));
+}
+
+
+template <class Type> void  cDataIm2D<Type>::ReadCol(const cDataIm1D<Type>&anIm,int  anX)
+{
+    int aSzY = Sz().y();
+    MMVII_INTERNAL_ASSERT_always(anIm.Sz()==aSzY,"size in DataIm2D<Type>::WriteLine");
+
+    for (int anY=0 ; anY<aSzY ; anY++)
+        SetV(cPt2di(anX,anY),anIm.GetV(anY));
+}
+
+
+  // void ReadCol(const cDataIm1D<Type>&,int  anX) ;
+
+template <class Type>  void cDataIm2D<Type>::ToFile(const std::string & aName,eTyNums aType, const std::vector<std::string>& aOptions) const
 {
     cDataFileIm2D aDFI = cDataFileIm2D::CreateOnWrite(aName,aType,Sz(),aOptions,1);
     Write(aDFI,P0());
 }
 
-template <class Type>  void cDataIm2D<Type>::ToFile(const std::string & aName, const tFileOptions& aOptions) const
+template <class Type>  void cDataIm2D<Type>::ToFile(const std::string & aName, const std::vector<std::string>& aOptions) const
 {
     ToFile(aName,tElemNumTrait<Type>::TyNum(),aOptions);
 }
 
-template <class Type>  void cDataIm2D<Type>::ClipToFile(const std::string & aName,const cRect2& aBox, const tFileOptions& aOptions) const
+template <class Type>  void cDataIm2D<Type>::ClipToFile(const std::string & aName,const cRect2& aBox, const std::vector<std::string>& aOptions) const
 {
     cDataFileIm2D aDFI = cDataFileIm2D::CreateOnWrite(aName,tElemNumTrait<Type>::TyNum(),aBox.Sz(),aOptions,1);
     Write(aDFI,-aBox.P0(),1.0,aBox);
@@ -142,7 +183,7 @@ template <class Type>  void cDataIm2D<Type>::ClipToFile(const std::string & aNam
 
 
 
-template <class Type>  void cDataIm2D<Type>::ToFile(const std::string & aName,const tIm &aIG,const tIm &aIB, const tFileOptions& aOptions) const
+template <class Type>  void cDataIm2D<Type>::ToFile(const std::string & aName,const tIm &aIG,const tIm &aIB, const std::vector<std::string>& aOptions) const
 {
     cDataFileIm2D aDFI = cDataFileIm2D::CreateOnWrite(aName,tElemNumTrait<Type>::TyNum(),Sz(),aOptions,3);
     Write(aDFI,aIG,aIB,P0());
@@ -263,6 +304,7 @@ template <class Type>  cIm2D<Type>  cIm2D<Type>::Decimate(int aFact) const
    return aRes;
 }
 
+
 template <class Type>  void  cIm2D<Type>::DecimateInThis(int aFact,const cIm2D<Type> & aI)
 {
    MMVII_INTERNAL_ASSERT_strong(aI.DIm().P0()==cPt2di(0,0),"Decimate require (0,0) origin");
@@ -271,11 +313,15 @@ template <class Type>  void  cIm2D<Type>::DecimateInThis(int aFact,const cIm2D<T
    const cDataIm2D<Type> & aDIn = aI.DIm();
 
    for (const auto & aP : DIm())
+   {
       mPIm->SetV(aP,aDIn.GetV(aP*aFact));
+   }
 }
 
 template <class Type>  cIm2D<Type>  cIm2D<Type>::GaussDeZoom(int aFact, int aNbIterExp,double dilate) const
 {
+    if (aFact==1) return Dup();
+
     double aS0 = DefStdDevImWellSample;
     double aSTarg = DefStdDevImWellSample * aFact;
 
@@ -295,6 +341,31 @@ template <class Type>  cIm2D<Type>  cIm2D<Type>::Transpose() const
     return aTr;
 }
 
+
+
+template <class Type>  cIm2D<Type>  cIm2D<Type>::BiCubicDeZoom(tREAL8 aFact,double Dilate,tREAL8 aParamBicub) const
+{
+    cPt2dr aSz0 = ToR(DIm().Sz());
+    cPt2di aSzRed( Pt_round_ni(aSz0/ aFact ) );
+    cIm2D<Type> aImRes(aSzRed);
+
+    int aNbTabul = std::max(100,std::min(10000,int(aSz0.x()*aSz0.y())));
+    cCubicInterpolator aCubI(aParamBicub);
+    cTabulatedDiffInterpolator * anInterp =  cScaledInterpolator::AllocTab(aCubI,Dilate*aFact,aNbTabul);
+
+    for (const auto & aPix : aImRes.DIm())
+    {
+        bool isOk;
+        tREAL8 aVal = DIm().ClipedGetValueInterpol(*anInterp,ToR(aPix)*aFact,0.0,&isOk);
+        aImRes.DIm().SetVTrunc(aPix,aVal);
+    }
+
+    delete anInterp;
+
+    return aImRes;
+}
+
+
 /* *********************************************************** */
 /*                                                             */
 /*            cAppliWithMasqIma                                */
@@ -311,7 +382,7 @@ class cAppliWithMasqIma
 
         cCollecSpecArg2007 & AWMI_ArgObl(cCollecSpecArg2007 & anArgObl) ; ///< If Masq is mandatory
         cCollecSpecArg2007 & AWMI_ArgOpt(cCollecSpecArg2007 & anArgOpt); ///<  If Masq is optionnal
-                                                                         
+
       protected :
          cAppliWithMasqIma(cMMVII_Appli & anAppli);
          void InitNameImage(const std::string & aNameImage);
@@ -420,6 +491,8 @@ template<class TypeEl> void  cAppliParseBoxIm<TypeEl>::APBI_ExecAll(bool Silence
          {
             cParamCallSys aCom = mAppli.CommandOfMain();
              aCom.AddArgs(NameIndBoxRecal + "=" + ToStr(aPixI));
+             for (const auto & aArgRecall : mArgsRecall)
+                 aCom.AddArgs(aArgRecall);
              aLComParal.push_back(aCom);
          }
          else
@@ -551,7 +624,7 @@ template<class TypeEl> const typename  cAppliParseBoxIm<TypeEl>::tIm&  cAppliPar
 
 cIm2D<tU_INT1>  ReadMasqWithDef(const cBox2di& aBox,const std::string & aName)
 {
-   if (IsInit(&aName))
+   if (IsInit(&aName) || (!aName.empty()))
    {
       return cIm2D<tU_INT1>::FromFile(aName,aBox);
    }

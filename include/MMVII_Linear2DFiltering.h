@@ -43,8 +43,10 @@ void  ExponentialFilter(cDataIm2D<Type> & aIm,int   aNbIter,double aFact);
    the NbIter parameter allow to be more or less close to a gaussian */
 template <class Type>
 void  ExpFilterOfStdDev(cDataIm2D<Type> & aIm,int   aNbIter,double aStdDev);
-template <class Type>
-void  ExpFilterOfStdDev(cDataIm2D<Type> & aIOut,const cDataIm2D<Type> & aImIn,int aNbIter,double aStdDev);
+template <class Type> void  ExpFilterOfStdDev(cDataIm2D<Type> & aIm,int   aNbIter,double aStdDevX,double aStdDevY);
+template <class Type> void  ExpFilterOfStdDev(cDataIm2D<Type> & aIOut,const cDataIm2D<Type> & aImIn,int aNbIter,double aStdDev);
+
+
 
 
 /**************************************/
@@ -60,7 +62,11 @@ template <class Type> void  SquareAvgFilter(cDataIm2D<Type> & aDIm,int  aNbIt,in
 
 template <class Type> void  ExponentialFilter(cDataIm1D<Type> & aDI1,int  aNbIt,double aFact);
 template <class Type> void  ExpFilterOfStdDev(cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev);
+cIm1D<tREAL8> HeatFilter1D(const cDataIm1D<tREAL8>& aImIn,const cDataIm1D<tREAL8>& aImSigma,int aNbStep);
 
+template <class Type> cIm1D<Type>  ComputeExpFilterOfStdDev(const cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev);
+
+template <class Type> std::pair<cIm1D<Type>,cIm1D<Type>> ComputeAvgAndDev(const cDataIm1D<Type> & aDI1,int  aNbIt,double aStdDev);
 
 /**************************************/
 /*           Gaussian  Pyramid        */
@@ -92,15 +98,15 @@ template <class Type> class cGP_OneImage : public cMemCheck
 
 
               // =======   Image processing for creation
-        void  ComputGaussianFilter();  ///< Generate computation of gauss image
-        void  MakeDiff(const tGPIm & ); ///< Put in this the difference between anIm and anIm.mDown
-        void  MakeCorner(); ///< Compute an indice of corner image
-        void  MakeOrigNorm(const tGPIm & ); ///< Create an image, almost orig, but normalized
+        void  ComputGaussianFilterOfImage();  ///< Generate computation of gauss image
+        void  MakeDiff(const tGPIm & ,tREAL8 anExpoNormS); ///< Put in this the difference between anIm and anIm.mDown
+        void  MakeCorner(tREAL8 anExpoNormS); ///< Compute an indice of corner image
+        void  MakeOrigNorm(const tGPIm & ,tREAL8 anExpoNormS); ///< Create an image, almost orig, but normalized
 
               // =======   Description
         void SaveInFile() const;  ///< Save image on file, tuning/teaching
         void Show() const;  ///< Show Image in text format, test and debug
- 
+
               // =======   Utilitaries
         std::string  ShortId() const;  ///< Helper to create Id avoid
         std::string  Id() const; ///< Some identifier, may usefull in debuging
@@ -167,15 +173,15 @@ template <class Type> class cGP_OneOctave : public cMemCheck
         cPt2dr File2Oct(const cPt2dr &) const; ///< From geomtry of global file
 
         void Show() const;  ///< Show octave in text format, test and debug
-        void ComputGaussianFilter();  ///< Generate computation of gauss pyram
-  
+        void ComputGaussianFilterOfAllImages();  ///< Generate computation of gauss pyram
+
         /** Put in all image of this, the  image  whic are differences of consecutive image in anOct */
-        void  MakeDiff(const tOct & anOct);
+        void  MakeDiff(const tOct & anOct,tREAL8 anExpoNormS);
 
         /**  Put in all image of this, image original normalized */
-        void  MakeOrigNorm(const tOct & anOct);
+        void  MakeOrigNorm(const tOct & anOct,tREAL8 anExpoNormS);
 
-        
+
         //  ====  Accessors  ===========
         tPyr*          Pyram() const ;      ///< Accessor to Pyram
         const cPt2di &  SzIm() const;       ///<  mSzIm
@@ -183,7 +189,7 @@ template <class Type> class cGP_OneOctave : public cMemCheck
         tOct *          Up() const;         ///< Possible octave up in the pyramid, 0 if dont exist
         const int &     NumInPyr() const;   ///< Number inside Pyram
         const std::vector<tSP_GPIm>& VIms()const ;       ///< Images of the Pyramid
-       
+
     private :
         cGP_OneOctave(const tOct &) = delete;
         tPyr*              mPyram;        ///< Pyramid it belongs to
@@ -281,7 +287,7 @@ struct cGP_Params
          int  mNbLevByOct;  ///< Number of level per octave (dont include overlap)
          int  mNbOverlap;   ///< Number of overlap
          const cMMVII_Appli * mAppli; ///< Appli used for names construction
-         
+
          cPt2di       mNumTile; ///< Tile used for computing in small tiles (memory problem) usefull as index for save
          cFilterPCar  mFPC; ///< Not really related to GP, but easier to embed
       // Parameters with def value, can be changed
@@ -311,13 +317,13 @@ template <class Type> class  cGaussianPyramid : public cMemCheck
 
         static tSP_Pyr Alloc(const cGP_Params &,const std::string & aNameIm,const cRect2 & aBIn,const cRect2 & aBOut); ///< Allocator
         /** Generate a Pyramid made of the difference, typically for laplacian from gaussian */
-        tSP_Pyr  PyramDiff() ;
+        tSP_Pyr  PyramDiff(tREAL8 anExpNormScale) ;
         /** Generate a Pyramid of corner points */
-        tSP_Pyr  PyramCorner() ;
+        tSP_Pyr  PyramCorner(tREAL8 anExpNormScale) ;
         /** Generate a Pyramid "almost" original but with normalized values */
-        tSP_Pyr  PyramOrigNormalize() ;
+        tSP_Pyr  PyramOrigNormalize(tREAL8 anExpNormScale) ;
 
-       
+
         cPt2dr Pyr2File(const cPt2dr &) const; ///< To geomtry of global file
         cPt2dr File2Pyr(const cPt2dr &) const; ///< To geomtry of global file
 
@@ -328,7 +334,7 @@ template <class Type> class  cGaussianPyramid : public cMemCheck
         tGPIm * ImHom(tGPIm *) ;  ///< return the homologue image (from another pyramid)
         tGPIm * ImHomOri(tGPIm *) ;  ///< return the homologue image in Original Pyramid
 
-        void ComputGaussianFilter();  ///< Generate gauss in image of octave
+        void ComputGaussianPyram();  ///< Generate gauss in image of octave
         void SaveInFile(int aPowSPr,bool ForInstpect) const;  ///< Save images
       // Accessors
         const cGP_Params & Params() const;  ///< Parameters of pyramid
@@ -377,6 +383,14 @@ template <class Type>  class cImGrad
         const Type & Gx(const cPt2di & aPix) const {return mDGx->GetV(aPix);}
         const Type & Gy(const cPt2di & aPix) const {return mDGy->GetV(aPix);}
         cPtxd<Type,2>  Grad(const cPt2di & aPix) const {return cPtxd<Type,2>(Gx(aPix),Gy(aPix));}
+        cPt2dr  GradR(const cPt2di & aPix) const {return cPt2dr(Gx(aPix),Gy(aPix));}
+
+        void SetGrad(const cPt2di & aPix,const cPtxd<Type,2> &aGrad)
+        {
+            mDGx->SetV(aPix,aGrad.x());
+            mDGy->SetV(aPix,aGrad.y());
+        }
+
 
         Type  GxBL(const cPt2dr & aPix) const {return mDGx->GetVBL(aPix);}
         Type  GyBL(const cPt2dr & aPix) const {return mDGy->GetVBL(aPix);}
@@ -391,8 +405,77 @@ template <class Type>  class cImGrad
 
 template<class Type> cImGrad<Type> Deriche(const cDataIm2D<Type> &aImIn,double aAlpha);
 template<class Type> void ComputeDeriche(cImGrad<Type> & aResGrad,const cDataIm2D<Type> & aImIn,double aAlpha);
+template<class Type> cImGrad<Type> Sobel(const cDataIm2D<Type> &aImIn);
+
+template <class Type> class cTensor
+{
+    public :
+       typedef cPtxd<Type,2>  tPt;
+
+       static  tPt  Grad2Tens(const tPt& aGrad);
+       /// If a rho < 0 ?  real rho : else fix value
+       static  tPt  Tens2Grad(const tPt& aGrad,Type aRho=-1);
+
+       static cImGrad<Type>  Grad2Tens(const cImGrad<Type> &);
+
+      static  tREAL8  SigmaTensor(const std::vector<cPtxd<Type,2>>& aVTens);
+
+};
 
 
+
+/**
+ * @brief The cSetIm4SparseDist class
+ *
+ * Theses classes can be used for visualisation values known from a sparse distribution in 2D,
+ * like distribution of tiep/gcp seen in a 2d plane of the sensor.
+ *
+ *    The distribution is computed on a reduced size (due to sparsity, there is no need to maintain the full size),
+ * and at the end, it is convoluted by a gaussian to make it dense.
+ */
+
+
+template <class Type> class cSetIm4SparseDist
+{
+   public :
+     typedef cIm2D<Type>     tIm;
+     typedef cDataIm2D<Type> tDIm;
+
+     cSetIm4SparseDist(const std::vector<std::string> &,const cPt2di& aSzInit,tREAL8 aFactRed);
+     void Add(const cPt2dr& aPt,const std::vector<tREAL8> & aVValues,tREAL8 aWeight=1.0);
+
+     /** Make the weithting and the average dense measure by convoluting, the default size of
+      *  convolution is selected to make it ???
+      *
+      *  This default sigma can be muttiplied if we want result +- smooth
+      */
+     void MakeDense(tREAL8 aMulSig=1.0);
+
+     tIm ImW() const;
+     tIm ImAvg(size_t aKTh) const;
+
+     /// Generate files computed, if not WithLayer : only weighting
+     void GenFiles(const std::string& aDir,const std::string & Pref,bool WithLayer);
+
+     ///  Gen file + MakeDense + GenFile again
+     void SaveDenseSave(const std::string& aDir,const std::string & Pref,bool WithLayebefore=false,bool WithLayerAfter=true);
+
+
+   private :
+
+     void Gen1File(tIm,const std::string& aDir,std::string aLayer,const std::string & Pref);
+
+     bool                      mFiltered;
+     std::vector<std::string>  mNames;       ///< Names of layer
+     size_t                    mNbIm;        ///< Number of images
+     tREAL8                    mNbMeasure;   ///< Number of measures added
+     tREAL8                    mSumW;        ///< Sum of weights
+     cPt2di                    mSzInit;      ///< Initial size of images
+     tREAL8                    mFactRed;     ///< Reduction factor
+     cPt2di                    mSzRed;       ///< Size of reduced images
+     tIm                       mImW;         ///< Image of weights
+     std::vector<tIm>          mIm2Avg;      ///<  Vector of image averaged
+};
 
 };
 

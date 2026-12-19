@@ -1,9 +1,10 @@
+#ifndef  _MMVII_ARBOTRIPLETS_H_
+#define  _MMVII_ARBOTRIPLETS_H_
+
 #include "MMVII_GraphTriplets.h"
 #include "MMVII_PoseRel.h"
 
 #include "MMVII_nums.h"
-#ifndef  _MMVII_ARBOTRIPLETS_H_
-#define  _MMVII_ARBOTRIPLETS_H_
 
 #include "cMMVII_Appli.h"
 #include "MMVII_util_tpl.h"
@@ -38,6 +39,9 @@ inline tPoseR PoseOfDSOT(const cDataSolOriTriplet& a3, int k) {
     return a3.mP02;
 }
 
+/// Drop the triplets whose relative rotations disagree with the other triplets sharing their
+///  image pairs.  Catches coherent mismatches (repeated structure), which mScore cannot see.
+void FilterTripletsByCycleConsistency(std::vector<cDataSolOriTriplet> & a3Set,tREAL8 aCycleThr,bool aVerbose);
 
 ///   Store the pose and an ident (int) to the image
 class  cSolLocNode
@@ -57,6 +61,20 @@ public :
     std::vector<tPairI>  mVLinkInTri; ///< num inside the triplet (in [0,1,2])  of the link
     std::vector<tPairI>  mVCommon;    ///< num inside mLocSols of poses common to 2 children
     int                  mNumTri;     ///< num of the triplet in the graph of triplet
+};
+
+enum class eBridgeCat { Common, EdgeLink, TripletLink };
+
+///  One "bridge" : a piece of evidence linking child 0's frame to child 1's.
+struct cBridgeResInfo
+{
+    eBridgeCat mCat;
+    int    mI0Glob, mI1Glob;   ///< global image indices this bridge connects
+    cPt3dr mC0, mC1;           ///< the two centre estimates, in W0 and rotated-W1
+    cPt3dr mCTri0, mCTri1;     ///< triplet centres (link bridges only)
+    int    mKEq;               ///< index of this bridge's 4 private unknowns, -1 for Common
+    int    mNumTri = -1;       ///< triplet this bridge comes from
+    tREAL8 mWRot   = 1.0;   ///< weight inherited from the rotation estimation
 };
 
 /// store the hierarchical decomposition
@@ -87,12 +105,14 @@ public :
     const std::vector<tNodePtr>& depends() const { return mChildren; }
     bool isTerminalNode() const { return mChildren.at(0) == nullptr && mChildren.at(1) == nullptr ;}
 
-
 private :
     void AddEqLink(cLinearOverCstrSys<tREAL8> *,cSetIORSNL_SameTmp<tREAL8> * aSubst,tREAL8 aWeight, int aKEq,
                    const cPt3dr &aC0_In_W0, const cPt3dr &aC1_In_W0,
                    const cPt3dr &aCTri0_In_W0, const cPt3dr &aCTri1_In_W0
                    );
+    /// add the equation for a "common pose" bridge :  aC0_In_W0 = Tr + Lambda * aC1_In_W0
+    void AddEqCommon(cLinearOverCstrSys<tREAL8> * aSys,tREAL8 aWeight,
+                     const cPt3dr &aC0_In_W0, const cPt3dr &aC1_In_W0);
 
 
     ///  compute the relative pose associated to pair of local index, eventually adpat to ordering
@@ -109,9 +129,14 @@ private :
     tSim3dR EstimateSimTransfert
         (
             const std::vector<tPairI>& aVPairCommon,
+            const std::vector<int>&    aVNumTriCommon,   ///< triplet each common pose comes from
             const std::vector<tPairI>& aVPairLink2,
+            const std::vector<int>&    aVNumTriLink2,    ///< triplet each edge-link comes from
             const std::vector<cOneTripletMerge> &  aVLink3
             );
+
+    /// tie-point residual (pixel) of a triplet, computed once at triplet estimation ; -1 if unknown
+    tREAL8 ScoreOfTriplet(int aNumTri) const;
 
     /** idem, but estimate the similitude (after computing the rotation) */
     tRotR EstimateRotTransfert
@@ -119,6 +144,16 @@ private :
             std::vector<tREAL8> &  aWeightRot,
             const std::vector<tPairI>& aVPairCommon,
             const std::vector<tPairI>& aVPairLink2,
+            const std::vector<cOneTripletMerge> &  aVLink3
+            );
+    /** estimates robust rotation, takes into account triplet a priori quality */
+    tRotR EstimateRotTransfertV2
+        (
+            std::vector<tREAL8> &  aWeightRot,
+            const std::vector<tPairI>& aVPairCommon,
+            const std::vector<int>&    aVNumTriCommon,
+            const std::vector<tPairI>& aVPairLink2,
+            const std::vector<int>&    aVNumTriLink2,
             const std::vector<cOneTripletMerge> &  aVLink3
             );
     /// compute the mTabGlob2LocInd
@@ -138,6 +173,11 @@ private :
     /// solution of global index , null if dont exist
     cSolLocNode *  SolOfGlobalIndex(int aNumPose) ;
 
+    /// build the tie-point sub-structure of the merged node (union of the 2 children)
+    void MakeMergedTPts();
+    /// release it (not needed once the node has been adjusted)
+    void FreeMergedTPts();
+
     ///
 
     int                       mDepth;     ///< level in the hierarchy, used for pretty printing
@@ -148,16 +188,62 @@ private :
     std::vector<cSolLocNode>  mLocSols;   ///< store the "local" solution
     std::vector<cSolLocNode>  mRotateLS;   ///< store the sol of N1 turned of rotation N1->N0
     std::vector<int>          mTabGlob2LocInd;  ///< index global -> index local (for acces to mLocSols) , -1 if no local homologous
+    std::vector<std::string>  mVNamesMerge;   ///< sorted+unique names of the merged node
+    cComputeMergeMulTieP *    mTPtsMerge;     ///< tie-points restricted to mVNamesMerge (owned)
+
+    /// quality metrics of this merge, filled by EstimateRotTransfertV2, reported in [ArboW-SUM]
+    struct cMergeStats
+    {
+        int    mNbExclSeed = 0;    ///< candidates dropped from the pseudo-median seed (bad triplets)
+        tREAL8 mDMaxCom    = -1;   ///< max dist(screened common -> final rotation) ; 0 if healthy
+        tREAL8 mSCom       = 0;   ///< rotation dispersion computed from common poses
+        tREAL8 mLinkMed    = -1;   ///< median dist(link candidate -> final rotation)
+    };
+    cMergeStats  mMergeStats;
 };
 
 
+struct cMakeArboTripletCfg
+{
+    std::vector<tREAL8>  mViscPose  = {-1,-1};   ///< Regularization on poses  [SigmaTr,SigmaRot]
+    tREAL8               mLVM       = 0.0;       ///< Levenberg-Marquardt regularization
+    tREAL8               mSigmaAtt  = 2.0;       ///< Sigma attenuation on tie-points
+    tREAL8               mThrs   = 10.0;      ///< Outlier threshold
+    tREAL8               mSigmaTri  = -1.0;   ///< Sigma for triplet-quality weighting in the merge; <0 -> mSigmaAtt
+    int                  mNbIterBA  = 5;         ///< Number of BA iterations
+    int                  mNbIterStrict =5;  ///< number of final BA iterations with stric params
+    tREAL8               mSigmaAttStrict = 1.0;  ///< strict sigmaAtt
+    tREAL8               mThrsStrict = 10.0; ///< strict threshold
+    bool                 mVerbose = false;
 
+    /// sigma used to weight a bridge by the mScore of its triplet ; falls back on mSigmaAtt
+    tREAL8 SigmaTri() const {return (mSigmaTri>0) ? mSigmaTri : mSigmaAtt;}
+
+    void Show(std::ostream & aOS = std::cout) const
+    {
+        aOS << " ========= BA CONFIG ==========\n"
+            << " * ViscPose  = " << mViscPose.at(0) << "," << mViscPose.at(1) << "\n"
+            << " * LVM       = " << mLVM       << "\n"
+            << " * SigmaAtt  = " << mSigmaAtt  << "\n"
+            << " * SigmaTri  = " << SigmaTri() << "\n"
+            << " * Threshold = " << mThrs   << "\n"
+            << " * NbIterBA  = " << mNbIterBA  << "\n"
+            << " * mNbIterStrict = " << mNbIterStrict << "\n"
+            << " * mSigmaAttStrict = " << mSigmaAttStrict << "\n"
+            << " * mThrsStrict = " << mThrsStrict << "\n\n";
+    }
+};
 
 class cMakeArboTriplet
 {
 public :
 
-    cMakeArboTriplet(std::vector<cDataSolOriTriplet> & aSet3,bool doCheck,tREAL8 aWBalance, cIPhProj &,cMMVII_Appli &);
+    cMakeArboTriplet(std::vector<cDataSolOriTriplet> & aSet3,
+                     bool doCheck,
+                     tREAL8 aWBalance,
+                     cIPhProj &,
+                     cMMVII_Appli &,
+                     const cMakeArboTripletCfg & = {});
     ~cMakeArboTriplet();
 
     /// Print some info on dimensions of data
@@ -211,17 +297,11 @@ public :
     std::string   TPFolder() const {return mTPtsFolder;}  ///< Accessor   // TO BE REMOVED
     cComputeMergeMulTieP*& TPtsStruct() {return mTPtsStruct;}
     cComputeMergeMulTieP* TPtsStruct() const {return mTPtsStruct;} ///< Accessor
-    std::vector<tREAL8> & ViscPose() {return mViscPose;}
-    std::vector<tREAL8>   ViscPose() const {return mViscPose;}  ///< Accessor
-    tREAL8              & LVM() {return mLVM;}
-    tREAL8                LVM() const {return mLVM;}  ///< Accessor
-    tREAL8              & SigmaTPt() {return mSigmaTPt;}
-    tREAL8                SigmaTPt() const {return mSigmaTPt;}   ///< Accessor
-    tREAL8              & FacElim()  {return mFacElim;}
-    tREAL8                FacElim() const {return mFacElim;} ///< Accessor
-    int                 & NbIterBA()  {return mNbIterBA;}
-    int                   NbIterBA() const {return mNbIterBA;} ///< Accessor
+    const cMakeArboTripletCfg & Cfg() const { return mCfg; }
 
+    cPerspCamIntrCalib *  InternalCalibFromNameImage(const std::string aNameIm) const;
+    /// Calibration of image aKIm (index of mMapStrI), filled by InitialiseCalibs in the main thread; shared, read-only: duplicate it before use in a thread
+    cPerspCamIntrCalib *  CalibOfIm(size_t aKIm) const {return mVCalibs.at(aKIm);}
 
 private :
 
@@ -234,6 +314,7 @@ private :
     std::vector<cDataSolOriTriplet> & mSet3;          ///< Initial triplet structure
     bool                    mDoCheck;       ///< do checking ....
     t2MapStrInt             mMapStrI;       ///< Maping name of pose / int used to import triplet
+    std::vector<cPerspCamIntrCalib*>  mVCalibs;  ///< calibration per image (shared), only read in the tree threads
     t3GOP                   mGPoses;       ///< Graph of pose
     t3G3_Graph              mGTriC;         ///<  Graph of triplet
 
@@ -254,11 +335,7 @@ private :
     int                     mNbTree2Split;   ///< Number of triplet after pruning
     std::string             mTPtsFolder;     ///< Tie-points folder  => to be removed !!!!!!!!
     cComputeMergeMulTieP*   mTPtsStruct;     ///< Tie-points structure (global)
-    std::vector<tREAL8>     mViscPose;       ///< Regularization on poses in BA
-    tREAL8                  mLVM;            ///< levenberg-marquadt
-    tREAL8                  mSigmaTPt;       ///< Sigma on tie-points
-    tREAL8                  mFacElim;        ///< Control outlier threshold, thres=mSigmaTPt*mFacElim
-    int                     mNbIterBA;       ///< Number of iteration in bundle adjustment (Refine)
+    cMakeArboTripletCfg     mCfg;            ///< BA configs (LVM,sigma,thresh, nb iter..)
 };
 
 
@@ -280,7 +357,6 @@ private :
     bool                      mDoCheck;
     tREAL8                    mWBalance;
     bool                      mPerfectData;
-    std::vector<tREAL8>       mViscPose;      ///< regularization on poses in BA
 };
 
 

@@ -15,7 +15,7 @@ namespace MMVII
 
 /** Class for file image, basic now, will evolve but with (hopefully)
     a same/similar interface.
- 
+
     What the user must know if the image exist  :
         * size, channel, type of value
         * read write an area (rectangle at least) from this file, method are
@@ -38,7 +38,6 @@ class cDataFileIm2D : public cRect2
     // See GDAL drivers documentation
     // Example for jpeg driver : {"QUALITY=90"}
     // Example for tiff driver : {"TILED=YES","BLOCKXSIZE=256","BLOCKYSIZE=256"}
-        typedef std::vector<std::string> tOptions;
 
         const cPt2di & Sz() const ;  ///< From cRect2
         const int  & NbChannel ()  const ;  ///< std accessor
@@ -46,8 +45,7 @@ class cDataFileIm2D : public cRect2
         const std::string &  Name() const;  ///< std accessor
         bool IsEmpty() const;
         void AssertNotEmpty() const;
-        const cExifData& ExifDataAll(bool SVP=true) const;
-        const cExifData& ExifDataMain(bool SVP=true) const;
+        const cExifData& ExifData(bool SVP=true) const;
         std::vector<std::string> ExifStrings(bool SVP=true) const;
         std::map<std::string, std::vector<std::string>> AllMetadata(bool SVP=true) const;
 
@@ -56,11 +54,11 @@ class cDataFileIm2D : public cRect2
         /// Create the file before returning the descriptor
         static cDataFileIm2D Create(const std::string & aName,eTyNums,const cPt2di & aSz, int aNbChan=1);
         /// Options depends on each format driver and may be not applied if the file already exits ...
-        static cDataFileIm2D Create(const std::string & aName,eTyNums,const cPt2di & aSz, const tOptions& aOptions, int aNbChan=1);
+        static cDataFileIm2D Create(const std::string & aName,eTyNums,const cPt2di & aSz, const std::vector<std::string>& aOptions, int aNbChan=1);
 
         // Special creation for fully write format : jpeg, png, ... File will be (re)created on each write and the full file must be written at once
         // This function guarantees that the options will be applied (if driver allows them ...)
-        static cDataFileIm2D CreateOnWrite(const std::string & aName,eTyNums,const cPt2di & aSz, const tOptions& aOptions={}, int aNbChan=1);
+        static cDataFileIm2D CreateOnWrite(const std::string & aName,eTyNums,const cPt2di & aSz, const std::vector<std::string>& aOptions={}, int aNbChan=1);
         static cDataFileIm2D CreateOnWrite(const std::string & aName,eTyNums,const cPt2di & aSz, int aNbChan=1);
 
         static cDataFileIm2D Empty();
@@ -68,7 +66,7 @@ class cDataFileIm2D : public cRect2
         bool IsCreateAtFirstWrite() const;     // Set by CreateOnWrite, must then be fully write and only one time
         bool IsCreatedNoUpdate() const;
 
-        const tOptions& CreateOptions() const;
+        const std::vector<std::string>& CreateOptions() const;
 
         virtual ~cDataFileIm2D();
 
@@ -79,8 +77,7 @@ class cDataFileIm2D : public cRect2
      private :
         friend class cGdalApi;
         enum class eCreationState {Created, AtFirstWrite, CreatedNoUpdate};
-        enum class eExifState {NotRead, MainTagsRead, AllTagsRead};
-        cDataFileIm2D(const std::string &,eTyNums,const cPt2di & aSz,int aNbChannel, const tOptions& aOptions, eForceGray, eCreationState) ;
+        cDataFileIm2D(const std::string &,eTyNums,const cPt2di & aSz,int aNbChannel, const std::vector<std::string>& aOptions, eForceGray, eCreationState) ;
 
         void SetCreated() const;
         void SetCreatedNoUpdate() const;
@@ -90,10 +87,9 @@ class cDataFileIm2D : public cRect2
         eTyNums     mType;      ///< Type of value for pixel
         int         mNbChannel; ///< Number of channels
         eForceGray  mForceGray;
-        tOptions    mCreateOptions; ///< GDAL Creations options, depend of output driver (JPEG, TIFF, ...)
-        mutable cExifData  mExifData;
-        mutable eExifState mExifState;
-        mutable eCreationState mCreationState;  ///< support for creation of non updatable file image (create/write at once: .png, .jpg, ...)
+        std::vector<std::string> mCreateOptions; ///< GDAL Creations options, depend of output driver (JPEG, TIFF, ...)
+        mutable cExifData        mExifData;
+        mutable eCreationState   mCreationState;  ///< support for creation of non updatable file image (create/write at once: .png, .jpg, ...)
 };
 
 /// Size differnce of associated file images
@@ -108,7 +104,7 @@ double DifAbsInVal(const std::string & aN1,const std::string & aN2,double aDef=-
         * algorithm will work on these images (pointers, ref)
         * all acces are cheked (in non optimized versions)
      Class that store an image will store cIm2D
-      
+
      This "pattern" will be used in many case : a class, uncopiable, that is used
      for storing, and create shared pointer, a class for storing
 */
@@ -125,8 +121,6 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
         typedef cPixBox<2>               tPB;
         typedef typename tBI::tBase  tBase;
         typedef cDataIm2D<Type>      tIm;
-        
-        typedef cDataFileIm2D::tOptions tFileOptions;
 
         void CropIn(const cPt2di & aP0,const tIm &);
 
@@ -146,12 +140,12 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
         */
        std::pair<cPt2di,cIm2D<Type>>  ReSample(const cInterpolator1D &,const cDataInvertibleMapping<tREAL8,2> &,Type aValOut) const;
        /// Interpolated value, using a generic interpolator
-       double GetValueInterpol(const cInterpolator1D &,const cPt2dr & aP) const ;
+       double GetValueInterpol(const cInterpolator1D &,const cPt2dr & aP) const;
        /// Interpolated value+derivative, using a generic diffentiable interpolator
        std::pair<tREAL8,cPt2dr> GetValueAndGradInterpol(const cDiffInterpolator1D &,const cPt2dr & aP) const override;
        /// Interpolated value, using a generic interpolator, accept point partially inside, if accept no point
        /// must give a def value & Ok
-       double ClipedGetValueInterpol(const cInterpolator1D &,const cPt2dr & aP,double  aDefVal=0,bool * Ok=nullptr) const ;
+       double ClipedGetValueInterpol(const cInterpolator1D &,const cPt2dr & aP,double  aDefVal=0,bool * Ok=nullptr) const override;
 
        /// Bilinear value
        inline double GetVBL(const cPt2dr & aP) const  override
@@ -245,8 +239,7 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
             UpdateMax(Value(aP),aNewVal);
         }
 
-          // Interface as generic image
-
+        // Interface as generic image
         int     VI_GetV(const cPt2di& aP)  const override; ///< call GetV
         double  VD_GetV(const cPt2di& aP)  const override; ///< call GetV
         void VI_SetV(const  cPt2di & aP,const int & aV)    override ; ///< call SetV
@@ -286,15 +279,22 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
         void Write(const cDataFileIm2D &,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::TheEmptyBox) const;  // 1 to 1
         void Write(const cDataFileIm2D &,const tIm &aIG,const tIm &aIB,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::TheEmptyBox) const;  // 1 to 1
         virtual ~cDataIm2D();  ///< will delete mRawData2D
-        
-        void ToFile(const std::string& aName, const tFileOptions& aOptions={}) const; ///< Create a File having same size/type ...
-        void ToFile(const std::string& aName,eTyNums, const tFileOptions& aOptions={}) const; ///< Create a File of given type, having same size ...
-        void ClipToFile(const std::string& aName,const cRect2&, const tFileOptions& aOptions={}) const; ///< Create a Clip File of Box
-        void ToFile(const std::string& aName,const tIm &aIG,const tIm &aIB, const tFileOptions& aOptions={}) const; ///< Create a File having same size/type ...
-        
+
+        void ToFile(const std::string& aName, const std::vector<std::string>& aOptions={}) const override; ///< Create a File having same size/type ...
+        void ToFile(const std::string& aName,eTyNums, const std::vector<std::string>& aOptions={}) const;  ///< Create a File of given type, having same size ...
+        void ClipToFile(const std::string& aName,const cRect2&, const std::vector<std::string>& aOptions={}) const; ///< Create a Clip File of Box
+        void ToFile(const std::string& aName,const tIm &aIG,const tIm &aIB, const std::vector<std::string>& aOptions={}) const; ///< Create a File having same size/type ...
+
         /// Raw image, lost all waranty is you use it...
         tVal ** ExtractRawData2D() {return mRawData2D;}
         const tPVal * ExtractRawData2D() const {return mRawData2D;}
+
+
+        void WriteLine(cDataIm1D<Type>&,int  anY) const;
+        void ReadLine(const cDataIm1D<Type>&,int  anY) ;
+        void WriteCol(cDataIm1D<Type>&,int  anX) const;
+        void ReadCol(const cDataIm1D<Type>&,int  anX) ;
+
 
 
    // public for used by cDataIm2D::AllocIm
@@ -307,7 +307,7 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
         void operator = (const cDataIm2D<Type> &) = delete;  ///< No affectation for big obj, will add a dup()
 
 
-        
+
         Type & Value(const cPt2di & aP)   {return mRawData2D[aP.y()][aP.x()];} ///< Data Access
         const Type & Value(const cPt2di & aP) const   {return mRawData2D[aP.y()][aP.x()];} /// Const Data Access
         const Type & Value(int aX,int aY) const   {return mRawData2D[aY][aX];} /// Const Data Access
@@ -416,7 +416,7 @@ template <class Type>  class cIm2D
 
        tDIM & DIm() {return *(mPIm);}  ///< return raw pointer
        const tDIM & DIm() const {return *(mPIm);} ///< const version 4 raw pointer
-      
+
        void Read(const cDataFileIm2D &,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::TheEmptyBox);  ///< 1 to 1
        void Write(const cDataFileIm2D &,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::TheEmptyBox) const;  // 1 to 1
 
@@ -440,6 +440,8 @@ template <class Type>  class cIm2D
             Dilate => to change defautl gaussian kernel */
        cIm2D<Type>  GaussDeZoom(int aFact, int aNbIterExp=3,double Dilate=1.0) const;
 
+       /** Method that can use real factor using a bicubic-dilated kernel*/
+       cIm2D<Type>  BiCubicDeZoom(tREAL8 aFact,double Dilate=1.0,tREAL8 aParamBicub=0.0) const;
 
        /**  a more "sophisticated" version, adapted to non integer factor and using interpolator adapted to scaling */
        cIm2D<Type>  Scale(tREAL8 aFX,tREAL8 aFY=-1,tREAL8 aSzSinC=-1,tREAL8 DilateKernel=1.0,
@@ -447,6 +449,8 @@ template <class Type>  class cIm2D
                          ) const;
        /// Version allowing to fix the interpolator (called by version above)
        cIm2D<Type>  Scale(const cInterpolator1D &,tREAL8 aFX,tREAL8 aFY=-1) const;
+
+       cIm2D<Type>  EnlargeInt(int aFactor) const; // just duplicate pixels to zoom
 
 
        /** Transposition, needed it once, maybe usefull later */
@@ -456,6 +460,14 @@ template <class Type>  class cIm2D
        std::shared_ptr<tDIM> mSPtr;  ///< shared pointer to real image , allow automatic deallocation
        tDIM *                mPIm;   ///< raw pointer on mSPtr, a bit faster to store it ?
 };
+
+/** A rather specific case of optimzation the optimal affectation problem
+ *  using "Hungarian's algorithm". Given a square matrix C of cost , find the
+ *  permutation P that minimize :
+ *      Sum C(i,P(i))
+ *  If the matrix has size NxN, computation time is O(N^3).
+ */
+cIm1D<tINT4> OptAffect_HongrAlgo(cIm2D<tINT4>)  ;
 
 
 /**  Mother Class for application that parse an image in small blocs
@@ -529,6 +541,7 @@ template<class TypeEl> class  cAppliParseBoxIm
         cPt2di         mSzOverlap;  ///< Size of overlap between each tile
         bool           mParalTiles;   ///< Loaded image
         cPt2di         mIndBoxRecal;  ///< Index for box when recalling in paral
+        std::vector<std::string> mArgsRecall; ///< Extra args appended to each parallel-recall command (filled by inheriting appli to share values computed once by the master)
 
         cMMVII_Appli & mAppli;   ///< Ineriting appli ("daughter")
         eForceGray     mIsGray;  ///< Is it a gray file
@@ -550,16 +563,19 @@ class cRGBImage
 {
      public :
         typedef cIm2D<tU_INT1>   tIm1C;  // Type of image for 1 chanel
-        typedef cDataFileIm2D::tOptions tFileOptions;
 
         cRGBImage(const cPt2di & aSz,int aZoom=1);
         cRGBImage(const cPt2di & aSz,const cPt3di & aCoul,int aZoom=1);
-        void ToFile(const std::string & aName, const tFileOptions& aOptions={});
-        void ToFileDeZoom(const std::string & aName,int aDeZoom, const tFileOptions& aOptions={});
-        void ToJpgFileDeZoom(const std::string & aName,int aDeZoom, const tFileOptions& aOptions={});
+        cRGBImage(const cDataIm2D<tU_INT1>&); ///< Make Gray image
+
+        cRGBImage Dup() const;
+
+        void ToFile(const std::string & aName, const std::vector<std::string>& aOptions={}) const;
+        void ToFileDeZoom(const std::string & aName,int aDeZoom, const std::vector<std::string>& aOptions={});
+        void ToJpgFileDeZoom(const std::string & aName,int aDeZoom, const std::vector<std::string>& aOptions={});
 
 
-        static cRGBImage FromFile(const std::string& aName,int aZoom=1);  ///< Allocate and init from file
+        static cRGBImage FromFile(const std::string& aName,int aZoom=1,eForceGray = eForceGray::No);  ///< Allocate and init from file
         static cRGBImage FromFile(const std::string& aName,const cBox2di & ,int aZoom=1);  ///< Allocate and init from file
 
         void Read(const cDataFileIm2D &,const cPt2di & aP0,double aDyn=1,const cRect2& =cRect2::TheEmptyBox);  ///< 1 to 1
@@ -608,7 +624,26 @@ class cRGBImage
                   tREAL8 aZoom=1, tREAL8 AlphaBackGround =0 , const cPt3di& aCoulBackGround = Gray128,int aSpace=1
              );
 
+        /**  Same as DrawString, but the font is an image "abcdaire" : grid of 16x14 cells of codes 32..255 (Latin-1),
+             value of pixel = alpha (anti-aliasing), cell size = image size / (16,14); aNameABCD can be a path or a file of
+             MMVII-RessourceDir/Fonts;  "" => same as DrawString (basic MMVII font) */
+        void DrawStringABCD
+             (
+                  const std::string & aNameABCD,
+                  const std::string &,const cPt3di& aCoul,
+                  const cPt2dr & aP0,const cPt2dr & aLignm,
+                  tREAL8 aZoom=1, tREAL8 AlphaBackGround =0 , const cPt3di& aCoulBackGround = Gray128,int aSpace=1
+             );
+        /// Size of a character of an abcdaire ("" => (10,10) of the basic font)
+        static cPt2di SzCharABCD(const std::string & aNameABCD);
+        /// Names of the abcdaire (png files) available in MMVII-RessourceDir/Fonts, empty if no such directory
+        static std::vector<std::string> ListABCD();
 
+
+        // generate psudo random coul using "majic" formula with prime numbers
+        static cPt3di  KthRandomCol(int aNum);
+        // generate pseudo random coul with fixed gray "majic" formula with prime numbers
+        static cPt3di  KthRandomCol(tREAL8 aGray,int aNum,tREAL8 anAtten = 1.0);
 
 
         tIm1C  ImR(); ///< Accessor
@@ -652,6 +687,41 @@ class cRGBImage
         tIm1C  mImR;
         tIm1C  mImG;
         tIm1C  mImB;
+};
+
+/// Hue Saturation Intensity -> RGB ,   [0.0,2PI]x[0.0,1.0]x[0.0,1.0] -> [0,255]^3
+cPt3di HSI_2_RGB(const cPt3dr & aHSI);
+cPt3dr RGB_2_HSI(const cPt3di & aRGB_MMV2);
+
+///  Make converstion  [0,255]^3 <-> [0,255]^3
+cPt3di LAB_2RGB(const cPt3dr & aLAB);
+
+
+class cImageVectorField
+{
+   public :
+     cImageVectorField(const std::string & aNameIm,const std::vector<tREAL8> &aVParams);
+     cRGBImage  Im() const;
+     void DrawArrow_P1P2(const cPt2dr & aP1,const cPt2dr& aP2);
+     void DrawArrow_P1Vect(const cPt2dr & aP1,const cPt2dr& aVect);
+
+     void DrawPointsRemarq(const cPt2dr&,const cPt3di & aCoul,const std::vector<tREAL8>& aVRay);
+     void DrawPointsRemarq(const cPt2dr&);
+
+     static const std::vector<tREAL8> &DefParam();
+     static tPtrArg2007  ArgOpt(cCollecSpecArg2007 & anArgOpt,std::vector<tREAL8>  & aParamFsV);
+
+     void Save(const std::string &) ;
+   private :
+     std::string   mNameIm;
+     cRGBImage     mIm;
+     tREAL8        mAmpl;
+     tREAL8        mWidth;
+     tREAL8        mRay;
+     tREAL8        mDeZoom;
+     bool          mJPeg;
+     cPt3di        mColorArrow;
+     cPt3di        mColorCircle;
 };
 
 template <class Type> void SetGrayPix(cRGBImage& aRGBIm,const cPt2di & aPix,const cDataIm2D<Type> & aGrayIm, double aMul=1.0);

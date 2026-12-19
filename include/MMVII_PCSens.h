@@ -133,6 +133,9 @@ class cDataPerspCamIntrCalib
    public :
       void AddData(const cAuxAr2007 & anAux);
 
+      void ResizeVTmpCopyParams();
+
+
       cDataPerspCamIntrCalib();
       cDataPerspCamIntrCalib
       (
@@ -155,6 +158,11 @@ class cDataPerspCamIntrCalib
       const cMapPProj2Im& MapPProj2Im() const { return mMapPProj2Im;}
       cMapPProj2Im& MapPProj2Im() { return mMapPProj2Im;}
       const std::string & Name() const; ///< Accessor
+      void SetSzPix(const cPt2di &);    ///< Change the size of the pixel domain
+
+       const std::vector<double>& VTmpCopyParams() const;
+       void SetVTmpCopyParams(const std::vector<double>&) ;
+
 
    protected :
       std::string                    mName;
@@ -164,7 +172,7 @@ class cDataPerspCamIntrCalib
       std::vector<cDescOneFuncDist>  mDir_VDesc;
       mutable std::vector<double>    mVTmpCopyParams;     ///< tempo copy of param, used 4 serialization
       cMapPProj2Im                   mMapPProj2Im;                ///< Calib w/o dist
-      cDataPixelDomain               mDataPixDomain;              ///< sz, domaine of validity in pixel
+      cDataPixelDomain            mDataPixDomain;              ///< sz, domaine of validity in pixel
       cPt3di                         mInv_Degr;       ///< degree of inverse approx by least square
       int                            mSzBuf;                         ///< sz of buffers in computation
       std::vector<std::string>       mVectInfo;  ///< vector of potential commentarys
@@ -208,6 +216,10 @@ class cPerspCamIntrCalib : public cObj2DelAtEnd,
 
     // ================== construction of object ===============
             static cPerspCamIntrCalib * Alloc(const cDataPerspCamIntrCalib &);
+
+             cPerspCamIntrCalib * Duplicate() const;
+             /// Calib of the crop [P0,P0+Sz) : same distortion and focal, principal point shifted by -P0
+             cPerspCamIntrCalib * CropCalib(const cPt2di & aP0,const cPt2di & aSz,const std::string & aName) const;
 
         /**  Generate random calib, with assurance that distorsion will be inverible,
            the KDeg (in 0,1,2,3)  pick one of the pre-defined degree */
@@ -263,7 +275,8 @@ class cPerspCamIntrCalib : public cObj2DelAtEnd,
             tProjImAndGrad  DiffGround2Im(const cPt3dr &) const;  // signature ~ to DiffGround2Im of sensor
 
             const  tVecIn  &  DirBundles(tVecIn &,const tVecOut & ) const;
-        tPtIn  DirBundle(const tPtOut &) const;
+            tPtIn  DirBundle(const tPtOut &) const;
+
 
             // for a point in pixel coordinates, indicate how much its invert projection is defined, not parallized !
             tREAL8  InvProjIsDef(const tPtOut & aPix ) const;
@@ -279,8 +292,10 @@ class cPerspCamIntrCalib : public cObj2DelAtEnd,
             cPt2dr InterpolOnUDLine(const tSeg2dr&,tREAL8 WeightP1) const;
 
         /// in case of a equirect projection, image coordinates may have to be fixed with modulo 2pi
-            void FixLoop(tVecOut &aVPtInOut) const;
-            void FixLoop(tPtOut &aVPtInOut) const;
+            void FixLoopPixelsInImage(std::vector<cPt2dr> &aVPtInOut) const;
+            void FixLoopPixelsInImage(cPt2dr &aPtInOut) const;  ///< when having a point in a looping image
+            void FixLoopPixelsResiduals(cPt2dr &aResPx) const;  ///< when searching for a residual (difference between two points) in a looping image
+            void FixLoopBundle(cPt2dr &aPtBundle) const ;
     // ==================   Accessors & Modifiers ===================
             const double & F() const;   ///< access to focal
             const cPt2dr & PP() const;  ///< acess to principal point
@@ -425,6 +440,8 @@ class cPerspCamIntrCalib : public cObj2DelAtEnd,
             cCalculator<double> *               mEqProjSeg;
 };
 
+tREAL8  F35toFPix(const tREAL8 aFocEq35,cPt2di aSzIm);
+tREAL8  FPixtoF35(const tREAL8 aFocPix,cPt2di aSzIm);
 
 
 /**  Interface to describe a "cPerspCamIntrCalib" as a invertible mapping for
@@ -612,6 +629,9 @@ class cSensorCamPC : public cSensorImage
 
          cPt2dr Ground2Image(const cPt3dr &) const override;
 
+         /// New sensor (caller owns) with the same pose and a calib cropped on [P0,P0+Sz); the calib is deleted at end of application
+         cSensorImage * CropSensor(const cPt2di & aP0,const cPt2di & aSz) const override;
+
      double DegreeVisibility(const cPt3dr &) const override;
      double DegreeVisibilityOnImFrame(const cPt2dr &) const override;
 
@@ -729,6 +749,16 @@ class cSensorCamPC : public cSensorImage
          const cSensorCamPC * GetSensorCamPC() const override;
          cSensorCamPC * GetSensorCamPC()  override;
 
+         void Show() const override;
+
+         virtual bool DoAddCalibToUk() const;
+
+
+         virtual void FixLoopPixelsInImage(std::vector<cPt2dr> &aVPtInOut) const override;
+         virtual void FixLoopPixelsInImage(cPt2dr &aPtInOut) const override;  ///< when having a point in a looping image
+         virtual void FixLoopPixelsResiduals(cPt2dr &aResPx) const override;  ///< when searching for a residual (difference between two points) in a looping image
+         virtual void FixLoopBundle(cPt2dr &aPtBundle) const override;
+
      private :
         void Bench();
         cSensorCamPC(const cSensorCamPC&) = delete;
@@ -757,6 +787,8 @@ class cCamSimul : public cMemCheck
       ~cCamSimul();
       static void BenchPoseRel2Cam(cTimerSegm * aTS,bool PerfInter,bool SubVert,bool Planar);
       static void BenchHierchBA(cTimerSegm * aTS,bool PerfInter,bool isSubVert);
+      static void BenchHierchBA_InitOnly(cTimerSegm * aTS,bool isSubVert);
+      static void BenchHierchBA_BAOnly(cTimerSegm * aTS,bool isSubVert);
       void TestCam(cSensorCamPC * aCam) const;
 
       const std::vector<cSensorCamPC *> & ListCam() const;
@@ -797,6 +829,61 @@ class cCamSimul : public cMemCheck
 
       // cSetHomogCpleIm
 };
+
+/** Small "data class" for exporting the detailled path
+ *  that goes  ground -> image for central perspective camera
+ */
+
+class cExportSimCampPC
+{
+   public :
+       cExportSimCampPC();
+       cExportSimCampPC(const cSensorCamPC * aCamPC,const cPt3dr & aPGround);
+
+       cPt3dr mPGround;    ///<  point in ground/word coordinates
+       cPt3dr mPCam;       ///< point in camera coordinates
+       cPt2dr mPProj;      ///<  projected point (like x/z,y/z for stenope)
+       cPt2dr mPUnitDist;  ///< unitary point distorded
+       cPt2dr mPIm;        ///<  finally, image point
+};
+void AddData(const  cAuxAr2007 & anAux, cExportSimCampPC  &  anExp);
+
+/**
+ * Class for estimate a linear projection 3D -> 2D.
+ *
+ * For a given triplet  of point:
+ *    - we have T3 and T2 the 3d and 2d triangles
+ *    - we compute the  orthogonal projection PI that make PI(T3) similar to T2
+ *    - we compute S be the 2 d similitude such that S(PI(T3)) = T2
+ *    - for all pair homologous  q3_k,q2_k we compute :
+ *
+ *           R(k) = || q2_k -  S(P(q3_k)) ||
+ *
+ *  Unachieved, because it seems than when very long focal fail, this one also (pb due to data,
+ *  non to method).  So not so usefull. To see ....
+ *
+ */
+
+class cEstimOrthoGraphicProj // :  public   cOptDiscScorer<cPt3dr>           // Compute 1 Clino
+
+{
+     public :
+        cEstimOrthoGraphicProj(const cSet2D3D&,int aNb0);
+       // tREAL8 Score(const cPt3dr&,int) const override;
+
+     private :
+          cEstimOrthoGraphicProj(const cEstimOrthoGraphicProj&) = delete;
+          int RandInd() const {return RandUnif_N(mNb32);}
+
+          void MakeVTri(std::vector<cPt3di> &,int aNb);
+
+          tREAL8  RanascQualityTri(const cPt3di &,bool Finish) const;
+
+          cSet2D3D                    mSet32;  ///< A copy of the 3D Pair
+          int                         mNb32;   ///< Number of pair
+          std::vector<cPt3di>         mVTriGenerator;  ///< Triplet of point used in fast/initial opt
+};
+
 
 };
 

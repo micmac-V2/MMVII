@@ -37,6 +37,8 @@ class cExternalSensorModif2D  : public cSensorImage
          ) ;
          ~cExternalSensorModif2D();
 
+    // - - - - - - -  Method to display (debug) info on the sensor   -  - - - - - -
+         void Show() const override;
 
    // - - - - - - - Serialization (read/write)  - - - - - - - -
               
@@ -460,6 +462,16 @@ void cExternalSensorModif2D::PerturbateRandom(tREAL8 anAmpl,bool Show)
     }
 }
 
+void cExternalSensorModif2D::Show() const
+{
+    cSensorImage::Show();
+    StdOut() << "   DirIni : " << mDirSensInit << std::endl;
+    StdOut() << "   Image  : " << mNameImage << std::endl;
+    StdOut() << "   PolyDeg: " << mDegree << std::endl;
+
+    StdOut() << "* Origin sensor :" << std::endl;
+    mSensorInit->Show();
+}
 
 /* =============================================== */
 /*                                                 */
@@ -477,7 +489,7 @@ class cAppliParametrizeSensor : public cMMVII_Appli
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
-        std::vector<std::string>  Samples() const override;
+        std::vector<cOneHelpSampleCmp>  Samples() const override;
 
         void ImportOneImage(const std::string &);
 
@@ -521,10 +533,10 @@ cCollecSpecArg2007 & cAppliParametrizeSensor::ArgOpt(cCollecSpecArg2007 & anArgO
    ;
 }
 
-std::vector<std::string>  cAppliParametrizeSensor::Samples() const
+std::vector<cOneHelpSampleCmp>  cAppliParametrizeSensor::Samples() const
 {
    return {
-              "MMVII OriParametrizeSensor AllIm.xml ..."
+              {"MMVII OriParametrizeSensor AllIm.xml ..."}
         };
 }
 

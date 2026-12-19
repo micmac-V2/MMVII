@@ -4,6 +4,7 @@
 #include "MMVII_Mappings.h"
 #include "MMVII_2Include_Tiling.h"
 #include "MMVII_PCSens.h"
+#include "MMVII_TLS.h"
 #include "../PoseEstim/VisPoseAndStructure.h"
 
 #include "happly.h"
@@ -64,7 +65,7 @@ template <class Type> void cTriangulation3D<Type>::PlyInit(const std::string & a
 {
  try
  {
-  PLYData  aPlyF(aNameFile,false);
+  PLYData aPlyF(aNameFile,false);
   auto aElementsNames = aPlyF.getElementNames();
   // Read points
   {
@@ -399,185 +400,92 @@ INSTANTIATE_TRI3D(tREAL16)
 
 /* ********************************************************** */
 /*                                                            */
+/*                       cPlyVertices                         */
+/*                                                            */
+/* ********************************************************** */
+
+cPlyVertices::cPlyVertices()
+    : mPlyOut(new happly::PLYData)
+{
+}
+cPlyVertices::~cPlyVertices()
+{
+    delete mPlyOut;
+}
+
+void cPlyVertices::AddVert(const std::array<double, 3> &aVert, const std::array<double, 3> &aColor)
+{
+    mPlyVerts.push_back(aVert);
+    mPlyColors.push_back(aColor);
+}
+
+void cPlyVertices::AddVert(const cPt3dr &aVert, const cPt3dr &aColor)
+{
+    mPlyVerts.push_back({aVert.x(),aVert.y(),aVert.z()});
+    mPlyColors.push_back({aColor.x(),aColor.y(),aColor.z()});
+}
+
+void cPlyVertices::ToPly(const std::string & aFileName, bool aIsBinary)
+{
+    mPlyOut->addVertexPositions(mPlyVerts); // can be done only once with happly?!
+    mPlyOut->addVertexColors(mPlyColors);
+    mPlyOut->write(aFileName,(aIsBinary?happly::DataFormat::Binary:happly::DataFormat::ASCII));
+    delete mPlyOut; // reset for new ply
+    mPlyOut =new happly::PLYData;
+}
+
+
+// ----------------------------------------------------------------------
+
+cPt3dr getNextColor(double& aCurrHue) {
+    // add golden ratio to maximize hue difference
+    aCurrHue = std::fmod(aCurrHue + 0.61803398874989, 1.);
+
+    double s = 0.85; // saturation
+    double v = 0.95; // value
+
+    // HSV to RGB
+    int i = aCurrHue * 6;
+    double f = aCurrHue * 6 - i;
+    double p = v * (1. - s);
+    double q = v * (1. - f * s);
+    double t = v * (1. - (1. - f) * s);
+
+    switch (i % 6) {
+        case 0: return {v, t, p};
+        case 1: return {q, v, p};
+        case 2: return {p, v, t};
+        case 3: return {p, q, v};
+        case 4: return {t, p, v};
+        default: return {v, p, q};
+    }
+}
+
+
+/* ********************************************************** */
+/*                                                            */
 /*                   cAppli_VisuPoseStr3D                     */
 /*                                                            */
 /* ********************************************************** */
 
-void cAppli_VisuPoseStr3D::WritePly(cComputeMergeMulTieP * & aTPts, const std::vector<cSensorImage *>& aVSens)
+void cAppli_VisuPoseStr3D::AddPointCould(cPlyVertices& aPlyverts, cTLS* aScan, int aTLSCloudDezoom, cPt3dr aScanColor, bool aOnlyEdges)
 {
-    PLYData aPlyOut;
+    if (aTLSCloudDezoom<=0)
+        return;
 
-    //  convert Pts to array
-    std::vector<std::array<double, 3>> aPlyPts;
+    cImGrad<tREAL4> aMask({1,1});
+    if (aOnlyEdges)
+        aMask = Deriche(aScan->GetRasterDistance(),0.1);
 
-    // add 3d points
-    size_t aNum3DPt=0;
-    if (aTPts)
-    {
-        for (auto aAllConfigs : aTPts->Pts())
+    int aStep = 1;
+    for (int i=1;i<aTLSCloudDezoom;++i)
+        aStep *= 2;
+    for (int l = 0 ; l < aScan->PixelDomain().Sz().y(); l+=aStep)
+        for (int c = 0 ; c < aScan->PixelDomain().Sz().x(); c+=aStep)
         {
-            const auto & aConfig = aAllConfigs.first;
-            auto & aVals = aAllConfigs.second;
-
-            size_t aNbIm = aConfig.size();
-            size_t aNbPts = aVals.mVIdPts.empty() ? NbPtsMul(aAllConfigs) : aVals.mVIdPts.size();
-
-
-            for (size_t aKPts=0; aKPts<aNbPts; aKPts++)
-            {
-                const cPt3dr & aP3D = aVals.mVPGround.at(aKPts);
-
-
-                for (size_t aKIm=0; aKIm<aNbIm; aKIm++)
-                {
-                    size_t aKImSorted = aConfig.at(aKIm);
-
-                    const cPt2dr aPIm = aVals.mVPIm.at(aKPts*aNbIm+aKIm);
-                    cSensorImage* aCam = aVSens.at(aKImSorted);
-
-                    if (aCam->IsVisibleOnImFrame(aPIm) && aCam->IsVisible(aP3D))
-                    {
-
-                        double aResidual = Norm2(aPIm - aCam->Ground2Image(aP3D));
-
-                        if (aResidual<mErrProjMax)
-                        {
-                            std::array<double,3> anArray;
-                            for (int aK=0 ; aK<3 ; aK++)
-                                anArray[aK] = aP3D[aK];
-                            aPlyPts.push_back(anArray);
-
-                            aNum3DPt++;
-                        }
-
-                    }
-                }
-            }
+            if ((!aOnlyEdges) || (Norm2(aMask.Grad(cPt2di(c,l)))>0.01))
+                aPlyverts.AddVert(aScan->Image2Ground(cPt2di(c,l)), aScanColor * aScan->Image2Intensity(cPt2di(c,l)));
         }
-    }
-
-    // add camera centers
-    size_t aNumImPlane=0;
-    for (auto aCam : aVSens)
-    {
-        cPt3dr aCenter = aCam->PseudoCenterOfProj();
-
-        std::array<double,3> anArray;
-        for (int aK=0 ; aK<3 ; aK++)
-            anArray[aK] = aCenter[aK];
-        aPlyPts.push_back(anArray);
-
-        aNumImPlane++;
-    }
-
-    // add points in image plane
-    int aSteps = 50;
-    for (auto aSens : aVSens)
-    {
-        cSensorCamPC *  aCamPC = aSens->GetSensorCamPC();
-
-        cPt2di aSz = aSens->Sz();
-        double aFPix = aCamPC->InternalCalib()->F();
-        double aF = CalculateFDepth(aSz,aFPix);
-
-        cPt2dr aImStepSz(aSz[0]/aSteps,aSz[1]/aSteps);
-
-        for (int aS=0; aS<=aSteps; aS++)
-        {
-            std::vector<cPt3dr> aImVPts;
-            double aDX = aImStepSz[0]*aS-1;
-            double aDY = aImStepSz[1]*aS-1;
-
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(0,aDY,aF) ));
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(aDX,0,aF) ));
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(aSz[0],aDY,aF) ));
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(aDX,aSz[1],aF) ));
-
-
-            for (auto aP : aImVPts)
-            {
-                std::array<double,3> anArray;
-                for (int aK=0 ; aK<3 ; aK++)
-                    anArray[aK] = aP[aK];
-                aPlyPts.push_back(anArray);
-
-                aNumImPlane++;
-            }
-        }
-    }
-
-    // add points on the frustum
-    for (auto aSens : aVSens)
-    {
-        cSensorCamPC *  aCamPC = aSens->GetSensorCamPC();
-
-        cPt2di aSz = aSens->Sz();
-        double aFPix = aCamPC->InternalCalib()->F();
-        double aF = CalculateFDepth(aSz,aFPix);
-
-        double aFStepSz = aF/aSteps;
-
-
-        for (int aS=0; aS<=aSteps; aS++)
-        {
-            std::vector<cPt3dr> aImVPts;
-            double aDepth = aFStepSz*aS;
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(0,0,aDepth) ));
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(0,aSz[1],aDepth) ));
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(aSz[0],0,aDepth) ));
-            aImVPts.push_back(aSens->ImageAndDepth2Ground( cPt3dr(aSz[0],aSz[1],aDepth) ));
-
-
-            for (auto aP : aImVPts)
-            {
-                std::array<double,3> anArray;
-                for (int aK=0 ; aK<3 ; aK++)
-                    anArray[aK] = aP[aK];
-                aPlyPts.push_back(anArray);
-            }
-        }
-    }
-
-    aPlyOut.addVertexPositions(aPlyPts);
-
-    // assign colors
-    std::vector<std::array<double, 3>> colors;
-    for (size_t aK=0; aK<aPlyPts.size(); aK++)
-    {
-        std::array<double,3> anArray;
-        if (aK<aNum3DPt)
-        {
-            // todo: add colors from images
-            for (int aI=0 ; aI<3 ; aI++)
-                anArray[aI] = 1.0;
-        }
-        else if (aK<(aNum3DPt+aNumImPlane))
-        {
-            anArray[0] = 1.0;
-            anArray[1] = 0;
-            anArray[2] = 0;
-        }
-        else
-        {
-            anArray[0] = 0;
-            anArray[1] = 1.0;
-            anArray[2] = 0;
-        }
-        colors.push_back(anArray);
-
-    }
-    aPlyOut.addVertexColors(colors);
-
-    // write ply
-    aPlyOut.write(mOutfile,(mBinary?happly::DataFormat::Binary:happly::DataFormat::ASCII));
-}
-
-double cAppli_VisuPoseStr3D::CalculateFDepth(const cPt2di& aSz, const double& aF)
-{
-    double aDiag = std::sqrt(std::pow(aSz[0],2)+std::pow(aSz[1],2));
-    double aRatioDiagF = aDiag/aF ;
-
-    return aRatioDiagF*mCamScale;
 }
 
 };

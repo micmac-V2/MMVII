@@ -38,6 +38,20 @@ else()
 	set(CMAKE_CONFIGURATION_TYPES "Release;RelWithDebInfo;Debug" CACHE STRING "" FORCE)
 endif()
 
+#######################################################
+##        COMPLETION
+#######################################################
+
+#option(USE_READLINE "Complétion par Tab avec GNU Readline (licence GPL)" OFF)
+
+#if(USE_READLINE)
+#    find_path(READLINE_INCLUDE_DIR readline/readline.h REQUIRED)
+#    find_library(READLINE_LIB readline REQUIRED)
+#
+#    add_compile_definitions(HAVE_READLINE)
+#    include_directories(${READLINE_INCLUDE_DIR})
+#    link_libraries(${READLINE_LIB})
+#endif()
 
 #######################################################
 ##        MMV1 link
@@ -104,6 +118,24 @@ if(CCACHE_FOUND)
   set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE ccache)
 endif(CCACHE_FOUND)
 
+# try faster linkers (lld, gold) if available
+if (UNIX AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    include(CheckLinkerFlag)
+
+    check_linker_flag(CXX "-fuse-ld=lld"  HAS_LLD)
+    check_linker_flag(CXX "-fuse-ld=gold" HAS_GOLD)
+
+    if (HAS_LLD)
+        message(STATUS "Using lld linker")
+        add_link_options(-fuse-ld=lld)
+    elseif(HAS_GOLD)
+        message(STATUS "Using gold linker")
+        add_link_options(-fuse-ld=gold)
+    else()
+        message(STATUS "Using default linker")
+    endif()
+endif()
+
 # compilers specific options : warnings, MSVC specific defines
 set(gcc_like_cxx "$<COMPILE_LANG_AND_ID:CXX,ARMClang,AppleClang,Clang,GNU,LCC>")
 set(msvc_cxx "$<COMPILE_LANG_AND_ID:CXX,MSVC>")
@@ -112,9 +144,10 @@ set(gnu_cxx  "$<COMPILE_LANG_AND_ID:CXX,GNU>")
 add_library(MMVII_compiler_flags INTERFACE)
 target_compile_options(MMVII_compiler_flags INTERFACE
     "$<${gcc_like_cxx}:$<BUILD_INTERFACE:-Wall;-Werror>>"
+    "$<$<AND:${gnu_cxx},$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,14>>:$<BUILD_INTERFACE:-Wno-array-bounds>>"
     "$<${msvc_cxx}:$<BUILD_INTERFACE:/W3;/D_USE_MATH_DEFINES;/D_HAS_STD_BYTE=0;/wd4244;/wd4267;/wd4305;/wd4661;/D_CRT_SECURE_NO_WARNINGS>>"
     "$<$<CONFIG:Debug>:$<$<CXX_COMPILER_ID:MSVC>:/bigobj>>"
-    "$<$<CONFIG:RelWithDebInfo>:$<$<CXX_COMPILER_ID:MSVC>:/bigobj>>"
+    $<$<AND:$<CONFIG:RelWithDebInfo>,$<CXX_COMPILER_ID:MSVC>>:/bigobj /Zi /Zo>
 )
 
 # we really want -O3 instead of -O2 when available (GNU, Clang) in RelWithDebInfo mode
@@ -157,24 +190,30 @@ file(GLOB mmv2_headers "${mmv2_include_dir}/*.h" "${mmv2_include_dir}/*/*.h" "${
 #######################################################
 ##        libP2007 buid (MMVII library)
 #######################################################
-add_library(P2007 "${mmv2_libsrcs}" "${mmv2_headers}")
-target_include_directories(P2007 PRIVATE "${mmv2_include_dir};${mmv1_include_dir};${EIGEN3_INCLUDE_PATH};${PROJ_INCLUDE_DIRS};${GDAL_INCLUDE_DIRS}")
-target_link_libraries(P2007 PRIVATE MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES})
+add_library(P2007_object OBJECT "${mmv2_libsrcs}" "${mmv2_headers}")
 
-target_link_libraries(P2007 PRIVATE E57Format)
-add_dependencies(P2007 E57Format)
+target_include_directories(P2007_object PUBLIC "${mmv2_include_dir};${mmv1_include_dir};${EIGEN3_INCLUDE_PATH};${PROJ_INCLUDE_DIRS};${GDAL_INCLUDE_DIRS}")
+target_link_libraries(P2007_object PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES})
+
+target_link_libraries(P2007_object PUBLIC E57Format)
+add_dependencies(P2007_object E57Format)
+
+# Optional archive target: built only if explicitly requested
+add_library(P2007 STATIC EXCLUDE_FROM_ALL $<TARGET_OBJECTS:P2007_object>)
+target_link_libraries(P2007 PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} E57Format)
 
 # Force parallel compilation with MSVC
 if(MSVC)
- target_compile_options(P2007 PRIVATE "/MP")
+    target_compile_options(P2007_object PUBLIC "/MP")
 endif()
 
 if (MMVII_KEEP_LIBRARY_MMV1)
-  target_compile_definitions(P2007 PUBLIC MMVII_KEEP_LIBRARY_MMV1=true MMVII_KEEP_MMV1_IMAGE)
+    target_compile_definitions(P2007_object PUBLIC MMVII_KEEP_LIBRARY_MMV1=true MMVII_KEEP_MMV1_IMAGE)
+    target_compile_definitions(P2007 PUBLIC MMVII_KEEP_LIBRARY_MMV1=true MMVII_KEEP_MMV1_IMAGE)
 else()
-  target_compile_definitions(P2007 PUBLIC MMVII_KEEP_LIBRARY_MMV1=false)
+    target_compile_definitions(P2007_object PUBLIC MMVII_KEEP_LIBRARY_MMV1=false)
+    target_compile_definitions(P2007 PUBLIC MMVII_KEEP_LIBRARY_MMV1=false)
 endif()
-
 
 #######################################################
 ##        MMVII build (executable)
@@ -190,8 +229,12 @@ if(MMVII_KEEP_LIBRARY_MMV1)
   endif()
 endif()
 
+target_link_options(MMVII PRIVATE
+  $<$<CONFIG:RelWithDebInfo>:$<$<CXX_COMPILER_ID:MSVC>:/DEBUG>>
+)
+
 target_include_directories(MMVII PRIVATE "${MMVII_SOURCE_DIR}/include"  )
-target_link_libraries(MMVII PRIVATE MMVII_compiler_flags Threads::Threads P2007 ${mmv1_libs} ${mmv2_extlibs})
+target_link_libraries(MMVII PRIVATE MMVII_compiler_flags Threads::Threads P2007_object ${mmv1_libs} ${mmv2_extlibs})
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION  VERSION_LESS "9.1")
   target_link_libraries(MMVII PRIVATE -lstdc++fs)
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION  VERSION_LESS "9.0")
@@ -200,7 +243,8 @@ endif()
 
 if(OpenMP_CXX_FOUND)
     target_link_libraries(MMVII PRIVATE OpenMP::OpenMP_CXX)
-    target_link_libraries(P2007 PRIVATE OpenMP::OpenMP_CXX)
+    target_link_libraries(P2007_object PUBLIC OpenMP::OpenMP_CXX)
+	target_link_libraries(P2007 PUBLIC OpenMP::OpenMP_CXX)
 endif()
 
 #######################################################
@@ -260,7 +304,16 @@ add_custom_target(full
   COMMAND ${make_parallel_prefix} ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG>
   COMMAND ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/MMVII GenCodeSymDer
   COMMAND ${make_parallel_prefix} ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG>
-  VERBATIM USES_TERMINAL)
+  VERBATIM USES_TERMINAL
+)
+
+## full_P2007 : full + build libP2007.a
+add_custom_target(full_P2007
+  COMMAND ${make_parallel_prefix} ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG> --target full
+  COMMAND ${make_parallel_prefix} ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG> --target P2007
+  VERBATIM USES_TERMINAL
+)
+
 
 ## rebuild : distclean + full
 add_custom_target(rebuild
@@ -268,5 +321,22 @@ add_custom_target(rebuild
   COMMAND ${make_parallel_prefix} ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG>
   COMMAND ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/MMVII GenCodeSymDer
   COMMAND ${make_parallel_prefix} ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG>
-  VERBATIM USES_TERMINAL)
+  VERBATIM USES_TERMINAL
+)
+
+## HelpByCmd : help of the commands, .md -> .tex (pandoc) -> .pdf (pdflatex). Unix only for now.
+## Every build of MMVII tries to update it (target HelpByCmd_opt, never an error) ; the PDF are not versioned.
+## Without pdflatex nothing is done, without pandoc only the .tex -> .pdf step is.
+if(UNIX)
+  find_program(HELP_PDFLATEX pdflatex)
+  find_program(HELP_PANDOC pandoc)
+  if(NOT HELP_PDFLATEX)
+    message(WARNING "pdflatex not found : the help PDF of the commands (MMVII-RessourceDir/HelpByCmd) will not be generated")
+  elseif(NOT HELP_PANDOC)
+    message(WARNING "pandoc not found : the .tex of the help of the commands will not be regenerated from the .md")
+  endif()
+  add_subdirectory(MMVII-RessourceDir/HelpByCmd)
+  add_dependencies(MMVII HelpByCmd_opt)
+endif()
+
 

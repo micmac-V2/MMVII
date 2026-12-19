@@ -1,6 +1,6 @@
 #include "MMVII_PCSens.h"
 #include "MMVII_Interpolators.h"
-#include "MMVII_StaticLidar.h"
+#include "MMVII_TLS.h"
 
 /**
    \file PerturbRandOrient.cpp
@@ -28,12 +28,10 @@ class cAppli_PerturbRandomOri : public cMMVII_Appli
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
 
-        std::vector<std::string>  Samples() const override;
+        std::vector<cOneHelpSampleCmp>  Samples() const override;
 
         void TestPly();
      private :
-        bool AcceptEmptySet(int aK) const override {return ((aK==0)&&(mSpecIm==MMVII_NONE));}
-
         cPhotogrammetricProject    mPhProj;
         std::string                mSpecIm;
         tREAL8                     mRandOri;
@@ -43,8 +41,6 @@ class cAppli_PerturbRandomOri : public cMMVII_Appli
         cTriangulation3D<tREAL4> * mTri;
         std::vector<cSensorImage *> mVSI;
         std::vector<tIm>            mVIm;
-        std::string                 mPatTSL; // perturb ori for static lidar too
-
 };
 
 cAppli_PerturbRandomOri::cAppli_PerturbRandomOri(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
@@ -72,7 +68,6 @@ cCollecSpecArg2007 & cAppli_PerturbRandomOri::ArgOpt(cCollecSpecArg2007 & anArgO
             << AOpt2007(mRandC  ,"RandC"  ,"Random perturbation on center")
             << AOpt2007(mTransl  ,"Transl"  ,"Global translation")
             << AOpt2007(mPlyTest  ,"PlyTest"  ,"Test ply (temporary)")
-            << AOpt2007(mPatTSL  ,"PatTSL"  ,"Pattern of static lidar to be perturbated (without \"Ori-Scan-\")")
     ;
 }
 
@@ -141,20 +136,9 @@ int cAppli_PerturbRandomOri::Exe()
 
     for (const auto & aNameIm : VectMainSet(0))
     {
-        cSensorImage* aSI = mPhProj.ReadSensor(aNameIm,true,false);
+        cSensorImage* aSI = mPhProj.ReadSensor(aNameIm,true,SVP::No);
         mVSI.push_back(aSI);
     }
-
-    if (IsInit(&mPatTSL))
-    {
-        auto aVScanNames = mPhProj.GetStaticLidarNames(mPatTSL);
-        for (const auto & aNameScan : aVScanNames)
-        {
-            cSensorImage* aSI = mPhProj.ReadStaticLidar(aNameScan,true,false);
-            mVSI.push_back(aSI);
-        }
-    }
-
 
     TestPly();
 
@@ -175,10 +159,31 @@ int cAppli_PerturbRandomOri::Exe()
             cSensorCamPC * aCamPC = aSI->UserGetSensorCamPC();
             aCamPC->SetCenter(aCamPC->Center() + mTransl);
         }
+    }
 
-        
+    // Make sure all scans from the same TLS stations have the exact same pose
+    std::map<std::string, tPoseR> aMapPosePerTLSStation;
+    for (auto aSI : mVSI)
+    {
+        cSensorCamPC * aCamPC = aSI->UserGetSensorCamPC();
+        cTLS* aPtrScan = dynamic_cast<cTLS*>(aCamPC);
+        if (aPtrScan)
+        {
+            if (aMapPosePerTLSStation.count(aPtrScan->StationName()))
+            {
+                aPtrScan->SetPose(aMapPosePerTLSStation.at(aPtrScan->StationName()));
+            } else {
+                aMapPosePerTLSStation[aPtrScan->StationName()] = aPtrScan->Pose();
+            }
+        }
+    }
+
+    // save poses
+    for (auto aSI : mVSI)
+    {
         mPhProj.SaveSensor(*aSI);
     }
+
     TestPly();
 
     delete mTri;
@@ -186,9 +191,9 @@ int cAppli_PerturbRandomOri::Exe()
 }
 
 
-std::vector<std::string>  cAppli_PerturbRandomOri::Samples() const
+std::vector<cOneHelpSampleCmp>  cAppli_PerturbRandomOri::Samples() const
 {
-   return {"NO SAMPLES FOR NOW"};
+   return {};
 }
 
 

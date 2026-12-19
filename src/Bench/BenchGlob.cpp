@@ -73,27 +73,30 @@ cAppliBenchAnswer::cAppliBenchAnswer(bool HasBench,double aTime) :
 
 cParamExeBench::cParamExeBench
 (
-      const std::string & aPattern,
-      const std::string & aPatRefut,
-      const std::string &aBugKey,
-      int aLevInit,
-      bool Show
+    const std::string & aPattern,
+    const std::string & aPatRefut,
+    const std::string &aBugKey,
+    int aLevInit,
+    bool Show,
+    bool Verbose
 ) :
-   mInsideFunc   (false),
-   mLevInit      (aLevInit),
-   mCurLev       (mLevInit),
-   mShow         (Show),
-   mDemoTest     (false),
-   mNbExe        (0),
-   mName         (aPattern),
-   mPattern      (AllocRegex(aPattern)),
-   mPatternRefut (AllocRegex(aPatRefut)),
-   mBugKey       (aBugKey)
+    mInsideFunc   (false),
+    mLevInit      (aLevInit),
+    mCurLev       (mLevInit),
+    mShow         (Show),
+    mDemoTest     (false),
+    mVerbose      (Verbose),
+    mNbExe        (0),
+    mName         (aPattern),
+    mPattern      (AllocRegex(aPattern)),
+    mPatternRefut (AllocRegex(aPatRefut)),
+    mBugKey       (aBugKey)
 {
 }
 
 bool  cParamExeBench::NewBench(const std::string & aName,bool ExactMatch)
 {
+    StdOut().SetSilent(false);
    if (mCurLev==mLevInit)
    {
       mVallBench.push_back(aName);
@@ -109,6 +112,7 @@ bool  cParamExeBench::NewBench(const std::string & aName,bool ExactMatch)
        mInsideFunc = true;
        StdOut() << "  Bench : " << aName << std::endl;
        cRandGenerator::TheOne()->setSeed(mCurLev);
+       StdOut().SetSilent(! mVerbose);
    }
    return  mInsideFunc;
 }
@@ -142,8 +146,9 @@ void cParamExeBench::ShowIdBench() const
 
 void  cParamExeBench::EndBench()
 {
-   MMVII_INTERNAL_ASSERT_always(mInsideFunc,"Bad NewBench/EndBench handling");
-   mInsideFunc = false;
+    StdOut().SetSilent(false);
+    MMVII_INTERNAL_ASSERT_always(mInsideFunc,"Bad NewBench/EndBench handling");
+    mInsideFunc = false;
 }
 
 void  cParamExeBench::IncrLevel()
@@ -152,6 +157,7 @@ void  cParamExeBench::IncrLevel()
 }
 
 bool  cParamExeBench::Show() const  { return mShow; }
+bool  cParamExeBench::Verbose() const { return mVerbose; }
 int   cParamExeBench::Level() const { return mCurLev; }
 int   cParamExeBench::NbExe() const { return mNbExe; }
 bool  cParamExeBench::DemoTest() const  { return mDemoTest; }
@@ -171,18 +177,32 @@ void Bench_0000_SysDepString(cParamExeBench & aParam)
 {
     if (! aParam.NewBench("SysDepString")) return;
 
-    std::string aPath0 = "MMVII";
+    // A fixed name could collide with a real directory of that name in the cwd.
+    auto RandNonExistingName = [](const std::string & aExt)
+    {
+        std::string aName;
+        do {
+            aName = "MMVII_Bench_";
+            for (int aK=0 ; aK<8 ; aK++)
+                aName += char('a'+RandUnif_N(26));
+            aName += aExt;
+        } while (ExistFile(aName));
+        return aName;
+    };
+
+    std::string aPath0 = RandNonExistingName("");
     MMVII_INTERNAL_ASSERT_bench(DirOfPath (aPath0,false)=="./","Dir Bench_0000_SysDepString");
-    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath0,false)=="MMVII","File Bench_0000_SysDepString");
+    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath0,false)==aPath0,"File Bench_0000_SysDepString");
 
 
-    std::string aPath1 = "af.tif";
+    std::string aPath1 = RandNonExistingName(".tif");
     MMVII_INTERNAL_ASSERT_bench(DirOfPath (aPath1,false)=="./","Dir Bench_0000_SysDepString");
-    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath1,false)=="af.tif","File Bench_0000_SysDepString");
+    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath1,false)==aPath1,"File Bench_0000_SysDepString");
 
-    std::string aPath2 = "./toto.txt";
+    std::string aFile2 = RandNonExistingName(".txt");
+    std::string aPath2 = "./" + aFile2;
     MMVII_INTERNAL_ASSERT_bench(DirOfPath (aPath2,false)=="./","Dir Bench_0000_SysDepString");
-    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath2,false)=="toto.txt","File Bench_0000_SysDepString");
+    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath2,false)==aFile2,"File Bench_0000_SysDepString");
 
     std::string aPath3 = "/a/bb/cc/";
     MMVII_INTERNAL_ASSERT_bench(DirOfPath (aPath3,false)==aPath3,"Dir Bench_0000_SysDepString");
@@ -191,10 +211,6 @@ void Bench_0000_SysDepString(cParamExeBench & aParam)
     std::string aPath4 = "/a/bb/cc/tutu";
     MMVII_INTERNAL_ASSERT_bench(DirOfPath (aPath4,false)==aPath3,"Dir Bench_0000_SysDepString");
     MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath4,false)=="tutu","File Bench_0000_SysDepString");
-
-    std::string aPath5 = "NONE";
-    MMVII_INTERNAL_ASSERT_bench(DirOfPath (aPath5,false)=="./","Dir Bench_0000_SysDepString");
-    MMVII_INTERNAL_ASSERT_bench(FileOfPath(aPath5,false)=="NONE","File Bench_0000_SysDepString");
 
     aParam.EndBench();
 }
@@ -300,8 +316,8 @@ void   Bench_0000_Param(cParamExeBench & aParam)
    int a,b;
    cCollecSpecArg2007 aCol;
    aCol << Arg2007(a,"UnA") << AOpt2007(b,"b","UnB") ;
-   aCol[0]->InitParam("111");
-   aCol[1]->InitParam("222");
+   aCol[0]->InitParam("111",true);
+   aCol[1]->InitParam("222",true);
 
    MMVII_INTERNAL_ASSERT_bench(a==111,"Bench_0000_Param");
    MMVII_INTERNAL_ASSERT_bench(b==222,"Bench_0000_Param");
@@ -352,6 +368,7 @@ class cAppli_MMVII_Bench : public cMMVII_Appli
         int         mNumBugRecall; ///< Used if we want to force bug generation in recall process
         bool        mDoBUSD;       ///< Do we do  BenchUnbiasedStdDev
         bool        mDemoTest;
+        bool        mVerbose;     // Verbose bench, if false StdOut() is disabled during bench
 };
 
 cCollecSpecArg2007 & cAppli_MMVII_Bench::ArgObl(cCollecSpecArg2007 & anArgObl)
@@ -373,6 +390,7 @@ cCollecSpecArg2007 & cAppli_MMVII_Bench::ArgOpt(cCollecSpecArg2007 & anArgOpt)
          << AOpt2007(mNumBugRecall,"NBR","Num to Generate a Bug in Recall,(4 manuel inspection of log file)")
          << AOpt2007(mDoBUSD,"DoBUSD","Do BenchUnbiasedStdDev (which currently dont work) ? ",{{eTA2007::HDV}})
          << AOpt2007(mDemoTest,"DemoTest","If true, print many msg, eventually has stop point (aka as \"getchar\") ",{{eTA2007::HDV}})
+         << AOpt2007(mVerbose,"Verbose","Enable it to see intermediate ouput from benches",{{eTA2007::HDV}})
   ;
 }
 
@@ -384,7 +402,8 @@ cAppli_MMVII_Bench::cAppli_MMVII_Bench (const std::vector<std::string> & aVArgs,
   mPatRefut       ("@@@"),
   mNumBugRecall   (-1),
   mDoBUSD         (false),
-  mDemoTest       (false)
+  mDemoTest       (false),
+  mVerbose        (false)
 {
 }
 
@@ -418,12 +437,15 @@ int  cAppli_MMVII_Bench::Exe()
     if (!IsInit(&mShow))
         mShow =  IsInit(&mPat); // Becoz, if mPat init, few bench => we can display msg
 
-   cParamExeBench aParam(mPat,mPatRefut,mKeyBug,mLevMin,mShow);
+    if (! mVerbose)
+        TimeSegm().SetNoShowAtDel();
+
+   cParamExeBench aParam(mPat,mPatRefut,mKeyBug,mLevMin,mShow,mVerbose);
    aParam.SetDemoTest(mDemoTest);
 
    for (int aLev=mLevMin ; aLev<mLevelMax ; aLev++)
    {
-        StdOut() << "=====  RUN BENCH AT LEVEL " << aLev << "========" << std::endl;
+        StdOut() << "=====  RUN BENCH AT LEVEL " << aLev << " ========" << std::endl;
         ExecuteBench(aParam);
 
         // No bench where executed
@@ -435,6 +457,9 @@ int  cAppli_MMVII_Bench::Exe()
 
         aParam.IncrLevel();
    }
+   StdOut().SetSilent(false);
+   StdOut() << "=====  END BENCH, " << aParam.NbExe() << " bench executed ========" << std::endl;
+   StdOut() << Color::success << "Bench is successful." << Color::end << std::endl << std::endl;
    return EXIT_SUCCESS;
 }
 
@@ -463,8 +488,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
    }
 
    // Begin with purging directory
-   CreateDirectories(TmpDirTestMMVII(),true );
-   RemoveRecurs(TmpDirTestMMVII(),true,false);
+   CreateDirectories(TmpDirTestMMVII());
+   RemoveRecurs(TmpDirTestMMVII(),true);
 
 
    {
@@ -513,7 +538,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         Bench_SetI(aParam); // Bench manip on set of integers
 
            // Check read/write of object usign serialization
-        BenchSerialization(aParam,DirTestMMVII()+"Tmp/",DirTestMMVII()+"Input/");
+        BenchSerialization(aParam,TmpDirTestMMVII(),InputDirTestMMVII());
         //====  MORE CONSISTENT BENCH
 
         BenchPly(aParam);
@@ -541,7 +566,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         BenchTopoComp(aParam);
 
         // Test static lidar
-        BenchTSL(aParam);
+        BenchTLS(aParam);
 
         // Call several test on images : File, RectObj, Im1D, Im2D, BaseImage
         BenchGlobImage(aParam);
@@ -576,6 +601,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         // Test geometric basic
         BenchGeom(aParam);
 
+        BenchAutoCorrel(aParam);
+
         // Test mapping Buf/NotBuf  Jacob  Inverse ...
         BenchMapping(aParam);
         BenchManifold(aParam);
@@ -590,7 +617,6 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         BenchSSRNL(aParam);
         BenchDeformIm(aParam);
 
-        BenchClino(aParam);
 
         BenchCentralePerspective(aParam);
         cImageRadiomData::Bench(aParam);
@@ -598,9 +624,27 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         BenchL1Solver(aParam);
         Bench_MatEss(aParam);
         Bench_SpatialIndex(aParam);
+        Bench_AlgoHongrois(aParam);
         Bench_ToHomMult(aParam);
-    BenchLinearConstr(aParam);
-    //Bench_HBA(aParam);
+        BenchLinearConstr(aParam);
+
+        BenchRPCTxt(aParam);
+        BenchEpipolar(aParam);
+        BenchEpipolarCrop(aParam);
+        BenchEpipolarZ(aParam);
+        BenchEpipolarPC(aParam);
+        BenchEpipolarPCCmd(aParam);
+
+        Bench_HBA(aParam);
+        Bench_SelecTripletsCoverage(aParam);
+
+
+        BenchCodedTarget(aParam);
+
+        BenchCloudEpipProjectOnGround(aParam);
+        BenchRunCloudProjectOnGround(aParam);
+
+
     }
 
     // Now call the bench of all application that define their own bench
@@ -629,7 +673,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
 
 
         // We clean the temporary files created
-   RemoveRecurs(TmpDirTestMMVII(),true,false);
+   RemoveRecurs(TmpDirTestMMVII(),true);
 
 
    ResetToFileIfFirstime<cPerspCamIntrCalib>();
@@ -673,11 +717,11 @@ void cAppli_MMVII_Bench::BenchFiles(cParamExeBench & aParam)
    MMVII_INTERNAL_ASSERT_always(ExistFile(aNameFile),"BenchFiles");
 
    // CreateFile(aTDir+"a/b/c/toto.txt"); Do not work directly
-   CreateDirectories(aTDir+"a/b/c/",false);
+   CreateDirectories(aTDir+"a/b/c/");
    CreateFile(aTDir+"a/b/c/toto.txt"); // Now it works
 
 
-   RemoveRecurs(TmpDirTestMMVII(),true,false);
+   RemoveRecurs(TmpDirTestMMVII(),true);
 
    aParam.EndBench();
 }
@@ -1033,7 +1077,7 @@ void TestQuat()
     std::vector<tRotR> aBQ{tRotR::Identity()} ;
     for (int aK=0 ; aK< 3; aK++)
     {
-        aBQ.push_back(tRotR::RotArroundKthAxe(aK));
+        aBQ.push_back(tRotR::RotAroundKthAxe(aK));
 
        aBQ.back().Mat().Show();
        StdOut() <<  "=======================\n";

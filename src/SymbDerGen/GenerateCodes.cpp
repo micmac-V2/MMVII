@@ -47,8 +47,6 @@ namespace MMVII
   /****************************************************/
 
 
-extern const std::vector<cPt3di>  TheVectDegree;
-
 std::vector<cDescOneFuncDist>   DescDist(const cPt3di & aDeg,bool isFraserMode)
 {
    cMMVIIUnivDist  aDist(aDeg.x(),aDeg.y(),aDeg.z(),false,isFraserMode);
@@ -102,8 +100,8 @@ std::string NameEqColinearityCamPPC(eProjPC  aType,const cPt3di & aDeg,bool With
         case eProjPC::eStenope        :   return Tpl_NameEqColinearityCamPPC<cProjStenope>       (aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
         case eProjPC::eFE_EquiDist    :   return Tpl_NameEqColinearityCamPPC<cProjFE_EquiDist>   (aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
         case eProjPC::eFE_EquiSolid   :   return Tpl_NameEqColinearityCamPPC<cProjFE_EquiSolid>  (aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
-        case eProjPC::eStereroGraphik :   return Tpl_NameEqColinearityCamPPC<cProjStereroGraphik>(aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
-        case eProjPC::eOrthoGraphik   :   return Tpl_NameEqColinearityCamPPC<cProjOrthoGraphic>  (aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
+        case eProjPC::eStereoGraphic :   return Tpl_NameEqColinearityCamPPC<cProjStereoGraphic>(aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
+        case eProjPC::eOrthoGraphic   :   return Tpl_NameEqColinearityCamPPC<cProjOrthoGraphic>  (aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
         case eProjPC::eEquiRect       :   return Tpl_NameEqColinearityCamPPC<cProj_EquiRect>     (aType,aDeg,WithDerive,isFraserMode,aTypeEqCol);
 
         default :;
@@ -141,19 +139,7 @@ cCalculator<double> *  StdAllocCalc(const std::string & aName,int aSzBuf,bool SV
 
 
      //=============   Photogrammetry ============
-
-void TestResDegree(cCalculator<double> * aCalc,const cPt3di & aDeg,const std::string & aFonc)
-{
-     if (aCalc==nullptr)
-     {
-         StdOut() << " *  Generated Degree Are " <<   TheVectDegree << std::endl;
-         MMVII_UserError
-         (
-              eTyUEr::eBadDegreeDist,
-              "Required degree " + ToStr(aDeg) + " for distorsion  in "+aFonc+" has not been generated"
-         );
-     }
-}
+void TestResDegree(cCalculator<double> * aCalc,const cPt3di & aDeg,const std::string & aFonc);
 
      //   PUSHB
 NS_SymbolicDerivative::cCalculator<double> * EqColinearityCamGen(int  aDeg,bool WithDerive,int aSzBuf,bool ReUse)
@@ -180,7 +166,7 @@ NS_SymbolicDerivative::cCalculator<double> * RPC_Proj(bool WithDerive,int aSzBuf
 cCalculator<double> * EqDist(const cPt3di & aDeg,bool WithDerive,int aSzBuf,bool isFraserMode)
 {
     cCalculator<double> * aRes =  StdAllocCalc(NameEqDist(aDeg,WithDerive,false,isFraserMode),aSzBuf,true);
-    TestResDegree(aRes,aDeg,"EqDist");
+    TestResDegree(aRes,aDeg,"Equation of Distorsion");
     return aRes;
 }
 cCalculator<double> * EqBaseFuncDist(const cPt3di & aDeg,int aSzBuf,bool isFraserMode)
@@ -206,7 +192,7 @@ cCalculator<double> * EqColinearityCamPPC(eProjPC  aType,const cPt3di & aDeg,boo
         //  true->  SVP
     cCalculator<double> * aRes = StdAllocCalc(NameEqColinearityCamPPC(aType,aDeg,WithDerive,isFraserMode,aTypeEqCol),aSzBuf,true,ReUse);
 
-    TestResDegree(aRes,aDeg,"EqColinearityCamPPC");
+    TestResDegree(aRes,aDeg,"Equation of Colinearity in Central Proj");
 
      return aRes;
 }
@@ -399,91 +385,91 @@ cCalculator<double> * EqBundleElem_CamN(eModResBund aMode,bool WithDerive,int aS
 
 // cFormulaBundleElem_Cam1
 // topo subframe with dist parameter
-template <class Type> cCalculator<Type> * TplEqTopoSubFrame(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoSubFrame(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cTopoSubFrame(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cTopoSubFrame(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoSubFrame(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoSubFrame(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoSubFrame<double>(WithDerive,aSzBuf);
+    return TplEqTopoSubFrame<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo az
-template <class Type> cCalculator<Type> * TplEqTopoAz(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoHz(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoHz(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoHz(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoHz(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoHz(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoAz<double>(WithDerive,aSzBuf);
+    return TplEqTopoHz<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo zen
-template <class Type> cCalculator<Type> * TplEqTopoZen(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoZen(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoZen(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoZen(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoZen(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoZen(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoZen<double>(WithDerive,aSzBuf);
+    return TplEqTopoZen<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo dist
-template <class Type> cCalculator<Type> * TplEqTopoDist(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoDist(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoDist(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoDist(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoDist(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoDist(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoDist<double>(WithDerive,aSzBuf);
+    return TplEqTopoDist<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo dX
-template <class Type> cCalculator<Type> * TplEqTopoDX(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoDX(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoDX(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoDX(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoDX(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoDX(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoDX<double>(WithDerive,aSzBuf);
+    return TplEqTopoDX<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo dY
-template <class Type> cCalculator<Type> * TplEqTopoDY(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoDY(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoDY(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoDY(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoDY(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoDY(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoDY<double>(WithDerive,aSzBuf);
+    return TplEqTopoDY<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo dZ
-template <class Type> cCalculator<Type> * TplEqTopoDZ(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoDZ(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoDZ(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoDZ(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoDZ(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoDZ(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoDZ<double>(WithDerive,aSzBuf);
+    return TplEqTopoDZ<double>(WithDerive,aSzBuf,ReUse);
 }
 
 // topo dH
-template <class Type> cCalculator<Type> * TplEqTopoDH(bool WithDerive,int aSzBuf)
+template <class Type> cCalculator<Type> * TplEqTopoDH(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cFormulaTopoDH(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cFormulaTopoDH(),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqTopoDH(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqTopoDH(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return TplEqTopoDH<double>(WithDerive,aSzBuf);
+    return TplEqTopoDH<double>(WithDerive,aSzBuf,ReUse);
 }
 
 
@@ -496,24 +482,39 @@ cCalculator<double> * EqSumSquare(int aNb,bool WithDerive,int aSzBuf,bool ReUse)
 
   // Projection image lidar
 
-cCalculator<double> * EqEqLidarImPonct(bool WithDerive,int aSzBuf, bool aScanPoseUk)
+cCalculator<double> * EqEqLidarImPonct(bool WithDerive,int aSzBuf, bool aScanPoseUk,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cEqLidarImPonct(aScanPoseUk),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cEqLidarImPonct(aScanPoseUk),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqEqLidarImCensus(bool WithDerive,int aSzBuf, bool aScanPoseUk)
+cCalculator<double> * EqEqLidarImCensus(bool WithDerive,int aSzBuf, bool aScanPoseUk,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cEqLidarImCensus(aScanPoseUk),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cEqLidarImCensus(aScanPoseUk),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqEqLidarImCorrel(bool WithDerive,int aSzBuf, bool aScanPoseUk)
+cCalculator<double> * EqEqLidarImCorrel(bool WithDerive,int aSzBuf, bool aScanPoseUk,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cEqLidarImCorrel(aScanPoseUk),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cEqLidarImCorrel(aScanPoseUk),WithDerive),aSzBuf,false,ReUse);
 }
 
-cCalculator<double> * EqEqLidarLidar(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqEqLidarLidar(bool WithDerive,int aSzBuf,bool ReUse)
 {
-    return StdAllocCalc(NameFormula(cEqLidarLidar(),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cEqLidarLidar(),WithDerive),aSzBuf,false,ReUse);
+}
+
+cCalculator<double> * EqEqTLS_PhotoTieP(bool WithDerive,int aSzBuf,bool ReUse)
+{
+    return StdAllocCalc(NameFormula(cEqTLS_PhotoTieP(),WithDerive),aSzBuf,false,ReUse);
+}
+
+cCalculator<double> * EqTLS_GCP(bool WithDerive,int aSzBuf,bool ReUse)
+{
+    return StdAllocCalc(NameFormula(cEqTLS_GCP(false),WithDerive),aSzBuf,false,ReUse);
+}
+
+cCalculator<double> * EqTLS_GCPD(bool WithDerive,int aSzBuf,bool ReUse)
+{
+    return StdAllocCalc(NameFormula(cEqTLS_GCP(true),WithDerive),aSzBuf,false,ReUse);
 }
 
 
@@ -658,7 +659,7 @@ void BenchProjToDirBundle(cParamExeBench & aParam)
 
    OneBenchProjToDirBundle<cProjStenope> (aParam);
    OneBenchProjToDirBundle<cProjFE_EquiDist> (aParam);
-   OneBenchProjToDirBundle<cProjStereroGraphik> (aParam);
+   OneBenchProjToDirBundle<cProjStereoGraphic> (aParam);
    OneBenchProjToDirBundle<cProjOrthoGraphic> (aParam);
    OneBenchProjToDirBundle<cProjFE_EquiSolid> (aParam);
    OneBenchProjToDirBundle<cProj_EquiRect> (aParam);
@@ -718,7 +719,7 @@ cCollecSpecArg2007 & cAppliGenCode::ArgObl(cCollecSpecArg2007 & anArgObl)
    return
       anArgObl  ;
 /*
-         << Arg2007(mModeMatch,"Matching mode",{AC_ListVal<eModeEpipMatch>()})
+         << Arg2007(mModeMatch,"Matching mode")
          << Arg2007(mNameIm1,"Name Input Image1",{eTA2007::FileImage})
          << Arg2007(mNameIm2,"Name Input Image1",{eTA2007::FileImage})
    ;
@@ -729,7 +730,7 @@ cCollecSpecArg2007 & cAppliGenCode::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
    return
       anArgOpt
-         << AOpt2007(mTypeProj,"TypeProj","Type of projection for specific generation",{AC_ListVal<eProjPC>()})
+         << AOpt2007(mTypeProj,"TypeProj","Type of projection for specific generation")
       ;
 }
 
@@ -813,8 +814,10 @@ const std::vector<cPt3di>
                            {3,0,0},
                            {3,1,0},
                            {3,1,1},
+                           {3,1,5},
                            {5,1,1},
                            {5,1,2},
+                           {5,1,5},
                            {5,2,2},
                            {7,2,5}
       };
@@ -833,6 +836,52 @@ const std::vector<cPt3di>
     {
         {0,0,0},
     };
+
+const std::vector<cPt3di>
+    TheVectDegreeEquiDist
+    {
+            {3,1,1},
+            {3,1,5},
+            {5,1,1},
+            {5,1,5},
+            {5,2,2},
+            {7,2,5}
+    };
+
+
+void PrintGeneratedDegree()
+{
+    //  Stenope,FE_EquiDist,FE_EquiSolid,StereoGraphic,OrthoGraphic,EquiRect
+
+        StdOut() << Color::title << "------ Allowed degrees are: ----------\n" << Color::end
+                 << "  * " <<  Color::descr << E2Str(eProjPC::eStenope) << Color::end << " : " << TheVectDegree << "\n"
+                 << "  * " << Color::descr << E2Str(eProjPC::eFE_EquiDist) << Color::end << " : " << TheVectDegreeEquiDist << "\n"
+                 << "  * " << Color::descr << E2Str(eProjPC::eEquiRect) << Color::end << " : " << TheVectDegreeEquiRect << "\n"
+                 << "  * " << Color::descr << "Special SIA/SysCyr : " <<   Color::end << TheVectDegreeNoFraser << "\n"
+
+            ;
+}
+
+void TestResDegree(cCalculator<double> * aCalc,const cPt3di & aDeg,const std::string & aFonc)
+{
+    if (aCalc==nullptr)
+    {
+        PrintGeneratedDegree();
+/*
+        StdOut() << "Generated degrees are:\n"
+                 << " - ProjStenope Fraser: " << TheVectDegree << "\n"
+                 << " - ProjStenope not Fraser: " << TheVectDegreeNoFraser << "\n"
+                 << " - EquiRect: " << TheVectDegreeEquiRect << "\n"
+                 << " - EquiDist: " << TheVectDegreeEquiDist << "\n";
+*/
+        MMVII_UserError
+            (
+                eTyUEr::eBadDegreeDist,
+                "Required degree " + ToStr(aDeg) + " for distorsion  in "+aFonc+" has not been generated"
+                );
+    }
+}
+
 
 int cAppliGenCode::Exe()
 {
@@ -876,8 +925,10 @@ int cAppliGenCode::Exe()
        GenerateCodeCamPerpCentrale<cProj_EquiRect>(aDeg,true,eTypeEqCol::ePt);
    }
 
-
-   GenerateCodeCamPerpCentrale<cProjFE_EquiDist>(cPt3di(3,1,1),true,eTypeEqCol::ePt);
+   for (const auto & aDeg :  TheVectDegreeEquiDist)
+   {
+       GenerateCodeCamPerpCentrale<cProjFE_EquiDist>(aDeg,true,eTypeEqCol::ePt);
+   }
 
    for (const auto WithDer : {true,false})
    {
@@ -910,6 +961,10 @@ int cAppliGenCode::Exe()
        GenCodesFormula((tREAL8*)nullptr,cEqLidarImCorrel(true),WithDer);
 
        GenCodesFormula((tREAL8*)nullptr,cEqLidarLidar(),WithDer); // lidar/lidar
+       GenCodesFormula((tREAL8*)nullptr,cEqTLS_PhotoTieP(),WithDer); // TLS/PhotoTieP
+
+       GenCodesFormula((tREAL8*)nullptr,cEqTLS_GCP(false),WithDer); // TLS/GCP
+       GenCodesFormula((tREAL8*)nullptr,cEqTLS_GCP(true),WithDer); // TLS/GCP with distance
 
        GenCodesFormula((tREAL8*)nullptr,cFormulaSumSquares(8),WithDer); // example for contraint
 
@@ -1005,7 +1060,7 @@ int cAppliGenCode::Exe()
 
    GenerateCodeProjCentralPersp<cProjStenope>();
    GenerateCodeProjCentralPersp<cProjFE_EquiDist>();
-   GenerateCodeProjCentralPersp<cProjStereroGraphik>();
+   GenerateCodeProjCentralPersp<cProjStereoGraphic>();
    GenerateCodeProjCentralPersp<cProjOrthoGraphic>();
    GenerateCodeProjCentralPersp<cProjFE_EquiSolid>(); //  ->  asin
    GenerateCodeProjCentralPersp<cProj_EquiRect>(); //  ->  asin

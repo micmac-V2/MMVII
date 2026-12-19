@@ -1,203 +1,43 @@
 #include "BundleAdjustment.h"
 #include "MMVII_Interpolators.h"
 #include "MMVII_Tpl_Images.h"
-#include "MMVII_ZBuffer.h"
-#include "../Utils/scoped_timer.h"
 
 namespace MMVII
 {
 
-
-
 cBA_LidarBase::cBA_LidarBase(cPhotogrammetricProject * aPhProj,
-                                     cMMVII_BundleAdj& aBA, const std::vector<std::string>& aParam) :
+                             cMMVII_BundleAdj& aBA, double aSigma, const std::vector<std::string> & aInterp) :
     mPhProj     (aPhProj),
     mBA         (aBA),                                 // memorize the bundel adj class itself (access to optimizer)
-    mInterp     (nullptr),                             // interpolator see bellow
+    mParamInterpol (aInterp),
+    mInterp     (cDiffInterpolator1D::AllocFromNames(mParamInterpol)),
     mEq         (nullptr),                             // equation of egalisation Lidar/Phgr
-    mWFactor      (NAN),
+    mWFactor      (1/Square(aSigma)),
     mNbUsedPoints (0),
-    mNbUsedObs (0)
+    mNbUsedObs (0),
+    mNbUsableObs (0)
 {
 
 }
 
 cBA_LidarBase::~cBA_LidarBase()
 {
-    delete mEq;
     delete mInterp;
 }
-
-
-void cBA_LidarBase::init(const std::vector<std::string>& aParam, size_t aWeightParamIndex, size_t aInterpolParamIndex)
-{
-    mWFactor = (1/Square(cStrIO<double>::FromStr(aParam.at(aWeightParamIndex))));
-    //  By default  use tabulation of apodized sinus cardinal
-    std::vector<std::string> aParamInt {"Tabul","1000","SinCApod","10","10"};
-    // if interpolator is not empty
-    if ((aParam.size() >=aInterpolParamIndex+1) && (!aParam.at(aInterpolParamIndex).empty()))
-    {
-        // if specified, take user's param
-        aParamInt = Str2VStr(aParam.at(aInterpolParamIndex));
-    }
-
-    // create the interpolator itself
-    mInterp  = cDiffInterpolator1D::AllocFromNames(aParamInt);
-    // delete mInterp;
-    // mInterp = cScaledInterpolator::AllocTab(cCubicInterpolator(-0.5),3,1000);
-}
-
-//---------------------------------------------------
-
-void cBA_LidarRaster::CreateZbuffers(cPhotogrammetricProject * aPhProj, const cMMVII_BundleAdj& aBA, bool aOnScans, bool aDebug)
-{
-    mMapZbuf.clear();
-    // clear all patches unvisibility
-    for (auto & aScanDataA: mVScans)
-    {
-        aScanDataA.mLidarRaster->TriangulateRegular(aPhProj->DirVisuAppli(),
-                                                    1 + aScanDataA.mLidarRaster->InternalCalib()->F() / 100); // keep equivalent to a 0.01 rad step
-        for (auto & aPatch:aScanDataA.mLPatches)
-            aPatch.mHiddenOnImage.clear();
-    }
-    bool aZbufWithDist = true; // zbuffer is in dist or dz?
-    std::vector<cSensorCamPC*> aVImages;
-    if (aOnScans)
-        std::transform(mVScans.begin(),mVScans.end(),
-                       std::back_inserter(aVImages),
-                       [](auto &aScan){return aScan.mLidarRaster;} );
-    else
-    {
-        aVImages= aBA.VSCPC();
-        aZbufWithDist = false;
-    }
-
-    for (auto & aCam: aVImages)
-    {
-        int aMarginInsideImage = 1;
-        tREAL4 aDistTolerancy = 0.2; // for overlapping walls with incorrect pose
-        std::string aImName = aCam->NameImage();
-        //std::cout<<"Visibility "<<aImName<<"\n";
-        // create all z buffers
-        for (auto & aScanDataA: mVScans)
-        {
-            auto &aScanA = aScanDataA.mLidarRaster;
-            cMeshTri3DIterator aTriIt(aScanA->getTriangulation());
-            if (aImName == aScanA->NameImage())
-                continue;
-            //ScopedTimer aTimer("Zbuffer");
-            StdOut() << "Create zbuffer: " << aScanA->NameImage()+"_on_image_" << aImName<<"\n";
-
-            cSIMap_Ground2ImageAndProf aMapCamDepth(aCam);
-
-            cSetVisibility aSetVis(aCam,aMarginInsideImage);
-
-            double Infty =1e20;
-            cPt2di aSzPix = aCam->SzPix();
-            cBox3dr  aBox(cPt3dr(aMarginInsideImage,aMarginInsideImage,-Infty),
-                         cPt3dr(aSzPix.x()-aMarginInsideImage,aSzPix.y()-aMarginInsideImage,Infty));
-            cDataBoundedSet<tREAL8,3>  aSetCam(aBox);
-
-            // full resolution zbuffer, to have the same coords as original image
-            // TODO: smaller resolution
-            cZBuffer aZBuf(aTriIt,aSetVis,aMapCamDepth,aSetCam,
-                           1,aCam->PixelDomain().Sz());
-            aZBuf.MakeZBuf(eZBufModeIter::ProjInit);
-
-            if (!aZBuf.IsOk())
-            {
-                StdOut() << "Warning! Zbuffer "<<aScanA->NameImage()<<" on image " << aImName <<" empty.\n";
-                continue;
-            }
-            //MMVII_INTERNAL_ASSERT_tiny(aZBuf.IsOk(), "Error zbuffer");
-
-            if (mMapZbuf.count(aImName)==0)
-                mMapZbuf.emplace(aImName, aZBuf.ZBufIm());
-            else {
-                // merge zbuffers
-                TransfoInPlace(mMapZbuf.at(aImName).DIm(), aZBuf.ZBufIm().DIm(), [](auto &a, auto &b){ return std::max(a,b);} );
-            }
-
-            /*if (aDebug)
-                aZBuf.ZBufIm().DIm().ToFile(aPhProj->DirVisuAppli()
-                                            +"ZBuf-"+aScanA->NameImage()+"_on_image_"
-                                            +aImName+".tif");*/
-        }
-        if (mMapZbuf.count(aImName)==0)
-            return; // nothing more to do, we have no zbuffer info
-
-        if (aDebug && (mMapZbuf.count(aImName)>0))
-            mMapZbuf.at(aImName).DIm().ToFile(aPhProj->DirVisuAppli()
-                                              +"ZBuf-total_image_"
-                                              +aImName+".tif");
-
-        // filter patches using all existing zbuffers
-        for (auto & aScanDataA: mVScans)
-        {
-            //std::cout<<"test patchs of "<<aScanDataA.mLidarRaster->NameImage()<<"\n";
-            for (auto & aPatch: aScanDataA.mLPatches)
-            {
-                const cPt2di & aPtScan = *aPatch.mLPatchesP.begin(); // center is 1st point
-                cPt3dr aPtGround = aScanDataA.mLidarRaster->Image2Ground(aPtScan);
-                cPt2dr aPtImage = aCam->Ground2Image(aPtGround);
-                cPt3dr aPtCam3D = aCam->Pt_W2L(aPtGround);
-                tREAL4 aDistWithTolerancy = aZbufWithDist ?
-                                            -(Norm2(aPtGround - aCam->Center()) - aDistTolerancy) :
-                                            -(aPtCam3D.z() - aDistTolerancy);
-                bool aIsUsablePt = true;
-
-                //std::cout<<"  patch "<<aPatch.mId<<": "<<aPtScan<<" "<<aPtGround<<": in "<<aImName<<" "
-                //          <<aPtImage<<": dist "<<Norm2(aPtGround - aCam->Center())
-                //           <<" dz "<<aPtCam3D.z()<<"  final with tolerancy: "<<aDistWithTolerancy<<"\n";
-
-                auto & aZbufIm = mMapZbuf.at(aImName).DIm();
-                if (!aZbufIm.InsideBL(aPtImage))
-                {
-                    //std::cout<<"      out\n";
-                    aIsUsablePt = false;
-
-                } else {
-                    auto aZbufVal = aZbufIm.GetVBL(aPtImage);
-                    //std::cout<<"      zbuffer "<<aZbufVal<<"\n";
-                    if ((aZbufVal > -1e9) && (aZbufVal > aDistWithTolerancy))
-                    {
-                        //std::cout<<"      hidden\n";
-                        aIsUsablePt = false;
-                    }
-                }
-                //std::cout<<"        visible: "<<aIsUsablePt<<"\n";
-                if (!aIsUsablePt)
-                    aPatch.mHiddenOnImage.insert(aImName);
-            }
-        }
-    }
-}
-
 
 
 //----------------------------------------------------------
 
 cBA_LidarPhotogra::cBA_LidarPhotogra(cPhotogrammetricProject * aPhProj,
-                                     cMMVII_BundleAdj& aBA, const std::vector<std::string>& aParam) :
-    cBA_LidarBase(aPhProj, aBA, aParam),
-    mModeSim    (Str2E<eImatchCrit>(aParam.at(0))),    // mode of matching
-    mPertRad    (false),
-    mNbPointByPatch (7*7)
+                                     cMMVII_BundleAdj& aBA, eImatchCrit aMode, double aSigma,
+                                     const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch) :
+    cBA_LidarBase(aPhProj, aBA, aSigma, aInterp),
+    mModeSim    (aMode),    // mode of matching
+    mPertRad    (aPertubate),
+    mNbPointByPatch (aNbPtsPerPatch)
 {
-    init(aParam, 2, 3);
-
-    if (aParam.size() >=5)
-    {
-        mPertRad = (aParam.at(4) != "");
-    }
-    if (aParam.size() >=6)
-    {
-        mNbPointByPatch = cStrIO<size_t>::FromStr(aParam.at(5));
-        MMVII_INTERNAL_ASSERT_User((mModeSim!=eImatchCrit::eDifRad) || (mNbPointByPatch==1),
-                                   eTyUEr::eUnClassedError,"Only 1 point per patch in "+ToStr(eImatchCrit::eDifRad)+" mode");
-    }
-
     // read images before 1st iteration // TODO: read only images that may correspond to scans?
+    StdOut() << "Read images...\n";
     for (const auto aPtrCam : aBA.VSCPC())
     {
         auto & aImage = aPtrCam->LoadImage();
@@ -216,11 +56,11 @@ cBA_LidarPhotogra::cBA_LidarPhotogra(cPhotogrammetricProject * aPhProj,
 void cBA_LidarPhotogra::InitEq(bool aScanPoseUk)
 {
     if (mModeSim==eImatchCrit::eDifRad)
-        mEq = EqEqLidarImPonct (true,1,aScanPoseUk);
+        mEq = EqEqLidarImPonct (true,1,aScanPoseUk,true);
     else if (mModeSim==eImatchCrit::eCensus)
-        mEq = EqEqLidarImCensus(true,1, aScanPoseUk);
+        mEq = EqEqLidarImCensus(true,1, aScanPoseUk,true);
     else if (mModeSim==eImatchCrit::eCorrel)
-        mEq = EqEqLidarImCorrel(true,1, aScanPoseUk);
+        mEq = EqEqLidarImCorrel(true,1, aScanPoseUk,true);
     else
     {
         MMVII_UnclasseUsEr("Bad enum for cBA_LidarPhotogra");
@@ -229,15 +69,18 @@ void cBA_LidarPhotogra::InitEq(bool aScanPoseUk)
 
 cBA_LidarPhotograTri::cBA_LidarPhotograTri(cPhotogrammetricProject * aPhProj,
                                            cMMVII_BundleAdj& aBA,
-                                           const std::vector<std::string>& aParam) :
-    cBA_LidarPhotogra(aPhProj, aBA, aParam), mTri(nullptr)
+                                           eImatchCrit aMode, const std::string & aPlyFile, double aSigma,
+                                           const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch) :
+    cBA_LidarPhotogra(aPhProj, aBA, aMode, aSigma, aInterp, aPertubate, aNbPtsPerPatch), mTri(nullptr)
 {
     InitEq(false);
 
-    std::string aLidarFileName = aParam.at(1);
-    MMVII_INTERNAL_ASSERT_User(UCaseEqual(LastPostfix(aLidarFileName),"ply"),
-                               eTyUEr::eUnClassedError,"Lidar PLY file mandatory in triangulation mode, got \"" + aParam.at(1) + "\"");
-    mTri = new cTriangulation3D<tREAL4>(aLidarFileName);
+    MMVII_INTERNAL_ASSERT_User((mModeSim!=eImatchCrit::eDifRad) || (mNbPointByPatch==1),
+                               eTyUEr::eUnClassedError,"Only 1 point per patch in "+ToStr(eImatchCrit::eDifRad)+" mode");
+
+    MMVII_INTERNAL_ASSERT_User(UCaseEqual(LastPostfix(aPlyFile),"ply"),
+                               eTyUEr::eUnClassedError,"Lidar PLY file mandatory in triangulation mode, got \"" + aPlyFile + "\"");
+    mTri = new cTriangulation3D<tREAL4>(aPlyFile);
 
     if (mModeSim!=eImatchCrit::eDifRad)
     {
@@ -258,37 +101,6 @@ cBA_LidarPhotograTri::cBA_LidarPhotograTri(cPhotogrammetricProject * aPhProj,
 
 
 
-cBA_LidarPhotograRaster::cBA_LidarPhotograRaster(cPhotogrammetricProject * aPhProj,
-                                                 cMMVII_BundleAdj& aBA,
-                                                 const std::vector<std::string>& aParam) :
-    cBA_LidarPhotogra(aPhProj, aBA, aParam)
-{
-    InitEq(true);
-
-    // TODO for now, no scale, no limit
-    mThresholdInit = -1;
-    mThresholdFinal = -1;
-
-    //read scans files from directory corresponding to pattern in aParam.at(1)
-    auto aVScanNames = mPhProj->GetStaticLidarNames(aParam.at(1));
-    for (const auto & aNameSens : aVScanNames)
-    {
-        cStaticLidar * aScan = mBA.AddStaticLidar(aNameSens);
-        StdOut() << "Add Scan " << aNameSens << "\n";
-        mVScans.push_back({aScan , {}});
-    }
-
-    // Creation of the patches, choose a neigborhood around patch centers. TODO: adapt to images ground pixels size?
-    if (mModeSim==eImatchCrit::eDifRad)
-        mNbPointByPatch = 1;
-    for (auto & aScanData: mVScans)
-    {
-        auto &aScan = aScanData.mLidarRaster;
-        aScan->MakePatches(aScanData.mLPatches,aBA.VSCPC(),mNbPointByPatch,5);
-        StdOut() << "Nb patches for " << aScan->NameImage() << ": " << aScanData.mLPatches.size() << "\n";
-    }
-}
-
 cBA_LidarPhotogra::~cBA_LidarPhotogra()
 {
 }
@@ -298,34 +110,32 @@ cBA_LidarPhotograTri::~cBA_LidarPhotograTri()
     if (mTri) delete mTri;
 }
 
-cBA_LidarPhotograRaster::~cBA_LidarPhotograRaster()
-{
-    //if (mLidarData) delete mLidarData; // automatically deleted at the end
-}
-
 void cBA_LidarPhotograTri::AddObs()
 {
     mLastResidual.Reset();
     mNbUsedPoints = 0;
     mNbUsedObs = 0;
-    cResidualWeighter<tREAL8> aWeighter(mWFactor);
+    mNbUsableObs = 0;
+    cBasicWeighter<tREAL8> aWeighter(mWFactor);
     std::unordered_set<std::string> aNoHiddenPartComputed;
     if (mModeSim==eImatchCrit::eDifRad)
     {
         for (size_t aKP=0 ; aKP<mTri->NbPts() ; aKP++)
         {
             Add1Patch(aWeighter,{ToR(mTri->KthPts(aKP))},
-                      "?",aNoHiddenPartComputed);
+                      "?",aNoHiddenPartComputed, aKP);
         }
     }
     else
     {
+        int aNbPatch = 0;
         for (const auto& aPatchIndex : mLPatchesI)
         {
             std::vector<cPt3dr> aVP;
             for (const auto anInd : aPatchIndex)
                 aVP.push_back(ToR(mTri->KthPts(anInd)));
-            Add1Patch(aWeighter,aVP,"?",aNoHiddenPartComputed);
+            Add1Patch(aWeighter,aVP,"?",aNoHiddenPartComputed, aNbPatch);
+            aNbPatch++;
         }
     }
 
@@ -336,75 +146,7 @@ void cBA_LidarPhotograTri::AddObs()
         StdOut() << "  * Lid/Phr: no obs\n";
 }
 
-
-//------------------------------------------------------
-
-void cBA_LidarPhotograRaster::UpdateWeightersMap(const cMMVII_BundleAdj& aBA, double aWFactor)
-{
-    tREAL4 aTh = aBA.NbMaxIter() < 2 ? mThresholdFinal :
-                     mThresholdInit + (mThresholdFinal - mThresholdInit)*float(aBA.Iter())/(aBA.NbMaxIter()-1);
-    std::cout << "up weighters, th="<<aTh<<"\n";
-    if (aTh>10000)
-        aTh = -1;
-    for (auto & aScanDataA: mVScans)
-    {
-        auto &aScanA = aScanDataA.mLidarRaster;
-        tREAL8 aSigma = 1.; // TODO use image res for W? aScanA->Sigma() converted with incidence?
-        mWeightersMap[aScanA->NameImage()] = cStdWeighterResidual(sqrt(aWFactor)*aSigma, aTh / 20., aTh, 1);
-    }
-}
-
-
-void cBA_LidarPhotograRaster::AddObs()
-{
-    if (mBA.Iter()==0)
-    {
-        CreateZbuffers(mPhProj, mBA, false, true);
-    }
-
-    mLastResidual.Reset();
-    mNbUsedPoints = 0;
-    mNbUsedObs = 0;
-
-    // update the weighters map
-    UpdateWeightersMap(mBA, mWFactor);
-
-
-    if (mModeSim==eImatchCrit::eDifRad)
-    {
-        for (auto & aScan : mVScans)
-        {
-            auto aWeighter = mWeightersMap.at(aScan.mLidarRaster->NameImage());
-            for (const auto& aPatch : aScan.mLPatches)
-            {
-                Add1Patch(aWeighter,
-                          {aScan.mLidarRaster->Image2Ground(*aPatch.mLPatchesP.begin())},
-                          aScan.mLidarRaster->NameImage(), aPatch.mHiddenOnImage);
-            }
-        }
-    }
-    else
-    {
-        for (auto & aScan : mVScans)
-        {
-            auto aWeighter = mWeightersMap.at(aScan.mLidarRaster->NameImage());
-            for (const auto& aPatch : aScan.mLPatches)
-            {
-                std::vector<cPt3dr> aVP;
-                for (const auto aPt : aPatch.mLPatchesP)
-                    aVP.push_back(aScan.mLidarRaster->Image2Ground(aPt));
-                Add1Patch(aWeighter,aVP,aScan.mLidarRaster->NameImage(), aPatch.mHiddenOnImage);
-            }
-        }
-    }
-
-    if (mLastResidual.SW() != 0)
-        StdOut() << "  * Lid/Phr Residual Rad " << std::sqrt(mLastResidual.Average())
-                 << " ("<<mVScans.size()<<" scans, "<<mNbUsedObs<<" obs, "<<mNbUsedPoints<<" points)\n";
-    else
-        StdOut() << "  * Lid/Phr: no obs\n";
-}
-
+// ---------------------------------------------------------------------------
 
 void cBA_LidarPhotograTri::SetVUkVObs
     (
@@ -441,56 +183,24 @@ void cBA_LidarPhotograTri::SetVUkVObs
 }
 
 
-void cBA_LidarPhotograRaster::SetVUkVObs
-    (
-        const cPt3dr&           aPGround,
-        std::vector<int> *      aVIndUk,
-        std::vector<tREAL8> &   aVObs,
-        const cData1ImLidPhgr & aData,
-        int                     aKPt
-        )
-{
-    cStaticLidar * aScan = mBA.MapTSL().at(aData.mScanAName);
-    cPt3dr aPScan = aScan->Pt_W2L(aPGround);  // coordinate of point in ground system
-    cSensorCamPC * aCam = mBA.VSCPC().at(aData.mKIm);  // extract the camera
-    cPt3dr aPCam = aCam->Pt_W2L(aPGround);  // coordinate of point in image system
-    tProjImAndGrad aPImGr = aCam->InternalCalib()->DiffGround2Im(aPCam); // compute proj & gradient
-
-    // Vector of indexes of unknwons
-    if (aVIndUk)
-    {
-        aScan->PushIndexes(*aVIndUk);      // add the unknowns [C,R] of the scan
-        aCam->PushIndexes(*aVIndUk);       // add the unknowns [C,R] of the camera
-    }
-
-    // vector that will contain values of observation at this step
-    aScan->Pose_WU().PushObs(aVObs,false); // no transpose for scan
-    aCam->Pose_WU().PushObs(aVObs,true);  // true because we transpose: we use W->C, which is the transposition of IJK : C->W
-
-    aPScan.PushInStdVector(aVObs);   //
-    aPCam.PushInStdVector(aVObs);
-
-    aPImGr.mGradI.PushInStdVector(aVObs);  // Grad Proj/PCam
-    aPImGr.mGradJ.PushInStdVector(aVObs);
-
-    auto [aRad0,aGradIm] = aData.mVGr.at(aKPt);  // Radiom & grad
-    aVObs.push_back(aRad0);
-    aGradIm.PushInStdVector(aVObs);
-}
-
-
-void cBA_LidarPhotogra::AddPatchDifRad
-    (const cResidualWeighter<tREAL8> &aWeighter,
+std::pair<int,tREAL8> cBA_LidarPhotogra::AddPatchDifRad(const cBasicWeighter<tREAL8> &aWeighter,
      const std::vector<cPt3dr> & aVPatchPtGnd,
-     const std::vector<cData1ImLidPhgr> &aVData
-     )
+     const std::vector<cData1ImLidPhgr> &aVData,
+     int aPatchNum)
 {
      // read the solver now, because was not initialized at creation
      cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
 
+     cComputeStdDev<tREAL8>   aStdDev;    // compute the standard deviation of projected radiometry (indicator)
+
      cWeightAv<tREAL8,tREAL8> aWAv;       // compute average of image for radiom unknown
      for (const auto & aData : aVData)
-         aWAv.Add(1.0,aData.mVGr.at(0).first);
+     {
+         tREAL8 aValIm = aData.mVGr.at(0).first;   // value of first/central pixel in this image
+         aWAv.Add(1.0,aValIm);
+         aStdDev.Add(1.0,aValIm);  // compute std deviation
+     }
+
 
      cPt3dr    aPGround = aVPatchPtGnd.at(0);
      std::vector<tREAL8> aVTmpAvg{aWAv.Average()};  // vector for initializingz the temporay (here 1 = average)
@@ -506,14 +216,14 @@ void cBA_LidarPhotogra::AddPatchDifRad
          aSys->R_AddEq2Subst(aStrSubst,mEq,aVIndUk,aVObs,aWeighter);
      }
      // do the substitution & add the equation reduced (Schurr complement)
-     aSys->R_AddObsWithTmpUK(aStrSubst);
+     aSys->R_AddObsWithTmpUK(aStrSubst,mBA.CurLVMParam());
+     return {aVData.size(), Square(aStdDev.StdDev(1e-5))};
 }
 
-void cBA_LidarPhotogra::AddPatchCensus
-    (const cResidualWeighter<tREAL8> & aWeighter,
+std::pair<int, tREAL8> cBA_LidarPhotogra::AddPatchCensus(const cBasicWeighter<tREAL8> & aWeighter,
      const std::vector<cPt3dr> & aVPatchPtGnd,
-     const std::vector<cData1ImLidPhgr> &aVData
-     )
+     const std::vector<cData1ImLidPhgr> &aVData,
+     int aPatchNum)
 {
      // read the solver now, because was not initialized at creation
      cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
@@ -541,15 +251,15 @@ void cBA_LidarPhotogra::AddPatchCensus
              aSys->R_AddEq2Subst(aStrSubst,mEq,aVIndUk,aVObs,aWeighter); // add the equation in Schurr structure
          }
          // add all the equation to the system with Schurr's elimination
-         aSys->R_AddObsWithTmpUK(aStrSubst);
+         aSys->R_AddObsWithTmpUK(aStrSubst,mBA.CurLVMParam());
      }
+     return {aVData.size(), NAN};
 }
 
-void cBA_LidarPhotogra::AddPatchCorrel
-    (const cResidualWeighter<tREAL8> &aWeighter,
+std::pair<int, tREAL8> cBA_LidarPhotogra::AddPatchCorrel(const cBasicWeighter<tREAL8> &aWeighter,
      const std::vector<cPt3dr> & aVPatchPtGnd,
-     const std::vector<cData1ImLidPhgr> &aVData
-     )
+     const std::vector<cData1ImLidPhgr> &aVData,
+     int aPatchNum)
 {
      // read the solver now, because was not initialized at creation
      cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
@@ -569,12 +279,12 @@ void cBA_LidarPhotogra::AddPatchCorrel
              aV(aK)  = aData.mVGr.at(aK).first;
          }
          aListVRad.push_back(aV);
-         cDenseVect<tREAL8> aV01 = NormalizeMoyVar(aV);  // noramlize value
+         cDenseVect<tREAL8> aV01 = NormalizeMoyNorm2(aV);  // noramlize value
          aVMoy += aV01;  //  accumulate in a vector
      }
 
      aVMoy *=  1/ tREAL8(aVData.size()); // make VMoy, average of normalized
-     aVMoy =  NormalizeMoyVar(aVMoy);  // re normalized
+     aVMoy =  NormalizeMoyNorm2(aVMoy);  // re normalized
        
      // -------------- [2] Intialize the temporary  --------------------
 
@@ -595,12 +305,13 @@ void cBA_LidarPhotogra::AddPatchCorrel
      for (const auto &  aVRad : aListVRad)
      {
          auto [A,B] =  LstSq_Fit_AxPBEqY(aVRad,aVMoy);  // solve  Ri = Aj Imj + Bj
-         //std::cout <<A<<" "<<B<<"\n";
+         std::cout <<A<<" "<<B<<"\n";
          if (fabs(A)<1e-10)
-             return; // patch in a saturated area
+             return {0,NAN}; // patch in a saturated area
          aVTmp.push_back(A); // add tmp unknown for Aj
          aVTmp.push_back(B); // add tmp unknown for Bj
      }
+
      cSetIORSNL_SameTmp<tREAL8>  aStrSubst(aVTmp); // structure for handling schurr eliminatio,
 
              // three structure for forcing conservation of normalizattion (Avg,Sigma) for VMoy
@@ -632,36 +343,36 @@ void cBA_LidarPhotogra::AddPatchCorrel
      aStrSubst.AddOneLinearObs(aNbPt,aVIndPt,aVFixAvg,0.0);  // force average
      aStrSubst.AddOneLinearObs(aNbPt,aVIndPt,aVFixVar,0.0);  // force standard dev
 
-     aSys->R_AddObsWithTmpUK(aStrSubst);
+     aSys->R_AddObsWithTmpUK(aStrSubst,mBA.CurLVMParam());
+     return {aVData.size(),NAN};
 }
 
 
-void  cBA_LidarPhotogra::Add1Patch(const cResidualWeighter<tREAL8> &aWeighter,
+void  cBA_LidarPhotogra::Add1Patch(const cBasicWeighter<tREAL8> &aWeighter,
                                   const std::vector<cPt3dr> & aVPatchPtGnd,
                                   const std::string & aScanName,
-                                  const std::unordered_set<std::string> &aHiddenOnImage)
+                                  const std::unordered_set<std::string> &aHiddenOnImage, int aPatchNum)
 {
      std::vector<cData1ImLidPhgr> aVData; // for each image where patch is visible will store the data
-     cComputeStdDev<tREAL8>   aStdDev;    // compute the standard deviation of projected radiometry (indicator)
-
-//#define NUMPATCHDEBUG 1
 
      //  Parse all the image, we will select the images where all point of a patch are visible
      //std::cout<<"New patch\n";
      for (size_t aKIm=0 ; aKIm<mBA.VSCPC().size() ; aKIm++)
      {
           cSensorCamPC * aCam = mBA.VSCPC()[aKIm]; // extract cam
-
+          if (dynamic_cast<cTLS*>(aCam))
+             continue; // do not project to TLS
           // 1st test: zbuffer visibility
           //std::cout<<"Im "<<aScanBData.mScanName<<" patch "<<aPatch.mId<<" vis "<<aPatch.mImVisible.at(aScanBData.mScanName)<<"\n";
           if (aHiddenOnImage.count(aCam->NameImage())>0)
+          {
               continue;
-
+          }
           auto & aGenDIm = aCam->LoadImage();
           if (aCam->IsVisible(aVPatchPtGnd.at(0))) // first test : is central point visible
           {
               cData1ImLidPhgr  aData; // data that will be filled
-              aData.mScanAName = aScanName;
+              aData.mScanName = aScanName;
               aData.mKIm = aKIm;
               for (size_t aKPt=0 ; aKPt<aVPatchPtGnd.size() ; aKPt++) // parse the points of the patch
               {
@@ -669,28 +380,25 @@ void  cBA_LidarPhotogra::Add1Patch(const cResidualWeighter<tREAL8> &aWeighter,
                    if (aCam->IsVisible(aPGround))  // is the point visible in the camera
                    {
                         cPt2dr aPIm = mBA.VSCPC()[aKIm]->Ground2Image(aPGround); // extract the image  projection
+                        if (!aPIm.IsValid())
+                        {
+                           continue;
+                        }
                         if (aGenDIm.InsideInterpolator(*mInterp,aPIm,1.0))  // is it sufficiently inside
                         {
                             auto aVGr = aGenDIm.GetValueAndGradInterpol(*mInterp,aPIm); // extract pair Value/Grad of image
                             if ((aVGr.first==0)||(aVGr.first==255)) // refuse saturated pixels TODO improve criteria!
                                 continue;
                             aData.mVGr.push_back(aVGr); // push it at end of stack
-                        #ifdef NUMPATCHDEBUG
-                            if ((mNbUsedPoints<=NUMPATCHDEBUG)&&(aData.mVGr.size()==1)) // show central point info
-                                std::cout<<"Gnd: "<<aPGround<< " on "<< mBA.VSCPC()[aKIm]->NameImage()<<": "<<aPIm<<" V= "<<aVGr.first<<"\n";
-                        #endif
+                        } else {
                         }
+                   } else {
                    }
               }
               //  Does all the point of the patch were inside the image ?
               if (aData.mVGr.size() == aVPatchPtGnd.size())
               {
                   aVData.push_back(aData); // memorize the data for this image
-
-                  tREAL8 aValIm = aData.mVGr.at(0).first;   // value of first/central pixel in this image
-                  // aWAv.Add(1.0,aValIm);     // compute average
-                  aStdDev.Add(1.0,aValIm);  // compute std deviation
-                  //std::cout<<aValIm<<" ";
               }
           }
      }
@@ -699,339 +407,29 @@ void  cBA_LidarPhotogra::Add1Patch(const cResidualWeighter<tREAL8> &aWeighter,
      // if less than 2 images : nothing valuable to do
      if (aVData.size()<2) return;
 
-#ifdef NUMPATCHDEBUG
-     // debug patch
-     int aPixSz = 15;
-     int aSpaceSz = 1;
-     if (mNbUsedPoints<=NUMPATCHDEBUG)
-     {
-         for (const auto & aData : aVData)
-         {
-            tREAL4 aW = sqrt(aData.mVGr.size());
-            cRGBImage  aImDist8b(cPt2di(aW, aW)*(aPixSz+aSpaceSz)+cPt2di(aSpaceSz,aSpaceSz), cRGBImage::Gray128);
-            int aI = 0;
-            int aJ = 0;
-            // make a vect of gray in correct order
-            std::vector<tREAL4> aVGrOrdered(aData.mVGr.size());
-            for (size_t i=0; i<aData.mVGr.size() ; ++i)
-            {
-                if (i==0)
-                    aVGrOrdered[aData.mVGr.size()/2] = aData.mVGr[0].first; //center
-                else if (i<=aData.mVGr.size()/2)
-                    aVGrOrdered[i-1] = aData.mVGr[i].first;
-                else
-                    aVGrOrdered[i] = aData.mVGr[i].first;
-            }
-            for (const auto & aV : aVGrOrdered)
-            {
-                aImDist8b.FillRectangle(cPt3di(aV,aV,aV),
-                                        cPt2di(aI, aJ)*(aPixSz+aSpaceSz)+cPt2di(aSpaceSz,aSpaceSz),
-                                        cPt2di(aI+1, aJ+1)*(aPixSz+aSpaceSz),
-                                        cPt3dr(0.,0.,0.));
-                //aImDist8b.RawSetPoint(cPt2di(aI, aJ)*(aPixSz+aSpaceSz), aV, aV, aV);
-                aI++;
-                if (aI==aW)
-                {
-                    aJ++;
-                    aI = 0;
-                }
-            }
-            std::string aPath = mPhProj->DirVisuAppli() + "patch_" + ToStr(mNbUsedPoints) + "_iter" + ToStr(mBA.Iter(),1)
-                                + "_" + mBA.VSCPC()[aData.mKIm]->NameImage() + ".png";
-            aImDist8b.ToFile(aPath);
-         }
-     }
-#endif
-
      mNbUsedPoints++;
-     mNbUsedObs+=aVData.size();
 
      // accumlulate for computing average of deviation
      // mLastResidual.Add(1.0,  (aStdDev.StdDev(1e-5) *aVData.size()) / (aVData.size()-1.0));
      // mLastResidual.Add(1.0,  (aStdDev.StdDev(1e-5) ) );
-     mLastResidual.Add(aVData.size(),  Square(aStdDev.StdDev(1e-5) ) );
+     //mLastResidual.Add(aVData.size(),  Square(aStdDev.StdDev(1e-5) ) );
 
+     int aNb = 0;
+     tREAL8 aRes2 = 0.;
      if (mModeSim==eImatchCrit::eDifRad)
      {
-        AddPatchDifRad(aWeighter,aVPatchPtGnd,aVData);
+         std::tie(aNb, aRes2) = AddPatchDifRad(aWeighter,aVPatchPtGnd,aVData, aPatchNum);
      }
      else if (mModeSim==eImatchCrit::eCensus)
      {
-        AddPatchCensus(aWeighter,aVPatchPtGnd,aVData);
+         std::tie(aNb, aRes2) = AddPatchCensus(aWeighter,aVPatchPtGnd,aVData, aPatchNum);
      }
      else if (mModeSim==eImatchCrit::eCorrel)
      {
-        AddPatchCorrel(aWeighter,aVPatchPtGnd,aVData);
+         std::tie(aNb, aRes2) = AddPatchCorrel(aWeighter,aVPatchPtGnd,aVData, aPatchNum);
      }
+     mNbUsedObs+=aNb;
+     mLastResidual.Add(aNb,  aRes2 );
 }
-
-//-------------------------------------------------------------
-
-cBA_LidarLidarRaster::cBA_LidarLidarRaster(cPhotogrammetricProject * aPhProj,
-                                           cMMVII_BundleAdj& aBA, const std::vector<std::string>& aParam) :
-    cBA_LidarBase(aPhProj, aBA, aParam)
-{
-    mEq = EqEqLidarLidar (true,1);
-    std::vector<std::string> aParamBis = aParam;
-    // if interpolator is empty, force linear
-    if (aParamBis.size() < 5)
-        aParamBis.resize(5);
-    if (aParamBis.at(2).empty())
-    {
-        aParamBis[2] = "1."; // default threshold init
-    }
-    if (aParamBis.at(3).empty())
-    {
-        aParamBis[3] = "0.1"; // default threshold final
-    }
-    if (aParamBis.at(4).empty())
-    {
-        aParamBis[4] = "[Linear]";
-    }
-    init(aParamBis, 1, 4);
-
-    mThresholdInit = cStrIO<double>::FromStr(aParamBis[2]);
-    if (mThresholdInit<0)
-        mThresholdInit = INFINITY;
-    mThresholdFinal = cStrIO<double>::FromStr(aParamBis[3]);
-    if (mThresholdFinal<0)
-        mThresholdFinal = INFINITY;
-
-    //read scans files from directory corresponding to pattern in aParam.at(1)
-    auto aVScanNames = mPhProj->GetStaticLidarNames(aParam.at(0));
-    for (const auto & aNameSens : aVScanNames)
-    {
-        cStaticLidar * aScan = mBA.AddStaticLidar(aNameSens);
-        StdOut() << "Add Scan " << aNameSens << "\n";
-        mVScans.push_back({aScan, {}});
-    }
-
-    // Creation of the patches, here just center point
-    for (auto & aScanData: mVScans)
-    {
-        auto & aScan = aScanData.mLidarRaster;
-        aScan->MakePatches(aScanData.mLPatches,aBA.VSCPC(),1,5);
-        StdOut() << "Nb patches for " << aScan->NameImage()<< ": " << aScanData.mLPatches.size() << "\n";
-
-        //for (auto &aTestRasterPoint: {cPt2di(10672,2238), cPt2di(2552,2121) })
-        //    StdOut() << "Test " << aScanData.mScanName << " " << aTestRasterPoint << ": "
-        //             << aScanData.mLidarRaster->Image2Ground(aTestRasterPoint) <<"\n";
-    }
-}
-
-cBA_LidarLidarRaster::~cBA_LidarLidarRaster()
-{
-}
-
-
-void cBA_LidarLidarRaster::UpdateWeightersMap(const cMMVII_BundleAdj& aBA, double aWFactor)
-{
-    tREAL4 aTh = aBA.NbMaxIter() < 2 ? mThresholdFinal :
-                     mThresholdInit + (mThresholdFinal - mThresholdInit)*float(aBA.Iter())/(aBA.NbMaxIter()-1);
-    std::cout << "up weighters, th="<<aTh<<"\n";
-    if (aTh>10000)
-        aTh = -1;
-    for (auto & aScanDataA: mVScans)
-    {
-        auto &aScanA = aScanDataA.mLidarRaster;
-        for (auto & aScanDataB: mVScans)
-        {
-            auto &aScanB = aScanDataB.mLidarRaster;
-            tREAL8 aSigmaAB = sqrt(aScanA->Sigma()*aScanA->Sigma()
-                                   +aScanB->Sigma()*aScanB->Sigma());
-            mWeightersMap[aScanA->NameImage()+"-"+aScanB->NameImage()]
-                = cStdWeighterResidual(sqrt(aWFactor)*aSigmaAB, aTh / 20., aTh, 1);
-        }
-    }
-}
-
-
-#define SCANSCANDEBUG 10
-
-void cBA_LidarLidarRaster::AddObs()
-{
-    if (mBA.Iter()==0)
-    {
-        CreateZbuffers(mPhProj, mBA, true, true);
-    }
-
-    mLastResidual.Reset();
-    mNbUsedPoints = 0;
-    mNbUsedObs = 0;
-
-    // update the weighters map
-    UpdateWeightersMap(mBA, mWFactor);
-
-    for (auto & aScan : mVScans)
-    {
-#ifdef SCANSCANDEBUG
-        cIm2D<tREAL4> aResImage(aScan.mLidarRaster->InternalCalib()->SzPix(),0,eModeInitImage::eMIA_Null);
-        auto & aResImageData = aResImage.DIm();
-        int aPtSize = 1 + aScan.mLidarRaster->PixelDomain().Sz().x()/1000;
-        if (mBA.Iter()%SCANSCANDEBUG==0)
-        {
-            for (int y=0; y<aScan.mLidarRaster->InternalCalib()->SzPix().y();++y)
-                for (int x=0; x<aScan.mLidarRaster->InternalCalib()->SzPix().x();++x)
-                    aResImageData.SetV({x,y}, 999);
-        }
-#endif
-
-        for (const auto& aPatch : aScan.mLPatches)
-        {
-            //if (*aPatch.begin()==cPt2di(4278, 2245)) //10677, 2481
-            //    std::cout<<"!\n";
-            [[maybe_unused]] auto aMinRes = Add1Patch(aPatch, aScan);
-#ifdef SCANSCANDEBUG
-            if (mBA.Iter()%SCANSCANDEBUG==0)
-            {
-                auto aC = *aPatch.mLPatchesP.begin();
-                for (int y=aC.y()-aPtSize+1; y<aC.y()+aPtSize;++y)
-                    for (int x=aC.x()-aPtSize+1; x<aC.x()+aPtSize;++x)
-                        aResImageData.SetVTruncIfInside({x,y}, aMinRes);
-            }
-#endif
-        }
-
-#ifdef SCANSCANDEBUG
-        if (mBA.Iter()%SCANSCANDEBUG==0)
-        {
-            std::string aPath = mPhProj->DirVisuAppli() + aScan.mLidarRaster->NameImage() + "_iter_" + ToStr(mBA.Iter())+ ".tif";
-            aResImageData.ToFile(aPath, {"COMPRESS=DEFLATE"});
-        }
-#endif
-
-    }
-    if (mLastResidual.SW() != 0)
-        StdOut() << "  * Lid/Lid Residual dist " << std::sqrt(mLastResidual.Average())
-                 << "m ("<<mVScans.size()<<" scans, "<<mNbUsedObs<<" obs, "<<mNbUsedPoints<<" points)\n";
-    else
-        StdOut() << "  * Lid/Lid: no obs\n";
-}
-
-
-void cBA_LidarLidarRaster::SetVUkVObs
-    (const cPt3dr&           aPGround,
-     std::vector<int> *      aVIndUk,
-     std::vector<tREAL8> &   aVObs,
-     const cData1ImLidPhgr & aData,
-     int                     aKPt
-     )
-{
-    cStaticLidar * aScanA = mBA.MapTSL().at(aData.mScanAName);
-    cPt3dr aPScanA = aScanA->Pt_W2L(aPGround);  // coordinate of point in ground system
-    cStaticLidar * aScanB = mBA.MapTSL().at(aData.mScanBName);
-    cPt3dr aPScanB0 = aScanB->Pt_W2L(aPGround);  // coordinate of point in image system
-    tProjImAndGrad aPImGr = aScanB->InternalCalib()->DiffGround2Im(aPScanB0); // compute proj & gradient
-
-    // Vector of indexes of unknwons
-    if (aVIndUk)
-    {
-        aScanA->PushIndexes(*aVIndUk);      // add the unknowns [C,R] of the scan
-        aScanB->PushIndexes(*aVIndUk);       // add the unknowns [C,R] of the camera
-    }
-
-    // vector that will contain values of observation at this step
-    aScanA->Pose_WU().PushObs(aVObs,false); // no transpose for scan
-    aScanB->Pose_WU().PushObs(aVObs,true);  // true because we transpose: we use W->C, which is the transposition of IJK : C->W
-
-    aPScanA.PushInStdVector(aVObs);   //
-    aPScanB0.PushInStdVector(aVObs);
-
-    aPImGr.mGradI.PushInStdVector(aVObs);  // Grad Proj/PCam
-    aPImGr.mGradJ.PushInStdVector(aVObs);
-
-    auto [aRad0,aGradIm] = aData.mVGr.at(aKPt);  // Radiom & grad
-    aVObs.push_back(aRad0);
-    aGradIm.PushInStdVector(aVObs);
-}
-
-tREAL8 cBA_LidarLidarRaster::Add1Patch(const cLidarRasterPatch &aPatch, const cStaticLidarBAData & aScanAData)
-{
-    auto & aScanA = aScanAData.mLidarRaster;
-    cPt3dr aPGround = aScanA->Image2Ground(*aPatch.mLPatchesP.begin());
-    std::vector<cData1ImLidPhgr> aVData; // for each image where patch is visible will store the data
-    cWeightAv<tREAL8>   aAvgRes;    // compute average residual
-    tREAL8 aMinResidual = INFINITY;
-
-    //  Parse all the scans B, we will select the ones where the patch is visible
-    for (auto & aScanBData: mVScans)
-    {
-        auto & aScanB = aScanBData.mLidarRaster;
-        auto & aWeighter = mWeightersMap.at(aScanA->NameImage()+"-"+aScanB->NameImage());
-        if (aScanB->NameImage()==aScanA->NameImage())
-            continue; // no obs on the same scan
-        cStaticLidar * aScanTo = aScanBData.mLidarRaster;
-
-        // 1st test: zbuffer visibility
-        //std::cout<<"Im "<<aScanBData.mScanName<<" patch "<<aPatch.mId<<" vis "<<aPatch.mImVisible.at(aScanBData.mScanName)<<"\n";
-        if (aPatch.mHiddenOnImage.count(aScanB->NameImage())>0)
-            continue;
-        cDataGenUnTypedIm<2> & aGenDImDist = aScanTo->getRasterDistance();
-
-        // recheck if central point visible, TODO: remove, aPatch.mImVisible should be enought
-        if (aScanTo->IsVisible(aPGround))
-        {
-            cData1ImLidPhgr  aData; // data that will be filled
-            aData.mScanAName = aScanA->NameImage();
-            aData.mScanBName = aScanB->NameImage();
-            cPt2dr aPIm = aScanTo->Ground2Image(aPGround); // extract the image  projection
-            tREAL8 aDist = Norm2(aPGround-aScanTo->Center());
-            if (!aScanTo->IsValidPoint(aPIm))
-                continue;
-            if (aGenDImDist.InsideInterpolator(*mInterp,aPIm,1.0))  // is it sufficiently inside
-            {
-                auto aVGr = aGenDImDist.GetValueAndGradInterpol(*mInterp,aPIm); // extract pair Value/Grad of image
-                aData.mVGr = {aVGr};
-                tREAL8 aValIm = aData.mVGr.at(0).first;   // value of first/central pixel in this image
-                tREAL8 aResidual = aValIm-aDist;
-                if (fabs(aResidual)<fabs(aMinResidual))
-                    aMinResidual = aResidual;
-                if (aWeighter.SingleWOfResidual( std::vector<tREAL8>{aResidual})==0.0)
-                {
-                    //std::cout<<"removed\n";
-                    continue;
-                }
-                aAvgRes.Add(1.0,fabs(aResidual));  // compute std deviation
-                aVData.push_back(aData); // memorize the data for this image
-            }
-        }
-    }
-
-    // if less than 1 scan to: nothing valuable to do
-    if (aVData.size()<1) return 999;
-
-    mNbUsedPoints++;
-    mNbUsedObs+=aVData.size();
-
-    // accumlulate for computing average of deviation
-    // mLastResidual.Add(1.0,  (aStdDev.StdDev(1e-5) *aVData.size()) / (aVData.size()-1.0));
-    // mLastResidual.Add(1.0,  (aStdDev.StdDev(1e-5) ) );
-    mLastResidual.Add(aVData.size(),  Square(aAvgRes.Average() ) );
-
-    AddPatchDist(aPGround,aVData);
-
-    return aMinResidual;
-}
-
-
-void cBA_LidarLidarRaster::AddPatchDist
-    (const cPt3dr & aPGround,
-     const std::vector<cData1ImLidPhgr> &aVData
-     )
-{
-    // read the solver now, because was not initialized at creation
-    cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
-    // parse the data of the patch
-    for (const auto & aData : aVData)
-    {
-        std::vector<int>       aVIndUk;
-        std::vector<tREAL8>    aVObs;
-        SetVUkVObs (aPGround,&aVIndUk,aVObs,aData,0);
-        aSys->CalcAndAddObs(mEq,aVIndUk,aVObs,
-                            mWeightersMap.at(aData.mScanAName+"-"+aData.mScanBName));
-    }
-}
-
-
 
 };

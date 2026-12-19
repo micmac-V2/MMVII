@@ -1,4 +1,6 @@
 #include "VisPoseAndStructure.h"
+#include "MMVII_PlyExport.h"
+#include "MMVII_TLS.h"
 
 /**
    \file VisPoseAndStructure.cpp
@@ -17,9 +19,13 @@ cAppli_VisuPoseStr3D::cAppli_VisuPoseStr3D(const std::vector<std::string> & aVAr
     cMMVII_Appli (aVArgs,aSpec),
     mPhProj      (*this),
     mErrProjMax  (10.0),
-    mCamScale    (1.0),
-    mOutfile     ("VisSFM_${ori}_${features}.ply"),
-    mBinary      (true)
+    mCamScale    (0.1), /// replaced by mEstimmLengthPyrCam
+    mTLSCloudDezoom(0),
+    mOutfile     ("VisuPose3D_${ori}_${features}.ply"),
+    mBinary      (true),
+    mWithRGB     (true),
+    mWithAvgRGB  (false),
+    mWithIntermediate (false)
 {
 }
 
@@ -34,21 +40,74 @@ cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgObl(cCollecSpecArg2007 & anArgObl)
 cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
     return    anArgOpt
-           << AOpt2007(mErrProjMax,"ErrMax","Outlier threshold",{eTA2007::HDV})
+
+            << cHeaderSectionArg("Pose visualisation")
            << AOpt2007(mCamScale,"CamScale","Scale camera frustum",{eTA2007::HDV})
+           << AOpt2007(mEstimmLengthPyrCam,"ELPFD","Param for estimate lenght pyram from depth",{eTA2007::HDV})
+
+           << cHeaderSectionArg("Point cloud")
+           << AOpt2007(mErrProjMax,"ErrMax","Outlier threshold",{eTA2007::HDV})
+           << mPhProj.DPMulTieP().ArgDirInOpt("","Input features (multiple tie-points format)")
+           << mPhProj.DPGndPt2D().ArgDirInOpt("","Input features (image measurements format)")
+           << AOpt2007(mWithRGB,"RGB","Output colored pointcloud",{eTA2007::HDV})
+           << AOpt2007(mWithAvgRGB,"AvgRGB","RGB values averaged over all images",{eTA2007::Tuning,eTA2007::HDV})
+           << AOpt2007(mTLSCloudDezoom,"TLScloudDezoom","Add TLS point clouds with DeZoom (0 for no points)",{eTA2007::HDV})
+
+           << cHeaderSectionArg("Output control")
            << AOpt2007(mOutfile,"Outfile","Output filename",{eTA2007::HDV})
            << AOpt2007(mBinary,"Bin","Output in binary format",{eTA2007::HDV})
-           << mPhProj.DPMulTieP().ArgDirInOpt("TPDir")
-           << mPhProj.DPGndPt2D().ArgDirInOpt()
-        ;
+           << AOpt2007(mWithIntermediate,"WithIntermediate","Output Ply for each intermediate Ori from OriBundleAdj, named OriIn_XXXX",{eTA2007::HDV})
+         ;
 }
+
+
+std::vector<cOneHelpSampleCmp>  cAppli_VisuPoseStr3D::Samples() const
+{
+    return {
+
+            cOneHelpSampleCmp::Header("Examples with Ramses data set"),
+
+            {
+                 "MMVII VisuPose3D  \".*JPG\" Adjust InMulTieP=V1Dense"
+            },
+            {
+                 "MMVII VisuPose3D  \".*JPG\" Adjust InMulTieP=V1Dense ELPFD=[0.1,0.2] ",
+                {
+                  "Cam scale : 1st auto, 2nd fix estim parameter"
+                }
+            },
+
+            cOneHelpSampleCmp::Header("Examples with niche data set"),
+            {
+                "MMVII VisuPose3D \".*JPG\" GlobDist InMulTieP=V1 CamScale=0.02",
+                {
+                  "Cam scale is \"hard fixed\""
+                }
+            }
+
+    };
+}
+
 
 int cAppli_VisuPoseStr3D::Exe()
 {
     mPhProj.FinishInit();
 
+    std::string aDirOriBase = UpDir(mPhProj.DPOrient().FullDirIn());
+    std::vector<std::string> aVOri = {mPhProj.DPOrient().DirIn()};
+    if (mWithIntermediate)
+    {
+        tNameSelector   aSelect = AllocRegex(mPhProj.DPOrient().DirIn()+"_....");
+        aVOri = GetSubDirFromDir(aDirOriBase, aSelect);
+        StdOut()<<"Work on "<<aVOri.size()<<" Ori.\n";
+    }
+
+  for (auto & aOri: aVOri)
+  {
+    mPhProj.DPOrient().SetDirIn(aDirOriBase + aOri);
     if (!IsInit(&mOutfile))
-        mOutfile = ("VisSFM_"+mPhProj.DPOrient().DirIn()+
+        mOutfile =  mPhProj.DirVisuAppli() +
+                     ("VisuPose3D_"+mPhProj.DPOrient().DirIn()+
                     (mPhProj.DPMulTieP().DirInIsInit() ? "_"+mPhProj.DPMulTieP().DirIn() :
                      mPhProj.DPGndPt2D().DirInIsInit() ? "_"+mPhProj.DPGndPt2D().DirIn() : "")  +".ply");
 
@@ -59,6 +118,7 @@ int cAppli_VisuPoseStr3D::Exe()
     std::vector<cSensorImage *> aVSens ;
 
     // read names and cameras; skip images without an orientation
+    cAutoTimerSegm  aATS(TimeSegm(),"READ CAMERAS");
     for (const auto & aIm : VectMainSet(0))
     {
         cSensorImage* aSens = mPhProj.ReadSensor(aIm,true,true);
@@ -67,17 +127,18 @@ int cAppli_VisuPoseStr3D::Exe()
             aVNames.push_back(aIm);
             aVSens.push_back(aSens);
         }
-        else StdOut() << "Image " << aIm << " has no orientatoin" << std::endl;
+        else StdOut() << "Image " << aIm << " has no orientation" << std::endl;
     }
     // sort images alphbetically (and aVSens accordingly) for AllocStdFromMTPFromFolder
     Sort2VectFirstOne(aVNames,aVSens);
 
     // read the tie points
+    TimeSegm().SetIndex("READ TIE-POINTS");
     cComputeMergeMulTieP * aTPts = nullptr;
     if (mPhProj.DPMulTieP().DirInIsInit())
     {
         aTPts = AllocStdFromMTPFromFolder(
-                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,false,true);
+                mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,eTriBool::True,true);
     }
     else if (mPhProj.DPGndPt2D().DirInIsInit())
     {
@@ -101,16 +162,64 @@ int cAppli_VisuPoseStr3D::Exe()
     }
 
     // intersect in 3d
+    TimeSegm().SetIndex("INTERSECT 3D TIE-POINTS");
     if (aTPts)
+     {
+        std::vector<tREAL8> aVDist;
         for (auto & aPair : aTPts->Pts())
-            MakePGround(aPair,aVSens);
+        {
+            MakePGroundOf1Pair(aPair,aVSens,&aVDist);
+        }
 
-    WritePly(aTPts,aVSens);
+        if (! aVDist.empty() && (!IsInit(&mCamScale)))
+        {
+            mCamScale = mEstimmLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimmLengthPyrCam.mProp);
+            StdOut()  << "Camera scal fixed to " << mCamScale << "\n";
+
+            StdOut() << "EPFL " <<  mEstimmLengthPyrCam.mMult << " " << mEstimmLengthPyrCam.mProp << "\n";
+        }
+       // StdOut()  << " VDIST-SZ=" << aVDist.size() << " CS=" << mCamScale << "\n";
+    }
+
+
+    std::string aPrintRGB = (mWithRGB) ? "+RGB": "";
+    std::string aPrintPT3D = "ADD 3D PTS";
+    std::string aPrintCAM = "+CAMERAS";
+    std::string aPrintPtsRGBCam = aPrintPT3D + aPrintRGB + aPrintCAM;
+    TimeSegm().SetIndex(aPrintPtsRGBCam);
+    cPlyVertices aPlyverts;
+
+    if (aTPts)
+    {
+        cPlyExportTiePoints aExpTieP(mErrProjMax,mWithRGB,mWithAvgRGB);
+        aExpTieP.AddTiePoints(aPlyverts,*aTPts,aVSens);
+    }
+
+    if (mCamScale>0)
+    {
+        cPlyExportCamGeom aExpCamGeom(mCamScale);
+        aExpCamGeom.AddCameras(aPlyverts,aVSens);
+    }
+
+    double aCurrHue = 0.;
+
+    if (mTLSCloudDezoom>0)
+        for (auto &aSens : aVSens)
+        {
+            cTLS* aScan = dynamic_cast<cTLS*>(aSens);
+            if (aScan)
+            {
+                AddPointCould(aPlyverts, aScan, mTLSCloudDezoom, getNextColor(aCurrHue));
+            }
+        }
+
+    aPlyverts.ToPly(mOutfile, mBinary);
 
     delete aTPts;
-
+  }
     return EXIT_SUCCESS;
 }
+
 
 tMMVII_UnikPApli Alloc_VisuPoseStr3D(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
 {
@@ -119,7 +228,7 @@ tMMVII_UnikPApli Alloc_VisuPoseStr3D(const std::vector<std::string> & aVArgs,con
 
 cSpecMMVII_Appli  TheSpec_VisuPoseStr3D
     (
-        "VisSfm",
+        "VisuPose3D",
         Alloc_VisuPoseStr3D,
         "Create PLY with poses and 3D structure",
         {eApF::Ori},

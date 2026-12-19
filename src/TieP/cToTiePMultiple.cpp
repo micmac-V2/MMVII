@@ -56,7 +56,22 @@ size_t NbPtsMul(const tPairTiePMult & aPair)
 }
 
 
-cPt3dr BundleInter(const tPairTiePMult & aPair,size_t aKPts,const std::vector<cSensorImage *>&  aVSI)
+cPt2dr  KthPt(const tPairTiePMult & aPair, int aKIm,int aKPt)
+{
+   // size_t aMult = Multiplicity(aPair);
+
+   return aPair.second.mVPIm.at(aKIm+Multiplicity(aPair)*aKPt);
+}
+
+
+std::optional<cPt3dr> BundleInter
+                      (
+                             const tPairTiePMult & aPair,
+                             size_t aKPts,
+                             const std::vector<cSensorImage *>&  aVSI,
+                             std::vector<tREAL8>* aVDistAd,
+                             tREAL8 aAngMin
+                     )
 {
 
     const auto &  aConfig = Config(aPair);
@@ -64,26 +79,53 @@ cPt3dr BundleInter(const tPairTiePMult & aPair,size_t aKPts,const std::vector<cS
     size_t aMult = aConfig.size();
 
     if (aMult<2)
-       return cPt3dr(0,0,0);
+    {
+       return std::optional<cPt3dr> ();
+    }
 
     size_t aKP0 = aKPts*aMult;
     std::vector<tSeg3dr>  aVSeg;
+    std::vector<cPt3dr> aVDir;
     for (size_t aK= 0 ; aK<aMult ; aK++)
     {
         const cPt2dr & aPIm = aVal.mVPIm.at(aKP0+aK);
 
         cSensorImage * aSI  = aVSI.at(aConfig.at(aK));
-
-        aVSeg.push_back(aSI->Image2Bundle(aPIm));
+        if (aSI)
+        {
+           aVSeg.push_back(aSI->Image2Bundle(aPIm));
+           aVDir.push_back(aVSeg.back().V12());
+        }
+    }
+    if (aVSeg.size() < 2)
+    {
+        return std::optional<cPt3dr> ();
+    }
+    if ((aAngMin>=0) && (cComputeCentroids<std::vector<cPt3dr>>::StdDev(aVDir,0)<aAngMin))
+    {
+        //StdOut() << "ANGLE= " << cComputeCentroids<std::vector<cPt3dr>>::StdDev(aVDir,0) << "\n";
+        return std::optional<cPt3dr> ();;
     }
 
     cPt3dr aResInter = BundleInters(aVSeg);
-    return aResInter;
+
+    // if aVDistAd !=0 , add distance
+    if (aVDistAd)
+    {
+        for (size_t aK= 0 ; aK<aMult ; aK++)
+        {
+            cSensorImage * aSI  = aVSI.at(aConfig.at(aK));
+            const cPt3dr *  aCenter = aSI->CenterOfPC();
+            if (aCenter)
+                aVDistAd->push_back(Norm2(aResInter-*aCenter));
+
+        }
+    }
+    return std::optional<cPt3dr>(aResInter);
 }
 
 cPt3dr BundleDirInter(const tPairTiePMult & aPair,size_t aKPts,const std::vector<cSensorImage *>&  aVSI)
 {
-    double aDepth = 1.0;
 
     const auto &  aConfig = Config(aPair);
     const cVal1ConfTPM & aVal =  Val(aPair);
@@ -100,32 +142,57 @@ cPt3dr BundleDirInter(const tPairTiePMult & aPair,size_t aKPts,const std::vector
 
         cSensorCamPC * aCamPC = aSI->GetSensorCamPC();
 
+        cPt3dr aDirCam = VUnit(cPt3dr(aPBundle.x(),aPBundle.y(),aZ));
         tSeg3dr aSeg = tSeg3dr(aCamPC->Center(),
-                               aCamPC->Pose().Value(
-                               cPt3dr(aPBundle.x(),aPBundle.y(),aZ) * (aDepth/aZ)));
-
+                               aCamPC->Pose().Value(aDirCam));
         aVSeg.push_back(aSeg);
-
     }
+
     cPt3dr aResInter = BundleInters(aVSeg);
 
     return aResInter;
 }
 
-void MakePGround(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSI)
+std::vector<cSensorImage *> VSIOfConf(const std::vector<cSensorImage *> & aVSI,const tConfigIm & aVInd)
 {
+    std::vector<cSensorImage *> aRes;
+    for (int anInd : aVInd)
+        aRes.push_back(aVSI.at(anInd));
+    return aRes;
+}
+
+void MakePGroundOf1Pair(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSIAll,std::vector<tREAL8>* aVDistAdd,tREAL8 aAngMin)
+{
+//    std::vector<cSensorImage *> aVSIOfConf = VSIOfConf(aVSIAll,aPair.first);
     std::vector<cPt3dr> & aVPts = Val(aPair).mVPGround;
+    std::vector<bool> & aVHasPG = Val(aPair).mVHasPG;
+
     aVPts.clear();
+    aVHasPG.clear();
+
     size_t aNbPts = NbPtsMul(aPair);
 
     for (size_t aKP=0 ; aKP<aNbPts; aKP++)
     {
-        aVPts.push_back(BundleInter(aPair,aKP,aVSI));
+        std::optional<cPt3dr> aPG = BundleInter(aPair,aKP,aVSIAll,aVDistAdd,aAngMin);
+        aVHasPG.push_back(aPG.has_value());
+        if (aVHasPG.back())
+        {
+           aVPts.push_back(aPG.value());
+        }
+        else
+        {
+             aVPts.push_back(cPt3dr::Dummy());
+        }
+
     }
+
+    //StdOut() << "MxxAKEPGR "<< aPair.first.size() << " " << aVSI.size() << "\n";
 }
 
 void MakePGroundFromBundles(tPairTiePMult & aPair,const std::vector<cSensorImage *> & aVSI)
 {
+
     std::vector<cPt3dr> & aVPts = Val(aPair).mVPGround;
     aVPts.clear();
 
@@ -133,7 +200,7 @@ void MakePGroundFromBundles(tPairTiePMult & aPair,const std::vector<cSensorImage
 
     for (size_t aKP=0 ; aKP<aNbPts; aKP++)
     {
-        // change method to take bundles and Z
+        // change method to take bundles and Z  , BundleInter => BundleDirInter
         aVPts.push_back(BundleDirInter(aPair,aKP,aVSI));
     }
 }
@@ -380,21 +447,44 @@ cComputeMergeMulTieP::cComputeMergeMulTieP
 (
        const std::vector<std::string> & aVNames,
        cInterfImportHom * anIIH,
+       eTriBool   withSensor,
        cIPhProj*  aPhP ,
        bool                      WithImageIndexe
 ) :
-    mDicoNames  (aVNames)
+    mDicoNames  (aVNames),
+    mWithSensor (withSensor)
 {
-   ASSERT_SORTED(aVNames);
+    if (1)
+    {
+        ASSERT_SORTED(aVNames);
+    }
+    else
+    {
+        for (int aK=0 ; aK<10 ; aK++)
+            StdOut() << "cComputeMergeMulTieP__ASSERT_SORTEDASSERT_SORTED \n";
+    }
+
+
    if (anIIH)
    {
       cMemoryEffToMultiplePoint aToMP(*anIIH,VNames(),*this);
    }
 
-   if (aPhP)
+   if (!IsFalse(mWithSensor))
    {
+       // the tribool with sensor was added after, before it was php that decided if we add sensor
+       // there is a bit of redundancy, so we check the coherence
+      MMVII_INTERNAL_ASSERT_always(aPhP!=nullptr,"Incohe cComputeMergeMulTieP");
+
       for (const auto & aName : VNames())
-          mVSensors.push_back(aPhP->ReadSensor(aName,true,false));
+      {
+           mVSensors.push_back(aPhP->ReadSensor(aName,true,true));
+           //  Previous behaviour : if we require sensor and dont exit => error
+           if ((mVSensors.back()==nullptr) && (!MayBeFalse(mWithSensor)))
+           {
+               MMVII_UnclasseUsEr("Cannot read required sensor for image=" + aName);
+           }
+      }
    }
 
    if (WithImageIndexe)
@@ -508,10 +598,21 @@ cComputeMergeMulTieP::cComputeMergeMulTieP(int aNbTarget,const cComputeMergeMulT
     }
 }
 
-const std::vector<std::list<std::pair<size_t,tPairTiePMult*>>> & cComputeMergeMulTieP::IndexeOfImages()  const
+const std::vector<tIndImTiePM> & cComputeMergeMulTieP::IndexesOfImages()  const
 {
         return mImageIndexes;
 }
+
+const tIndImTiePM & cComputeMergeMulTieP::IndexeOf1Image(size_t aKInd) const
+{
+    return mImageIndexes.at(aKInd);
+}
+
+ tIndImTiePM & cComputeMergeMulTieP::IndexeOf1Image(size_t aKInd)
+{
+    return mImageIndexes.at(aKInd);
+}
+
 
 void cComputeMergeMulTieP::SetImageIndexe()
 {
@@ -645,13 +746,45 @@ void cComputeMergeMulTieP::Shrink()
      }
 }
 
-void cComputeMergeMulTieP::SetPGround()
+void cComputeMergeMulTieP::SetPGround(tREAL8 aAngMin)
 {
     for (auto & aPair : mPts)
-        MakePGround(aPair,mVSensors);
+        MakePGroundOf1Pair(aPair,mVSensors,nullptr,aAngMin);
 }
 
 
+void cComputeMergeMulTieP::MakePGroundOf1Image(int aKIm,tREAL8 anAngMin)
+{
+
+    for ( auto &  [aNum,aPair] :  IndexeOf1Image(aKIm))
+    {
+        MakePGroundOf1Pair(*aPair,mVSensors,nullptr,anAngMin);
+    }
+}
+
+void cComputeMergeMulTieP::MakePGroundOf1Image(const std::string &  aNameIm,tREAL8 anAngMin)
+{
+    MakePGroundOf1Image(mDicoNames.Obj2I(aNameIm),anAngMin);
+}
+
+void cComputeMergeMulTieP::SetSensor(int aKIm,cSensorImage* aSensor,bool UpDatePGround, tREAL8 anAngMin)
+{
+   if (mVSensors.empty())
+   {
+       mVSensors.resize(mDicoNames.size());
+   }
+   mVSensors.at(aKIm) = aSensor;
+   if (UpDatePGround)
+       MakePGroundOf1Image(aKIm,anAngMin);
+}
+
+void cComputeMergeMulTieP::SetSensor(const std::string & aNameIm,cSensorImage* aSensor,bool UpDatePGround, tREAL8 anAngMin)
+{
+    SetSensor(mDicoNames.Obj2I(aNameIm),aSensor,UpDatePGround,anAngMin);
+}
+
+
+// void SetSensor(const  std::string & aNameIm,cSensorImage*,bool UpDatePGround = false);
 
 
 /* ************************************************* */

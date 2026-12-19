@@ -80,7 +80,7 @@ void pyb_init_MeasuresIm(py::module_ &m) {
             .def_static("fromFile", &cSetMesGnd3D::FromFile,DOC(MMVII_cSetMesGnd3D,FromFile))
             .def("toFile", py::overload_cast<const std::string &>(&cSetMesGnd3D::ToFile, py::const_),DOC(MMVII_cSetMesGnd3D,ToFile))
             .def("stdNameFile", &cSetMesGnd3D::StdNameFile,DOC(MMVII_cSetMesGnd3D,StdNameFile))
-            .def("measures", &cSetMesGnd3D::Measures, py::return_value_policy::reference_internal, DOC(MMVII_cSetMesGnd3D,Measures))
+            .def("measures", py::overload_cast<>(&cSetMesGnd3D::Measures), py::return_value_policy::reference_internal, DOC(MMVII_cSetMesGnd3D,Measures))
             .def("__repr__",
                  [](const cSetMesGnd3D &m) {
                    std::ostringstream ss;
@@ -128,7 +128,9 @@ void pyb_init_MeasuresIm(py::module_ &m) {
     py::class_<cSet2D3D>(m, "Set2D3D", DOC(MMVII_cSet2D3D))
             .def(py::init<>(),DOC(MMVII_cSet2D3D))
             .def("nbPair", &cSet2D3D::NbPair,DOC(MMVII_cSet2D3D,NbPair))
-            .def("addPair", py::overload_cast<const cPt2dr&,const cPt3dr&,double>(&cSet2D3D::AddPair), DOC(MMVII_cSet2D3D,AddPair))
+            .def("addPair", py::overload_cast<const cPt2dr&,const cPt3dr&,double,const MMVII::tOptPairR&>(&cSet2D3D::AddPair),
+                py::arg("p2"), py::arg("p3"), py::arg("weight") = 1.0, py::arg("optDist") = MMVII::tOptPairR{},
+                DOC(MMVII_cSet2D3D,AddPair))
             ;
 
 
