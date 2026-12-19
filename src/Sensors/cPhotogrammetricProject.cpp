@@ -391,6 +391,7 @@ cPhotogrammetricProject::cPhotogrammetricProject(cMMVII_Appli & anAppli) :
     mDPGndPt2D        (eTA2007::ObjMesInstr,*this),
     mDPTieP           (eTA2007::TieP,*this),
     mDPMulTieP        (eTA2007::MulTieP,*this),
+    mDPSiftKey        (eTA2007::SiftKey,*this),
     mDPMetaData       (eTA2007::MetaData,*this),
     mDPBlockInstr     (eTA2007::InstrBlock,*this),
 //    mDPRigBloc        (eTA2007::RigBlock,*this),  // RIGIDBLOC
@@ -442,6 +443,7 @@ void cPhotogrammetricProject::FinishInit()
     mDPGndPt2D.Finish();
     mDPTieP.Finish();
     mDPMulTieP.Finish();
+    mDPSiftKey.Finish();
     mDPMetaData.Finish();
     mDPBlockInstr.Finish() ;
     //mDPRigBloc.Finish() ; // RIGIDBLOC
@@ -549,6 +551,7 @@ cDirsPhProj &   cPhotogrammetricProject::DPGndPt2D() {return mDPGndPt2D;}
 cDirsPhProj &   cPhotogrammetricProject::DPMetaData() {return mDPMetaData;}
 cDirsPhProj &   cPhotogrammetricProject::DPTieP() {return mDPTieP;}
 cDirsPhProj &   cPhotogrammetricProject::DPMulTieP() {return mDPMulTieP;}
+cDirsPhProj &   cPhotogrammetricProject::DPSiftKey() {return mDPSiftKey;}
 cDirsPhProj &   cPhotogrammetricProject::DPBlockInstr() {return mDPBlockInstr;}
 //cDirsPhProj &   cPhotogrammetricProject::DPRigBloc() {return mDPRigBloc;} // RIGIDBLOC
 //cDirsPhProj &   cPhotogrammetricProject::DPClinoMeters() {return mDPClinoMeters;}
@@ -569,6 +572,7 @@ const cDirsPhProj &   cPhotogrammetricProject::DPGndPt2D() const {return mDPGndP
 const cDirsPhProj &   cPhotogrammetricProject::DPMetaData() const {return mDPMetaData;}
 const cDirsPhProj &   cPhotogrammetricProject::DPTieP() const {return mDPTieP;}
 const cDirsPhProj &   cPhotogrammetricProject::DPMulTieP() const {return mDPMulTieP;}
+const cDirsPhProj &   cPhotogrammetricProject::DPSiftKey() const {return mDPSiftKey;}
 const cDirsPhProj &   cPhotogrammetricProject::DPBlockInstr() const {return mDPBlockInstr;}
 //const cDirsPhProj &   cPhotogrammetricProject::DPRigBloc() const {return mDPRigBloc;} // RIGIDBLOC
 //const cDirsPhProj &   cPhotogrammetricProject::DPClinoMeters() const {return mDPClinoMeters;} // RIGIDBLOC
@@ -1313,6 +1317,23 @@ cLinesAntiParal1Im  cPhotogrammetricProject::ReadLinesFolder(const std::string &
 std::string cPhotogrammetricProject::NameMultipleTieP(const std::string & aNameIm) const
 {
    return "PMUL-"+ aNameIm + "." + VectNameDefSerial();
+}
+
+        //  =============  SIFT key points =================
+
+std::string cPhotogrammetricProject::NameSiftKey(const std::string & aNameIm)
+{
+   return "SIFT-" + aNameIm + ".key";
+}
+
+std::string cPhotogrammetricProject::NameSiftKeyOut(const std::string & aNameIm) const
+{
+   return mDPSiftKey.FullDirOut() + NameSiftKey(aNameIm);
+}
+
+std::string cPhotogrammetricProject::NameSiftKeyIn(const std::string & aNameIm) const
+{
+   return mDPSiftKey.FullDirIn() + NameSiftKey(aNameIm);
 }
 
 void  cPhotogrammetricProject::SaveMultipleTieP(const cVecTiePMul& aVPm,const std::string & aNameIm) const

@@ -1,5 +1,7 @@
 #include "MMVII_DeclareCste.h"
 #include "MMVII_Tpl_Images.h"
+#include "MMVII_Sensor.h"
+#include "MMVII_MeasuresIm.h"
 
 #include <cstdlib>						// C standard library
 #include <cstdio>						// C I/O (for sscanf)
@@ -101,8 +103,9 @@ class cAppli_MatchSIFT : public cMMVII_Appli
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
      private :
-  std::string mAdresseKpts1, mAdresseKpts2; 
-  std::string m_adresse_result;
+  int SaveTieP(const ResultMEC<KeyPoint> & aMec) const; ///< Save matches in DPTieP, even when empty
+  cPhotogrammetricProject mPhProj;
+  std::string mNameIm1, mNameIm2; ///< Names of images, with mNameIm1 < mNameIm2 after swap
   bool m_usefiltrevoisinage=false;
   bool m_usefiltresigne=false;
   bool m_usefiltreappariementunique=false;
@@ -117,14 +120,15 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   double m_sigmamax=-1;
   double m_octavemin=-2;
   double m_octavemax=-2;
-  int m_nbdecimales=4;
 };
 
 cCollecSpecArg2007 & cAppli_MatchSIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
    anArgObl
-     <<   Arg2007(mAdresseKpts1,"Path to keypoint input file 1",{})
-     <<   Arg2007(mAdresseKpts2,"Path to keypoint input file 2",{})
+     <<   Arg2007(mNameIm1,"Name of first image",{eTA2007::FileImage})
+     <<   Arg2007(mNameIm2,"Name of second image",{eTA2007::FileImage})
+     <<   mPhProj.DPSiftKey().ArgDirInMand()
+     <<   mPhProj.DPTieP().ArgDirOutMand()
      //<<   Arg2007(mNameIn,"Name of input file",{{eTA2007::MPatFile,"0"},eTA2007::FileImage})
    //          <<   Arg2007(mScale,"Scaling factor",{})
    ;
@@ -135,24 +139,20 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
   
   anArgOpt
-    //    << AOpt2007(m_NameOut,"Name of output file","Out",{})
-
-    << AOpt2007(m_adresse_result,"Result","Path to output result file",{})
-    << AOpt2007(m_usefiltrevoisinage,"FiltreVoisinage","Use FiltreVoisinage",{})
-    << AOpt2007(m_usefiltresigne,"FiltreSigne","Use FiltreSigne",{})
-    << AOpt2007(m_usefiltreappariementunique,"FiltreAppariementUnique","Use FiltreAppariementUnique",{})
-    << AOpt2007(m_usefiltredoublons,"FilteDoublons","Use Filtredoublons",{})
-    << AOpt2007(m_filtreratio,"FiltreRatio","Use Filtreratio",{})
-    << AOpt2007(m_maxPtsAVisiterDansKDTree,"maxPtsAVisiterDansKDTree","maxPtsAVisiterDansKDTree",{})
-    << AOpt2007(m_tailledalle,"tailledalle","tailledalle",{})
-    << AOpt2007(m_rootsift,"RootSift","Use rootsift",{})
-    << AOpt2007(m_adresse_emprises_predicteur,"Emprises","Adresse emprise predicteur",{})
-    << AOpt2007(m_verbose,"Verbose","Verbose",{})
-    << AOpt2007(m_sigmamin,"SigmaMin","Sigma min",{})
-    << AOpt2007(m_sigmamax,"SigmaMax","Sigma max",{})
-    << AOpt2007(m_octavemin,"OctaveMin","Octave min",{})
-    << AOpt2007(m_octavemax,"OctaveMax","Octave max",{})
-    << AOpt2007(m_nbdecimales,"NbDecimales","NbDecimales",{})
+    << AOpt2007(m_usefiltrevoisinage,"NeighFilter","Use neighbourhood filter",{eTA2007::HDV})
+    << AOpt2007(m_usefiltresigne,"SignFilter","Use filter on sign of extrema",{eTA2007::HDV})
+    << AOpt2007(m_usefiltreappariementunique,"UniqueFilter","Use filter of unique matching",{eTA2007::HDV})
+    << AOpt2007(m_usefiltredoublons,"FilterDup","Only suppress duplicates",{eTA2007::HDV})
+    << AOpt2007(m_filtreratio,"RatioFilter","Ratio of distances for Lowe test",{eTA2007::HDV})
+    << AOpt2007(m_maxPtsAVisiterDansKDTree,"MaxPtsVisit","Max number of points visited in kd-tree",{eTA2007::HDV})
+    << AOpt2007(m_tailledalle,"TileSize","Size of tiles for matching, 0 = all",{eTA2007::HDV})
+    << AOpt2007(m_rootsift,"RootSift","Use RootSIFT",{eTA2007::HDV})
+    << AOpt2007(m_adresse_emprises_predicteur,"Footprints","File of predicted footprints",{eTA2007::HDV})
+    << AOpt2007(m_verbose,"Verbose","Verbose",{eTA2007::HDV})
+    << AOpt2007(m_sigmamin,"SigmaMin","Sigma min",{eTA2007::HDV})
+    << AOpt2007(m_sigmamax,"SigmaMax","Sigma max",{eTA2007::HDV})
+    << AOpt2007(m_octavemin,"OctaveMin","Octave min",{eTA2007::HDV})
+    << AOpt2007(m_octavemax,"OctaveMax","Octave max",{eTA2007::HDV})
     ;
   
   
@@ -163,6 +163,16 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
   
+int cAppli_MatchSIFT::SaveTieP(const ResultMEC<KeyPoint> & aMec) const
+{
+  cSetHomogCpleIm aSetH;
+  for(unsigned int n=0;n<aMec.size();n++){
+    aSetH.Add(cHomogCpleIm(cPt2dr(aMec.pt1(n).x(),aMec.pt1(n).y()),cPt2dr(aMec.pt2(n).x(),aMec.pt2(n).y())));
+  }
+  mPhProj.SaveHomol(aSetH,mNameIm1,mNameIm2);
+  return EXIT_SUCCESS;
+}
+
 int cAppli_MatchSIFT::Exe()
 {
   //  std::cout<<"ici0 "<<mNameIn<<std::endl;
@@ -174,8 +184,17 @@ int cAppli_MatchSIFT::Exe()
   */
   // std::cout<<"ici1 "<<mNameIn<<std::endl;
   //std::cout<<"ici1 "<<mNameOut<<std::endl;
-  stringpp adresse_result(m_adresse_result);
-  
+  mPhProj.FinishInit();
+
+  //Convention MMVII : toujours Im1 < Im2
+  if(mNameIm1==mNameIm2){MMVII_UserError(eTyUEr::eBadOptParam,"The two images must be different");}
+  if(mNameIm1>mNameIm2){std::swap(mNameIm1,mNameIm2);}
+  const std::string aNameKey1=mPhProj.NameSiftKeyIn(mNameIm1);
+  const std::string aNameKey2=mPhProj.NameSiftKeyIn(mNameIm2);
+  for(const auto & aNameKey : {aNameKey1,aNameKey2}){
+    if(!ExistFile(aNameKey)){MMVII_UserError(eTyUEr::eOpenFile,"Cannot find SIFT file "+aNameKey+", run SIFT first");}
+  }
+
   bool usefiltrevoisinage=m_usefiltrevoisinage;//false;
   bool usefiltresigne=m_usefiltresigne;//false;
   bool usefiltreappariementunique=m_usefiltreappariementunique;//false;
@@ -190,7 +209,6 @@ int cAppli_MatchSIFT::Exe()
   double sigmamax=m_sigmamax;//-1;
   double octavemin=m_octavemin;//-2;
   double octavemax=m_octavemax;//-2;
-  int nbdecimales=m_nbdecimales;//4;
 
   bool selectionselonscale=false;
   if(octavemin!=-2){sigmamin=1.6*std::pow(2.0,(double)octavemin);}
@@ -202,29 +220,25 @@ int cAppli_MatchSIFT::Exe()
   //----------------------------------------
   //Debut des traitements
 
-  if(mAdresseKpts1.empty()){
-    if(verbose)std::cout<<"Il faut indiquer l'adresse des points extraits de l'image data..."<<std::endl;
-    return !EXIT_SUCCESS;
-  }
-  if(mAdresseKpts2.empty()){
-    if(verbose)std::cout<<"Il faut indiquer l'adresse des points extraits de l'image query..."<<std::endl;
-    return !EXIT_SUCCESS;
-  }
-  
   //--------------------------------------
   //Lecture des points d'interet
-  if(verbose)std::cout<<"Lecture des points data..."<<std::flush;
+  if(verbose)StdOut()<<"Lecture des points data..."<<std::flush;
   std::vector<KeyPoint> kpdata,kpquery;
   if(!selectionselonscale){
-    if(!OutilsIOKeyPoint::ChargerKeyBin(mAdresseKpts1,kpdata)){return !EXIT_SUCCESS;}
-    if(verbose)std::cout<<"OK"<<std::endl<<"Lecture des points query..."<<std::flush;
-    if(!OutilsIOKeyPoint::ChargerKeyBin(mAdresseKpts2,kpquery)){return !EXIT_SUCCESS;}
-    if(verbose)std::cout<<"OK"<<std::endl<<std::flush;
+    if(!OutilsIOKeyPoint::ChargerKeyBin(aNameKey1,kpdata)){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read SIFT file");}
+    if(verbose)StdOut()<<"OK"<<std::endl<<"Lecture des points query..."<<std::flush;
+    if(!OutilsIOKeyPoint::ChargerKeyBin(aNameKey2,kpquery)){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read SIFT file");}
+    if(verbose)StdOut()<<"OK"<<std::endl<<std::flush;
   }else{
-    if(!OutilsIOKeyPoint::ChargerKeyBin(mAdresseKpts1,kpdata,sigmamin,sigmamax)){return !EXIT_SUCCESS;}
-    if(verbose)std::cout<<"OK"<<std::endl<<"Lecture des points query..."<<std::flush;
-    if(!OutilsIOKeyPoint::ChargerKeyBin(mAdresseKpts2,kpquery,sigmamin,sigmamax)){return !EXIT_SUCCESS;}
-    if(verbose)std::cout<<"OK"<<std::endl<<std::flush;
+    if(!OutilsIOKeyPoint::ChargerKeyBin(aNameKey1,kpdata,sigmamin,sigmamax)){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read SIFT file");}
+    if(verbose)StdOut()<<"OK"<<std::endl<<"Lecture des points query..."<<std::flush;
+    if(!OutilsIOKeyPoint::ChargerKeyBin(aNameKey2,kpquery,sigmamin,sigmamax)){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read SIFT file");}
+    if(verbose)StdOut()<<"OK"<<std::endl<<std::flush;
+  }
+
+  if(kpdata.empty() || kpquery.empty()){
+    if(verbose)StdOut()<<"No point in a SIFT file"<<std::endl;
+    return SaveTieP(ResultMEC<KeyPoint>());
   }
 
   //--------------------------------------
@@ -232,30 +246,30 @@ int cAppli_MatchSIFT::Exe()
   TPolygone2D<double> emprise_query_dans_data,emprise_data_dans_query;
   if(!adresse_emprises_predicteur.empty() && EmprisesClicheCliche::LectureEmprisesTexte(adresse_emprises_predicteur,emprise_query_dans_data,emprise_data_dans_query)){
     //Selection des points data situes dans l'emprise
-    if(verbose)std::cout<<"Selection des points data appartenant a l'emprise..."<<std::flush;
+    if(verbose)StdOut()<<"Selection des points data appartenant a l'emprise..."<<std::flush;
     std::vector<KeyPoint> kptmp;
     kptmp.reserve(kpdata.size());
     for(std::vector<KeyPoint>::const_iterator it=kpdata.begin();it!=kpdata.end();++it){
       if(emprise_query_dans_data.contient((*it).x(),(*it).y())) kptmp.push_back(*it);
     }
-    if(kptmp.empty()){if(verbose){std::cout<<"Pas assez de points data"<<std::endl;} return !EXIT_SUCCESS;}
+    if(kptmp.empty()){if(verbose){StdOut()<<"Pas assez de points data"<<std::endl;} return SaveTieP(ResultMEC<KeyPoint>());}
     kpdata=kptmp;
 
     //Selection des points query situes dans l'emprise
-    if(verbose)std::cout<<"OK"<<std::endl<<"Selection des points query appartenant a l'emprise..."<<std::flush;
+    if(verbose)StdOut()<<"OK"<<std::endl<<"Selection des points query appartenant a l'emprise..."<<std::flush;
     kptmp.clear();  kptmp.reserve(kpquery.size());
     for(std::vector<KeyPoint>::const_iterator it=kpquery.begin();it!=kpquery.end();++it){
       if(emprise_data_dans_query.contient((*it).x(),(*it).y())) kptmp.push_back(*it);
     }
-    if(kptmp.empty()){if(verbose){std::cout<<"Pas assez de points query"<<std::endl;} return !EXIT_SUCCESS;}
+    if(kptmp.empty()){if(verbose){StdOut()<<"Pas assez de points query"<<std::endl;} return SaveTieP(ResultMEC<KeyPoint>());}
     kpquery=kptmp;
 
-    if(verbose)std::cout<<"OK"<<std::endl;
-  }else{if(verbose)std::cout<<"Pas d'emprise..."<<std::endl;}
+    if(verbose)StdOut()<<"OK"<<std::endl;
+  }else{if(verbose)StdOut()<<"Pas d'emprise..."<<std::endl;}
 
   //rootsift
   if(rootsift){
-    if(verbose){std::cout<<"Preparation Rootsift."<<std::endl;}
+    if(verbose){StdOut()<<"Preparation Rootsift."<<std::endl;}
     SIFT2RootSIFT(kpdata);
     SIFT2RootSIFT(kpquery);
   }
@@ -280,7 +294,7 @@ int cAppli_MatchSIFT::Exe()
       mec.pt1(n)=kpdata[iddata_app[n]].sansdesc();//.xy();
       mec.pt2(n)=kpquery[idquery_app[n]].sansdesc();//.xy();
     }
-    if(verbose)std::cout<<mec.card()<<" points apparies."<<std::endl;
+    if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }else{
     //Il faut commencer par calculer l'emprise des points data...
     double Xmin=kpdata.front().x();
@@ -291,16 +305,16 @@ int cAppli_MatchSIFT::Exe()
       if((*it).X()<Xmin){Xmin=(*it).X();}else if((*it).X()>Xmax){Xmax=(*it).X();}
       if((*it).Y()<Ymin){Ymin=(*it).Y();}else if((*it).Y()>Ymax){Ymax=(*it).Y();}
     }
-    if(verbose){std::cout<<"("<<Xmin<<";"<<Ymin<<") -> ("<<Xmax<<";"<<Ymax<<")"<<std::endl;}
+    if(verbose){StdOut()<<"("<<Xmin<<";"<<Ymin<<") -> ("<<Xmax<<";"<<Ymax<<")"<<std::endl;}
     //if(emprise_query_dans_data.contient((*it).x(),(*it).y())) kptmp.push_back(*it);
     double dX=Xmax-Xmin;
     double dY=Ymax-Ymin;
-    if(verbose){std::cout<<dX/tailledalle<<" x "<<dY/tailledalle<<" dalles"<<std::endl;}
+    if(verbose){StdOut()<<dX/tailledalle<<" x "<<dY/tailledalle<<" dalles"<<std::endl;}
     for(double X0=Xmin;X0<=Xmax;X0=X0+tailledalle){
       double X1=X0+tailledalle;
       for(double Y0=Ymin;Y0<=Ymax;Y0=Y0+tailledalle){
 	double Y1=Y0+tailledalle;
-	if(verbose){std::cout<<" Dalle : ("<<X0<<";"<<Y0<<") -> ("<<X1<<";"<<Y1<<")"<<std::endl;}
+	if(verbose){StdOut()<<" Dalle : ("<<X0<<";"<<Y0<<") -> ("<<X1<<";"<<Y1<<")"<<std::endl;}
 	std::vector<KeyPoint> kpdatatmp;
 	for(std::vector<KeyPoint>::const_iterator it=kpdata.begin();it!=kpdata.end();++it){
 	  if((*it).X()<X0){continue;}
@@ -310,7 +324,7 @@ int cAppli_MatchSIFT::Exe()
 	  kpdatatmp.push_back((*it));
 	}
 
-	if(verbose){std::cout<<" "<<kpdatatmp.size()<<" points data"<<std::endl;}
+	if(verbose){StdOut()<<" "<<kpdatatmp.size()<<" points data"<<std::endl;}
 	AppariementDescripteurs appdesc;
 	appdesc.verbose()=verbose;
 	appdesc.ratiodistances()=filtreratio;//ajout 2017
@@ -323,58 +337,53 @@ int cAppli_MatchSIFT::Exe()
 	  mec.pts1().push_back(kpdatatmp[iddata_app[n]].sansdesc());//.xy();
 	  mec.pts2().push_back(kpquery[idquery_app[n]].sansdesc());//.xy();
 	}
-	if(verbose)std::cout<<" "<<idquery_app.size()<<" points apparies."<<std::endl;
+	if(verbose)StdOut()<<" "<<idquery_app.size()<<" points apparies."<<std::endl;
 
       }
     }
-    if(verbose)std::cout<<mec.card()<<" points apparies."<<std::endl;
+    if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }
   
 
   //------------------------------------------------
   //FiltrageSigne (au cas ou)
   if(usefiltresigne){
-    if(verbose)std::cout<<"Filtre signe :"<<std::endl;
+    if(verbose)StdOut()<<"Filtre signe :"<<std::endl;
     FiltreSigne filtresigne;
     filtresigne.filtre(mec.pts1(),mec.pts2());
-    if(verbose)std::cout<<mec.card()<<" points apparies."<<std::endl;
+    if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }
   
   //------------------------------------------------
   //FiltrageVoisinage (au cas ou)
   if(usefiltrevoisinage){
-    if(verbose)std::cout<<"Filtre voisinage :"<<std::endl;
+    if(verbose)StdOut()<<"Filtre voisinage :"<<std::endl;
     FiltreVoisinage filtrevoisinage;
     filtrevoisinage.filtre(mec.pts1(),mec.pts2()); 
     filtrevoisinage.filtre(mec.pts1(),mec.pts2());
-    if(verbose)std::cout<<mec.card()<<" points apparies."<<std::endl;
+    if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }
 
   //------------------------------------------------
   //FiltrageAppariementUnique (au cas ou)
   if(usefiltreappariementunique){
-    if(verbose)std::cout<<"Filtre appariement unique :"<<std::endl;
+    if(verbose)StdOut()<<"Filtre appariement unique :"<<std::endl;
     FiltreAppariementUnique filtreappariementunique(true);
     filtreappariementunique.filtre(mec.pts1(),mec.pts2()); 
-    if(verbose)std::cout<<mec.card()<<" points apparies."<<std::endl;
+    if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }else if(usefiltredoublons){//simple filtrage des doublons dans ce cas...
     FiltreAppariementUnique::FiltrageDoublons(mec.pts1(),mec.pts2());
-    if(verbose)std::cout<<mec.card()<<" points apparies."<<std::endl;
+    if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }
 
   //------------------------------------------------
   //Sauvegarde du resultat
-  if(adresse_result.empty()){adresse_result.CombineNoms(mAdresseKpts1,mAdresseKpts2,".result");}
-  mec.EcrireTexte(adresse_result,nbdecimales);
-
-  
-   return EXIT_SUCCESS;
+  return SaveTieP(mec);
 }
 
-  
   cAppli_MatchSIFT:: cAppli_MatchSIFT(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec,bool isBasic):
     cMMVII_Appli (aVArgs,aSpec),
-    m_adresse_result(""),
+    mPhProj(*this),
     m_usefiltrevoisinage(false),
     m_usefiltresigne(false),
     m_usefiltreappariementunique(false),
@@ -388,8 +397,7 @@ int cAppli_MatchSIFT::Exe()
     m_sigmamin(-1),
     m_sigmamax(-1),
     m_octavemin(-2),
-    m_octavemax(-2),
-    m_nbdecimales(4)
+    m_octavemax(-2)
 
 {
 }

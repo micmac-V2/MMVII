@@ -612,6 +612,7 @@ class cPhotogrammetricProject : public cIPhProj
           cDirsPhProj &   DPMetaData();    ///<  Accessor
           cDirsPhProj &   DPTieP();    ///<  Accessor
           cDirsPhProj &   DPMulTieP();    ///<  Accessor
+          cDirsPhProj &   DPSiftKey();    ///<  Accessor
           cDirsPhProj &   DPBlockInstr();    ///<  Accessor  // RIGIDBLOC
         //  cDirsPhProj &   DPRigBloc();    ///<  Accessor  // RIGIDBLOC
         //  cDirsPhProj &   DPClinoMeters();    ///<  Accessor  // RIGIDBLOC
@@ -632,6 +633,7 @@ class cPhotogrammetricProject : public cIPhProj
           const cDirsPhProj &   DPMetaData() const;    ///<  Accessor
           const cDirsPhProj &   DPTieP() const;    ///<  Accessor
           const cDirsPhProj &   DPMulTieP() const;    ///<  Accessor
+          const cDirsPhProj &   DPSiftKey() const;    ///<  Accessor
           const cDirsPhProj &   DPBlockInstr()const;    ///<  Accessor
          //  const cDirsPhProj &   DPRigBloc() const;    ///<  Accessor
           // const cDirsPhProj &   DPClinoMeters() const;    ///<  Accessor
@@ -914,6 +916,18 @@ class cPhotogrammetricProject : public cIPhProj
          std::string NameConfigMTPOut(const std::string &  anExt ="dmp") const;
 
          std::string NameMultipleTieP(const std::string &) const;
+
+         //===================================================================
+         //==================   SIFT key points  =============================
+         //===================================================================
+
+         /// Short name of the SIFT file of an image
+         static std::string NameSiftKey(const std::string & aNameIm);
+         /// Full name of the SIFT file of an image in the output folder of DPSiftKey
+         std::string NameSiftKeyOut(const std::string & aNameIm) const;
+         /// Full name of the SIFT file of an image in the input folder of DPSiftKey
+         std::string NameSiftKeyIn(const std::string & aNameIm) const;
+
          void  SaveMultipleTieP(const cVecTiePMul&,const std::string &) const;
          void  ReadMultipleTieP(cVecTiePMul&,const std::string &aNameIm,bool SVP =false ) const;
          ///  When dont read from the standard input
@@ -1073,6 +1087,7 @@ class cPhotogrammetricProject : public cIPhProj
           cDirsPhProj     mDPGndPt2D;         ///<  For ground point, measures/coords in ground frame
           cDirsPhProj     mDPTieP;            ///<  For Homologous point
           cDirsPhProj     mDPMulTieP;         ///<  For multiple Homologous point
+          cDirsPhProj     mDPSiftKey;         ///<  For SIFT key points
           cDirsPhProj     mDPMetaData;
           cDirsPhProj     mDPBlockInstr;       // RIGIDBLOC
         // cDirsPhProj     mDPRigBloc;         // RIGIDBLOC

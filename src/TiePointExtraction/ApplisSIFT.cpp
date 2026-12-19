@@ -1,5 +1,6 @@
 #include "MMVII_DeclareCste.h"
 #include "MMVII_Tpl_Images.h"
+#include "MMVII_Sensor.h"
 
 #include<string>
 #include<iostream>
@@ -23,17 +24,18 @@ class cAppli_SIFT : public cMMVII_Appli
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
      private :
+        cPhotogrammetricProject mPhProj;
         ParametrageSiftDriver mParametres;
-        std::string mNameIn;  ///< Input image name
-        std::string mNameOut; ///< Output file name
-        std::string mOutputFilenamePrefix, mInputKeyPointsToBeDescribed;
+        std::string mNameIn;  ///< Input image name or pattern
+        std::string mInputKeyPointsToBeDescribed;
 
 };
 
 cCollecSpecArg2007 & cAppli_SIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
    anArgObl
-     <<   Arg2007(mNameIn,"Name of input file",{})
+     <<   Arg2007(mNameIn,"Name of input image or pattern",{eTA2007::FileDirProj,{eTA2007::MPatFile,"0"}})
+     <<   mPhProj.DPSiftKey().ArgDirOutMand()
      //<<   Arg2007(mNameIn,"Name of input file",{{eTA2007::MPatFile,"0"},eTA2007::FileImage})
    //          <<   Arg2007(mScale,"Scaling factor",{})
    ;
@@ -43,7 +45,6 @@ cCollecSpecArg2007 & cAppli_SIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
 cCollecSpecArg2007 & cAppli_SIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
   anArgOpt
-    << AOpt2007(mNameOut,"Out","Name of output file",{eTA2007::HDV})
     << AOpt2007(mParametres.verbose(),"Verbose","Verbosity",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().firstoctave(),"FirstOctave","First octave",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().nboctaves(),"Octaves","Nb octaves",{eTA2007::HDV})
@@ -51,14 +52,12 @@ cCollecSpecArg2007 & cAppli_SIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(mParametres.sift().threshold(),"Threshold","Threshold",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().edgeThreshold(),"EdgeThreshold","Edge-threshold",{eTA2007::HDV})
     //    << AOpt2007(mParametres.pretraitement().canal(),"Channel","Channel",{})
-    << AOpt2007(mParametres.pretraitement().maxim(),"Max","Valeur maximale 255 ou autre (par defaut -1 = vraie valeur maximale)",{eTA2007::HDV})
-    << AOpt2007(mParametres.pretraitement().minim(),"Min","Valeur minimale 255 ou autre (par defaut -1 = vraie valeur maximale)",{eTA2007::HDV})
+    << AOpt2007(mParametres.pretraitement().maxim(),"Max","Maximal value (255 or other), -1 = true maximal value",{eTA2007::HDV})
+    << AOpt2007(mParametres.pretraitement().minim(),"Min","Minimal value (not used for now)",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().signe(),"Sign","Sign  : 0 > et < ; -1 < ; 1 >",{eTA2007::HDV})
-    << AOpt2007(mOutputFilenamePrefix,"OutPrefix","OutputFileNamePrefix",{eTA2007::HDV})
     << AOpt2007(mInputKeyPointsToBeDescribed,"InPts","Input keypoints to be described",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().siftdense(),"DenseStep","Dense SIFT spatial step",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().siftdensescalefixe(),"DenseScale","Dense SIFT spatial step",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().binary(),"Binary","Binary format",{eTA2007::HDV})
+    << AOpt2007(mParametres.sift().siftdensescalefixe(),"DenseScale","Dense SIFT fixed scale",{eTA2007::HDV})
     << AOpt2007(mParametres.pretraitement().usegradient(),"UseGradient","Use gradient image",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().demidescripteur(),"HalfDesc","Half descriptors",{eTA2007::HDV})
     << AOpt2007(mParametres.dallage().taille_souhaitee_dalle(),"Tile","Tile size",{eTA2007::HDV})
@@ -149,42 +148,35 @@ int cAppli_SIFT::Exe()
   
 
 
-  stringpp outputFilename(mNameOut);
+  mPhProj.FinishInit();
 
-  
+  if (RunMultiSet(0,0))  // If a pattern was used, run in // by a recall to itself
+     return ResultMultiSet();
+
+  const std::string aNameIm = UniqueStr(0);
+
   //Gestion des options / arguments : verifications que 
-  if(mParametres.sift().nboctaves()<1 && mParametres.sift().nboctaves()!=-1){std::cerr<<"Number of octaves cannot be smaller than one."<<std::endl; return !EXIT_SUCCESS;}
-  if(mParametres.sift().nblevels()< 1) {std::cerr<<"Number of levels cannot be smaller than one."<<std::endl; return !EXIT_SUCCESS;}
+  if(mParametres.sift().nboctaves()<1 && mParametres.sift().nboctaves()!=-1)
+     MMVII_UserError(eTyUEr::eBadOptParam,"Number of octaves cannot be smaller than one.");
+  if(mParametres.sift().nblevels()< 1)
+     MMVII_UserError(eTyUEr::eBadOptParam,"Number of levels cannot be smaller than one.");
   //  if(abs(mParametres.sift().signe())>2){mParametres.sift().signe()=0;}
   if(!mInputKeyPointsToBeDescribed.empty()){mParametres.sift().lireKeyPointsADecrire(mInputKeyPointsToBeDescribed);}
-  if(outputFilename.size() !=0 && mOutputFilenamePrefix.size() !=0) {
-    std::cerr<<"OutputFileName OR OutputFilenamePrefix, but not both"<<std::endl; return !EXIT_SUCCESS;
-  }
 
   //Au cas ou l'on souhaite faire du sift dense, on peut revenir sur certains parametres...
   if(mParametres.sift().issiftdense()){
     mParametres.sift().update_cas_siftdense();
-    if(mParametres.verbose()){std::cout<<"siftdense pour un pas de "<<mParametres.sift().siftdense()<<std::endl;}
-    if(mParametres.verbose()){std::cout<<"calcul ne concernant que l'octave "<<mParametres.sift().firstoctave()<<std::endl;}
+    if(mParametres.verbose()){StdOut()<<"siftdense pour un pas de "<<mParametres.sift().siftdense()<<std::endl;}
+    if(mParametres.verbose()){StdOut()<<"calcul ne concernant que l'octave "<<mParametres.sift().firstoctave()<<std::endl;}
   }
 
-  
-  stringpp adresse_image(mNameIn);
-  stringpp outputFilenamePrefix;
-  if(outputFilename.empty()){
-    outputFilename=adresse_image ;
-    if(!outputFilenamePrefix.empty()){
-      // if we specify an output directory, then extract the basename
-      outputFilename.adressefromDirFile(outputFilenamePrefix.Dir(),adresse_image.File());
-    }
-    // remove image extension, add .key
-    outputFilename.SetExtension(".key");
-  }
+  stringpp adresse_image(DirProject()+aNameIm);
+  const std::string aNameOut = mPhProj.NameSiftKeyOut(aNameIm);
   
   //------------Debut du traitement d'une image----------------
   //Creation du flux de sortie
-  std::ofstream fkey(outputFilename.c_str(),std::ios::out | std::ios::binary);
-  if(!fkey.good()){std::cout<<"Probleme en ecriture du fichier "<<outputFilename<<std::endl; return 1;}
+  std::ofstream fkey(aNameOut.c_str(),std::ios::out | std::ios::binary);
+  if(!fkey.good()){MMVII_UserError(eTyUEr::eOpenFile,"Cannot write file "+aNameOut);}
   OutilsIOKeyPoint::FluxSortieKeypoint_fichierbinaire ffkey(fkey);
 
    
@@ -194,7 +186,7 @@ int cAppli_SIFT::Exe()
   
   //On peut maintenant ecrire le nombre de points dans le fichier
   ffkey.finir();
-  std::cout<<ffkey.size()<<" points"<<std::endl;
+  StdOut()<<aNameIm<<" : "<<ffkey.size()<<" points"<<std::endl;
   fkey.close();
   //------------Fin du traitement d'une image------------------
 
@@ -230,7 +222,7 @@ int cAppli_SIFT::Exe()
 
   
   cAppli_SIFT:: cAppli_SIFT(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec,bool isBasic):
-    cMMVII_Appli (aVArgs,aSpec),mParametres(),mNameOut(""),mOutputFilenamePrefix(""),mInputKeyPointsToBeDescribed("")
+    cMMVII_Appli (aVArgs,aSpec),mPhProj(*this),mParametres(),mInputKeyPointsToBeDescribed("")
 {
 }
 

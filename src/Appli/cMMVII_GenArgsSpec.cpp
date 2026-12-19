@@ -24,6 +24,7 @@ static const std::vector<eTA2007> prjSubDirList()
         eTA2007::ObjMesInstr,
         eTA2007::TieP,
         eTA2007::MulTieP,
+        eTA2007::SiftKey,
         eTA2007::InstrBlock,
         eTA2007::RigBlock, // RIGIDBLOC
         eTA2007::SysCo,
