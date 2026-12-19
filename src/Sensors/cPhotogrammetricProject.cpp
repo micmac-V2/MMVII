@@ -1321,9 +1321,12 @@ std::string cPhotogrammetricProject::NameMultipleTieP(const std::string & aNameI
 
         //  =============  SIFT key points =================
 
+static const std::string TheSiftKeyPrefix = "SIFT-";
+static const std::string TheSiftKeyPostfix = ".key";
+
 std::string cPhotogrammetricProject::NameSiftKey(const std::string & aNameIm)
 {
-   return "SIFT-" + aNameIm + ".key";
+   return TheSiftKeyPrefix + aNameIm + TheSiftKeyPostfix;
 }
 
 std::string cPhotogrammetricProject::NameSiftKeyOut(const std::string & aNameIm) const
@@ -1334,6 +1337,23 @@ std::string cPhotogrammetricProject::NameSiftKeyOut(const std::string & aNameIm)
 std::string cPhotogrammetricProject::NameSiftKeyIn(const std::string & aNameIm) const
 {
    return mDPSiftKey.FullDirIn() + NameSiftKey(aNameIm);
+}
+
+std::vector<std::string> cPhotogrammetricProject::NamesImWithSiftKeyIn() const
+{
+   std::vector<std::string> aRes;
+   for (const auto & aNameFile : GetFilesFromDir(mDPSiftKey.FullDirIn(),AllocRegex(".*")))
+   {
+       if (    (aNameFile.size() > TheSiftKeyPrefix.size() + TheSiftKeyPostfix.size())
+            && (aNameFile.compare(0,TheSiftKeyPrefix.size(),TheSiftKeyPrefix) == 0)
+            && (aNameFile.compare(aNameFile.size()-TheSiftKeyPostfix.size(),TheSiftKeyPostfix.size(),TheSiftKeyPostfix) == 0)
+          )
+       {
+          aRes.push_back(aNameFile.substr(TheSiftKeyPrefix.size(),aNameFile.size()-TheSiftKeyPrefix.size()-TheSiftKeyPostfix.size()));
+       }
+   }
+   std::sort(aRes.begin(),aRes.end());
+   return aRes;
 }
 
 void  cPhotogrammetricProject::SaveMultipleTieP(const cVecTiePMul& aVPm,const std::string & aNameIm) const

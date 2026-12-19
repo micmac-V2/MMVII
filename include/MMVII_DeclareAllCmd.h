@@ -191,6 +191,7 @@ extern cSpecMMVII_Appli  TheSpecAppliTestElemBundle;
 
 extern cSpecMMVII_Appli TheSpecSIFT;
 extern cSpecMMVII_Appli TheSpecMatchSIFT;
+extern cSpecMMVII_Appli TheSpecMatchSIFTSet;
  
 };
 

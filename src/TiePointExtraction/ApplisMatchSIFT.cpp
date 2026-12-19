@@ -2,6 +2,8 @@
 #include "MMVII_Tpl_Images.h"
 #include "MMVII_Sensor.h"
 #include "MMVII_MeasuresIm.h"
+#include "MMVII_DeclareAllCmd.h"
+#include <set>
 
 #include <cstdlib>						// C standard library
 #include <cstdio>						// C I/O (for sscanf)
@@ -98,13 +100,21 @@ namespace MMVII
 class cAppli_MatchSIFT : public cMMVII_Appli
 {
      public :
-        cAppli_MatchSIFT(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec,bool isBasic);
+        cAppli_MatchSIFT(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec,bool aIsSet);
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
      private :
   int SaveTieP(const ResultMEC<KeyPoint> & aMec) const; ///< Save matches in DPTieP, even when empty
+  int DoAllPairs(); ///< Mode Set : compute the list of pairs and call MatchSIFT on each, in parallel
   cPhotogrammetricProject mPhProj;
+  bool mIsSet; ///< true for MatchSIFTSet, false for MatchSIFT
+  std::string mPatIm; ///< Mode Set : pattern to select images
+  std::string mPairFile; ///< Mode Set : file of pairs
+  int mNbSuccLines=0; ///< Mode Set : each image with the N next ones
+  bool mCirc=false; ///< Mode Set : successive images are circular
+  bool mAllPair=false; ///< Mode Set : all pairs
+  bool mSkipDone=false; ///< Mode Set : do not recompute existing pairs
   std::string mNameIm1, mNameIm2; ///< Names of images, with mNameIm1 < mNameIm2 after swap
   bool m_usefiltrevoisinage=false;
   bool m_usefiltresigne=false;
@@ -124,9 +134,13 @@ class cAppli_MatchSIFT : public cMMVII_Appli
 
 cCollecSpecArg2007 & cAppli_MatchSIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
+   if(!mIsSet){
+     anArgObl
+       <<   Arg2007(mNameIm1,"Name of first image",{eTA2007::FileImage})
+       <<   Arg2007(mNameIm2,"Name of second image",{eTA2007::FileImage})
+     ;
+   }
    anArgObl
-     <<   Arg2007(mNameIm1,"Name of first image",{eTA2007::FileImage})
-     <<   Arg2007(mNameIm2,"Name of second image",{eTA2007::FileImage})
      <<   mPhProj.DPSiftKey().ArgDirInMand()
      <<   mPhProj.DPTieP().ArgDirOutMand()
      //<<   Arg2007(mNameIn,"Name of input file",{{eTA2007::MPatFile,"0"},eTA2007::FileImage})
@@ -154,6 +168,17 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(m_octavemin,"OctaveMin","Octave min",{eTA2007::HDV})
     << AOpt2007(m_octavemax,"OctaveMax","Octave max",{eTA2007::HDV})
     ;
+  if(mIsSet){
+    anArgOpt
+      << cHeaderSectionArg("Selection of pairs (union of the selections)")
+      << AOpt2007(mPatIm,"Pattern","Pattern to select images among those having a SIFT file",{eTA2007::HDV})
+      << AOpt2007(mPairFile,"PairFile","File of pairs of images (same format as Names_AllPairs)",{eTA2007::HDV})
+      << AOpt2007(mNbSuccLines,"NbSuccLines","Each image with the N next ones (order of names)",{eTA2007::HDV})
+      << AOpt2007(mCirc,"Circ","Successive images are circular",{eTA2007::HDV})
+      << AOpt2007(mAllPair,"AllPair","All pairs",{eTA2007::HDV})
+      << AOpt2007(mSkipDone,"SkipDone","Do not recompute pairs whose result already exists",{eTA2007::HDV})
+    ;
+  }
   
   
 
@@ -173,6 +198,78 @@ int cAppli_MatchSIFT::SaveTieP(const ResultMEC<KeyPoint> & aMec) const
   return EXIT_SUCCESS;
 }
 
+int cAppli_MatchSIFT::DoAllPairs()
+{
+  const std::vector<std::string> aVNameIm0=mPhProj.NamesImWithSiftKeyIn();
+  std::vector<std::string> aVNameIm;
+  for(const auto & aName : aVNameIm0){
+    if(MatchRegex(aName,mPatIm)){aVNameIm.push_back(aName);}
+  }
+  const size_t aNbIm=aVNameIm.size();
+  if(aNbIm<2){MMVII_UserError(eTyUEr::eBadOptParam,"Less than 2 images with a SIFT file in "+mPhProj.DPSiftKey().FullDirIn());}
+  if(mPairFile.empty() && !mAllPair && mNbSuccLines<=0){
+    MMVII_UserError(eTyUEr::eBadOptParam,"No selection of pairs, use at least one of PairFile, NbSuccLines, AllPair");
+  }
+
+  //Un tNameRel ne contient pas de doublon et ordonne chaque paire (Im1<Im2)
+  tNameRel aRel;
+  const std::set<std::string> aSetIm(aVNameIm.begin(),aVNameIm.end());
+  if(!mPairFile.empty()){
+    tNameRel aRelFile=RelNameFromFile(mPairFile);
+    std::vector<const tNamePair *> aVPairFile;
+    aRelFile.PutInVect(aVPairFile,true);
+    int aNbIgnored=0;
+    for(const auto * aPair : aVPairFile){
+      if(aPair->V1()!=aPair->V2() && aSetIm.count(aPair->V1()) && aSetIm.count(aPair->V2())){aRel.Add(*aPair);}
+      else{aNbIgnored++;}
+    }
+    if(aNbIgnored){StdOut()<<"Warning : "<<aNbIgnored<<" pairs of "<<mPairFile<<" ignored (same image, or no SIFT file or not in pattern)"<<std::endl;}
+  }
+  if(mAllPair){
+    for(size_t aK1=0;aK1<aNbIm;aK1++){
+      for(size_t aK2=aK1+1;aK2<aNbIm;aK2++){aRel.Add(tNamePair(aVNameIm[aK1],aVNameIm[aK2]));}
+    }
+  }
+  for(int aD=1;aD<=mNbSuccLines;aD++){
+    for(size_t aK1=0;aK1<aNbIm;aK1++){
+      size_t aK2=aK1+aD;
+      if(mCirc){aK2=aK2%aNbIm;}
+      else if(aK2>=aNbIm){break;}
+      if(aK2!=aK1){aRel.Add(tNamePair(aVNameIm[aK1],aVNameIm[aK2]));}
+    }
+  }
+
+  std::vector<const tNamePair *> aVPairs;
+  aRel.PutInVect(aVPairs,true);
+
+  //Options of MatchSIFT : those after the 2 mandatory args, except those of selection of pairs
+  const std::set<std::string> aSetOptSel{"Pattern","PairFile","NbSuccLines","Circ","AllPair","SkipDone"};
+  std::list<cParamCallSys> aListCom;
+  int aNbSkip=0;
+  for(const auto * aPair : aVPairs){
+    const std::string & aIm1=aPair->V1();
+    const std::string & aIm2=aPair->V2();
+    if(mSkipDone && ExistFile(mPhProj.DPTieP().FullDirOut()+aIm1+StringDirSeparator()+aIm2+"."+mPhProj.VectNameDefSerial())){
+      aNbSkip++;
+      continue;
+    }
+    cParamCallSys aParam(cMMVII_Appli::FullBin(),TheSpecMatchSIFT.Name(),aIm1);
+    aParam.AddArgs(aIm2);
+    for(size_t aKP=2;aKP<mArgv.size();aKP++){
+      const std::string & aArg=mArgv[aKP];
+      if((aKP>=4) && aSetOptSel.count(aArg.substr(0,aArg.find('=')))){continue;}
+      aParam.AddArgs(aArg);
+    }
+    aParam.AddArgs(GIP_LevCall + "=" + ToStr(mLevelCall+1));
+    aParam.AddArgs(GIP_KthCall + "=" + ToStr(aListCom.size()));
+    aListCom.push_back(aParam);
+  }
+
+  StdOut()<<aNbIm<<" images, "<<aVPairs.size()<<" pairs, "<<aNbSkip<<" already done, "<<aListCom.size()<<" to compute"<<std::endl;
+  ExeComParal(aListCom,OutIsNone());
+  return EXIT_SUCCESS;
+}
+
 int cAppli_MatchSIFT::Exe()
 {
   //  std::cout<<"ici0 "<<mNameIn<<std::endl;
@@ -185,6 +282,8 @@ int cAppli_MatchSIFT::Exe()
   // std::cout<<"ici1 "<<mNameIn<<std::endl;
   //std::cout<<"ici1 "<<mNameOut<<std::endl;
   mPhProj.FinishInit();
+
+  if(mIsSet){return DoAllPairs();}
 
   //Convention MMVII : toujours Im1 < Im2
   if(mNameIm1==mNameIm2){MMVII_UserError(eTyUEr::eBadOptParam,"The two images must be different");}
@@ -381,9 +480,10 @@ int cAppli_MatchSIFT::Exe()
   return SaveTieP(mec);
 }
 
-  cAppli_MatchSIFT:: cAppli_MatchSIFT(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec,bool isBasic):
+  cAppli_MatchSIFT:: cAppli_MatchSIFT(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec,bool aIsSet):
     cMMVII_Appli (aVArgs,aSpec),
     mPhProj(*this),
+    mIsSet(aIsSet),
     m_usefiltrevoisinage(false),
     m_usefiltresigne(false),
     m_usefiltreappariementunique(false),
@@ -406,6 +506,11 @@ int cAppli_MatchSIFT::Exe()
   
 tMMVII_UnikPApli Alloc_MatchSIFT(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec)
 {
+   return tMMVII_UnikPApli(new cAppli_MatchSIFT(aVArgs,aSpec,false));
+}
+
+tMMVII_UnikPApli Alloc_MatchSIFTSet(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec)
+{
    return tMMVII_UnikPApli(new cAppli_MatchSIFT(aVArgs,aSpec,true));
 }
 
@@ -415,6 +520,17 @@ cSpecMMVII_Appli  TheSpecMatchSIFT
      "MatchSIFT",
      Alloc_MatchSIFT,
      "Match SIFT keypoints",
+     {eApF::TieP},
+     {eApDT::Image},
+     {eApDT::TieP},
+      __FILE__
+);
+
+cSpecMMVII_Appli  TheSpecMatchSIFTSet
+(
+     "MatchSIFTSet",
+     Alloc_MatchSIFTSet,
+     "Match SIFT keypoints of a set of pairs of images, in parallel (calls MatchSIFT)",
      {eApF::TieP},
      {eApDT::Image},
      {eApDT::TieP},

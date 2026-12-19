@@ -927,6 +927,8 @@ class cPhotogrammetricProject : public cIPhProj
          std::string NameSiftKeyOut(const std::string & aNameIm) const;
          /// Full name of the SIFT file of an image in the input folder of DPSiftKey
          std::string NameSiftKeyIn(const std::string & aNameIm) const;
+         /// Sorted names of the images having a SIFT file in the input folder of DPSiftKey
+         std::vector<std::string> NamesImWithSiftKeyIn() const;
 
          void  SaveMultipleTieP(const cVecTiePMul&,const std::string &) const;
          void  ReadMultipleTieP(cVecTiePMul&,const std::string &aNameIm,bool SVP =false ) const;
