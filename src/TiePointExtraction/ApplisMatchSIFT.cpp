@@ -49,6 +49,7 @@ void SIFT2RootSIFT(KeyPoint & kp){
   for(KeyPoint::const_iterator i=kp.begin();i!=kp.end();++i){normL1=normL1+fabs((double)(*i));}
   //std::cout<<"L1 = "<<normL1<<std::endl;
 
+  if(normL1<=0){return;}
   //Take the square root of each element in the SIFT vector. Then the vectors are L2-normalized
   double dtmp;
   for(KeyPoint::iterator i=kp.begin();i!=kp.end();++i){
@@ -56,7 +57,7 @@ void SIFT2RootSIFT(KeyPoint & kp){
     dtmp=dtmp/normL1; 
     dtmp=sqrt(dtmp);
     dtmp=dtmp*512.0;
-    if(dtmp>255){std::cerr<<(dtmp)<<std::endl;}
+    if(dtmp>255){dtmp=255;}
     (*i)=(unsigned char)dtmp;
   }
 }
@@ -117,6 +118,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   bool mSkipDone=false; ///< Mode Set : do not recompute existing pairs
   std::string mNameIm1, mNameIm2; ///< Names of images, with mNameIm1 < mNameIm2 after swap
   bool m_usefiltrevoisinage=false;
+  int m_neighiter=2; ///< Max number of passes of the neighbourhood filter
   bool m_usefiltresigne=false;
   bool m_usefiltreappariementunique=false;
   bool m_usefiltredoublons=false;
@@ -154,6 +156,7 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
   
   anArgOpt
     << AOpt2007(m_usefiltrevoisinage,"NeighFilter","Use neighbourhood filter",{eTA2007::HDV})
+    << AOpt2007(m_neighiter,"NeighIter","Max number of iterations of the neighbourhood filter (stops when stable)",{eTA2007::HDV})
     << AOpt2007(m_usefiltresigne,"SignFilter","Use filter on sign of extrema",{eTA2007::HDV})
     << AOpt2007(m_usefiltreappariementunique,"UniqueFilter","Use filter of unique matching",{eTA2007::HDV})
     << AOpt2007(m_usefiltredoublons,"FilterDup","Only suppress duplicates",{eTA2007::HDV})
@@ -282,6 +285,7 @@ int cAppli_MatchSIFT::Exe()
   // std::cout<<"ici1 "<<mNameIn<<std::endl;
   //std::cout<<"ici1 "<<mNameOut<<std::endl;
   mPhProj.FinishInit();
+  if(m_neighiter<1){MMVII_UserError(eTyUEr::eBadOptParam,"NeighIter must be at least 1");}
 
   if(mIsSet){return DoAllPairs();}
 
@@ -343,7 +347,12 @@ int cAppli_MatchSIFT::Exe()
   //--------------------------------------
   //Lecture des emprises (A faire en binaire par la suite ???) et selection des points
   TPolygone2D<double> emprise_query_dans_data,emprise_data_dans_query;
-  if(!adresse_emprises_predicteur.empty() && EmprisesClicheCliche::LectureEmprisesTexte(adresse_emprises_predicteur,emprise_query_dans_data,emprise_data_dans_query)){
+  bool aEmpOk=false;
+  if(!adresse_emprises_predicteur.empty()){
+    aEmpOk=EmprisesClicheCliche::LectureEmprisesTexte(adresse_emprises_predicteur,emprise_query_dans_data,emprise_data_dans_query);
+    if(!aEmpOk){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read footprints file "+m_adresse_emprises_predicteur);}
+  }
+  if(aEmpOk){
     //Selection des points data situes dans l'emprise
     if(verbose)StdOut()<<"Selection des points data appartenant a l'emprise..."<<std::flush;
     std::vector<KeyPoint> kptmp;
@@ -417,9 +426,9 @@ int cAppli_MatchSIFT::Exe()
 	std::vector<KeyPoint> kpdatatmp;
 	for(std::vector<KeyPoint>::const_iterator it=kpdata.begin();it!=kpdata.end();++it){
 	  if((*it).X()<X0){continue;}
-	  if((*it).X()>X1){continue;}
+	  if((*it).X()>=X1){continue;}
 	  if((*it).Y()<Y0){continue;}
-	  if((*it).Y()>Y1){continue;}
+	  if((*it).Y()>=Y1){continue;}
 	  kpdatatmp.push_back((*it));
 	}
 
@@ -458,8 +467,7 @@ int cAppli_MatchSIFT::Exe()
   if(usefiltrevoisinage){
     if(verbose)StdOut()<<"Filtre voisinage :"<<std::endl;
     FiltreVoisinage filtrevoisinage;
-    filtrevoisinage.filtre(mec.pts1(),mec.pts2()); 
-    filtrevoisinage.filtre(mec.pts1(),mec.pts2());
+    filtrevoisinage.filtre(mec.pts1(),mec.pts2(),m_neighiter);
     if(verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
   }
 

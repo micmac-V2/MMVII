@@ -2,7 +2,9 @@
 #define _FILTRAGEAPPARIEMENTUNIQUE_HPP_
 
 
+#include <map>
 #include <set>
+#include <utility>
 #include <vector>
 
 
@@ -41,39 +43,33 @@ class FiltreAppariementUnique{
   template<class T>
   static void FiltrageAppariementUnique(std::vector<T> & pts1, std::vector<T> & pts2, const bool doubloninterdit=false){
     if(pts1.empty() || pts2.empty()){return;}
+    typedef std::pair<double,double> tKey;
+    typedef std::pair<tKey,bool> tPartner;//first partner seen, and true if several distinct partners
     std::vector<T> ptstmp1,ptstmp2;
-    T2D<double> xy2,xy1;
-    std::set<int> avirer;
-    for(unsigned int n=0;n<pts1.size();n++){
-      xy2=T2D<double>(pts2[n].X(),pts2[n].Y());
-      typename std::vector<T>::const_iterator it2=pts2.begin()+n+1;
-      xy1=T2D<double>(pts1[n].X(),pts1[n].Y());
-      typename std::vector<T>::const_iterator it1=pts1.begin()+n+1;
-      for(unsigned int m=n+1;m<pts2.size();m++,++it1,++it2){
-	if((*it2).X()==xy2.x() && (*it2).Y()==xy2.y()){
-	  if(doubloninterdit){
-	    avirer.insert(m); 
-	    continue;
-	  }
-	  if(pts1[m].X()!=pts1[n].X() || pts1[m].Y()!=pts1[n].Y()){
-	    avirer.insert(n);
-	    avirer.insert(m);
-	  }
- 	}
-	if((*it1).X()==xy1.x() && (*it1).Y()==xy1.y()){
-	  if(doubloninterdit){
-	    avirer.insert(m); 
-	    continue;
-	  }
-	  if(pts2[m].X()!=pts2[n].X() || pts2[m].Y()!=pts2[n].Y()){
-	    avirer.insert(n);
-	    avirer.insert(m);
-	  }
-	}
+    std::vector<bool> avirer(pts1.size(),false);
+    if(doubloninterdit){//a pair is removed if one of its points was already seen at a previous index
+      std::set<tKey> vu1,vu2;
+      for(unsigned int n=0;n<pts1.size();n++){
+	bool d1=!vu1.insert(tKey(pts1[n].X(),pts1[n].Y())).second;
+	bool d2=!vu2.insert(tKey(pts2[n].X(),pts2[n].Y())).second;
+	if(d1 || d2){avirer[n]=true;}
+      }
+    }else{//a pair is removed if one of its points is matched to several distinct points of the other side
+      std::map<tKey,tPartner> part1,part2;
+      for(unsigned int n=0;n<pts1.size();n++){
+	tKey k1(pts1[n].X(),pts1[n].Y());
+	tKey k2(pts2[n].X(),pts2[n].Y());
+	typename std::map<tKey,tPartner>::iterator i1=part1.insert(std::make_pair(k1,tPartner(k2,false))).first;
+	if(i1->second.first!=k2){i1->second.second=true;}
+	typename std::map<tKey,tPartner>::iterator i2=part2.insert(std::make_pair(k2,tPartner(k1,false))).first;
+	if(i2->second.first!=k1){i2->second.second=true;}
+      }
+      for(unsigned int n=0;n<pts1.size();n++){
+	if(part1[tKey(pts1[n].X(),pts1[n].Y())].second || part2[tKey(pts2[n].X(),pts2[n].Y())].second){avirer[n]=true;}
       }
     }
     for(unsigned int n=0;n<pts1.size();n++){
-      if(avirer.find(n)!=avirer.end()){continue;}
+      if(avirer[n]){continue;}
       ptstmp1.push_back(pts1[n]);
       ptstmp2.push_back(pts2[n]);
     }
@@ -88,26 +84,7 @@ class FiltreAppariementUnique{
   template<class T>
   static void FiltrageDoublons(std::vector<T> & pts1, std::vector<T> & pts2){
     if(pts1.empty() || pts2.empty()){return;}
-    std::vector<T> ptstmp1,ptstmp2;
-    T2D<double> xy2,xy1;
-    std::set<int> avirer;
-    for(unsigned int n=0;n<pts1.size();n++){
-      xy2=T2D<double>(pts2[n].X(),pts2[n].Y());
-      xy1=T2D<double>(pts1[n].X(),pts1[n].Y());
-      typename std::vector<T>::const_iterator it2=pts2.begin()+n+1;
-      typename std::vector<T>::const_iterator it1=pts1.begin()+n+1;
-      for(unsigned int m=n+1;m<pts2.size();m++,++it1,++it2){
-	if((*it2).X()==xy2.x() && (*it2).Y()==xy2.y()){avirer.insert(m);}
-	if((*it1).X()==xy1.x() && (*it1).Y()==xy1.y()){avirer.insert(m);}
-      }
-    }
-    for(unsigned int n=0;n<pts1.size();n++){
-      if(avirer.find(n)!=avirer.end()){continue;}
-      ptstmp1.push_back(pts1[n]);
-      ptstmp2.push_back(pts2[n]);
-    }
-    pts1=ptstmp1;
-    pts2=ptstmp2;
+    FiltreAppariementUnique::FiltrageAppariementUnique(pts1,pts2,true);
   }
 
 

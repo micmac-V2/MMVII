@@ -1,6 +1,8 @@
 #ifndef _KDTREE_HPP_
 #define _KDTREE_HPP_
 
+#include "cMMVII_Appli.h"
+
 
 //================================================================================
 // Classe KDTree
@@ -21,6 +23,12 @@ protected:
   ANNpointArray		_dataPts;				// data points
   ANNkd_tree*		_kdTree;				// search structure
   bool _normalisedescripteur;
+  // Work buffers of the searches, reused from one query to the next (a query used to cost 3 allocations)
+  // and owned by vectors (no leak if an exception is thrown). Not thread safe : one KDTree = one thread.
+  std::vector<ANNcoord> _bufQuery;
+  std::vector<ANNidx> _bufIdx;
+  std::vector<ANNdist> _bufDist;
+  void prepare_buffers(const int nbnn){_bufQuery.resize(_dim); _bufIdx.resize(nbnn); _bufDist.resize(nbnn);}
 
 public:
   KDTree():_data_ok(false),_i_data(0),_kdtree_ok(false),_dim(0),_ndataPts(0),_normalisedescripteur(false){}
@@ -32,7 +40,9 @@ public:
     if(_data_ok){
       annDeallocPts(_dataPts);
     }
-    annClose();									// done with ANN
+    // annClose() is deliberately NOT called here : it frees KD_TRIVIAL, a leaf shared by all the kd-trees
+    // of the process, so calling it while another tree is alive would leave that tree with a dangling node.
+    // The price is a few bytes not freed at the end of the process.
   }
 
   //----------------------------------------------------------
@@ -192,7 +202,7 @@ public:
     if(kptsquery.empty()){return;}
     std::vector<KeyPoint>::const_iterator ikptsquery=kptsquery.begin();
     if(dim()!=(unsigned int)(*ikptsquery).dim()){
-      std::cout<<"Dimension incompatible entre les points data et query"<<std::endl;
+      MMVII::ErrOut()<<"Dimension incompatible entre les points data et query"<<std::endl;
       return;
     }
 
@@ -206,23 +216,20 @@ public:
     //-------------------------------------------
     //Lecture des points query et recherche de leurs NN dans l'arbre
     //-------------------------------------------
-    if(verbose)std::cout<<"OK\nChargement des points query et requetes..."<<std::flush;
-    if(verbose)std::cout<<kptsquery.size()<<" requetes a traiter"<<std::endl;
+    if(verbose)MMVII::StdOut()<<"OK\nChargement des points query et requetes..."<<std::flush;
+    if(verbose)MMVII::StdOut()<<kptsquery.size()<<" requetes a traiter"<<std::endl;
 
     //Allocation
-    ANNpoint		queryPt;				// query point
-    queryPt = annAllocPt(dim());	// allocate query point
-    ANNidxArray		nnIdx;					// near neighbor indices
-    ANNdistArray	        dists;					// near neighbor distances
-    nnIdx = new ANNidx[nbnn];				// allocate near neigh indices
-    dists = new ANNdist[nbnn];				// allocate near neighbor dists
+    prepare_buffers(nbnn);//reusable buffers : no allocation per query
+    ANNpoint queryPt=&_bufQuery[0];
+    ANNidxArray nnIdx=&_bufIdx[0];
+    ANNdistArray dists=&_bufDist[0];
     
     std::vector<std::vector<unsigned int> >::iterator i_idpts=idptsppv.begin();
     std::vector<std::vector<double> >::iterator i_dist=distsppv.begin();
     
     ikptsquery=kptsquery.begin();
-    unsigned int iquery=0;
-    for(;ikptsquery!=kptsquery.end();iquery++,++ikptsquery,++i_idpts,++i_dist){
+    for(;ikptsquery!=kptsquery.end();++ikptsquery,++i_idpts,++i_dist){
       //if(normalisedescripteur)(*ikptsquery).normalise();
       for(unsigned int d=0;d<dim();d++){
 	queryPt[d]=(*ikptsquery)[d];
@@ -242,11 +249,8 @@ public:
 	(*i_dist)[k]=dists[k];
       }
     }
-    if(verbose)std::cout<<"OK"<<std::endl;
+    if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
     
-    delete [] nnIdx;							// clean things up
-    delete [] dists;
-    annDeallocPt(queryPt);
 
 }
 
@@ -266,7 +270,7 @@ public:
 
     
     if(dim()!=kptquery.size()){
-      std::cout<<"Dimension incompatible entre les points data et query"<<std::endl;
+      MMVII::ErrOut()<<"Dimension incompatible entre les points data et query"<<std::endl;
       return;
     }
 
@@ -278,15 +282,13 @@ public:
     //-------------------------------------------
     //Lecture des points query et recherche de leurs NN dans l'arbre
     //-------------------------------------------
-    if(verbose)std::cout<<"OK\nRequete..."<<std::flush;
+    if(verbose)MMVII::StdOut()<<"OK\nRequete..."<<std::flush;
 
     //Allocation
-    ANNpoint		queryPt;				// query point
-    queryPt = annAllocPt(dim());	// allocate query point
-    ANNidxArray		nnIdx;					// near neighbor indices
-    ANNdistArray	        dists;					// near neighbor distances
-    nnIdx = new ANNidx[nbnn];				// allocate near neigh indices
-    dists = new ANNdist[nbnn];				// allocate near neighbor dists
+    prepare_buffers(nbnn);//reusable buffers : no allocation per query
+    ANNpoint queryPt=&_bufQuery[0];
+    ANNidxArray nnIdx=&_bufIdx[0];
+    ANNdistArray dists=&_bufDist[0];
     
     //if(normalisedescripteur)(*kptquery).normalise();
     for(unsigned int d=0;d<dim();d++){
@@ -306,11 +308,8 @@ public:
       idptsppv[k]=nnIdx[k];
       distsppv[k]=dists[k];
     }
-    if(verbose)std::cout<<"OK"<<std::endl;
+    if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
     
-    delete [] nnIdx;							// clean things up
-    delete [] dists;
-    annDeallocPt(queryPt);
   }
   
 
@@ -319,7 +318,7 @@ public:
 //reprise de appariement descripteurs
   void NPPV(const std::vector<KeyPoint> & kptsdata, const std::vector<KeyPoint> & kptsquery, const unsigned int nbvois, std::vector<std::vector<unsigned int> > & idptsppv, std::vector<std::vector<double> > & distsppv, const int maxPtsAvisiter, const bool normalisedescripteur, const bool verbose){
     
-    std::cout<<"Chargement des data..."<<std::flush;
+    MMVII::StdOut()<<"Chargement des data..."<<std::flush;
     set_data(kptsdata);
     /*
     //juste pour test...
@@ -331,13 +330,13 @@ public:
     add_data(data2);
     */
 
-    std::cout<<"ok"<<std::endl;
-    std::cout<<"Construction kdtree..."<<std::flush;
+    MMVII::StdOut()<<"ok"<<std::endl;
+    MMVII::StdOut()<<"Construction kdtree..."<<std::flush;
     construire_kdtree();
-    std::cout<<"ok"<<std::endl;
-    std::cout<<"Recherche ppv..."<<std::flush;
+    MMVII::StdOut()<<"ok"<<std::endl;
+    MMVII::StdOut()<<"Recherche ppv..."<<std::flush;
     nppv(kptsquery,nbvois,idptsppv,distsppv,maxPtsAvisiter,true);
-    std::cout<<"ok"<<std::endl;
+    MMVII::StdOut()<<"ok"<<std::endl;
     
   }
 #endif //_KEYPOINT_HPP_
@@ -386,7 +385,7 @@ public:
     double	       		eps				= 0;			// error bound
     
     if(kdTree.dim()!=(unsigned int)kptquery.dim()){
-      std::cout<<"Dimension incompatible entre les points data et query"<<std::endl;
+      MMVII::ErrOut()<<"Dimension incompatible entre les points data et query"<<std::endl;
       return;
     }
 
@@ -398,15 +397,15 @@ public:
     //-------------------------------------------
     //Lecture des points query et recherche de leurs NN dans l'arbre
     //-------------------------------------------
-    if(_verbose)std::cout<<"OK\nRequete..."<<std::flush;
+    if(_verbose)MMVII::StdOut()<<"OK\nRequete..."<<std::flush;
 
     //Allocation
-    ANNpoint		queryPt;				// query point
-    queryPt = annAllocPt(kdTree.dim());	// allocate query point
-    ANNidxArray		nnIdx;					// near neighbor indices
-    ANNdistArray	        dists;					// near neighbor distances
-    nnIdx = new ANNidx[nbnn];				// allocate near neigh indices
-    dists = new ANNdist[nbnn];				// allocate near neighbor dists
+    std::vector<ANNcoord> aBufQuery(kdTree.dim());
+    std::vector<ANNidx> aBufIdx(nbnn);
+    std::vector<ANNdist> aBufDist(nbnn);
+    ANNpoint queryPt=&aBufQuery[0];
+    ANNidxArray nnIdx=&aBufIdx[0];
+    ANNdistArray dists=&aBufDist[0];
     
     //if(normalisedescripteur)(*kptquery).normalise();
     for(unsigned int d=0;d<kdTree.dim();d++){
@@ -426,11 +425,8 @@ public:
       idptsppv[k]=nnIdx[k];
       distsppv[k]=dists[k];
     }
-    if(_verbose)std::cout<<"OK"<<std::endl;
+    if(_verbose)MMVII::StdOut()<<"OK"<<std::endl;
     
-    delete [] nnIdx;							// clean things up
-    delete [] dists;
-    annDeallocPt(queryPt);
   }
 #endif //_KEYPOINT_HPP_
 

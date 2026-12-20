@@ -8,6 +8,7 @@
 #include <cmath>
 
 
+#include "cMMVII_Appli.h"
 #include "t2d.hpp"
 #include "t3d.hpp"
 #include "trectangle.hpp"

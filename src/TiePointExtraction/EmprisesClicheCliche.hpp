@@ -35,7 +35,7 @@ template<class T>
 const bool EmprisesClicheCliche::LectureEmprisesTexte(const std::string & adresse_fichier_emprises, TPolygone2D<T> & emprise_2_dans_1, TPolygone2D<T> & emprise_1_dans_2){
   std::ifstream femp(adresse_fichier_emprises.c_str(),std::ios::in);
   if(!femp.good()){
-    std::cout<<"Impossible de lire le fichier '"<<adresse_fichier_emprises<<"'"<<std::endl;
+    MMVII::ErrOut()<<"Impossible de lire le fichier '"<<adresse_fichier_emprises<<"'"<<std::endl;
     return false;
   }
   unsigned int nbpts;

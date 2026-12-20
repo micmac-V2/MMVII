@@ -5,7 +5,7 @@
 const bool ParametrageSiftDriver::LectureFichierParametres(std::string & adresse_fichier_parametres){
   std::ifstream ficparam(adresse_fichier_parametres.c_str(),std::ios::in);
   if(!LectureFichierParametres(ficparam)){
-    std::cout<<"Probleme en lecture du fichier "<< adresse_fichier_parametres<<std::endl; 
+    MMVII::ErrOut()<<"Probleme en lecture du fichier "<< adresse_fichier_parametres<<std::endl; 
     return false;
   }
   return true;
@@ -56,7 +56,7 @@ const bool ParametrageSift::lireKeyPointsADecrire(const std::string & keypointsF
   stringpp ext=stringpp(keypointsFilename).GetExtension().UpCase();
   if(ext==stringpp("TXT")){
     return ParametrageSift::lireKeyPointsADecrire_formattxt(keypointsFilename);
-  }else if(ext==stringpp("key")){
+  }else if(ext==stringpp("KEY")){
     return ParametrageSift::lireKeyPointsADecrire_formatbin(keypointsFilename);
   }
   return ParametrageSift::lireKeyPointsADecrire_formattxt(keypointsFilename);
@@ -65,17 +65,27 @@ const bool ParametrageSift::lireKeyPointsADecrire(const std::string & keypointsF
 const bool ParametrageSift::lireKeyPointsADecrire_formatbin(const std::string & keypointsFilename){
   std::ifstream fkp(keypointsFilename.c_str(),std::ios::in | std::ios::binary);
   if(!fkp.good()){
-    std::cout<<"Impossible d'acceder au fichier '"<<keypointsFilename<<"'"<<std::endl;
+    MMVII::ErrOut()<<"Impossible d'acceder au fichier '"<<keypointsFilename<<"'"<<std::endl;
     return false;
   }
-  return lireKeyPointsADecrire_formatbin(fkp);
+  fkp.close();
+  std::vector<KeyPoint> vkp;
+  bool ok=OutilsIOKeyPoint::ChargerKeyBin(stringpp(keypointsFilename),vkp);
+  _KeyPointsADecrire.resize(vkp.size());
+  std::vector<T3D<float> >::iterator i=_KeyPointsADecrire.begin();
+  for(std::vector<KeyPoint>::const_iterator j=vkp.begin();j!=vkp.end();++j,++i){
+    (*i).x()=(*j).x();
+    (*i).y()=(*j).y();
+    (*i).z()=(*j).sigma();
+  }
+  return ok;
 }
 
 
 const bool ParametrageSift::lireKeyPointsADecrire_formattxt(const std::string & keypointsFilename){
   std::ifstream fkp(keypointsFilename.c_str(),std::ios::in);
   if(!fkp.good()){
-    std::cout<<"Impossible d'acceder au fichier '"<<keypointsFilename<<"'"<<std::endl;
+    MMVII::ErrOut()<<"Impossible d'acceder au fichier '"<<keypointsFilename<<"'"<<std::endl;
     return false;
   }
   return lireKeyPointsADecrire_formattxt(fkp);

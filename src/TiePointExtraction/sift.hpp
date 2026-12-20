@@ -247,7 +247,6 @@ private:
   // scale space parameters
   VL::float_t sigman ;
   VL::float_t sigma0 ;
-  VL::float_t sigmak ;
 
   int O ;
   int S ; 

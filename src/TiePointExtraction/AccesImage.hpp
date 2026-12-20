@@ -1,6 +1,7 @@
 #ifndef _ACCESIMAGE_HPP_
 #define _ACCESIMAGE_HPP_
 #include "MMVII_DeclareCste.h"
+#include "cMMVII_Appli.h"
 #include "MMVII_Tpl_Images.h"
 #include "t2d.hpp"
 

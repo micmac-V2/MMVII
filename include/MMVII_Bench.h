@@ -219,6 +219,7 @@ void BenchGroupGraph(cParamExeBench & aParam);
 
 
 void BenchCodedTarget(cParamExeBench & aParam);
+void BenchSIFT(cParamExeBench & aParam); // SIFT, MatchSIFT, MatchSIFTSet on images deduced by random similarities
 
 
 /**  A non elemntary Bench that calls MMVII command :

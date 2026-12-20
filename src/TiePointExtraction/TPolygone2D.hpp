@@ -2,6 +2,7 @@
 #define TPOLYGONE2D_HPP
 
 #include <iostream>
+#include "cMMVII_Appli.h"
 #include <vector>
 #include "trectangle.hpp"
 
@@ -114,7 +115,7 @@ template<class T>
 const TPolygone2D<T> TPolygone2D<T>::convexe() const{
   //TODO!!!!!
   throw("Fonction a ecrire");
-  std::cout<<"Fonction a ecrire...";
+  MMVII::StdOut()<<"Fonction a ecrire...";
   return TPolygone2D<T>();
 }
 

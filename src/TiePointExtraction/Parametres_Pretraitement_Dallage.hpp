@@ -1,6 +1,8 @@
 #ifndef _PARAMETRES_PRETRAITEMENT_DALLAGE_HPP_
 #define _PARAMETRES_PRETRAITEMENT_DALLAGE_HPP_
 
+#include "cMMVII_Appli.h"
+
 
 
 //=========================================================
@@ -96,8 +98,8 @@ protected:
   ParametrageDallage _param;
   bool _verbose;
 public:
-  Dallage(){}
-  Dallage(const ParametrageDallage & param):_param(param){}
+  Dallage():_verbose(false){}
+  Dallage(const ParametrageDallage & param):_param(param),_verbose(false){}
   //  Dallage(const ParametrageDallage & param, const double firstoctave):_param(param){
   //    _param.taille_souhaitee_dalle()=_param.taille_souhaitee_dalle()*(int)pow(2.0,firstoctave+1.0);
   //  }//potentiellement dangereux... -> memoire...
@@ -116,7 +118,7 @@ public:
   //avec taille_derniere_dalle>seuil
   
   static void ChoixMeilleursParametresDecoupe(const int taille_image_a_decouper, int & taille_dalle, int & nb_dalles_identiques, int & taille_derniere_dalle, const int seuil){
-    if(taille_dalle<seuil){return; std::cout<<"Pas logique..."<<std::flush;}//pas logique...
+    if(taille_dalle<seuil){return; MMVII::StdOut()<<"Pas logique..."<<std::flush;}//pas logique...
     if(taille_image_a_decouper<taille_dalle){
       nb_dalles_identiques=1;
       taille_dalle=taille_image_a_decouper;
@@ -139,10 +141,10 @@ public:
   }
 
   static void ChoixMeilleursParametresDecoupe(const int taille_image_a_decouper, const int taille_dalle_souhaitee, const int seuil, std::vector<int> & tailles_dalles, const bool verbose=true){
-    int taille_dalle=taille_dalle_souhaitee;
+    int taille_dalle=std::max(taille_dalle_souhaitee,seuil);
     int nb_dalles_identiques=0, taille_derniere_dalle=0;
     ChoixMeilleursParametresDecoupe(taille_image_a_decouper,taille_dalle,nb_dalles_identiques,taille_derniere_dalle,seuil);
-    if(verbose)std::cout<< taille_dalle<<"*"<<nb_dalles_identiques<<"+"<<taille_derniere_dalle<<"="<<taille_dalle*nb_dalles_identiques+taille_derniere_dalle<<std::endl;  
+    if(verbose)MMVII::StdOut()<< taille_dalle<<"*"<<nb_dalles_identiques<<"+"<<taille_derniere_dalle<<"="<<taille_dalle*nb_dalles_identiques+taille_derniere_dalle<<std::endl;  
     if(taille_derniere_dalle==0){
       tailles_dalles.resize(nb_dalles_identiques,taille_dalle);
     }else{
@@ -166,11 +168,11 @@ public:
     while(true){
       std::cin>>N>>n;
       ChoixMeilleursParametresDecoupe(N,n,nb,n_dernier,seuil);
-      std::cout<<n<<"*"<<nb<<"+"<<n_dernier<<"="<<n*nb+n_dernier<<std::endl;
+      MMVII::StdOut()<<n<<"*"<<nb<<"+"<<n_dernier<<"="<<n*nb+n_dernier<<std::endl;
       std::vector<int> t;
       ChoixMeilleursParametresDecoupe(N,n,seuil,t);
       int somme=0;for(unsigned int i=0;i<t.size();i++){somme=somme+t[i];}
-      std::cout<<somme<<std::endl;
+      MMVII::StdOut()<<somme<<std::endl;
     }
   }
 

@@ -80,9 +80,9 @@ cCollecSpecArg2007 & cAppli_SIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
   void DecouverteMMVII(const std::string NameIm){
       cDataFileIm2D aFileIn= cDataFileIm2D::Create(NameIm,eForceGray::No);
-  std::cout<<aFileIn.Sz()<<std::endl;
-  std::cout<<aFileIn.Sz().x()<<std::endl;
-  std::cout<<aFileIn.Sz().y()<<std::endl;
+  MMVII::StdOut()<<aFileIn.Sz()<<std::endl;
+  MMVII::StdOut()<<aFileIn.Sz().x()<<std::endl;
+  MMVII::StdOut()<<aFileIn.Sz().y()<<std::endl;
 
   //Apparemment il faut definir la taille de l'image puis decider a partir d'ou on lit...
   cIm2D<tREAL4> aImIn(aFileIn.Sz());
@@ -185,6 +185,7 @@ int cAppli_SIFT::Exe()
   siftdriver.traiter_image(adresse_image,ffkey);
   
   //On peut maintenant ecrire le nombre de points dans le fichier
+  if(fkey.fail()){MMVII_UserError(eTyUEr::eOpenFile,"Error while writing file "+aNameOut);}
   ffkey.finir();
   StdOut()<<aNameIm<<" : "<<ffkey.size()<<" points"<<std::endl;
   fkey.close();

@@ -1,8 +1,11 @@
 #ifndef _FILTRAGEVOISINAGE_HPP_
 #define _FILTRAGEVOISINAGE_HPP_
 
+#include "cMMVII_Appli.h"
 #include "ANN/ANN.h"					// ANN declarations
 
+#include <algorithm>
+#include <cmath>
 #include <list>
 #include <vector>
 
@@ -89,23 +92,36 @@ class FiltreVoisinage{
     maxPts=pts.size();
     ndataPts=maxPts;
     dataPts=annAllocPts(maxPts, dim);			// allocate data points
-    for(int i_data=0;i_data< ndataPts;i_data++) {					// read the data
-      dataPts[i_data][0]=pts[i_data].x();
-      dataPts[i_data][1]=pts[i_data].y();
-    }
     
+    //ANNcoord is a short (it is sized for 8-bit descriptors) : raw pixel coordinates would be truncated to integers and
+    //would overflow beyond 32767. Coordinates are shifted and scaled (same factor on x and y, so the neighbours are
+    //unchanged) to use the whole range of a short.
+    double aXMin=pts[0].x(),aYMin=pts[0].y(),aXMax=aXMin,aYMax=aYMin;
+    for(unsigned int i=1;i<pts.size();i++){
+      aXMin=std::min(aXMin,(double)pts[i].x()); aXMax=std::max(aXMax,(double)pts[i].x());
+      aYMin=std::min(aYMin,(double)pts[i].y()); aYMax=std::max(aYMax,(double)pts[i].y());
+    }
+    const double aScale=30000.0/std::max(std::max(aXMax-aXMin,aYMax-aYMin),1.0);
+    for(int i_data=0;i_data< ndataPts;i_data++) {
+      dataPts[i_data][0]=(ANNcoord)((pts[i_data].x()-aXMin)*aScale+0.5);
+      dataPts[i_data][1]=(ANNcoord)((pts[i_data].y()-aYMin)*aScale+0.5);
+    }
+
+    //annMaxPtsVisit is a global of ANN, possibly set by a previous matching : here the search must be exact (0 = no limit)
+    annMaxPtsVisit(0);
+
     //Construction du kd-tree
-    if(verbose)std::cout<<"Construction de l'arbre..."<<std::flush;
+    if(verbose)MMVII::StdOut()<<"Construction de l'arbre..."<<std::flush;
     kdTree = new ANNkd_tree(				// build search structure
 			    dataPts,			// the data points
 			    ndataPts,			// number of points
 			    dim);				// dimension of space
     
     //Lecture des points query et recherche de leurs NN dans l'arbre
-    if(verbose)std::cout<<"Requetes..."<<std::flush;
+    if(verbose)MMVII::StdOut()<<"Requetes..."<<std::flush;
     for(unsigned int i_query=0;i_query<pts.size();i_query++){
-      queryPt[0]=pts[i_query].x();
-      queryPt[1]=pts[i_query].y();
+      queryPt[0]=(ANNcoord)((pts[i_query].x()-aXMin)*aScale+0.5);
+      queryPt[1]=(ANNcoord)((pts[i_query].y()-aYMin)*aScale+0.5);
       
       //annMaxPtsVisit(maxPtsAvisiter);//permet de limiter la recherche aux maxPtsAvisiter (par defaut 200) premiers points visités
       //kdTree->annkSearch(						// search
@@ -119,7 +135,7 @@ class FiltreVoisinage{
       //Recuperation de la requete
       std::list<int> ltmp;
       for(int i=0;i<nbvois;i++) {
-	if(nnIdx[i]==(int)i_query){continue;}//chaque point est son propre voisin...
+	if(nnIdx[i]<0 || nnIdx[i]==(int)i_query){continue;}//chaque point est son propre voisin...
 	ltmp.push_back(nnIdx[i]);//ltmp.push_back(nnIdx[i]);
       }
     //On peut reordonner (l'ordre actuel est celui des plus proches voisins...)
@@ -128,12 +144,14 @@ class FiltreVoisinage{
       vois.push_back(vtmp);
       
     }
-    if(verbose)std::cout<<"OK"<<std::endl;
+    if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
     
     delete [] nnIdx;							// clean things up
     delete [] dists;
     delete kdTree;
-    annClose();									// done with ANN
+    annDeallocPts(dataPts);//were never freed
+    annDeallocPt(queryPt);
+    //annClose() is not called : it would free KD_TRIVIAL, shared by all the kd-trees (see ~KDTree)
   }
   
 

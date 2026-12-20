@@ -828,7 +828,7 @@ Sift::detectKeypoints(VL::float_t threshold, VL::float_t edgeThreshold, const si
 	    int i ;
 	    for(i = j ; i < 3 ; ++i) {
 	      VL::float_t a    = Aat(i,j) ;
-	      VL::float_t absa = fabsf( a ) ;
+	      VL::float_t absa = fabs( a ) ;
 	      if ( absa > maxabsa ) {
 		maxa    = a ;
 		maxabsa = absa ;

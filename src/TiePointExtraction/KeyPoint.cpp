@@ -462,7 +462,7 @@ const int OutilsIOKeyPoint::card_LocDesc(const stringpp & adresse_loc, const str
     floc>>tmp>>tmp;
     for(int k=0;k<tailledesc;k++){fdesc>>tmp;}
     if(floc.eof() && fdesc.eof()){break;}
-    else if(floc.eof() || fdesc.eof()){stringpp err("Les fichiers '.loc' et '.pts' n'ont pas la meme taille..."); std::cout<<err; throw err; return -1;}
+    else if(floc.eof() || fdesc.eof()){stringpp err("Les fichiers '.loc' et '.pts' n'ont pas la meme taille..."); MMVII::ErrOut()<<err; throw err; return -1;}
     nbpts++;
   }
   return nbpts;
@@ -506,7 +506,7 @@ void OutilsIOKeyPoint::KeyLowe2LocDesc_card(const stringpp & adresse_key, const 
   fkey>>nbpts;
   fkey>>tailledesc;
   for(int n=0;n<nbpts;n++){
-    if(fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return;}
+    if(fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return;}
     //Mieux vaut utiliser la classe KeyPoint (cf normalisation du vecteur desc dans le fichier .pts ...)
     KeyPoint kptmp(tailledesc);
     kptmp.lireKeyLowe(fkey);
@@ -547,7 +547,7 @@ void OutilsIOKeyPoint::LocDesc2KeyLowe_card(const stringpp & adresse_loc, const 
     if(doubleverification){for(int n=0;n<tailledesc;n++){fdesc1>>tmp;}}
     if(doubleverification){
       if(floc1.eof() && fdesc1.eof()){break;}
-      else if(floc1.eof() || fdesc1.eof()){stringpp err("Les fichiers '.loc' et '.desc' n'ont pas la meme taille...");std::cout<<err;throw err;return;}
+      else if(floc1.eof() || fdesc1.eof()){stringpp err("Les fichiers '.loc' et '.desc' n'ont pas la meme taille...");MMVII::ErrOut()<<err;throw err;return;}
     }else{
       if(floc1.eof()){break;}
     }
@@ -608,13 +608,13 @@ void OutilsIOKeyPoint::LocDesc2KeyLowe_card(const stringpp & adresse, int & nbpt
 //-----------------------------------------------------------------
 const bool OutilsIOKeyPoint::ChargerKeyLowe(const stringpp & adresse_key, std::vector<KeyPoint> & kp){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   int nbpts,tailledesc;
   Fkey>>nbpts;
   kp.resize(nbpts);
   Fkey>>tailledesc;
   for(int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n";return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n";return false;}
     KeyPoint kptmp(tailledesc);
     kptmp.lireKeyLowe(Fkey);
     kp[n]=kptmp;
@@ -625,20 +625,20 @@ const bool OutilsIOKeyPoint::ChargerKeyLowe(const stringpp & adresse_key, std::v
 
 const bool OutilsIOKeyPoint::ChargerKeyLowe(const stringpp & adresse_key, std::vector<T2D<double> > & kp){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   int nbpts,tailledesc;
   double tmp;
   Fkey>>nbpts;
   kp.resize(nbpts);
   Fkey>>tailledesc;
   for(int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
     double x,y;
     Fkey>>y>>x;//ATTENTION a l'inversion!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     kp[n]=T2D<double> (x,y);//kp.push_back(T2D<double> (x,y));
     Fkey>>tmp>>tmp;
     for(int k=0;k<tailledesc;k++){
-      if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+      if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
       Fkey>>tmp;
     }
   }
@@ -647,13 +647,13 @@ const bool OutilsIOKeyPoint::ChargerKeyLowe(const stringpp & adresse_key, std::v
 
 const bool OutilsIOKeyPoint::ChargerKeyINRIA(const stringpp & adresse_key, std::vector<KeyPoint> & kp){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   int nbpts,tailledesc;
   Fkey>>tailledesc;
   Fkey>>nbpts;
   kp.resize(nbpts);
   for(int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
     KeyPoint kptmp(tailledesc);
     kptmp.lireKeyINRIA(Fkey);
     kp[n]=kptmp;//kp.push_back(kptmp);
@@ -664,20 +664,20 @@ const bool OutilsIOKeyPoint::ChargerKeyINRIA(const stringpp & adresse_key, std::
 
 const bool OutilsIOKeyPoint::ChargerKeyINRIA(const stringpp & adresse_key, std::vector<T2D<double> > & kp){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   int nbpts,tailledesc;
   double tmp;
   Fkey>>tailledesc;
   Fkey>>nbpts;
   kp.resize(nbpts);
   for(int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n" ;return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n" ;return false;}
     double x,y;
     Fkey>>x>>y;//ATTENTION a l'inversion!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     kp[n]=T2D<double>(x,y);//kp.push_back(T2D<double> (x,y));
     Fkey>>tmp>>tmp>>tmp;
     for(int k=0;k<tailledesc;k++){
-      if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+      if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
       Fkey>>tmp;
     }
   }
@@ -687,13 +687,20 @@ const bool OutilsIOKeyPoint::ChargerKeyINRIA(const stringpp & adresse_key, std::
 
 const bool OutilsIOKeyPoint::ChargerKeyBin(const stringpp & adresse_key, std::vector<KeyPoint> & kp){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in | std::ios::binary);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   unsigned int nbpts, tailledesc;
   Fkey.read((char*)&nbpts,sizeof(unsigned int));
   Fkey.read((char*)&tailledesc,sizeof(unsigned int));
+  {
+    const std::streampos aPosData=Fkey.tellg();
+    Fkey.seekg(0,std::ios::end);
+    const double aSzData=(double)(std::streamoff)(Fkey.tellg()-aPosData);
+    Fkey.seekg(aPosData);
+    if(!Fkey.good() || tailledesc>1024 || aSzData<(double)nbpts*(16.0+(double)tailledesc)){MMVII::ErrOut()<<"Fichier key incorrect ou tronque : "<<adresse_key<<std::endl; return false;}
+  }
   kp.resize(nbpts);
   for(unsigned int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
     KeyPoint kptmp(tailledesc);
     kptmp.lireBin(Fkey);
     kp[n]=kptmp;//kp.push_back(kptmp);
@@ -704,14 +711,21 @@ const bool OutilsIOKeyPoint::ChargerKeyBin(const stringpp & adresse_key, std::ve
 
 const bool OutilsIOKeyPoint::ChargerKeyBin(const stringpp & adresse_key, std::vector<KeyPoint> & kp, const double sigmamin, const double sigmamax){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in | std::ios::binary);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   unsigned int nbpts, tailledesc;
   Fkey.read((char*)&nbpts,sizeof(unsigned int));
   Fkey.read((char*)&tailledesc,sizeof(unsigned int));
+  {
+    const std::streampos aPosData=Fkey.tellg();
+    Fkey.seekg(0,std::ios::end);
+    const double aSzData=(double)(std::streamoff)(Fkey.tellg()-aPosData);
+    Fkey.seekg(aPosData);
+    if(!Fkey.good() || tailledesc>1024 || aSzData<(double)nbpts*(16.0+(double)tailledesc)){MMVII::ErrOut()<<"Fichier key incorrect ou tronque : "<<adresse_key<<std::endl; return false;}
+  }
   kp.resize(nbpts);
   unsigned int nbptsgardes=0;
   for(unsigned int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
     KeyPoint kptmp(tailledesc);
     kptmp.lireBin(Fkey);
     if(fabs(kptmp.sigma())<sigmamin){continue;}
@@ -727,13 +741,20 @@ const bool OutilsIOKeyPoint::ChargerKeyBin(const stringpp & adresse_key, std::ve
 
 const bool OutilsIOKeyPoint::ChargerKeyBin(const stringpp & adresse_key, std::vector<T2D<double> > & kp){
   std::ifstream Fkey(adresse_key.c_str(),std::ios::in | std::ios::binary);
-  if(!Fkey.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!Fkey.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_key<<std::endl; return false;}
   unsigned int nbpts, tailledesc;
   Fkey.read((char*)&nbpts,sizeof(unsigned int));
   Fkey.read((char*)&tailledesc,sizeof(unsigned int));
+  {
+    const std::streampos aPosData=Fkey.tellg();
+    Fkey.seekg(0,std::ios::end);
+    const double aSzData=(double)(std::streamoff)(Fkey.tellg()-aPosData);
+    Fkey.seekg(aPosData);
+    if(!Fkey.good() || tailledesc>1024 || aSzData<(double)nbpts*(16.0+(double)tailledesc)){MMVII::ErrOut()<<"Fichier key incorrect ou tronque : "<<adresse_key<<std::endl; return false;}
+  }
   kp.resize(nbpts);
   for(unsigned int n=0;n<nbpts;n++){
-    if(Fkey.eof()){std::cout<<"Pb:Il y a moins de points que prevu.\n"; return false;}
+    if(Fkey.eof()){MMVII::ErrOut()<<"Pb:Il y a moins de points que prevu.\n"; return false;}
     KeyPoint kptmp(tailledesc);
     kptmp.lireBin(Fkey);
     kp[n]=T2D<double> (kptmp.x(),kptmp.y());//kp.push_back(T2D<double> (kptmp.x(),kptmp.y()));
@@ -745,7 +766,7 @@ const bool OutilsIOKeyPoint::ChargerKeyBin(const stringpp & adresse_key, std::ve
 
 const bool OutilsIOKeyPoint::ChargerLoc(const stringpp & adresse_loc, std::vector<T2D<double> > & kp){
   std::ifstream Floc(adresse_loc.c_str(),std::ios::in);
-  if(!Floc.good()){std::cout<<"Probleme en lecture du fichier "<<adresse_loc<<std::endl; return false;}
+  if(!Floc.good()){MMVII::ErrOut()<<"Probleme en lecture du fichier "<<adresse_loc<<std::endl; return false;}
   while(true){
     double x,y;
     Floc>>x>>y;
@@ -762,12 +783,12 @@ const bool OutilsIOKeyPoint::ChargerLoc(const stringpp & adresse_loc, std::vecto
 const bool OutilsIOKeyPoint::ChargerLocDesc(const stringpp & adresse_loc, const stringpp & adresse_desc, std::vector<KeyPoint> & kp, const int tailledesc){
   std::ifstream floc(adresse_loc.c_str(),std::ios::in);
   std::ifstream fdesc(adresse_desc.c_str(),std::ios::in);
-  if(!(floc.good() && fdesc.good())){std::cout<<"Probleme en lecture des fichiers "<<adresse_loc<<" et "<<adresse_desc<<std::endl; return false;}
+  if(!(floc.good() && fdesc.good())){MMVII::ErrOut()<<"Probleme en lecture des fichiers "<<adresse_loc<<" et "<<adresse_desc<<std::endl; return false;}
   while(true){
     KeyPoint kptmp(tailledesc);
     kptmp.lireLocDesc(floc,fdesc);
     if(fdesc.eof() && floc.eof()){break;}
-    if(fdesc.eof() || floc.eof()){stringpp err("Les fichiers '.loc' et '.desc' n'ont pas la meme taille..."); std::cout<<err; throw err;}
+    if(fdesc.eof() || floc.eof()){stringpp err("Les fichiers '.loc' et '.desc' n'ont pas la meme taille..."); MMVII::ErrOut()<<err; throw err;}
     kp.push_back(kptmp);
   }
   floc.close();fdesc.close();
@@ -784,7 +805,7 @@ const bool OutilsIOKeyPoint::ChargerLocDesc(const stringpp & adresse, std::vecto
 //-------------------------------------------------------------------------
 const bool OutilsIOKeyPoint::EcrireKeyLowe(const stringpp & adresse_key, const std::vector<KeyPoint> & kp){
   std::ofstream f(adresse_key.c_str(), std::ios::out);
-  if(!f.good()){std::cout<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!f.good()){MMVII::ErrOut()<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
   f<<kp.size()<<" "<<kp[0].tailledesc()<<"\n";
   std::vector<KeyPoint>::const_iterator it;
   for(it=kp.begin();it!=kp.end();++it){(*it).ecrireKeyLowe(f);}
@@ -794,7 +815,7 @@ const bool OutilsIOKeyPoint::EcrireKeyLowe(const stringpp & adresse_key, const s
 
 const bool OutilsIOKeyPoint::EcrireKeyINRIA(const stringpp & adresse_key, const std::vector<KeyPoint> & kp){
   std::ofstream f(adresse_key.c_str(), std::ios::out);
-  if(!f.good()){std::cout<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!f.good()){MMVII::ErrOut()<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
   f<<kp[0].tailledesc()<<"\n"<<kp.size()<<"\n";
   std::vector<KeyPoint>::const_iterator it;
   for(it=kp.begin();it!=kp.end();++it){(*it).ecrireKeyINRIA(f);}
@@ -804,7 +825,7 @@ const bool OutilsIOKeyPoint::EcrireKeyINRIA(const stringpp & adresse_key, const 
 
 const bool OutilsIOKeyPoint::EcrireKeyBin(const stringpp & adresse_key, const std::vector<KeyPoint> & kp){
   std::ofstream f(adresse_key.c_str(), std::ios::out | std::ios::binary);
-  if(!f.good()){std::cout<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!f.good()){MMVII::ErrOut()<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
   unsigned int nbpts=kp.size();
   unsigned int tdesc=kp[0].tailledesc();
   f.write((const char*)&nbpts,sizeof(unsigned int));
@@ -817,7 +838,7 @@ const bool OutilsIOKeyPoint::EcrireKeyBin(const stringpp & adresse_key, const st
 
 const bool OutilsIOKeyPoint::EcrireKeyxml(const stringpp & adresse_key, const std::vector<KeyPoint> & kp){
   std::ofstream f(adresse_key.c_str(), std::ios::out);
-  if(!f.good()){std::cout<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
+  if(!f.good()){MMVII::ErrOut()<<"Probleme en ecriture du fichier "<<adresse_key<<std::endl; return false;}
   std::vector<KeyPoint>::const_iterator it;
   for(it=kp.begin();it!=kp.end();++it){(*it).ecrireKeyxml(f);}
   f.close();
@@ -829,7 +850,7 @@ const bool OutilsIOKeyPoint::EcrireKeyxml(const stringpp & adresse_key, const st
 //-------------------------------------------------------------------------
 const bool OutilsIOKeyPoint::EcrireLoc(const stringpp & adresse_loc, const std::vector<KeyPoint> & kp){
   std::ofstream loc(adresse_loc.c_str(), std::ios::out);
-  if(!loc.good()){std::cout<<"Probleme en ecriture du fichier "<<adresse_loc<<std::endl; return false;}
+  if(!loc.good()){MMVII::ErrOut()<<"Probleme en ecriture du fichier "<<adresse_loc<<std::endl; return false;}
   std::vector<KeyPoint>::const_iterator it;
   for(it=kp.begin();it!=kp.end();++it){(*it).ecrireLoc(loc);}
   loc.close();
@@ -841,7 +862,7 @@ const bool OutilsIOKeyPoint::EcrireLoc(const stringpp & adresse_loc, const std::
 //-------------------------------------------------------------------------
 const bool OutilsIOKeyPoint::EcrireDesc(const stringpp & adresse_desc, const std::vector<KeyPoint> & kp){
   std::ofstream fdesc(adresse_desc.c_str(), std::ios::out);
-  if(!fdesc.good()){std::cout<<"Probleme en ecriture du fichier "<<adresse_desc<<std::endl; return false;}
+  if(!fdesc.good()){MMVII::ErrOut()<<"Probleme en ecriture du fichier "<<adresse_desc<<std::endl; return false;}
   std::vector<KeyPoint>::const_iterator it;
   for(it=kp.begin();it!=kp.end();++it){(*it).ecrireDesc(fdesc);}
   fdesc.close();
@@ -854,7 +875,7 @@ const bool OutilsIOKeyPoint::EcrireDesc(const stringpp & adresse_desc, const std
 const bool OutilsIOKeyPoint::EcrireLocDesc(const stringpp & adresse_loc, const stringpp & adresse_desc, const std::vector<KeyPoint> & kp){
   std::ofstream floc(adresse_loc.c_str(), std::ios::out);
   std::ofstream fdesc(adresse_desc.c_str(), std::ios::out);
-  if(!floc.good() || !fdesc.good()){std::cout<<"Probleme en ecriture des fichiers "<<adresse_loc<<" et "<<adresse_desc<<std::endl; return false;}
+  if(!floc.good() || !fdesc.good()){MMVII::ErrOut()<<"Probleme en ecriture des fichiers "<<adresse_loc<<" et "<<adresse_desc<<std::endl; return false;}
   std::vector<KeyPoint>::const_iterator it;
   for(it=kp.begin();it!=kp.end();++it){(*it).ecrireDesc(fdesc);(*it).ecrireLoc(floc);}
   floc.close();fdesc.close();

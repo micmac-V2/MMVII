@@ -5,6 +5,7 @@
 #include <map>
 #include <fstream>
 
+#include "cMMVII_Appli.h"
 #include "t2d.hpp"
 #include "trectangle.hpp"
 
@@ -18,7 +19,7 @@
 #else
 //#include "tpoint2d.hpp"
 //#include "trectangle.hpp"
-#define SORTIEMESSAGE(a) std::cout<<a;
+#define SORTIEMESSAGE(a) MMVII::StdOut()<<a;
 #endif
 
 #include "outilsstring/Stringpp.hpp"
@@ -318,7 +319,7 @@ template<class T> const bool ResultMEC<T>::LireTexte(std::ifstream & fresult){
 
 template<class T> const bool ResultMEC<T>::Ecrire(const stringpp & adresseresult) const{
   std::ofstream fresult(adresseresult.c_str(),std::ios::out);
-  if(!fresult.good()){std::cout<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
+  if(!fresult.good()){MMVII::ErrOut()<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
   if(!Ecrire(fresult)){return false;}
   fresult.close();
   return true;
@@ -326,7 +327,7 @@ template<class T> const bool ResultMEC<T>::Ecrire(const stringpp & adresseresult
 
 template<class T> const bool ResultMEC<T>::EcrireBinaire(const stringpp & adresseresult) const{
   std::ofstream fresult(adresseresult.c_str(),std::ios::out | std::ios::binary);
-  if(!fresult.good()){std::cout<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
+  if(!fresult.good()){MMVII::ErrOut()<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
   if(!EcrireBinaire(fresult)){return false;}
   fresult.close();
   return true;
@@ -334,7 +335,7 @@ template<class T> const bool ResultMEC<T>::EcrireBinaire(const stringpp & adress
 
 template<class T> const bool ResultMEC<T>::EcrireTexte(const stringpp & adresseresult) const{
   std::ofstream fresult(adresseresult.c_str(),std::ios::out);
-  if(!fresult.good()){std::cout<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
+  if(!fresult.good()){MMVII::ErrOut()<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
   if(!EcrireTexte(fresult)){return false;}
   fresult.close();
   return true;
@@ -343,7 +344,7 @@ template<class T> const bool ResultMEC<T>::EcrireTexte(const stringpp & adresser
 template<class T> const bool ResultMEC<T>::EcrireTexte(const stringpp & adresseresult, const int prec) const{
   if(prec<=0){return ResultMEC<T>::EcrireTexte(adresseresult);}
   std::ofstream fresult(adresseresult.c_str(),std::ios::out);
-  if(!fresult.good()){std::cout<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
+  if(!fresult.good()){MMVII::ErrOut()<<"Impossible d'ecrire dans "<<adresseresult<<std::endl; return false;}
   if(!EcrireTexte(fresult,prec)){return false;}
   fresult.close();
   return true;
@@ -483,9 +484,9 @@ template<class T> template<class U> void ResultMEC<T>::LireTexte(std::ifstream &
 
 template<class T> const bool ResultMEC<T>::LirePk0(const stringpp & adresse1, const stringpp & adresse2){
   std::ifstream f1(adresse1.c_str(),std::ios::in);
-  if(!f1.good()){std::cout<<"Fichier "<<adresse1<<" introuvable\n"; return false;}
+  if(!f1.good()){MMVII::ErrOut()<<"Fichier "<<adresse1<<" introuvable\n"; return false;}
   std::ifstream f2(adresse2.c_str(),std::ios::in);
-  if(!f2.good()){std::cout<<"Fichier "<<adresse2<<" introuvable\n"; return false;}
+  if(!f2.good()){MMVII::ErrOut()<<"Fichier "<<adresse2<<" introuvable\n"; return false;}
   return LirePk0(f1,f2);
 }
 

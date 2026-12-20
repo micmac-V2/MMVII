@@ -77,9 +77,9 @@ void PreparationImage::ChangementFormatExterneVersInterne(/*const*/ ImageMemoire
   }
   //  std::cout<<"valeur maximale : "<<valmax<<std::endl;
   if(maxim<=0){
-    coefreetal=1.0/(valmax-minim);
+    coefreetal=(valmax>minim)?1.0/(valmax-minim):0.0;
   }else{
-    coefreetal=1.0/(maxim-minim);
+    coefreetal=(maxim>minim)?1.0/(maxim-minim):0.0;
   }
   pt=buffer.data;
   for(int n=0;n<buffer.width*buffer.height;n++,pt++){
@@ -119,7 +119,7 @@ const bool PreparationImage::GetDalle(const AccesImage & imgf,
 				      VL::ImageBuffer & buffer, 
 				      const bool verbose) const{
   
-  if(verbose) std::cout<<"Crop..."<<std::endl;
+  if(verbose) MMVII::StdOut()<<"Crop..."<<std::endl;
   //  std::cout<<imgf.GetTaille()<<" "<<imgf.GetNbCanaux()<<" "<<imgf.TypePixel()<<std::endl;
   int x1=i0_grande_image-marge; 
   int y1=j0_grande_image-marge;  
@@ -133,7 +133,7 @@ const bool PreparationImage::GetDalle(const AccesImage & imgf,
   ImageMemoire Imagette(MMVII::cPt2di(nc+2*marge,nl+2*marge));
   Imagette.Read(imgf(),MMVII::cPt2di(x1,y1));
   
-  if(verbose)std::cout<<"Emprise dans la grande image: ("<<i0_grande_image<<";"<<j0_grande_image<<")->("<<nc-1+i0_grande_image<<";"<<nl-1+j0_grande_image<<")"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"Emprise dans la grande image: ("<<i0_grande_image<<";"<<j0_grande_image<<")->("<<nc-1+i0_grande_image<<";"<<nl-1+j0_grande_image<<")"<<std::endl;
   //  Imagette.Sauver(TChaine("im-")+TChaine(i0)+TChaine("-")+TChaine(j0)+TChaine(".tif"));
 
   ChangementFormatExterneVersInterne(Imagette,buffer,parametragepretraitement);
@@ -144,11 +144,11 @@ const bool PreparationImage::GetDalle(const AccesImage & imgf,
   xmax=std::min(xmin+nc,(int)imgf.GetTaille().X())-1;
   ymax=std::min(ymin+nl,(int)imgf.GetTaille().Y())-1;
   //On ne conservera donc que les points Pt de Lowe  tels que xmin<=Pt.x<=xmax && ymin<=Pt.y<=ymax
-  if(verbose) std::cout<<"Emprise \"utile\" au sein de la dalle : ("<<xmin<<" "<<ymin<<" "<<xmax<<" "<<ymax<<")"<<std::endl;
-  if(verbose) std::cout<<"taille dalle :"<<Imagette.DIm().Sz().x()<<","<<Imagette.DIm().Sz().y()<<" autorisee : ("<<xmax-xmin+1<<","<<ymax-ymin+1<<")"<<std::endl;
-  if(xmax<=xmin || ymax<=ymin || Imagette.DIm().Sz().x()==0 || Imagette.DIm().Sz().y()==0 ){xmin=-1; ymin=-1; xmax=-1; ymax=-1; return false;}
+  if(verbose) MMVII::StdOut()<<"Emprise \"utile\" au sein de la dalle : ("<<xmin<<" "<<ymin<<" "<<xmax<<" "<<ymax<<")"<<std::endl;
+  if(verbose) MMVII::StdOut()<<"taille dalle :"<<Imagette.DIm().Sz().x()<<","<<Imagette.DIm().Sz().y()<<" autorisee : ("<<xmax-xmin+1<<","<<ymax-ymin+1<<")"<<std::endl;
+  if(xmax<=xmin || ymax<=ymin || Imagette.DIm().Sz().x()==0 || Imagette.DIm().Sz().y()==0 ){delete [] buffer.data; buffer.data=NULL; xmin=-1; ymin=-1; xmax=-1; ymax=-1; return false;}
   
-  if(verbose) std::cout<<"Fin du crop...OK"<<std::endl;
+  if(verbose) MMVII::StdOut()<<"Fin du crop...OK"<<std::endl;
   return true;
 }
 

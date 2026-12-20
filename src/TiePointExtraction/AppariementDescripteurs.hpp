@@ -76,10 +76,11 @@ void AppariementDescripteurs::Apparie(const std::vector<KeyPoint> & kptsdata, co
   //Simples verifications avant d'aller plus loin pour rien...
   if(kptsdata.empty()){return;}
   if(kptsquery.empty()){return;}
+  if(kptsdata.size()<2){return;}//ratio test needs 2 neighbours
   std::vector<KeyPoint>::const_iterator ikptsdata=kptsdata.begin();
   std::vector<KeyPoint>::const_iterator ikptsquery=kptsquery.begin();
   if((*ikptsdata).dim()!=(*ikptsquery).dim()){
-    std::cout<<"Dimension incompatible entre les points data et query"<<std::endl;
+    MMVII::ErrOut()<<"Dimension incompatible entre les points data et query"<<std::endl;
     return;
   }else{dim=(*ikptsdata).dim();}
 
@@ -97,21 +98,21 @@ void AppariementDescripteurs::Apparie(const std::vector<KeyPoint> & kptsdata, co
   
 
   //Lecture des points data
-  if(verbose)std::cout<<"Chargement des points data..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Chargement des points data..."<<std::flush;
   kdtree.set_data(kptsdata);
-  if(verbose)std::cout<<"OK : "<<kptsdata.size()<<" points data"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK : "<<kptsdata.size()<<" points data"<<std::endl;
 
   //Construction du kd-tree
-  if(verbose)std::cout<<"Construction du k-d-tree..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Construction du k-d-tree..."<<std::flush;
   kdtree.construire_kdtree();
-  if(verbose)std::cout<<"OK"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
 
 
   //-------------------------------------------
   //Lecture des points query et recherche de leurs NN dans l'arbre
   //-------------------------------------------
-  if(verbose)std::cout<<"Chargement des points query et requetes..."<<std::flush;
-  if(verbose)std::cout<<kptsquery.size()<<" requetes a traiter..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Chargement des points query et requetes..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<kptsquery.size()<<" requetes a traiter..."<<std::flush;
 
   //Allocation
   std::vector<unsigned int> nnIdx;
@@ -127,7 +128,7 @@ void AppariementDescripteurs::Apparie(const std::vector<KeyPoint> & kptsdata, co
       idquery_app.push_back(iquery);
     }
   }
-  if(verbose)std::cout<<"OK"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
   
 }
 
@@ -143,10 +144,11 @@ void AppariementDescripteurs::PPV(const std::vector<KeyPoint> & kptsdata, const 
   //Simples verifications avant d'aller plus loin pour rien...
   if(kptsdata.empty()){return;}
   if(kptsquery.empty()){return;}
+  if(kptsdata.size()<2){return;}//ratio test needs 2 neighbours
   std::vector<KeyPoint>::const_iterator ikptsdata=kptsdata.begin();
   std::vector<KeyPoint>::const_iterator ikptsquery=kptsquery.begin();
   if((*ikptsdata).dim()!=(*ikptsquery).dim()){
-    std::cout<<"Dimension incompatible entre les points data et query"<<std::endl;
+    MMVII::ErrOut()<<"Dimension incompatible entre les points data et query"<<std::endl;
     return;
   }else{dim=(*ikptsdata).dim();}
 
@@ -165,21 +167,21 @@ void AppariementDescripteurs::PPV(const std::vector<KeyPoint> & kptsdata, const 
   
 
   //Lecture des points data
-  if(verbose)std::cout<<"Chargement des points data..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Chargement des points data..."<<std::flush;
   kdtree.set_data(kptsdata);
-  if(verbose)std::cout<<"OK : "<<kptsdata.size()<<" points data"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK : "<<kptsdata.size()<<" points data"<<std::endl;
 
   //Construction du kd-tree
-  if(verbose)std::cout<<"Construction du k-d-tree..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Construction du k-d-tree..."<<std::flush;
   kdtree.construire_kdtree();
-  if(verbose)std::cout<<"OK"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
 
 
   //-------------------------------------------
   //Lecture des points query et recherche de leurs NN dans l'arbre
   //-------------------------------------------
-  if(verbose)std::cout<<"Chargement des points query et requetes..."<<std::flush;
-  if(verbose)std::cout<<kptsquery.size()<<" requetes a traiter..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Chargement des points query et requetes..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<kptsquery.size()<<" requetes a traiter..."<<std::flush;
 
   //Allocation
   std::vector<unsigned int> nnIdx;
@@ -196,7 +198,7 @@ void AppariementDescripteurs::PPV(const std::vector<KeyPoint> & kptsdata, const 
     dist1.push_back(dists[0]);
     dist2.push_back(dists[1]);
   }
-  if(verbose)std::cout<<"OK"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
 }
 
 void AppariementDescripteurs::NPPV(const std::vector<KeyPoint> & kptsdata, const std::vector<KeyPoint> & kptsquery, const unsigned int nbppv, std::vector<std::vector<unsigned int> > & idptsppv, std::vector<std::vector<double> > & distsppv, const int maxPtsAvisiter, const bool normalisedescripteur, const bool verbose){
@@ -213,7 +215,7 @@ void AppariementDescripteurs::NPPV(const std::vector<KeyPoint> & kptsdata, const
   std::vector<KeyPoint>::const_iterator ikptsdata=kptsdata.begin();
   std::vector<KeyPoint>::const_iterator ikptsquery=kptsquery.begin();
   if((*ikptsdata).dim()!=(*ikptsquery).dim()){
-    std::cout<<"Dimension incompatible entre les points data et query"<<std::endl;
+    MMVII::ErrOut()<<"Dimension incompatible entre les points data et query"<<std::endl;
     return;
   }else{dim=(*ikptsdata).dim();}
 
@@ -233,21 +235,21 @@ void AppariementDescripteurs::NPPV(const std::vector<KeyPoint> & kptsdata, const
   
 
   //Lecture des points data
-  if(verbose)std::cout<<"Chargement des points data..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Chargement des points data..."<<std::flush;
   kdtree.set_data(kptsdata);
-  if(verbose)std::cout<<"OK : "<<kptsdata.size()<<" points data"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK : "<<kptsdata.size()<<" points data"<<std::endl;
 
   //Construction du kd-tree
-  if(verbose)std::cout<<"Construction du k-d-tree..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<"Construction du k-d-tree..."<<std::flush;
   kdtree.construire_kdtree();
-  if(verbose)std::cout<<"OK"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
 
 
   //-------------------------------------------
   //Lecture des points query et recherche de leurs NN dans l'arbre
   //-------------------------------------------
-  if(verbose)std::cout<<"Chargement des points query et requetes..."<<std::flush;
-  if(verbose)std::cout<<kptsquery.size()<<" requetes a traiter"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"Chargement des points query et requetes..."<<std::flush;
+  if(verbose)MMVII::StdOut()<<kptsquery.size()<<" requetes a traiter"<<std::endl;
 
   std::vector<unsigned int> nnIdx;
   std::vector<double> dists;
@@ -256,13 +258,12 @@ void AppariementDescripteurs::NPPV(const std::vector<KeyPoint> & kptsdata, const
   std::vector<std::vector<double> >::iterator i_dist=distsppv.begin();
 
   ikptsquery=kptsquery.begin();
-  unsigned int iquery=0;
-  for(;ikptsquery!=kptsquery.end();iquery++,++ikptsquery,++i_idpts,++i_dist){
+  for(;ikptsquery!=kptsquery.end();++ikptsquery,++i_idpts,++i_dist){
     kdtree.nppv((*ikptsquery),nbppv,nnIdx,dists,maxPtsAvisiter,false);
     (*i_idpts)=nnIdx;
     (*i_dist)=dists;    
   }
-  if(verbose)std::cout<<"OK"<<std::endl;
+  if(verbose)MMVII::StdOut()<<"OK"<<std::endl;
 
 }
 
@@ -280,13 +281,13 @@ inline void AppariementDescripteurs::apparie_nppv_et_predicteur(const std::vecto
   //-------------------------------------------
   std::vector<std::vector<unsigned int> > idpts;
   std::vector<std::vector<double> > dist;
-  if(_verbose){std::cout<<"Recherche des plus proches voisins descripteur..."<<std::endl;}
+  if(_verbose){MMVII::StdOut()<<"Recherche des plus proches voisins descripteur..."<<std::endl;}
   nppv(kptsdata,kptsquery,nbvois,idpts,dist);
     
   //-------------------------------------------
   //Test croise avec predicteur : on ne conserve que le plus proche voisin image s'il se trouve a une distance < tolerance_distance_image
   //-------------------------------------------
-  if(_verbose){std::cout<<"Recherche des plus proches voisins image..."<<std::flush;}
+  if(_verbose){MMVII::StdOut()<<"Recherche des plus proches voisins image..."<<std::flush;}
   iddata_app.reserve(idpts.size());
   idquery_app.reserve(idpts.size());
   std::vector<std::vector<unsigned int> >::const_iterator i_idpts=idpts.begin();
@@ -308,7 +309,7 @@ inline void AppariementDescripteurs::apparie_nppv_et_predicteur(const std::vecto
     iddata_app.push_back((*i_idpts)[kmin]);
     idquery_app.push_back(n);
   }
-  if(_verbose){std::cout<<"OK"<<std::endl;}
+  if(_verbose){MMVII::StdOut()<<"OK"<<std::endl;}
   
 }
 

@@ -130,7 +130,7 @@ inline const int SiftDriver::traiter_image(const AccesImage & imgf,
 					   const std::vector<T2D<double> > & taillecrop,
 					   TFluxSortieKeypoint & ffkey){
   if(coordimage_coincrop.size()!=taillecrop.size()){
-    std::cout<<"Pb : pas meme nb crop..."<<std::endl;
+    MMVII::ErrOut()<<"Pb : pas meme nb crop..."<<std::endl;
     return 0;
   }
   std::vector<T2D<double> >::const_iterator it_coincrop=coordimage_coincrop.begin();
@@ -138,6 +138,7 @@ inline const int SiftDriver::traiter_image(const AccesImage & imgf,
   for(;it_coincrop!=coordimage_coincrop.end();++it_coincrop,++it_taillecrop){
      traiter_image(imgf,(*it_coincrop).x(),(*it_coincrop).y(),(*it_taillecrop).x(),(*it_taillecrop).y(),ffkey);
   }
+  return 0;
 }
 
 
@@ -157,15 +158,16 @@ inline const int SiftDriver::traiter_image(const AccesImage & imgf,
   double _NbColonnes=NbColonnes;
   double _NbLignes=NbLignes;
   if(_X0<0){
+    _NbColonnes=_NbColonnes+_X0;
     _X0=0.0;
-    _NbColonnes=_NbColonnes-_X0;
   }      
   if(_Y0<0){
+    _NbLignes=_NbLignes+_Y0;
     _Y0=0.0;
-    _NbLignes=_NbLignes-_Y0;
   }      
-  _NbColonnes=std::min(Nc,_NbColonnes);
-  _NbLignes=std::min(Nl,_NbLignes);
+  if(_NbColonnes<=0 || _NbLignes<=0){return 0;}
+  _NbColonnes=std::min(Nc-_X0,_NbColonnes);
+  _NbLignes=std::min(Nl-_Y0,_NbLignes);
   
   //Calcul du decoupage en dalles
   Dallage dallage(parametres().dallage());
@@ -188,7 +190,7 @@ inline const int SiftDriver::traiter_image(const AccesImage & imgf,
 				      coordimage_coincrop.x(),coordimage_coincrop.y(),(*ic),(*il),parametres().dallage().marge(),
 				      xmin,ymin,xmax,ymax,
 				      buffer,parametres().verbose())
-	 ){continue;}
+	 ){coordimage_coincrop.y()=coordimage_coincrop.y()+(*il); continue;}
       /*int reussite=*/traiter_dalle(buffer,
 				 xmin,ymin,xmax,ymax,
 				 coordimage_coincrop.x(),coordimage_coincrop.y(),
@@ -214,7 +216,7 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
   // ---------------------------------------------------------------
   //                                            Gaussian scale space
   // ---------------------------------------------------------------    
-  if(parametres().verbose())std::cout << "Calcul Gaussian scale space ... " <<std::flush ;
+  if(parametres().verbose())MMVII::StdOut() << "Calcul Gaussian scale space ... " <<std::flush ;
   
   // optionally autoselect the number number of octaves
   if(O < 1) {
@@ -228,7 +230,7 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
 		O, S,
 		omin, -1, S+1) ;
   
-  parametres().verbose() && std::cout << "("<<O<<" octaves a partir de "<<omin<<", "<<S<< " niveaux par octave) OK."<<std::endl ;
+  if(parametres().verbose()) MMVII::StdOut() << "("<<O<<" octaves a partir de "<<omin<<", "<<S<< " niveaux par octave) OK."<<std::endl ;
   
   delete [] buffer.data;
   
@@ -265,20 +267,20 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
   // ---------------------------------------------------------------    
   
   if(parametres().sift().haveKeypoints()==0 && parametres().sift().siftdense()==0) {
-    parametres().verbose() && std::cout << "Detecteur SIFT (threshold:"<<parametres().sift().threshold()
+    if(parametres().verbose()) MMVII::StdOut() << "Detecteur SIFT (threshold:"<<parametres().sift().threshold()
 					<< ", edge-threshold: "<<parametres().sift().edgeThreshold()
 					<< ") ..."<<std::flush ;
     
     sift.detectKeypoints(parametres().sift().threshold(), parametres().sift().edgeThreshold(), parametres().sift().signe(), xmin,ymin,xmax,ymax);
 
-    parametres().verbose() && std::cout <<"OK "<<std::endl;
+    if(parametres().verbose()) MMVII::StdOut() <<"OK "<<std::endl;
   }else if(parametres().sift().haveKeypoints()!=0){
     //Reads keypoint from file, compute descriptors
     //A REACTIVER UN JOUR, mais plutot plus haut (cf lecture et decoupage en dalle)
     for(std::vector<T3D<float> >::const_iterator ipadecrire=_parametres.sift().KeyPointsADecrire().begin();ipadecrire!=_parametres.sift().KeyPointsADecrire().end();++ipadecrire){
       T3D<float> kptmp((*ipadecrire).X(),(*ipadecrire).Y(),(*ipadecrire).Z());
       kptmp.x()=kptmp.X()-X0+xmin;
-      kptmp.y()=kptmp.Y()-X0+ymin;
+      kptmp.y()=kptmp.Y()-Y0+ymin;
       if(kptmp.x()<xmin || kptmp.y()<ymin || kptmp.x()>xmax || kptmp.y()>ymax){continue;}
       sift.setKeypoints(sift.getKeypoint(kptmp.X(),kptmp.Y(),kptmp.Z()));
     }
@@ -304,11 +306,11 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
   // ---------------------------------------------------------------    
   
   if( parametres().verbose() ) {
-    if( !parametres().sift().noorient() &&  parametres().sift().nodescr()) std::cout<<"Calcul orientations...";
-    if(  parametres().sift().noorient() && !parametres().sift().nodescr()) std::cout<<"Calcul descripteurs...";
-    if( !parametres().sift().noorient() && !parametres().sift().nodescr()) std::cout<<"Calcul orientations and descripteurs...";
-    if(  parametres().sift().noorient() &&  parametres().sift().nodescr()) std::cout<<"Fin..."; 
-    std::cout<<std::flush ;
+    if( !parametres().sift().noorient() &&  parametres().sift().nodescr()) MMVII::StdOut()<<"Calcul orientations...";
+    if(  parametres().sift().noorient() && !parametres().sift().nodescr()) MMVII::StdOut()<<"Calcul descripteurs...";
+    if( !parametres().sift().noorient() && !parametres().sift().nodescr()) MMVII::StdOut()<<"Calcul orientations and descripteurs...";
+    if(  parametres().sift().noorient() &&  parametres().sift().nodescr()) MMVII::StdOut()<<"Fin..."; 
+    MMVII::StdOut()<<std::flush ;
   }
   
   {     
@@ -350,7 +352,7 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
 	  if(!parametres().sift().nodescr()) {
 	    sift.computeKeypointDescriptor(descr, *iter, angles[a]);
 	    KeyPoint::iterator idesc=kp.begin();
-	    for(int i=0;i<128;++i,++idesc){(*idesc)=VL::uint8_t(VL::float_t(512)*descr[i]);}
+	    for(int i=0;i<128;++i,++idesc){(*idesc)=VL::uint8_t(std::min(VL::float_t(255),VL::float_t(512)*descr[i]));}
 	    if(parametres().sift().demidescripteur()){kp.DemiDescripteur(8,true);}
 	  }
 	  fkey<<kp;
@@ -361,7 +363,7 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
     }
     //continue;//modif test memoire
     
-    parametres().verbose() && std::cout << " OK."<<std::endl ;
+    if(parametres().verbose()) MMVII::StdOut() << " OK."<<std::endl ;
   }
  
   return 0 ;

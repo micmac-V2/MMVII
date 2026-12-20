@@ -641,6 +641,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
 
         BenchCodedTarget(aParam);
 
+        BenchSIFT(aParam);
+
         BenchCloudEpipProjectOnGround(aParam);
         BenchRunCloudProjectOnGround(aParam);
 
