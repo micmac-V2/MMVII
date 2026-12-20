@@ -1,0 +1,316 @@
+#include "MMVII_DeclareAllCmd.h"
+#include "MMVII_DeclareCste.h"
+#include "MMVII_Bench.h"
+#include "MMVII_Geom2D.h"
+#include "MMVII_Image2D.h"
+#include "MMVII_Interpolators.h"
+#include "MMVII_Mappings.h"
+#include "MMVII_MeasuresIm.h"
+#include "MMVII_Random.h"
+#include "MMVII_Sys.h"
+#include "MMVII_Sensor.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <sstream>
+
+/** \file BenchSIFT.cpp
+    \brief Non regression bench of the commands SIFT, MatchSIFT and MatchSIFTSet.
+
+    A random image is generated, the other images are deduced from it by random 2D similarities
+    (scale in [0.5,2], any rotation, no noise : the bench is a non regression test, not an evaluation
+    of the algorithm). After SIFT + MatchSIFTSet, the tie points of each pair of images must verify the
+    similarity linking the two images.
+*/
+
+namespace MMVII
+{
+
+namespace
+{
+namespace fs = std::filesystem;
+
+/// Change the current directory during the life of the object (same role as the class of BenchCodedTarget)
+class cScopedChdir
+{
+    public :
+        explicit cScopedChdir(const fs::path & aDir) : mOld (fs::current_path()) {fs::current_path(aDir);}
+        ~cScopedChdir() {std::error_code anEc; fs::current_path(mOld,anEc);}
+        cScopedChdir(const cScopedChdir &) = delete;
+        cScopedChdir & operator=(const cScopedChdir &) = delete;
+    private :
+        fs::path mOld;
+};
+
+/// Statistics of a set of tie points compared to the theoretical transformation
+struct cStatHomol
+{
+    size_t mNb      = 0;    ///< number of tie points
+    double mPropIn  = 0.0;  ///< proportion with an error below the tolerance
+    double mMedErr  = 0.0;  ///< median of the errors
+};
+
+class cBenchSIFT
+{
+    public :
+        cBenchSIFT(cParamExeBench & aParam);
+        void DoAll();
+
+    private :
+        /// Image K is the image 0 transformed by mSim, with a shift of mP0 pixels due to the box of the result
+        struct cOneIm
+        {
+            std::string  mName;
+            tSim2dR      mSim;
+            cPt2di       mP0;
+        };
+
+        /// Pixel of image 0  ->  pixel of image K
+        cPt2dr  ToIm(const cOneIm & anIm,const cPt2dr & aP0) const {return anIm.mSim.Value(aP0) - ToR(anIm.mP0);}
+        /// Pixel of image J  ->  pixel of image K
+        cPt2dr  Transfer(int aJ,int aK,const cPt2dr & aPJ) const
+        {
+            return ToIm(mVIm.at(aK),mVIm.at(aJ).mSim.Inverse(aPJ+ToR(mVIm.at(aJ).mP0)));
+        }
+
+        /// Write the images in aDir (not by a command : the lock of files, used by ToFile, supposes that the current dir is unchanged)
+        void GenerateImages(const std::string & aDir);
+        /// Run a command of MMVII (in a process), return its status ; if aFailOk, a failure of command is not an error of the bench
+        int  RunCom(const cSpecMMVII_Appli &,const std::vector<std::string> & aArgs,const std::vector<std::string> & aOpts={},bool aFailOk=false) const;
+        /// Read the tie points of a pair and compare them to the theoretical transformation
+        cStatHomol  StatPair(const std::string & aDirTieP,int aJ,int aK) const;
+        /// Same, + check of the result : enough points, most of them right
+        void  CheckPair(const std::string & aDirTieP,int aJ,int aK,const std::string & aMes) const;
+        static std::string NameTieP(const std::string & aDirTieP,const std::string & aIm1,const std::string & aIm2);
+
+        // The cases that were wrong in the past
+        void TestUniformImage() const;   ///< the image is written by GenerateImages
+        void TestTiles() const;
+        void TestFilters() const;
+        void TestSetVsPair() const;
+        void TestTruncatedKey() const;
+
+        cParamExeBench &    mParam;
+        std::vector<cOneIm> mVIm;
+
+        static constexpr int    TheNbIm       = 5;     ///< number of images, image 0 is the reference
+        static constexpr double TheTolerance  = 2.0;   ///< tolerance (pixel) on the position of tie points
+        static constexpr size_t TheMinNbHomol = 1000;   ///< minimal number of tie points of a pair
+        static constexpr double TheMinPropIn  = 0.95;   ///< minimal proportion of tie points verifying the transformation
+};
+
+cBenchSIFT::cBenchSIFT(cParamExeBench & aParam) :
+    mParam (aParam)
+{
+}
+
+void cBenchSIFT::GenerateImages(const std::string & aDir)
+{
+    // Image 0 : random size in [800,1200] ^ 2, noise with 2 scales to have features for SIFT
+    cPt2di aSz(round_ni(RandInInterval(800,1200)),round_ni(RandInInterval(800,1200)));
+    std::vector<cParamNoise> aParamNoise;
+    aParamNoise.push_back(cParamNoise{3.0,10.0});
+    aParamNoise.push_back(cParamNoise{8.0,10.0});
+    cIm2D<tREAL8> aImNoise = CreateImageNoise(aSz,128.0,aParamNoise);
+    // 8 bits image, so that images are stored on 8 bits (SIFT reads them as any image)
+    cIm2D<tU_INT1> aIm0(aSz);
+    for (const auto & aPix : aIm0.DIm())
+        aIm0.DIm().SetV(aPix,std::min(255,std::max(0,round_ni(aImNoise.DIm().GetV(aPix)))));
+
+    for (int aK=0 ; aK<TheNbIm ; aK++)
+    {
+        cOneIm aOneIm;
+        aOneIm.mName = "Bench_SIFT_" + ToStr(aK) + ".tif";
+        if (aK==0)
+        {
+            aOneIm.mSim = tSim2dR();   // identity
+            aOneIm.mP0  = cPt2di(0,0);
+            aIm0.DIm().ToFile(aDir+aOneIm.mName);
+        }
+        else
+        {
+            tREAL8 aScale = std::pow(2.0,RandInInterval(-1.0,1.0));   // [0.5,2], uniform in log
+            tREAL8 anAngle = RandInInterval(0.0,2*M_PI);
+            cPt2dr aTr(RandInInterval(-500.0,500.0),RandInInterval(-500.0,500.0));
+            aOneIm.mSim = tSim2dR(aTr,cPt2dr(cos(anAngle),sin(anAngle))*aScale);
+
+            cTabulatedInterpolator aInterpol(cCubicInterpolator(-0.5),1000,true);
+            cInvertMappingFromElem<tSim2dR> aMap(aOneIm.mSim);
+            // The result is the image of the box of image 0, its origin is aP0 ; outside, value 128
+            auto [aP0,aPtrImK] = aIm0.DIm().AllocReSampleGen(aInterpol,aMap,128.0);
+            std::unique_ptr<cDataGenUnTypedIm<2>> aImK(aPtrImK);
+            aOneIm.mP0 = aP0;
+            aImK->ToFile(aDir+aOneIm.mName);
+        }
+        mVIm.push_back(aOneIm);
+    }
+
+    // Image without any feature, for TestUniformImage
+    cIm2D<tU_INT1> aImUnif(cPt2di(300,300),nullptr,eModeInitImage::eMIA_Null);
+    aImUnif.DIm().InitCste(100);
+    aImUnif.DIm().ToFile(aDir+"Bench_Unif.tif");
+}
+
+int cBenchSIFT::RunCom(const cSpecMMVII_Appli & aSpec,const std::vector<std::string> & aArgs,const std::vector<std::string> & aOpts,bool aFailOk) const
+{
+    cParamCallSys aCom(aSpec,true);
+    for (const auto & aArg : aArgs)
+        aCom.AddArgs(aArg);
+    for (const auto & aOpt : aOpts)   // "Name=Value"
+        aCom.AddArgs(aOpt);
+    if (aFailOk)
+    {
+        aCom.AddNoMsg();
+        return GlobSysCall(aCom,true);
+    }
+    return aCom.ExecuteWithoutMsg(mParam.Show());
+}
+
+std::string cBenchSIFT::NameTieP(const std::string & aDirTieP,const std::string & aIm1,const std::string & aIm2)
+{
+    return cDirsPhProj::StdDirOfType(eTA2007::TieP,aDirTieP) + aIm1 + StringDirSeparator() + aIm2 + ".csv";
+}
+
+cStatHomol cBenchSIFT::StatPair(const std::string & aDirTieP,int aJ,int aK) const
+{
+    // Image names are ordered like the indexes (single digit), so  Im1=J and Im2=K when J<K
+    std::string aName = NameTieP(aDirTieP,mVIm.at(aJ).mName,mVIm.at(aK).mName);
+    std::ifstream aFile(aName);
+    MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Cannot read SIFT tie points " + aName);
+
+    std::vector<double> aVErr;
+    std::string aLine;
+    std::getline(aFile,aLine);   // header "x1,y1,x2,y2"
+    while (std::getline(aFile,aLine))
+    {
+        double x1,y1,x2,y2;
+        if (std::sscanf(aLine.c_str(),"%lf,%lf,%lf,%lf",&x1,&y1,&x2,&y2)==4)
+            aVErr.push_back(Norm2(Transfer(aJ,aK,cPt2dr(x1,y1)) - cPt2dr(x2,y2)));
+    }
+
+    cStatHomol aRes;
+    aRes.mNb = aVErr.size();
+    if (aRes.mNb)
+    {
+        size_t aNbIn = 0;
+        for (const auto & anErr : aVErr)
+            if (anErr < TheTolerance)
+               aNbIn++;
+        aRes.mPropIn = double(aNbIn) / aRes.mNb;
+        std::nth_element(aVErr.begin(),aVErr.begin()+aVErr.size()/2,aVErr.end());
+        aRes.mMedErr = aVErr[aVErr.size()/2];
+    }
+    return aRes;
+}
+
+void cBenchSIFT::CheckPair(const std::string & aDirTieP,int aJ,int aK,const std::string & aMes) const
+{
+    cStatHomol aStat = StatPair(aDirTieP,aJ,aK);
+    if (mParam.Show())
+    {
+        StdOut() << "  SIFT " << aMes << " " << aJ << "-" << aK
+                 << " Nb=" << aStat.mNb << " PropIn=" << aStat.mPropIn << " MedErr=" << aStat.mMedErr << "\n";
+    }
+    MMVII_INTERNAL_ASSERT_bench(aStat.mNb >= TheMinNbHomol,"Not enough SIFT tie points, " + aMes);
+    MMVII_INTERNAL_ASSERT_bench(aStat.mPropIn >= TheMinPropIn,"Too many wrong SIFT tie points, " + aMes);
+}
+
+/// Image without any feature : used to give a division by 0
+void cBenchSIFT::TestUniformImage() const
+{
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecSIFT,{"Bench_Unif.tif","KeyUnif"})==EXIT_SUCCESS,"SIFT on uniform image");
+    std::ifstream aKey(cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"KeyUnif") + "SIFT-Bench_Unif.tif.key",std::ios::binary);
+    MMVII_INTERNAL_ASSERT_bench(aKey.good(),"No SIFT file for uniform image");
+    unsigned int aNbPts = 1;
+    aKey.read(reinterpret_cast<char*>(&aNbPts),sizeof(aNbPts));
+    MMVII_INTERNAL_ASSERT_bench(aNbPts==0,"SIFT points on uniform image");
+}
+
+/// Cutting in tiles must not change the result (coordinates of tiles, margins)
+void cBenchSIFT::TestTiles() const
+{
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecSIFT,{"Bench_SIFT_[01].tif","KeyTile"},{"Tile=400"})==EXIT_SUCCESS,"SIFT with tiles");
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"KeyTile","TPTile"})==EXIT_SUCCESS,"MatchSIFT with tiles");
+    CheckPair("TPTile",0,1,"tiles");
+}
+
+/// Filters of MatchSIFT : keep right points
+void cBenchSIFT::TestFilters() const
+{
+    MMVII_INTERNAL_ASSERT_bench
+    (
+        RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPFilt"},{"NeighFilter=1","UniqueFilter=1"})==EXIT_SUCCESS,
+        "MatchSIFT with filters"
+    );
+    CheckPair("TPFilt",0,1,"filters");
+}
+
+/// MatchSIFTSet calls MatchSIFT : same result
+void cBenchSIFT::TestSetVsPair() const
+{
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPPair"})==EXIT_SUCCESS,"MatchSIFT");
+    MMVII_INTERNAL_ASSERT_bench(StatPair("TPPair",0,1).mNb == StatPair("TP",0,1).mNb,"MatchSIFT / MatchSIFTSet differ");
+}
+
+/// A truncated SIFT file must be refused
+void cBenchSIFT::TestTruncatedKey() const
+{
+    std::string aDirKey  = cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"Key");
+    std::string aDirBad  = cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"KeyBad");
+    CreateDirectories(aDirBad);
+    for (int aK : {0,1})
+    {
+        std::string aNameKey = "SIFT-" + mVIm.at(aK).mName + ".key";
+        fs::copy_file(aDirKey+aNameKey,aDirBad+aNameKey,fs::copy_options::overwrite_existing);
+    }
+    std::string aNameBad = aDirBad + "SIFT-" + mVIm.at(1).mName + ".key";
+    fs::resize_file(aNameBad,fs::file_size(aNameBad)/2);
+
+    // MatchSIFT must fail here : the "Aborted" printed by the shell on the console is the expected result of this test
+    ErrOut() << "  SIFT bench, truncated SIFT file : a failure of MatchSIFT (\"Aborted\" below) is expected\n";
+
+    MMVII_INTERNAL_ASSERT_bench
+    (
+        RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"KeyBad","TPBad"},{},true)!=EXIT_SUCCESS,
+        "MatchSIFT accepts a truncated SIFT file"
+    );
+}
+
+void cBenchSIFT::DoAll()
+{
+    std::string aDir = cMMVII_Appli::TmpDirTestMMVII() + "SIFT" + StringDirSeparator();
+    CreateDirectories(aDir);
+    GenerateImages(aDir);   // before the change of directory
+    cScopedChdir aScopeChD(aDir);
+
+    // Main test : all the pairs of images
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecSIFT,{"Bench_SIFT_.*tif","Key"})==EXIT_SUCCESS,"SIFT");
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFTSet,{"Key","TP"},{"AllPair=1"})==EXIT_SUCCESS,"MatchSIFTSet");
+    for (int aJ=0 ; aJ<TheNbIm ; aJ++)
+        for (int aK=aJ+1 ; aK<TheNbIm ; aK++)
+            CheckPair("TP",aJ,aK,"all pairs");
+
+    TestUniformImage();
+    TestTiles();
+    TestFilters();
+    TestSetVsPair();
+    TestTruncatedKey();
+}
+
+}; // anonymous namespace
+
+void BenchSIFT(cParamExeBench & aParam)
+{
+    if (! aParam.NewBench("SIFT"))
+        return;
+
+    cBenchSIFT aBench(aParam);
+    aBench.DoAll();
+
+    aParam.EndBench();
+}
+
+}; // MMVII
