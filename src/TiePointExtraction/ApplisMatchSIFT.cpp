@@ -105,7 +105,11 @@ class cAppli_MatchSIFT : public cMMVII_Appli
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
+
      private :
+
+        int ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<KeyPoint> & kpquery);
+
   int SaveTieP(const ResultMEC<KeyPoint> & aMec) const; ///< Save matches in DPTieP, even when empty
   int DoAllPairs(); ///< Mode Set : compute the list of pairs and call MatchSIFT on each, in parallel
   cPhotogrammetricProject mPhProj;
@@ -275,7 +279,7 @@ int cAppli_MatchSIFT::DoAllPairs()
   return EXIT_SUCCESS;
 }
 
-int cAppli_MatchSIFT::Exe()
+int cAppli_MatchSIFT::ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<KeyPoint> & kpquery)
 {
   //  std::cout<<"ici0 "<<mNameIn<<std::endl;
   /*
@@ -328,7 +332,7 @@ int cAppli_MatchSIFT::Exe()
   //--------------------------------------
   //Lecture des points d'interet
   if(verbose)StdOut()<<"Lecture des points data..."<<std::flush;
-  std::vector<KeyPoint> kpdata,kpquery;
+  // std::vector<KeyPoint> kpdata,kpquery;
   if(!selectionselonscale){
     if(!OutilsIOKeyPoint::ChargerKeyBin(aNameKey1,kpdata)){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read SIFT file");}
     if(verbose)StdOut()<<"OK"<<std::endl<<"Lecture des points query..."<<std::flush;
@@ -516,6 +520,14 @@ int cAppli_MatchSIFT::Exe()
   //------------------------------------------------
   //Sauvegarde du resultat
   return SaveTieP(mec);
+}
+
+int cAppli_MatchSIFT::Exe()
+{
+   std::vector<KeyPoint> kpdata,  kpquery;
+   int aResult =  ExeVectorKP(kpdata,kpquery);
+
+   return aResult;
 }
 
   cAppli_MatchSIFT:: cAppli_MatchSIFT(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec,bool aIsSet):
