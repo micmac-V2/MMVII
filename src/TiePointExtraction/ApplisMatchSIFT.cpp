@@ -525,9 +525,9 @@ tMMVII_UnikPApli Alloc_MatchSIFTSet(const std::vector<std::string> &  aVArgs,con
   //Descripteur pour faire connaitre la classe au reste de 2007
 cSpecMMVII_Appli  TheSpecMatchSIFT
 (
-     "MatchSIFT",
+     "TieP-SIFTMatch1Pair",
      Alloc_MatchSIFT,
-     "Match SIFT keypoints",
+     "Match SIFT keypoints for 1 pair (internal use essentially)",
      {eApF::TieP},
      {eApDT::Image},
      {eApDT::TieP},
@@ -536,7 +536,7 @@ cSpecMMVII_Appli  TheSpecMatchSIFT
 
 cSpecMMVII_Appli  TheSpecMatchSIFTSet
 (
-     "MatchSIFTSet",
+     "TieP-SIFTMatch",
      Alloc_MatchSIFTSet,
      "Match SIFT keypoints of a set of pairs of images, in parallel (calls MatchSIFT)",
      {eApF::TieP},

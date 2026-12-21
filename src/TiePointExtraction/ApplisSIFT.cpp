@@ -242,7 +242,7 @@ tMMVII_UnikPApli Alloc_SIFT(const std::vector<std::string> &  aVArgs,const cSpec
   //Descripteur pour faire connaitre la classe au reste de 2007
 cSpecMMVII_Appli  TheSpecSIFT
 (
-     "SIFT",
+     "TieP-SIFTPCar",
      Alloc_SIFT,
      "Detect SIFT keypoints",
      {eApF::TieP},
