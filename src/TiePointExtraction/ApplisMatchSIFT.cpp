@@ -132,6 +132,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   double m_sigmamax=-1;
   double m_octavemin=-2;
   double m_octavemax=-2;
+  std::vector<double> mMulScale; ///< [S0,Nb0,S1,Nb1,...{,SFinal}], see MulScale option
 };
 
 cCollecSpecArg2007 & cAppli_MatchSIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
@@ -170,6 +171,7 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(m_sigmamax,"SigmaMax","Sigma max",{eTA2007::HDV})
     << AOpt2007(m_octavemin,"OctaveMin","Octave min",{eTA2007::HDV})
     << AOpt2007(m_octavemax,"OctaveMax","Octave max",{eTA2007::HDV})
+    << AOpt2007(mMulScale,"MulScale","[S0,Nb0,S1,Nb1...] : stop (empty result) if less than Nbk matches with sigma>Sk; if odd size, last value is min sigma of final matching")
     ;
   if(mIsSet){
     anArgOpt
@@ -380,6 +382,34 @@ int cAppli_MatchSIFT::Exe()
     if(verbose){StdOut()<<"Preparation Rootsift."<<std::endl;}
     SIFT2RootSIFT(kpdata);
     SIFT2RootSIFT(kpquery);
+  }
+
+  //Multi-scale : quick matchings on the biggest points, to reject early the pairs without enough matches
+  if(!mMulScale.empty()){
+    const auto aSelectSigma=[](const std::vector<KeyPoint> & aVKp,double aSigmaMin){
+      std::vector<KeyPoint> aRes;
+      for(const auto & aKp : aVKp){
+        if(aKp.sigma()>aSigmaMin){aRes.push_back(aKp);}
+      }
+      return aRes;
+    };
+    for(size_t aK=0;aK+1<mMulScale.size();aK+=2){
+      const std::vector<KeyPoint> aVData=aSelectSigma(kpdata,mMulScale[aK]);
+      const std::vector<KeyPoint> aVQuery=aSelectSigma(kpquery,mMulScale[aK]);
+      AppariementDescripteurs appdesc;
+      appdesc.verbose()=verbose;
+      appdesc.ratiodistances()=filtreratio;
+      appdesc.maxPtsAvisiter()=maxPtsAVisiterDansKDTree;
+      std::vector<unsigned int> iddata_app, idquery_app;
+      appdesc.apparie(aVData,aVQuery,iddata_app,idquery_app);
+      if(verbose){StdOut()<<"Sigma>"<<mMulScale[aK]<<" : "<<aVData.size()<<"/"<<aVQuery.size()<<" points, "<<iddata_app.size()<<" matches"<<std::endl;}
+      if(static_cast<double>(iddata_app.size())<mMulScale[aK+1]){return SaveTieP(ResultMEC<KeyPoint>());}
+    }
+    if(mMulScale.size()%2==1){
+      kpdata=aSelectSigma(kpdata,mMulScale.back());
+      kpquery=aSelectSigma(kpquery,mMulScale.back());
+      if(kpdata.empty() || kpquery.empty()){return SaveTieP(ResultMEC<KeyPoint>());}
+    }
   }
 
   ResultMEC<KeyPoint> mec;

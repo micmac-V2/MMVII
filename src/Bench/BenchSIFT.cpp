@@ -95,6 +95,7 @@ class cBenchSIFT
         static double PropFound(const std::vector<cPt4dr> & aVRef,std::vector<cPt4dr> aVTest);
         void TestFilters() const;
         void TestSetVsPair() const;
+        void TestMulScale() const;
         void TestTruncatedKey() const;
 
         cParamExeBench &    mParam;
@@ -322,6 +323,38 @@ void cBenchSIFT::TestSetVsPair() const
     MMVII_INTERNAL_ASSERT_bench(StatPair("TPPair",0,1).mNb == StatPair("TP",0,1).mNb,"MatchSIFT / MatchSIFTSet differ");
 }
 
+/// Option MulScale : multi-scale rejection of pairs, and filtering of the final matching
+void cBenchSIFT::TestMulScale() const
+{
+    auto aMatch = [this](const std::string & aDirTieP,const std::string & aMulScale)
+    {
+        MMVII_INTERNAL_ASSERT_bench
+        (
+            RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key",aDirTieP},{"MulScale="+aMulScale})==EXIT_SUCCESS,
+            "MatchSIFT with MulScale=" + aMulScale
+        );
+        return StatPair(aDirTieP,0,1);
+    };
+    size_t aNbRef = StatPair("TPPair",0,1).mNb;   // written by TestSetVsPair
+
+    // Easy thresholds : same result as without MulScale
+    MMVII_INTERNAL_ASSERT_bench(aMatch("TPMulOk","[4,10,2,20]").mNb == aNbRef,"MulScale changes the result");
+    // Unreachable threshold : empty result
+    MMVII_INTERNAL_ASSERT_bench(aMatch("TPMulRej","[4,10,2,1000000000]").mNb == 0,"MulScale does not reject the pair");
+    // Odd size : less points, still right
+    cStatHomol aStat = aMatch("TPMulSig","[4,10,2]");
+    MMVII_INTERNAL_ASSERT_bench((aStat.mNb>0) && (aStat.mNb<aNbRef),"MulScale, filtering of the final matching");
+    MMVII_INTERNAL_ASSERT_bench(aStat.mPropIn >= TheMinPropIn,"Too many wrong SIFT tie points, MulScale");
+
+    // The option is transmitted by MatchSIFTSet
+    MMVII_INTERNAL_ASSERT_bench
+    (
+        RunCom(TheSpecMatchSIFTSet,{"Key","TPMulSet"},{"AllPair=1","MulScale=[4,1000000000]"})==EXIT_SUCCESS,
+        "MatchSIFTSet with MulScale"
+    );
+    MMVII_INTERNAL_ASSERT_bench(StatPair("TPMulSet",0,1).mNb == 0,"MulScale not transmitted by MatchSIFTSet");
+}
+
 /// A truncated SIFT file must be refused
 void cBenchSIFT::TestTruncatedKey() const
 {
@@ -364,6 +397,7 @@ void cBenchSIFT::DoAll()
     TestTiles();
     TestFilters();
     TestSetVsPair();
+    TestMulScale();
     TestTruncatedKey();
 }
 
