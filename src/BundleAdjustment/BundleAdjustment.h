@@ -738,7 +738,7 @@ protected:
 struct cWeighterParam
 {
     eModeWeighter Mode = eModeWeighter::eStd;
-    std::vector<double> VParams = {10};
+    std::vector<double> VParams = {4};
 
     ARG2007_STRUCT_FIELDS (
         Mode,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Weighter mode"}}),

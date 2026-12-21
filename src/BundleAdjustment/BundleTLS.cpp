@@ -861,7 +861,7 @@ cBasicWeighter<tREAL8> * cWeighterParam::MakeWeighter(double aCurrThreshold, dou
     switch (Mode) {
     case eModeWeighter::eStd:
         MMVII_INTERNAL_ASSERT_User(VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 1 param");
-        return new cStdWeighterResidual(aSigma, aCurrThreshold, aCurrThreshold*VParams.at(0), 1.);
+        return new cStdWeighterResidual(aSigma, aCurrThreshold, aCurrThreshold*VParams.at(0), 2.); // exp 2 for high value around aCurrThreshold and quick falling
         break;
     case eModeWeighter::eLin:
         MMVII_INTERNAL_ASSERT_User(VParams.size()==1,eTyUEr::eBadEnum,"Weighter mode "+MMVII::ToStr(Mode)+" must have 1 param");
