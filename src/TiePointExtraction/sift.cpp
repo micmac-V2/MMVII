@@ -280,9 +280,10 @@ copyAndUpsampleRows
 void 
 copyAndDownsample(pixel_t* dst, pixel_t const* src, int width, int height, int d)
 {
-  for(int y = 0 ; y < height ; y+=d) {
+  // exactly (width/d) x (height/d) samples : the size of the next octave, even when width or height is odd
+  for(int y = 0 ; y <= height-d ; y+=d) {
     pixel_t const * srcrowp = src + y * width ;
-    for(int x = 0 ; x < width ; x+=d) {
+    for(int x = 0 ; x <= width-d ; x+=d) {
       *dst++ = *srcrowp ;
       srcrowp += d ;
     }

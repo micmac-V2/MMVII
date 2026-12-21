@@ -113,7 +113,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   std::string mPatIm; ///< Mode Set : pattern to select images
   std::string mPairFile; ///< Mode Set : file of pairs
   int mNbSuccLines=0; ///< Mode Set : each image with the N next ones
-  bool mCirc=false; ///< Mode Set : successive images are circular
+  bool mCirc=true; ///< Mode Set : successive images are circular
   bool mAllPair=false; ///< Mode Set : all pairs
   bool mSkipDone=false; ///< Mode Set : do not recompute existing pairs
   std::string mNameIm1, mNameIm2; ///< Names of images, with mNameIm1 < mNameIm2 after swap

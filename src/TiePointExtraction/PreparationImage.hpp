@@ -25,57 +25,17 @@ class PreparationImage{
   const ParametragePretraitement & parametres() const {return _parametres;}
   ParametragePretraitement & parametres() {return _parametres;}
 
-  //=====================================================//
-  //Crop de l'image en prenant des marges
-  // imgf         : "grande" image
-  // canal        : numero du canal a traiter
-  // maxim        : reetaler entre 0 et maxim (si maxim<=0, calcul du max sur la dalle)
-  // i0_grande_image, j0_grande_image   : numero ligne et colonne de debut du crop
-  // nc, nl       : nombre de lignes et de colonnes maximales souhaitees
-  // marge        : marge a prendre en compte (cf pyramide)
-  // xmin,ymin,xmax,ymax : Vraie emprise de siftage au sein de la dalle : on ne conservera donc que les points Pt de Lowe  tels que xmin<=Pt.x<=xmax && ymin<=Pt.y<=ymax
-  //-----------------------------------------------------//
+  /// Read the box aBox (inside the image) and convert it to the SIFT++ format
+  void GetDalle(const AccesImage & imgf,
+		const ParametragePretraitement & parametrage,
+		const MMVII::cBox2di & aBox,
+		VL::ImageBuffer & buffer) const;
 
-  const bool GetDalle(const AccesImage & imgf, 
-		      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-		      const int marge, int & xmin, int & ymin, int & xmax, int & ymax,
-		      VL::ImageBuffer & buffer, 
-		      const bool verbose=true) const;
-
-  const bool GetDalle(const AccesImage & imgf, 
-		      const ParametragePretraitement parametragepretraitement, 
-		      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-		      const int marge, int & xmin, int & ymin, int & xmax, int & ymax,
-		      VL::ImageBuffer & buffer, 
-		      const bool verbose=true) const;
-
-  const bool GetDalle(const AccesImage & imgf, 
-		      const int canal, 
-		      const float maxim, 
-		      const bool usegradient,
-		      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-		      const int marge, int & xmin, int & ymin, int & xmax, int & ymax,
-		      VL::ImageBuffer & buffer, 
-		      const bool verbose=true) const;
+  /// Max radiometry of the whole image (of its gradient if required), read tile by tile
+  double MaxValue(const AccesImage & imgf,
+		  const ParametragePretraitement & parametrage,
+		  const MMVII::cParseBoxInOut<2> & aParser) const;
   
-  
-  //Fonctions appel
-  const bool GetDalle(const std::string & adresseimage, 
-		      const int canal, 
-		      const float maxim,
-		      const bool usegradient,
-		      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-		      const int marge, int & xmin, int & ymin, int & xmax, int & ymax, 
-		      VL::ImageBuffer & buffer, 
-		      const bool verbose=true) const;
-  
-  const bool GetDalle(const std::string & adresseimage, 
-		      const ParametragePretraitement parametragepretraitement,
-		      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-		      const int marge, int & xmin, int & ymin, int & xmax, int & ymax, 
-		      VL::ImageBuffer & buffer, 
-		      const bool verbose=true) const;
-
   /*
   void ChangementFormatExterneVersInterne(const ImageMemoire & im, VL::ImageBuffer & buffer, const int canal=0, const bool usegradient=false, const float maxim=-1, const float minim=0) const;
   void ChangementFormatExterneVersInterne(const ImageMemoire & im, VL::ImageBuffer & buffer, const ParametragePretraitement & parametrage) const;

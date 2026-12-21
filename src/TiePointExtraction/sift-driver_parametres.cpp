@@ -29,8 +29,7 @@ const bool ParametrageSiftDriver::LectureFichierParametres(std::ifstream & ficpa
 
     //parametrage dallage
     else if(stmp=="TAILLESOUHAITEEDALLE"){ficparam>>stmp; _param_dallage.taille_souhaitee_dalle()=stmp.atoi();}
-    else if(stmp=="TAILLEMINIMALEDALLE"){ficparam>>stmp; _param_dallage.taille_minimale_dalle()=stmp.atoi();}
-    else if(stmp=="MARGE"){ficparam>>stmp; _param_dallage.marge()=stmp.atoi();}
+    else if(stmp=="MARGE"){ficparam>>stmp; _param_dallage.overlap()=stmp.atoi();}
 
     //parametrage sift
     else if(stmp=="FIRSTOCTAVE"){ficparam>>stmp; _param_sift.firstoctave()=stmp.atoi();}

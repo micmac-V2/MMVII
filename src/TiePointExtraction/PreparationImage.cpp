@@ -101,65 +101,32 @@ void PreparationImage::ChangementFormatExterneVersInterne(/*const*/ ImageMemoire
   
 
 
-//=====================================================//
-//Crop de l'image en prenant des marges
-// imgf         : "grande" image
-// canal        : numero du canal a traiter
-// maxim        : reetaler entre 0 et maxim (si maxim<=0, calcul du max sur la dalle)
-// i0_grande_image, j0_grande_image   : numero ligne et colonne de debut du crop
-// nc, nl       : nombre de lignes et de colonnes maximales souhaitees
-// marge        : marge a prendre en compte (cf pyramide)
-// xmin,ymin,xmax,ymax : Vraie emprise de siftage au sein de la dalle : on ne conservera donc que les points Pt de Lowe  tels que xmin<=Pt.x<=xmax && ymin<=Pt.y<=ymax
-//-----------------------------------------------------//
-
-const bool PreparationImage::GetDalle(const AccesImage & imgf, 
-				      const ParametragePretraitement parametragepretraitement,
-				      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-				      const int marge, int & xmin, int & ymin, int & xmax, int & ymax,
-				      VL::ImageBuffer & buffer, 
-				      const bool verbose) const{
-  
-  if(verbose) MMVII::StdOut()<<"Crop..."<<std::endl;
-  //  std::cout<<imgf.GetTaille()<<" "<<imgf.GetNbCanaux()<<" "<<imgf.TypePixel()<<std::endl;
-  int x1=i0_grande_image-marge; 
-  int y1=j0_grande_image-marge;  
-  //int x2=nc+i0_grande_image+marge;  
-  //  int y2=nl+j0_grande_image+marge;
-  //x1=0 x2=nbcolonnes
-    
-  //ImageMemoire Imagette;
-  //if(verbose) std::cout<<"Coordonnees du crop dans la grande image : "<<x1<<" "<<y1<<" "<<x2<<" "<<y2<<std::endl;
-  //Imagette.Crop(imgf, x1, y1, x2, y2, 1);
-  ImageMemoire Imagette(MMVII::cPt2di(nc+2*marge,nl+2*marge));
-  Imagette.Read(imgf(),MMVII::cPt2di(x1,y1));
-  
-  if(verbose)MMVII::StdOut()<<"Emprise dans la grande image: ("<<i0_grande_image<<";"<<j0_grande_image<<")->("<<nc-1+i0_grande_image<<";"<<nl-1+j0_grande_image<<")"<<std::endl;
-  //  Imagette.Sauver(TChaine("im-")+TChaine(i0)+TChaine("-")+TChaine(j0)+TChaine(".tif"));
-
-  ChangementFormatExterneVersInterne(Imagette,buffer,parametragepretraitement);
-  
-  //Calcul des marges reelles dans lequel SIFT va s'appliquer (cf problemes de bord d'image)
-  xmin=marge-(int)fabs((double)std::min(0,i0_grande_image-marge));
-  ymin=marge-(int)fabs((double)std::min(0,j0_grande_image-marge));
-  xmax=std::min(xmin+nc,(int)imgf.GetTaille().X())-1;
-  ymax=std::min(ymin+nl,(int)imgf.GetTaille().Y())-1;
-  //On ne conservera donc que les points Pt de Lowe  tels que xmin<=Pt.x<=xmax && ymin<=Pt.y<=ymax
-  if(verbose) MMVII::StdOut()<<"Emprise \"utile\" au sein de la dalle : ("<<xmin<<" "<<ymin<<" "<<xmax<<" "<<ymax<<")"<<std::endl;
-  if(verbose) MMVII::StdOut()<<"taille dalle :"<<Imagette.DIm().Sz().x()<<","<<Imagette.DIm().Sz().y()<<" autorisee : ("<<xmax-xmin+1<<","<<ymax-ymin+1<<")"<<std::endl;
-  if(xmax<=xmin || ymax<=ymin || Imagette.DIm().Sz().x()==0 || Imagette.DIm().Sz().y()==0 ){delete [] buffer.data; buffer.data=NULL; xmin=-1; ymin=-1; xmax=-1; ymax=-1; return false;}
-  
-  if(verbose) MMVII::StdOut()<<"Fin du crop...OK"<<std::endl;
-  return true;
+void PreparationImage::GetDalle(const AccesImage & imgf,
+				const ParametragePretraitement & parametrage,
+				const MMVII::cBox2di & aBox,
+				VL::ImageBuffer & buffer) const{
+  ImageMemoire Imagette(aBox.Sz());
+  Imagette.Read(imgf(),aBox.P0());
+  ChangementFormatExterneVersInterne(Imagette,buffer,parametrage);
 }
 
 
-const bool PreparationImage::GetDalle(const std::string & adresseimage, 
-				      const ParametragePretraitement parametragepretraitement,
-				      const int i0_grande_image, const int j0_grande_image, const int nc, const int nl, 
-				      const int marge, int & xmin, int & ymin, int & xmax, int & ymax, 
-				      VL::ImageBuffer & buffer, 
-				      const bool verbose) const{
-  return GetDalle(AccesImage(adresseimage),parametragepretraitement,i0_grande_image,j0_grande_image,nc,nl,marge,xmin,ymin,xmax,ymax,buffer,verbose);
+double PreparationImage::MaxValue(const AccesImage & imgf,
+				  const ParametragePretraitement & parametrage,
+				  const MMVII::cParseBoxInOut<2> & aParser) const{
+  ParametragePretraitement aRaw = parametrage;  // maxim=1 and minim=0 : values are not rescaled
+  aRaw.maxim()=1;
+  aRaw.minim()=0;
+
+  double aMax=0;
+  for(const auto & anIndex : aParser.BoxIndex()){
+    // overlap of 1 pixel : the gradient is not computed on the border of the buffer
+    VL::ImageBuffer buffer;
+    GetDalle(imgf,aRaw,aParser.BoxInput(anIndex,1),buffer);
+    for(const auto & aPix : aParser.BoxOutputLoc(anIndex,MMVII::cPt2di(1,1))){
+      aMax=std::max(aMax,double(buffer.data[size_t(aPix.y())*buffer.width+aPix.x()]));
+    }
+    delete [] buffer.data;
+  }
+  return aMax;
 }
-
-

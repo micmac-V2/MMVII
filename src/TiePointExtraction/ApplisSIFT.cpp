@@ -61,6 +61,7 @@ cCollecSpecArg2007 & cAppli_SIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(mParametres.pretraitement().usegradient(),"UseGradient","Use gradient image",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().demidescripteur(),"HalfDesc","Half descriptors",{eTA2007::HDV})
     << AOpt2007(mParametres.dallage().taille_souhaitee_dalle(),"Tile","Tile size",{eTA2007::HDV})
+    << AOpt2007(mParametres.dallage().overlap(),"Overlap","Pixels added on each side of a tile",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().nodescr(),"NoDescr","No descriptor",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().noorient(),"NoOrient","No orientation",{eTA2007::HDV})
   ;
@@ -160,6 +161,10 @@ int cAppli_SIFT::Exe()
      MMVII_UserError(eTyUEr::eBadOptParam,"Number of octaves cannot be smaller than one.");
   if(mParametres.sift().nblevels()< 1)
      MMVII_UserError(eTyUEr::eBadOptParam,"Number of levels cannot be smaller than one.");
+  if(mParametres.dallage().taille_souhaitee_dalle()<64)
+     MMVII_UserError(eTyUEr::eBadOptParam,"Tile size cannot be smaller than 64.");
+  if(mParametres.dallage().overlap()<0)
+     MMVII_UserError(eTyUEr::eBadOptParam,"Overlap cannot be negative.");
   //  if(abs(mParametres.sift().signe())>2){mParametres.sift().signe()=0;}
   if(!mInputKeyPointsToBeDescribed.empty()){mParametres.sift().lireKeyPointsADecrire(mInputKeyPointsToBeDescribed);}
 

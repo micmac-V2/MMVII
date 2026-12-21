@@ -89,6 +89,10 @@ class cBenchSIFT
         // The cases that were wrong in the past
         void TestUniformImage() const;   ///< the image is written by GenerateImages
         void TestTiles() const;
+        /// Points (x,y,sigma,angle) of the SIFT file of image aK in the folder aDirKey
+        std::vector<cPt4dr> ReadKeys(const std::string & aDirKey,int aK) const;
+        /// Proportion of the points of aVRef that have an equivalent in aVTest
+        static double PropFound(const std::vector<cPt4dr> & aVRef,std::vector<cPt4dr> aVTest);
         void TestFilters() const;
         void TestSetVsPair() const;
         void TestTruncatedKey() const;
@@ -100,6 +104,7 @@ class cBenchSIFT
         static constexpr double TheTolerance  = 2.0;   ///< tolerance (pixel) on the position of tie points
         static constexpr size_t TheMinNbHomol = 1000;   ///< minimal number of tie points of a pair
         static constexpr double TheMinPropIn  = 0.95;   ///< minimal proportion of tie points verifying the transformation
+        static constexpr double TheMinPropTile = 0.99;  ///< minimal proportion of points common with and without tiles
 };
 
 cBenchSIFT::cBenchSIFT(cParamExeBench & aParam) :
@@ -134,8 +139,12 @@ void cBenchSIFT::GenerateImages(const std::string & aDir)
         {
             tREAL8 aScale = std::pow(2.0,RandInInterval(-1.0,1.0));   // [0.5,2], uniform in log
             tREAL8 anAngle = RandInInterval(0.0,2*M_PI);
-            cPt2dr aTr(RandInInterval(-500.0,500.0),RandInInterval(-500.0,500.0));
-            aOneIm.mSim = tSim2dR(aTr,cPt2dr(cos(anAngle),sin(anAngle))*aScale);
+            //  translation qui laisse invariante le centre de l'image (avec un alea de 10 pixel)
+            // afin de maximiser l'overlap
+            cPt2dr aScRot = cPt2dr(cos(anAngle),sin(anAngle))*aScale;
+            cPt2dr aCenter = ToR(aSz) / 2.0;
+            cPt2dr aTr = aCenter + cPt2dr::PRandC() * 10.0 - tSim2dR(cPt2dr(0,0),aScRot).Value(aCenter);
+            aOneIm.mSim = tSim2dR(aTr,aScRot);
 
             cTabulatedInterpolator aInterpol(cCubicInterpolator(-0.5),1000,true);
             cInvertMappingFromElem<tSim2dR> aMap(aOneIm.mSim);
@@ -229,12 +238,70 @@ void cBenchSIFT::TestUniformImage() const
     MMVII_INTERNAL_ASSERT_bench(aNbPts==0,"SIFT points on uniform image");
 }
 
-/// Cutting in tiles must not change the result (coordinates of tiles, margins)
+std::vector<cPt4dr> cBenchSIFT::ReadKeys(const std::string & aDirKey,int aK) const
+{
+    std::string aName = cDirsPhProj::StdDirOfType(eTA2007::SiftKey,aDirKey) + "SIFT-" + mVIm.at(aK).mName + ".key";
+    std::ifstream aFile(aName,std::ios::binary);
+    unsigned int aNb=0,aDim=0;
+    aFile.read(reinterpret_cast<char*>(&aNb),sizeof(aNb));
+    aFile.read(reinterpret_cast<char*>(&aDim),sizeof(aDim));
+    MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Cannot read SIFT file " + aName);
+
+    std::vector<cPt4dr> aRes;
+    for (unsigned int aKPt=0 ; aKPt<aNb ; aKPt++)
+    {
+        float aV[4];   // x, y, sigma (with the sign of extremum), angle
+        aFile.read(reinterpret_cast<char*>(aV),sizeof(aV));
+        aFile.seekg(aDim,std::ios::cur);
+        aRes.push_back(cPt4dr(aV[0],aV[1],std::abs(aV[2]),aV[3]));
+    }
+    MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Truncated SIFT file " + aName);
+    return aRes;
+}
+
+double cBenchSIFT::PropFound(const std::vector<cPt4dr> & aVRef,std::vector<cPt4dr> aVTest)
+{
+    auto aCmpX = [](const cPt4dr & aP1,const cPt4dr & aP2) {return aP1.x() < aP2.x();};
+    std::sort(aVTest.begin(),aVTest.end(),aCmpX);
+    int aNbFound = 0;
+    for (const auto & aP : aVRef)
+    {
+        auto anIt = std::lower_bound(aVTest.begin(),aVTest.end(),cPt4dr(aP.x()-0.5,0,0,0),aCmpX);
+        for ( ; (anIt!=aVTest.end()) && (anIt->x() < aP.x()+0.5) ; ++anIt)
+        {
+            if (     (std::abs(anIt->y()-aP.y()) < 0.5)
+                 &&  (std::abs(anIt->z()/aP.z()-1.0) < 0.1)
+                 &&  (std::abs(std::remainder(anIt->t()-aP.t(),2*M_PI)) < 0.2)
+               )
+            {
+                aNbFound++;
+                break;
+            }
+        }
+    }
+    return aNbFound / double(std::max(size_t(1),aVRef.size()));
+}
+
+/// Cutting in tiles must not change the result (coordinates of tiles, overlap)
 void cBenchSIFT::TestTiles() const
 {
+    MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecSIFT,{"Bench_SIFT_[01].tif","KeyOne"},{"Tile=100000"})==EXIT_SUCCESS,"SIFT without tiles");
     MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecSIFT,{"Bench_SIFT_[01].tif","KeyTile"},{"Tile=400"})==EXIT_SUCCESS,"SIFT with tiles");
     MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"KeyTile","TPTile"})==EXIT_SUCCESS,"MatchSIFT with tiles");
     CheckPair("TPTile",0,1,"tiles");
+
+    // Same points with and without tiles
+    for (int aK : {0,1})
+    {
+        std::vector<cPt4dr> aVOne  = ReadKeys("KeyOne",aK);
+        std::vector<cPt4dr> aVTile = ReadKeys("KeyTile",aK);
+        double aPropKept  = PropFound(aVOne,aVTile);
+        double aPropRight = PropFound(aVTile,aVOne);
+        if (mParam.Show())
+           StdOut() << "  SIFT tiles, image " << aK << " PropKept=" << aPropKept << " PropRight=" << aPropRight << "\n";
+        MMVII_INTERNAL_ASSERT_bench(aPropKept  >= TheMinPropTile,"SIFT points lost with tiles");
+        MMVII_INTERNAL_ASSERT_bench(aPropRight >= TheMinPropTile,"SIFT points added with tiles");
+    }
 }
 
 /// Filters of MatchSIFT : keep right points
