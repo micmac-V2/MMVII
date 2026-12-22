@@ -236,7 +236,8 @@ void cBA_Topo::printObs(bool withDetails)
         }
     StdOut()  << Color::argument << " *[Topo]: " << Color::end
               << Color::descr << " sigma0="  << Color::end<< mSigma0
-               << Color::descr << " NbObs="  << Color::end<<  mNbTopoObs + mNbSetContraints + mNbGCPConstraints
+               << Color::descr << " NbObs="  << Color::end<<  mNbTopoObs
+               << Color::descr << " NbConstr="  << Color::end<< mNbSetContraints + mNbGCPConstraints
               << "\n";
             // << " (" << mNbTopoObs + mNbSetContraints + mNbGCPConstraints <<  " obs)\n";
 }
