@@ -110,9 +110,10 @@ class cAppli_MatchSIFT : public cMMVII_Appli
 
         int ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<KeyPoint> & kpquery);
 
-  int SaveTieP(const ResultMEC<KeyPoint> & aMec) const; ///< Save matches in DPTieP, even when empty
+  int SaveTieP(const ResultMEC<KeyPoint> & aMec); ///< Save matches in DPTieP, even when empty, memorize their number
   int DoAllPairs(); ///< Mode Set : compute the list of pairs and call MatchSIFT on each, in parallel
   cPhotogrammetricProject mPhProj;
+  size_t mNbMatch=0; ///< Number of matches saved by SaveTieP, for the report
   bool mIsSet; ///< true for MatchSIFTSet, false for MatchSIFT
   std::string mPatIm; ///< Mode Set : pattern to select images
   std::string mPairFile; ///< Mode Set : file of pairs
@@ -197,8 +198,9 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
   
-int cAppli_MatchSIFT::SaveTieP(const ResultMEC<KeyPoint> & aMec) const
+int cAppli_MatchSIFT::SaveTieP(const ResultMEC<KeyPoint> & aMec)
 {
+  mNbMatch=aMec.size();
   cSetHomogCpleIm aSetH;
   for(unsigned int n=0;n<aMec.size();n++){
     aSetH.Add(cHomogCpleIm(cPt2dr(aMec.pt1(n).x(),aMec.pt1(n).y()),cPt2dr(aMec.pt2(n).x(),aMec.pt2(n).y())));
@@ -275,6 +277,7 @@ int cAppli_MatchSIFT::DoAllPairs()
   }
 
   StdOut()<<aNbIm<<" images, "<<aVPairs.size()<<" pairs, "<<aNbSkip<<" already done, "<<aListCom.size()<<" to compute"<<std::endl;
+  SetNbCallReport(aListCom.size());
   ExeComParal(aListCom,OutIsNone());
   return EXIT_SUCCESS;
 }
@@ -524,9 +527,21 @@ int cAppli_MatchSIFT::ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<Key
 
 int cAppli_MatchSIFT::Exe()
 {
+  //  Need to SetMode and Pair mode write at the same place
+  //  if(LevelCall()>0){SetReportCmdName(TheSpecMatchSIFTSet.Name());}
+   SetReportCmdName(TheSpecMatchSIFTSet.Name());
+   SetReportSubDir(mPhProj.DPTieP().DirOut());
+
+   const std::string aIdReport="Match_"+mPhProj.DPTieP().DirOut();
+   InitReportCSV(aIdReport,"csv",true,{"Im1","Im2","NbPts","Time"});
+
    std::vector<KeyPoint> kpdata,  kpquery;
+   const double aT0=SecFromT0();
    int aResult =  ExeVectorKP(kpdata,kpquery);
 
+   if(!mIsSet && aResult==EXIT_SUCCESS){
+     AddOneReportCSV(aIdReport,{mNameIm1,mNameIm2,ToStr(mNbMatch),ToStr(SecFromT0()-aT0)});
+   }
    return aResult;
 }
 

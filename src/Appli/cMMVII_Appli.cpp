@@ -411,6 +411,7 @@ cMMVII_Appli::cMMVII_Appli
    mTiePPrefOut   (MMVII_StdDest),
    mTiePPrefIn    (MMVII_StdDest),
    mIsInBenchMode (false),
+   mReportCmdName  (""),
    mReportSubDir   (""),
    mPatternInitGMA (MMVII_NONE),
    mArgGlobHasBegun (false)
