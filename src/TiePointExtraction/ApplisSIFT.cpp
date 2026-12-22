@@ -46,24 +46,26 @@ cCollecSpecArg2007 & cAppli_SIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
   anArgOpt
     << AOpt2007(mParametres.verbose(),"Verbose","Verbosity",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().firstoctave(),"FirstOctave","First octave",{eTA2007::HDV})
+    << AOpt2007(mParametres.sift().firstoctave(),"FirstOctave","First octave (>= -2), -1 : image enlarged by 2",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().nboctaves(),"Octaves","Nb octaves",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().nblevels(),"Levels","Nb levels",{eTA2007::HDV})
+    << AOpt2007(mParametres.sift().nblevels(),"Levels","Scale levels per octave (Threshold is not adapted)",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().threshold(),"Threshold","Threshold",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().edgeThreshold(),"EdgeThreshold","Edge-threshold",{eTA2007::HDV})
     //    << AOpt2007(mParametres.pretraitement().canal(),"Channel","Channel",{})
-    << AOpt2007(mParametres.pretraitement().maxim(),"Max","Maximal value (255 or other), -1 = true maximal value",{eTA2007::HDV})
-    << AOpt2007(mParametres.pretraitement().minim(),"Min","Minimal value (not used for now)",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().signe(),"Sign","Sign  : 0 > et < ; -1 < ; 1 >",{eTA2007::HDV})
-    << AOpt2007(mInputKeyPointsToBeDescribed,"InPts","Input keypoints to be described",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().siftdense(),"DenseStep","Dense SIFT spatial step",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().siftdensescalefixe(),"DenseScale","Dense SIFT fixed scale",{eTA2007::HDV})
+    << AOpt2007(mParametres.pretraitement().maxim(),"Max","Gray value mapped to 1, <=0 : maximal value of the image",{eTA2007::HDV})
+    << AOpt2007(mParametres.pretraitement().minim(),"Min","Gray value mapped to 0",{eTA2007::HDV})
+    << AOpt2007(mParametres.sift().signe(),"Sign","DoG extrema : 0 all, 1 maxima only, -1 minima only",{eTA2007::HDV})
+
     << AOpt2007(mParametres.pretraitement().usegradient(),"UseGradient","Use gradient image",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().demidescripteur(),"HalfDesc","Half descriptors",{eTA2007::HDV})
+    << AOpt2007(mParametres.sift().demidescripteur(),"HalfDesc","64-value descriptor, ignoring the sign of the gradient",{eTA2007::HDV})
     << AOpt2007(mParametres.dallage().taille_souhaitee_dalle(),"Tile","Tile size",{eTA2007::HDV})
     << AOpt2007(mParametres.dallage().overlap(),"Overlap","Pixels added on each side of a tile",{eTA2007::HDV})
-    << AOpt2007(mParametres.sift().nodescr(),"NoDescr","No descriptor",{eTA2007::HDV})
     << AOpt2007(mParametres.sift().noorient(),"NoOrient","No orientation",{eTA2007::HDV})
+
+    << AOpt2007(mInputKeyPointsToBeDescribed,"InPts","Input keypoints to be described",{eTA2007::HDV,eTA2007::Tuning})
+    << AOpt2007(mParametres.sift().siftdense(),"DenseStep","Dense SIFT spatial step",{eTA2007::HDV,eTA2007::Tuning})
+    << AOpt2007(mParametres.sift().siftdensescalefixe(),"DenseScale","Dense SIFT fixed scale",{eTA2007::HDV,eTA2007::Tuning})
+    << AOpt2007(mParametres.sift().nodescr(),"NoDescr","No descriptor",{eTA2007::HDV,eTA2007::Tuning})
   ;
 
     /*     anArgOpt
@@ -161,6 +163,8 @@ int cAppli_SIFT::Exe()
      MMVII_UserError(eTyUEr::eBadOptParam,"Number of octaves cannot be smaller than one.");
   if(mParametres.sift().nblevels()< 1)
      MMVII_UserError(eTyUEr::eBadOptParam,"Number of levels cannot be smaller than one.");
+  if(mParametres.sift().firstoctave()< -2)
+     MMVII_UserError(eTyUEr::eBadOptParam,"First octave cannot be smaller than -2.");
   if(mParametres.dallage().taille_souhaitee_dalle()<64)
      MMVII_UserError(eTyUEr::eBadOptParam,"Tile size cannot be smaller than 64.");
   if(mParametres.dallage().overlap()<0)
