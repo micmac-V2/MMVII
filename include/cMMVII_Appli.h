@@ -664,6 +664,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         
         std::string  DirReport();
         std::string  DirSubPReport(const std::string &anId);
+        std::string  NameSubPReport(const std::string &anId,int aKthCall,const std::string &aPost); ///< Temporary report of one sub-process
         std::string  NameTmpReport(const std::string &anId,const std::string &anImg);
         //  To standardize the name
         static std::string  NameParamPostFixReport() ;
@@ -821,6 +822,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         std::vector<tNameSet>                     mVMainSets;  ///< For a many commands probably
         int                                       mResulMultiS;///< Save Result of Mutlti Set Recall in //
         bool                                      mRMSWasUsed; ///< Indicate if MultiCall was used
+        size_t                                    mNbCallReport; ///< Number of sub-process whose reports are to be merged
 
         std::string                               mIntervFilterMS[NbMaxMainSets];  ///< Filterings interval
         std::vector<std::string>                  mTransfoFFI[NbMaxMainSets];  ///< Pattern of transformation for FFI

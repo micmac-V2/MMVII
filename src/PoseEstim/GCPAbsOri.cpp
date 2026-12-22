@@ -177,7 +177,7 @@ int cAppli_GCPAbsOri::Exe()
                                     + mPhProj.DPOrient().DirOut();
 
         //csv header
-        InitReportCSV(aReportFileName,"csv","false",{"GCP_name","delta_x","delta_y","delta_z"});
+        InitReportCSV(aReportFileName,"csv",false,{"GCP_name","delta_x","delta_y","delta_z"});
 
         for(size_t i=0; i<aInPts.size(); i++)
         {

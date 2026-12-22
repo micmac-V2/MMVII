@@ -392,6 +392,7 @@ cMMVII_Appli::cMMVII_Appli
    mVMainSets     (NbMaxMainSets,tNameSet(eTySC::NonInit)),
    mResulMultiS   (EXIT_FAILURE),
    mRMSWasUsed    (false),
+   mNbCallReport  (0),
    mNumTagObjCr   (-1),
    mNumOutPut     (0),
    mOutPutV1      (false),
@@ -2397,6 +2398,7 @@ bool cMMVII_Appli::RunMultiSet(int aKParam,int aKSet,bool MkFSilence)
          ExeMultiAutoRecallMMVII(ToStr(aKParam),aVSetPluDir,cColStrAOpt::Empty, aMode); // Recall with substitute recall itself
          mResulMultiS = (aVSetPluDir.empty()) ? EXIT_FAILURE : EXIT_SUCCESS;
          mRMSWasUsed = true;
+         mNbCallReport = aVSetPluDir.size();
          return true;
     }
 
