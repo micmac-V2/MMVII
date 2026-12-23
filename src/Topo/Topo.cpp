@@ -235,7 +235,7 @@ void cBA_Topo::printObs(bool withDetails)
                 StdOut() << obs->toString()<< "\n";
         }
     StdOut()  << Color::argument << " *[Topo]: " << Color::end
-              << Color::descr << " sigma0="  << Color::end<< mSigma0
+              << Color::descr << " AvgResNorm="  << Color::end<< mAvgTopoResNorm
                << Color::descr << " NbObs="  << Color::end<<  mNbTopoObs
                << Color::descr << " NbConstr="  << Color::end<< mNbSetContraints + mNbGCPConstraints
               << "\n";
@@ -324,7 +324,7 @@ void cBA_Topo::SetFrozenAndSharedVars(cResolSysNonLinear<tREAL8> & aSys)
 
 void cBA_Topo::AddTopoEquations(cResolSysNonLinear<tREAL8> & aSys)
 {
-    mSigma0 = 0.0; // TODOJM compute it correctly with all obs, gcp constr etc.
+    mAvgTopoResNorm = 0.0;
     for (auto &obsSet: mAllObsSets)
         for (size_t i=0;i<obsSet->nbObs();++i)
         {
@@ -343,7 +343,7 @@ void cBA_Topo::AddTopoEquations(cResolSysNonLinear<tREAL8> & aSys)
 #ifdef VERBOSE_TOPO
                 StdOut() << "  resid: " << residual_norm << " ";
 #endif
-                mSigma0 += Square(residual_norm);
+                mAvgTopoResNorm += Square(residual_norm);
             }
 #ifdef VERBOSE_TOPO
             StdOut() << "\n";
@@ -364,11 +364,12 @@ void cBA_Topo::AddTopoEquations(cResolSysNonLinear<tREAL8> & aSys)
                 residual_norm_sq += Square(aDiffPt.y()/aMesGCP.SigmasXYZ().y());
             if (aMesGCP.SigmasXYZ().z()>0)
                 residual_norm_sq += Square(aDiffPt.z()/aMesGCP.SigmasXYZ().z());
-            mSigma0 += residual_norm_sq;
+            mAvgTopoResNorm += residual_norm_sq;
         }
     }
 
-    mSigma0 = sqrt(mSigma0/(mNbTopoObs + mNbGCPConstraints + mNbSetContraints - mNbTopoParams));
+    mAvgTopoResNorm = sqrt(mAvgTopoResNorm/mNbTopoObs);
+    //mSigma0 = sqrt(mSigma0/(mNbTopoObs + mNbGCPConstraints + mNbSetContraints - mNbTopoParams));
     //StdOut()<<"mNbTopoObs="<<mNbTopoObs<<" mNbGCPConstraints="<<mNbGCPConstraints
     //          <<" mNbSetContraints="<<mNbSetContraints<<" mNbTopoParams="<<mNbTopoParams<<"\n";
 }
@@ -469,7 +470,7 @@ bool cBA_Topo::tryInit(cTopoPoint & aPtToInit, tStationsMap &stationsMap, tSimpl
 
 //-------------------------------------------------------------------
 
-void BenchTopoComp1example(const std::pair<cTopoData, cSetMesGnd3D>& aBenchData, tREAL4 targetSigma0)
+void BenchTopoComp1example(const std::pair<cTopoData, cSetMesGnd3D>& aBenchData, tREAL4 targetResNorm)
 {
     double aLVM = 0.;
     int aNbIter = 15;
@@ -493,16 +494,17 @@ void BenchTopoComp1example(const std::pair<cTopoData, cSetMesGnd3D>& aBenchData,
 
     aTopo->ToFile(cMMVII_Appli::TmpDirTestMMVII()+"bench-out.json");
 
-    // StdOut() << "TOPOOOERR=" << std::abs(aTopo->Sigma0()-targetSigma0) << "\n";
-    MMVII_INTERNAL_ASSERT_bench(std::abs(aTopo->Sigma0()-targetSigma0)<1e-5,"TopoComp sigma0 final");
+    MMVII_INTERNAL_ASSERT_bench(std::abs(aTopo->AvgTopoResNorm()-targetResNorm)<1e-5,
+                                "TopoComp ResNorm final: "+std::to_string(aTopo->AvgTopoResNorm())
+                                    +" vs "+std::to_string(targetResNorm));
 }
 
 void BenchTopoComp(cParamExeBench & aParam)
 {
     if (! aParam.NewBench("TopoComp")) return;
 
-    BenchTopoComp1example(cTopoData::createEx1(), 0.70711);
-    BenchTopoComp1example(cTopoData::createEx3(), 1.00918);
+    BenchTopoComp1example(cTopoData::createEx1(), 0.353553); // actuial sigma0 is 0.70711, but here we test only topo residuals, without gcp residuals
+    BenchTopoComp1example(cTopoData::createEx3(), 0.582652); // sigma0 1.00918
     BenchTopoComp1example(cTopoData::createEx4(), 0.);
 
     //std::cout<<"Bench Topo finished."<<std::endl;

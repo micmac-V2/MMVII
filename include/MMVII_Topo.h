@@ -44,7 +44,7 @@ public :
     void ToFile(const std::string & aName) const;
     void print();
     void printObs(bool withDetails=false);
-    double  Sigma0() {return mSigma0;}
+    double AvgTopoResNorm() {return mAvgTopoResNorm;}
     std::vector<cTopoObs*> GetObsPoint(std::string aPtName) const;
 
     bool tryInitAll();
@@ -68,7 +68,7 @@ private :
     std::map<eTopoObsType, cCalculator<double>*> mTopoObsType2equation;
     std::map<std::string, cTopoPoint> mAllPts;
     std::vector<cTopoObsSet*> mAllObsSets;
-    double                       mSigma0;
+    double                mAvgTopoResNorm;
 
     int                    mNbTopoParams;
     int                       mNbTopoObs;
