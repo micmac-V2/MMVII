@@ -18,7 +18,7 @@
 #include <sstream>
 
 /** \file BenchSIFT.cpp
-    \brief Non regression bench of the commands SIFT, MatchSIFT and MatchSIFTSet.
+    \brief Non regression bench of the commands SIFT, MatchSIFT, MatchSIFTOneIm and MatchSIFTSet.
 
     A random image is generated, the other images are deduced from it by random 2D similarities
     (scale in [0.5,2], any rotation, no noise : the bench is a non regression test, not an evaluation
@@ -95,6 +95,7 @@ class cBenchSIFT
         static double PropFound(const std::vector<cPt4dr> & aVRef,std::vector<cPt4dr> aVTest);
         void TestFilters() const;
         void TestSetVsPair() const;
+        void TestReusedIndex() const;
         void TestMulScale() const;
         void TestTruncatedKey() const;
 
@@ -316,11 +317,51 @@ void cBenchSIFT::TestFilters() const
     CheckPair("TPFilt",0,1,"filters");
 }
 
-/// MatchSIFTSet calls MatchSIFT : same result
+/// MatchSIFTSet calls MatchSIFTOneIm : same result as MatchSIFT
 void cBenchSIFT::TestSetVsPair() const
 {
     MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPPair"})==EXIT_SUCCESS,"MatchSIFT");
     MMVII_INTERNAL_ASSERT_bench(StatPair("TPPair",0,1).mNb == StatPair("TP",0,1).mNb,"MatchSIFT / MatchSIFTSet differ");
+}
+
+/// The kd-trees of image 1 are reused from one pair to the next : the files must be those of MatchSIFT, pair by pair
+void cBenchSIFT::TestReusedIndex() const
+{
+    auto aContent = [](const std::string & aName)
+    {
+        std::ifstream aFile(aName);
+        MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Cannot read SIFT tie points " + aName);
+        std::ostringstream aRes;
+        aRes << aFile.rdbuf();
+        return aRes.str();
+    };
+
+    const std::vector<std::string> aVOpt {"","MulScale=[4,10,2]","TileSize=400"};
+    for (size_t aKOpt=0 ; aKOpt<aVOpt.size() ; aKOpt++)
+    {
+        std::vector<std::string> aOpts;
+        if (! aVOpt[aKOpt].empty())
+           aOpts.push_back(aVOpt[aKOpt]);
+        const std::string aDirSet  = "TPSameSet"  + ToStr(aKOpt);
+        const std::string aDirPair = "TPSamePair" + ToStr(aKOpt);
+
+        std::vector<std::string> aOptsSet = aOpts;
+        aOptsSet.push_back("AllPair=1");
+        MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFTSet,{"Key",aDirSet},aOptsSet)==EXIT_SUCCESS,"MatchSIFTSet " + aVOpt[aKOpt]);
+
+        // 2 pairs sharing the first image (the second one uses the already built trees) + the last pair
+        for (const auto & [aJ,aK] : std::vector<std::pair<int,int>>{{0,1},{0,4},{3,4}})
+        {
+            const std::string & aIm1 = mVIm.at(aJ).mName;
+            const std::string & aIm2 = mVIm.at(aK).mName;
+            MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{aIm1,aIm2,"Key",aDirPair},aOpts)==EXIT_SUCCESS,"MatchSIFT " + aVOpt[aKOpt]);
+            MMVII_INTERNAL_ASSERT_bench
+            (
+                aContent(NameTieP(aDirSet,aIm1,aIm2)) == aContent(NameTieP(aDirPair,aIm1,aIm2)),
+                "MatchSIFT / MatchSIFTSet differ " + aVOpt[aKOpt]
+            );
+        }
+    }
 }
 
 /// Option MulScale : multi-scale rejection of pairs, and filtering of the final matching
@@ -397,6 +438,7 @@ void cBenchSIFT::DoAll()
     TestTiles();
     TestFilters();
     TestSetVsPair();
+    TestReusedIndex();
     TestMulScale();
     TestTruncatedKey();
 }

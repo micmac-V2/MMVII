@@ -253,8 +253,10 @@ computed again do not appear in it.
 
 \section{Matching a single pair}
 
-The command \FileSty{TieP-SIFTMatch1Pair} matches one pair, it is the one called by
-\TheCmd for each pair.  Its mandatory parameters are the two images, then the same
+The command \FileSty{TieP-SIFTMatch1Pair} matches one pair.  \TheCmd does not call
+it: for each first image it calls \FileSty{TieP-SIFTMatchOneIm}, which reads this
+image only once and matches all its pairs, with the same results.  The mandatory
+parameters of \FileSty{TieP-SIFTMatch1Pair} are the two images, then the same
 two folders.  It accepts the same parameters, except those of the selection of
 pairs.  It is useful to tune them:
 
