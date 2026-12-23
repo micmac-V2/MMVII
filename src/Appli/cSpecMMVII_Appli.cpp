@@ -282,7 +282,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_GCPReport);
         TheVecAll.push_back(&TheSpec_CompareGCP);
         TheVecAll.push_back(&TheSpec_MesImReport);
-        TheVecAll.push_back(&TheSpec_TiePReport);
+        TheVecAll.push_back(&TheSpec_TiePOriReport);
         TheVecAll.push_back(&TheSpec_SegImReport);
         // TheVecAll.push_back(&TheSpec_BlockCamInit);  // RIGIDBLOC    RB_0_0
         TheVecAll.push_back(&TheSpec_BlocReport);

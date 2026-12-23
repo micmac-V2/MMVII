@@ -108,6 +108,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
 
      private :
 
+        void GenerateMultTieP();
         int ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<KeyPoint> & kpquery);
 
   int SaveTieP(const ResultMEC<KeyPoint> & aMec); ///< Save matches in DPTieP, even when empty, memorize their number
@@ -137,6 +138,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   double m_sigmamax=-1;
   double m_octavemin=-2;
   double m_octavemax=-2;
+  bool   mGenTiepMul = true; ///< Do we merge the by/pair tie-points in multiple tie points
   std::vector<double> mMulScale; ///< [S0,Nb0,S1,Nb1,...{,SFinal}], see MulScale option
 };
 
@@ -176,6 +178,9 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(m_sigmamax,"SigmaMax","Sigma max",{eTA2007::HDV})
     << AOpt2007(m_octavemin,"OctaveMin","Octave min",{eTA2007::HDV})
     << AOpt2007(m_octavemax,"OctaveMax","Octave max",{eTA2007::HDV})
+    << AOpt2007(mGenTiepMul,"GenTiePMul","Do we merge result in multipe tie points",{eTA2007::HDV})
+
+
     << AOpt2007(mMulScale,"MulScale","[S0,Nb0,S1,Nb1...] : stop (empty result) if less than Nbk matches with sigma>Sk; if odd size, last value is min sigma of final matching")
     ;
   if(mIsSet){
@@ -281,6 +286,7 @@ int cAppli_MatchSIFT::DoAllPairs()
   ExeComParal(aListCom,OutIsNone());
   return EXIT_SUCCESS;
 }
+
 
 int cAppli_MatchSIFT::ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<KeyPoint> & kpquery)
 {
@@ -525,6 +531,12 @@ int cAppli_MatchSIFT::ExeVectorKP(std::vector<KeyPoint>& kpdata, std::vector<Key
   return SaveTieP(mec);
 }
 
+
+void cAppli_MatchSIFT::GenerateMultTieP()
+{
+}
+
+
 int cAppli_MatchSIFT::Exe()
 {
   //  Need to SetMode and Pair mode write at the same place
@@ -541,6 +553,11 @@ int cAppli_MatchSIFT::Exe()
 
    if(!mIsSet && aResult==EXIT_SUCCESS){
      AddOneReportCSV(aIdReport,{mNameIm1,mNameIm2,ToStr(mNbMatch),ToStr(SecFromT0()-aT0)});
+   }
+
+   if (mIsInBenchMode&&(aResult==EXIT_SUCCESS) && (LevelCall()==0) && (mGenTiepMul))
+   {
+       GenerateMultTieP();
    }
    return aResult;
 }
