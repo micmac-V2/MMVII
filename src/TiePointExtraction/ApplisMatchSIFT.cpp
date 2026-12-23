@@ -230,7 +230,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   double m_sigmamax=-1;
   double m_octavemin=-2;
   double m_octavemax=-2;
-  bool   mGenTiepMul = true; ///< Do we merge the by/pair tie-points in multiple tie points
+  bool   mGenTiepMul; ///< Do we merge the by/pair tie-points in multiple tie points
   std::vector<double> mMulScale; ///< [S0,Nb0,S1,Nb1,...{,SFinal}], see MulScale option
 };
 
@@ -273,7 +273,6 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(m_sigmamax,"SigmaMax","Sigma max",{eTA2007::HDV})
     << AOpt2007(m_octavemin,"OctaveMin","Octave min",{eTA2007::HDV})
     << AOpt2007(m_octavemax,"OctaveMax","Octave max",{eTA2007::HDV})
-    << AOpt2007(mGenTiepMul,"GenTiePMul","Do we merge result in multipe tie points",{eTA2007::HDV})
 
 
     << AOpt2007(mMulScale,"MulScale","[S0,Nb0,S1,Nb1...] : stop (empty result) if less than Nbk matches with sigma>Sk; if odd size, last value is min sigma of final matching")
@@ -287,6 +286,8 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
       << AOpt2007(mCirc,"Circ","Successive images are circular",{eTA2007::HDV})
       << AOpt2007(mAllPair,"AllPair","All pairs",{eTA2007::HDV})
       << AOpt2007(mSkipDone,"SkipDone","Do not recompute pairs whose result already exists",{eTA2007::HDV})
+      << AOpt2007(mGenTiepMul,"GenTiePMul","Do we merge result in multipe tie points",{eTA2007::HDV})
+
     ;
   }
   
@@ -613,6 +614,10 @@ int cAppli_MatchSIFT::DoOneIm()
 
 void cAppli_MatchSIFT::GenerateMultTieP()
 {
+    cParamCallSys aParam(TheSpec_ToTiePMul,true);
+    aParam.AddArgs(MMVII_NONE);  // key worfd to extract all name with TieP
+    aParam.AddArgs(mPhProj.DPTieP().DirOut());
+    aParam.Execute(true);
 }
 
 
@@ -642,7 +647,7 @@ int cAppli_MatchSIFT::Exe()
      MatchIm2();
    }
 
-   if (mIsInBenchMode&&(aResult==EXIT_SUCCESS) && (LevelCall()==0) && (mGenTiepMul))
+   if ((aResult==EXIT_SUCCESS) && (LevelCall()==0) && (mGenTiepMul))
    {
        GenerateMultTieP();
    }
@@ -666,7 +671,8 @@ int cAppli_MatchSIFT::Exe()
     m_sigmamin(-1),
     m_sigmamax(-1),
     m_octavemin(-2),
-    m_octavemax(-2)
+    m_octavemax(-2),
+    mGenTiepMul  (aMode==eModeMatchSIFT::eSet)
 
 {
 }
