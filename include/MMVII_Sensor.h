@@ -904,6 +904,8 @@ class cPhotogrammetricProject : public cIPhProj
 
          /// For a given Dir of TieP (def current DirIn) return the list of images
          std::vector<std::string> ReadImagesHavingTiep(const std::string & aDir="") const;
+         /// For a given Dir of TieP (def current DirIn) return the pair  of images having TieP (potentially empty)
+         std::vector<t2S> ReadPairImageHavingTiep(const std::string & aDir="") const;
 
      ///  Read Homol from multiple source : DPTieP, DPGndPt2D, DPMulTieP
      void ReadHomolMultiSrce(int & aNbInit,cSetHomogCpleIm &,const std::string & aNI1,const std::string & aNI2) const;
