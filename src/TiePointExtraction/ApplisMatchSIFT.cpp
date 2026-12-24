@@ -116,15 +116,40 @@ enum class eModeMatchSIFT
 class cSiftIndex
 {
      public :
-        explicit cSiftIndex(std::vector<KeyPoint> aVKp) : mVKp (std::move(aVKp)) {}
+        /// If aSplitSign, one kd-tree by sign, a point being matched only with points of its sign
+        cSiftIndex(std::vector<KeyPoint> aVKp,bool aSplitSign) : mVKp (std::move(aVKp)), mSplitSign (aSplitSign) {}
         const std::vector<KeyPoint> & VKp() const {return mVKp;}
         /// Matching, with ratio test, of the points of aVQuery against the points of the index
         void Match(const std::vector<KeyPoint> & aVQuery,std::vector<unsigned int> & aVIdData,
                    std::vector<unsigned int> & aVIdQuery,double aRatio,int aMaxPtsVisit);
      private :
+        /// kd-tree of a subset of mVKp
+        struct cTree
+        {
+            std::unique_ptr<KDTree>   mTree;  ///< null if less than 2 points
+            std::vector<unsigned int> mVId;   ///< index in mVKp of each point of the tree
+        };
+        void BuildTrees();
+
         std::vector<KeyPoint>   mVKp;
-        std::unique_ptr<KDTree> mTree;
+        bool                    mSplitSign;
+        std::vector<cTree>      mVTree;     ///< 1 tree, or 2 indexed by the sign ; empty until first matching
 };
+
+void cSiftIndex::BuildTrees()
+{
+   mVTree.resize(mSplitSign ? 2 : 1);
+   for(size_t aKP=0;aKP<mVKp.size();aKP++){
+     mVTree[mSplitSign && mVKp[aKP].signe()].mVId.push_back(aKP);
+   }
+   for(auto & aTree : mVTree){
+     if(aTree.mVId.size()<2){continue;} // ratio test needs 2 neighbours
+     aTree.mTree = std::make_unique<KDTree>();
+     aTree.mTree->set_size_dim(aTree.mVId.size(),mVKp.front().dim());
+     for(const auto anId : aTree.mVId){aTree.mTree->add_data(mVKp[anId]);}
+     aTree.mTree->construire_kdtree();
+   }
+}
 
 void cSiftIndex::Match(const std::vector<KeyPoint> & aVQuery,std::vector<unsigned int> & aVIdData,
                        std::vector<unsigned int> & aVIdQuery,double aRatio,int aMaxPtsVisit)
@@ -135,19 +160,16 @@ void cSiftIndex::Match(const std::vector<KeyPoint> & aVQuery,std::vector<unsigne
    if(mVKp.front().dim()!=aVQuery.front().dim()){
      MMVII_UserError(eTyUEr::eUnClassedError,"SIFT descriptors of different dimensions");
    }
-   if(!mTree){
-     mTree = std::make_unique<KDTree>();
-     mTree->set_size_dim(mVKp.size(),mVKp.front().dim());
-     mTree->set_data(mVKp);
-     mTree->construire_kdtree();
-   }
+   if(mVTree.empty()){BuildTrees();}
    const double aRatio2=std::pow(aRatio,2.0); // distances of the kd-tree are squared
    std::vector<unsigned int> aVIdNN;
    std::vector<double> aVDist;
    for(size_t aKQ=0;aKQ<aVQuery.size();aKQ++){
-     mTree->nppv(aVQuery[aKQ],2,aVIdNN,aVDist,aMaxPtsVisit,false);
+     cTree & aTree = mVTree[mSplitSign && aVQuery[aKQ].signe()];
+     if(!aTree.mTree){continue;}
+     aTree.mTree->nppv(aVQuery[aKQ],2,aVIdNN,aVDist,aMaxPtsVisit,false);
      if(aVDist[0]<aRatio2*aVDist[1]){
-       aVIdData.push_back(aVIdNN[0]);
+       aVIdData.push_back(aTree.mVId[aVIdNN[0]]);
        aVIdQuery.push_back(aKQ);
      }
    }
@@ -170,6 +192,16 @@ static std::vector<KeyPoint> SelectFootprint(const std::vector<KeyPoint> & aVKp,
    aRes.reserve(aVKp.size());
    for(const auto & aKp : aVKp){
      if(aFootprint.contient(aKp.x(),aKp.y())){aRes.push_back(aKp);}
+   }
+   return aRes;
+}
+
+/// Keypoints of a given sign (true = maxima of the DoG)
+static std::vector<KeyPoint> SelectSign(const std::vector<KeyPoint> & aVKp,bool aSign)
+{
+   std::vector<KeyPoint> aRes;
+   for(const auto & aKp : aVKp){
+     if(aKp.signe()==aSign){aRes.push_back(aKp);}
    }
    return aRes;
 }
@@ -218,6 +250,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   bool m_usefiltrevoisinage=false;
   int m_neighiter=2; ///< Max number of passes of the neighbourhood filter
   bool m_usefiltresigne=false;
+  eModeSignSIFT mModeSign=eModeSignSIFT::eSplited; ///< Use of the sign of extrema
   bool m_usefiltreappariementunique=false;
   bool m_usefiltredoublons=false;
   double m_filtreratio=0.6;
@@ -232,6 +265,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   double m_octavemax=-2;
   bool   mGenTiepMul; ///< Do we merge the by/pair tie-points in multiple tie points
   std::vector<double> mMulScale; ///< [S0,Nb0,S1,Nb1,...{,SFinal}], see MulScale option
+  bool mGenerateResult;
 };
 
 cCollecSpecArg2007 & cAppli_MatchSIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
@@ -261,6 +295,7 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(m_usefiltrevoisinage,"NeighFilter","Use neighbourhood filter",{eTA2007::HDV})
     << AOpt2007(m_neighiter,"NeighIter","Max number of iterations of the neighbourhood filter (stops when stable)",{eTA2007::HDV})
     << AOpt2007(m_usefiltresigne,"SignFilter","Use filter on sign of extrema",{eTA2007::HDV})
+    << AOpt2007(mModeSign,"ModeSign","Use of the sign of extrema : all together, split by sign, or only one sign",{eTA2007::HDV})
     << AOpt2007(m_usefiltreappariementunique,"UniqueFilter","Use filter of unique matching",{eTA2007::HDV})
     << AOpt2007(m_usefiltredoublons,"FilterDup","Only suppress duplicates",{eTA2007::HDV})
     << AOpt2007(m_filtreratio,"RatioFilter","Ratio of distances for Lowe test",{eTA2007::HDV})
@@ -355,7 +390,7 @@ int cAppli_MatchSIFT::DoAllPairs()
   aRel.PutInVect(aVPairs,true);
 
   //Options of MatchSIFT : those after the 2 mandatory args, except those of selection of pairs
-  const std::set<std::string> aSetOptSel{"Pattern","PairFile","NbSuccLines","Circ","AllPair","SkipDone"};
+  const std::set<std::string> aSetOptSel{"Pattern","PairFile","NbSuccLines","Circ","AllPair","SkipDone","GenTiePMul"};
   std::map<std::string,std::vector<std::string>> aMapIm1; //first image -> second images
   int aNbSkip=0;
   int aNbToDo=0;
@@ -424,6 +459,8 @@ void cAppli_MatchSIFT::ReadKeys(const std::string & aNameIm,std::vector<KeyPoint
   const bool aOk = selectionselonscale ? OutilsIOKeyPoint::ChargerKeyBin(aNameKey,aVKp,sigmamin,sigmamax)
                                        : OutilsIOKeyPoint::ChargerKeyBin(aNameKey,aVKp);
   if(!aOk){MMVII_UserError(eTyUEr::eOpenFile,"Cannot read SIFT file");}
+  if(mModeSign==eModeSignSIFT::eOnlyMax){aVKp=SelectSign(aVKp,true);}
+  if(mModeSign==eModeSignSIFT::eOnlyMin){aVKp=SelectSign(aVKp,false);}
   if(m_verbose)StdOut()<<"OK"<<std::endl<<std::flush;
 }
 
@@ -449,12 +486,13 @@ void cAppli_MatchSIFT::PrepareIm1()
     SIFT2RootSIFT(kpdata);
   }
 
+  const bool aSplitSign = (mModeSign==eModeSignSIFT::eSplited);
   mVIndexScale.clear();
   for(size_t aK=0;aK+1<mMulScale.size();aK+=2){
-    mVIndexScale.push_back(std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale[aK])));
+    mVIndexScale.push_back(std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale[aK]),aSplitSign));
   }
-  if(mMulScale.size()%2==1){mIndexSFinal=std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale.back()));}
-  mIndexAll=std::make_unique<cSiftIndex>(std::move(kpdata));
+  if(mMulScale.size()%2==1){mIndexSFinal=std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale.back()),aSplitSign);}
+  mIndexAll=std::make_unique<cSiftIndex>(std::move(kpdata),aSplitSign);
 
   //Tiles of image 1, on the points used by the final matching
   mVIndexTile.clear();
@@ -490,7 +528,7 @@ void cAppli_MatchSIFT::PrepareIm1()
         kpdatatmp.push_back((*it));
       }
       if(m_verbose){StdOut()<<" "<<kpdatatmp.size()<<" points data"<<std::endl;}
-      mVIndexTile.push_back(std::make_unique<cSiftIndex>(std::move(kpdatatmp)));
+      mVIndexTile.push_back(std::make_unique<cSiftIndex>(std::move(kpdatatmp),aSplitSign));
     }
   }
 }
@@ -556,10 +594,11 @@ ResultMEC<KeyPoint> cAppli_MatchSIFT::ComputeMatch()
   //------------------------------------------------
   //FiltrageSigne (au cas ou)
   if(m_usefiltresigne){
+    int aCardBefore = mec.card();
     if(m_verbose)StdOut()<<"Filtre signe :"<<std::endl;
     FiltreSigne filtresigne;
     filtresigne.filtre(mec.pts1(),mec.pts2());
-    if(m_verbose)StdOut()<<mec.card()<<" points apparies."<<std::endl;
+    if(m_verbose)StdOut() << "Signe=" << aCardBefore << " => " <<mec.card()<<" points apparies."<<std::endl;
   }
   
   //------------------------------------------------
@@ -614,10 +653,13 @@ int cAppli_MatchSIFT::DoOneIm()
 
 void cAppli_MatchSIFT::GenerateMultTieP()
 {
-    cParamCallSys aParam(TheSpec_ToTiePMul,true);
-    aParam.AddArgs(MMVII_NONE);  // key worfd to extract all name with TieP
-    aParam.AddArgs(mPhProj.DPTieP().DirOut());
-    aParam.Execute(true);
+    if (mGenerateResult)
+    {
+       cParamCallSys aParam(TheSpec_ToTiePMul,true);
+       aParam.AddArgs(MMVII_NONE);  // key worfd to extract all name with TieP
+       aParam.AddArgs(mPhProj.DPTieP().DirOut());
+       aParam.Execute(true);
+    }
 }
 
 
@@ -625,6 +667,7 @@ int cAppli_MatchSIFT::Exe()
 {
   //  Need to SetMode and Pair mode write at the same place
   //  if(LevelCall()>0){SetReportCmdName(TheSpecMatchSIFTSet.Name());}
+   mGenerateResult = mPhProj.DPTieP().DirOut() != MMVII_NONE;
    SetReportCmdName(TheSpecMatchSIFTSet.Name());
    SetReportSubDir(mPhProj.DPTieP().DirOut());
 
@@ -633,6 +676,10 @@ int cAppli_MatchSIFT::Exe()
 
    mPhProj.FinishInit();
    if(m_neighiter<1){MMVII_UserError(eTyUEr::eBadOptParam,"NeighIter must be at least 1");}
+   // Only at first level, so that the sub-processes do not repeat it
+   if(m_usefiltresigne && (mModeSign!=eModeSignSIFT::eMixed) && (LevelCall()==0)){
+     MMVII_USER_WARNING("SignFilter is useless when ModeSign is not Mixed");
+   }
 
    int aResult = EXIT_SUCCESS;
    if(mMode==eModeMatchSIFT::eSet){
@@ -672,7 +719,8 @@ int cAppli_MatchSIFT::Exe()
     m_sigmamax(-1),
     m_octavemin(-2),
     m_octavemax(-2),
-    mGenTiepMul  (aMode==eModeMatchSIFT::eSet)
+    mGenTiepMul  (aMode==eModeMatchSIFT::eSet),
+    mGenerateResult (true)
 
 {
 }

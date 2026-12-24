@@ -21,8 +21,8 @@ keypoints computed by \FileSty{TieP-SIFTPCar}.  The images themselves are not re
 For each pair the processing is the following:
 
 \begin{itemize}
-   \item  for each point of the second image, the two points of the first image
-          having the closest descriptors are searched; the match is kept if the
+   \item  for each point of the second image, the two points of the first image,
+          of the same type (see \FileSty{ModeSign}), having the closest descriptors are searched; the match is kept if the
           closest one is significantly closer than the second one (ratio test of
           Lowe);
    \item  optionally, the matches are filtered;
@@ -129,7 +129,14 @@ keypoints or of the matching parameters.
    \item  \FileSty{TileSize} (def $0$): with a positive value, the points of the
           first image are split in square tiles of this size, in pixels, each tile
           being matched separately with all the points of the second image.  The
-          ratio test, restricted to a tile, keeps more matches.
+          ratio test, restricted to a tile, keeps more matches;
+
+   \item  \FileSty{ModeSign} (def \FileSty{Splited}): use of the type of the extrema
+          (maximum or minimum of the difference of Gaussians).  With
+          \FileSty{Splited} a point is searched only among the points of the same
+          type; with \FileSty{Mixed} all the points are matched together; with \FileSty{OnlyMax} or \FileSty{OnlyMin} only the maxima or
+          the minima are used.  Except with \FileSty{Mixed}, matches between
+          images of inverted contrasts are impossible.
 \end{itemize}
 
 
@@ -141,7 +148,8 @@ These filters are inactive by default.  They are applied in the order of this li
 
 \begin{itemize}
    \item  \FileSty{SignFilter}: keep the matches joining two extrema of the same
-          type (two maxima or two minima of the difference of Gaussians);
+          type (two maxima or two minima of the difference of Gaussians), only useful
+          with \FileSty{ModeSign=Mixed};
 
    \item  \FileSty{NeighFilter}: coherence of the neighbourhoods.  For each match,
           the $8$ closest matches are searched in each image; the match is kept if
