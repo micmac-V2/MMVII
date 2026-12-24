@@ -550,6 +550,8 @@ template <class Type>  class cBijectiveMapI2O
 
 typedef  cBijectiveMapI2O<std::string> t2MapStrInt;
 typedef  cBijectiveMapI2O<int>         t2MapIntInt;
+typedef  cBijectiveMapI2O<void*>       t2MapPtrInt;
+
 
 ///  make a research in a map using the key and not the val
 template <class Key,class Val> const Key * FindByVal(const std::map<Key,Val> & aMap,const Val & aVal,bool SVP=false)

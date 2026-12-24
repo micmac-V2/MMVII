@@ -85,6 +85,7 @@ template <>  std::string cStrIO<std::string>::ToStr(const std::string & anI);
 template <>  std::string cStrIO<std::string>::FromStr(const std::string & aStr, bool ExceptionOnError);
 template <>  std::string cStrIO<char>::ToStr(const char & anI);
 template <>  char cStrIO<char>::FromStr(const std::string & aStr, bool ExceptionOnError);
+template <>  std::string cStrIO<void*>::ToStr(void* const & aPtr);
 
 template <>  t2S cStrIO<t2S>::FromStr(const std::string & aStr, bool ExceptionOnError);
 template <>  std::map<std::string,std::string> cStrIO<std::map<std::string,std::string>>::FromStr(const std::string & aStr, bool ExceptionOnError);

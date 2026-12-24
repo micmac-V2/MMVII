@@ -1011,6 +1011,12 @@ template <>  std::string cStrIO<char>::ToStr(const char & anI)
     aStrI += anI;
     return   aStrI ;
 }
+template <>  std::string cStrIO<void*>::ToStr(void* const & aPtr)
+{
+    std::ostringstream aOss;
+    aOss << aPtr;
+    return aOss.str();
+}
 template <>  char cStrIO<char>::FromStr(const std::string & aStr, bool ExceptionOnError)
 {
     if (aStr.size()!=1) {

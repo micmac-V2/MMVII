@@ -419,6 +419,18 @@ void  cGlobCalculMetaDataProject::SetPt2dr(cPt2dr & aVal,const std::string & aNa
 
 
 
+void  cGlobCalculMetaDataProject::SetPt2di(cPt2di & aVal,const std::string & aNameIm,eMTDIm aMode) const
+{
+    // already set by a more important rule
+    if (aVal.x() >=0) return;
+
+    std::string aTr = Translate(aNameIm,aMode);
+
+
+    if (aTr !=MMVII_NONE)
+        aVal =  cStrIO<cPt2di>::FromStr(aTr);
+}
+
 cCalculMetaDataProject * cGlobCalculMetaDataProject::CMDPOfName(const std::string & aName)
 {
    const cCalculMetaDataProject * aRes = mMapDir2T[aName];
@@ -513,6 +525,11 @@ cMetaDataImage::cMetaDataImage
 
     aGlobCalc->SetName(mCameraName,aNameIm,eMTDIm::eModelCam,&anExifData.mModel);
     aGlobCalc->SetName(mAdditionalName,aNameIm,eMTDIm::eAdditionalName,nullptr);
+
+    // if no rule fixed the number of pixels, read it in the image file
+    aGlobCalc->SetPt2di(mNbPixel,aNameIm,eMTDIm::eNbPixel);
+    if (mNbPixel.x() <0)
+        mNbPixel = cDataFileIm2D::Create(aDir+aNameIm,eForceGray::No).Sz();
 
 
     // StdOut() << "cMetaDataImagecMetaDataImage-OUT: " << mCameraName << "\n";
