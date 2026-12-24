@@ -40,6 +40,7 @@ extern cSpecMMVII_Appli  TheSpecCalcDescPCar;
 extern cSpecMMVII_Appli  TheSpecMatchTieP;
 extern cSpecMMVII_Appli  TheSpec_TiePConv;
 extern cSpecMMVII_Appli  TheSpec_ToTiePMul;
+extern cSpecMMVII_Appli  TheSpec_TiePAPrioriAnalysis;
 extern cSpecMMVII_Appli  TheSpec_PseudoIntersect;
 extern cSpecMMVII_Appli  TheSpecEpipGenDenseMatch;
 extern cSpecMMVII_Appli  TheSpecEpipDenseMatchEval;
