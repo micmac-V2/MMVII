@@ -1092,6 +1092,9 @@ Sift::computeKeypointOrientations(VL::float_t angles [4], const Keypoint & keypo
       VL::float_t ang = *(pt + xs*xo + ys*yo + 1) ;
 
       int bin = (int) floor( nbins * ang / (2*M_PI) ) ;
+      // ang can be 2*pi (fast_mod_2pi, rounding to float): bin==nbins is the same bin as 0, else out of hist
+      if(bin >= nbins) bin -= nbins ;
+      if(bin < 0)      bin += nbins ;
       hist[bin] += mod * wgt ;        
     }
   }
@@ -1292,6 +1295,8 @@ Sift::computeKeypointDescriptor
       VL::float_t rbinx = nx - (binx+0.5) ;
       VL::float_t rbiny = ny - (biny+0.5) ;
       VL::float_t rbint = nt - bint ;
+      // nt can reach NBO (theta==2*pi): wrap the index, rbint (computed above) is unchanged
+      bint = ((bint % NBO) + NBO) % NBO ;
       int dbinx ;
       int dbiny ;
       int dbint ;
