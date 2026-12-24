@@ -10,7 +10,7 @@ std::string  cMMVII_Appli::DirReport()
 {
      std::string aRes =    DirProject() + MMVII_DirPhp
                         + "Reports" + StringDirSeparator()
-                        + mSpecs.Name() + StringDirSeparator()
+                        + (mReportCmdName.empty() ? mSpecs.Name() : mReportCmdName) + StringDirSeparator()
                   ;
 
      if (mReportSubDir!="")
@@ -23,6 +23,16 @@ std::string  cMMVII_Appli::DirReport()
 void cMMVII_Appli::SetReportSubDir(const std::string & aSubDir)
 {
    mReportSubDir = aSubDir;
+}
+
+void cMMVII_Appli::SetReportCmdName(const std::string & aName)
+{
+   mReportCmdName = aName;
+}
+
+void cMMVII_Appli::SetNbCallReport(size_t aNb)
+{
+   mNbCallReport = aNb;
 }
 
 void  cMMVII_Appli::SetReportRedir(const std::string &anId,const std::string & aNewDir)

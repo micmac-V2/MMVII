@@ -18,7 +18,7 @@ protected :
   int    _canal;//si canal<0, intensite
   bool   _usegradient;//utilisation du gradient
   /*float*/ double  _maxim;
-  /*float*/ double  _minim;//pas utilise pour le moment
+  /*float*/ double  _minim;// gray value mapped to 0
 
 public:
   ParametragePretraitement(){defaut();}

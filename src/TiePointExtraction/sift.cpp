@@ -548,9 +548,9 @@ process(const pixel_t* _im_pt, int _width, int _height)
     delete [] temp;//essaimemoire
     
     for(int o = omin + 1 ; o < 0 ; ++o) {
-      temp=new pixel_t[2*(width<<-o)*(height<<-o)];//essaimemoire : ajout
-      Detail::copyAndUpsampleRows(temp,       octaves[0], width  << -o,    height << -o) ;
-      Detail::copyAndUpsampleRows(octaves[0], temp,       height << -o, 2*(width  << -o)) ;            
+      temp=new pixel_t[2*(width<<(o-omin))*(height<<(o-omin))];//essaimemoire : ajout
+      Detail::copyAndUpsampleRows(temp,       octaves[0], width  << (o-omin),    height << (o-omin)) ;
+      Detail::copyAndUpsampleRows(octaves[0], temp,       height << (o-omin), 2*(width  << (o-omin))) ;            
       delete [] temp;//essaimemoire : ajout
     }
   } else if( omin > 0 ) {

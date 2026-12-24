@@ -63,6 +63,9 @@ class cAppli_ToTiePMul : public cMMVII_Appli
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
+        // usefull for  all point
+        bool            AcceptEmptySet(int aK) const override;
+
 
      private :
         cPhotogrammetricProject  mPhProj;
@@ -77,10 +80,16 @@ cAppli_ToTiePMul::cAppli_ToTiePMul(const std::vector<std::string> & aVArgs,const
 {
 }
 
+bool    cAppli_ToTiePMul::AcceptEmptySet(int aK) const
+{
+    return true;
+}
+
+
 cCollecSpecArg2007 & cAppli_ToTiePMul::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
     return anArgObl
-           <<  Arg2007(mSpecIm,"Pattern/file for images",{{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}})
+           <<  Arg2007(mSpecIm,"Pattern/file for images (NONE if all point)",{{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}})
            <<  mPhProj.DPTieP().ArgDirInMand()
      ;
 }
@@ -95,8 +104,8 @@ cCollecSpecArg2007 & cAppli_ToTiePMul::ArgOpt(cCollecSpecArg2007 & anArgObl)
         // << AOpt2007(mDownScale,"DS","Downscale, if want to adapt to smaller images",{eTA2007::HDV})
     ;
 }
-
-eTriBool  FromStdBool(bool);
+// virtual bool            AcceptEmptySet(int aK) const
+//eTriBool  FromStdBool(bool);
 
 int cAppli_ToTiePMul::Exe()
 {
@@ -104,9 +113,20 @@ int cAppli_ToTiePMul::Exe()
    mPhProj.DPMulTieP().SetDirOut(mPhProj.DPTieP().DirIn());
 
    mPhProj.FinishInit();
+   auto aVName = VectMainSet(0);
+
+    MMVII_INTERNAL_ASSERT_always
+    (
+        aVName.empty() == (mSpecIm== MMVII_NONE)    ,
+         "Empty set <=> NONE"
+    );
+   if (aVName.empty())
+   {
+       aVName = mPhProj.ReadImagesHavingTiep();
+   }
+
    cMMVII_ImportHom aIHH(mPhProj);
     
-   auto aVName = VectMainSet(0);
    size_t aNbIm = aVName.size();
    StdOut()  << "BEGINING MERGE" << std::endl;
    cComputeMergeMulTieP aSMTP(aVName,&aIHH); // compute the mergin in multiple tie points

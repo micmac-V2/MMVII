@@ -8,7 +8,7 @@
 
 
 /**
-   \file GCPQuality.cpp
+   \file TiePQuality.cpp
 
 
  */
@@ -110,15 +110,15 @@ struct cTPQ_ParamPly
     double mExQual;
     ARG2007_STRUCT_FIELDS (
         mIsColored,FieldSem({eTA2007::AddCom,"Generate a BW/Colored ply file"}),
-        mExQual,FieldSem({eTA2007::AddCom,"Exposant  for fomula : Qual = 1-Prop^Exp"})
+        mExQual,FieldSem({eTA2007::AddCom,"Exponent for formula : Qual = 1-Prop^Exp"})
         )
 };
 
-class cAppli_TiePReport : public cMMVII_Appli
+class cAppli_TiePOriReport : public cMMVII_Appli
 {
      public :
 
-        cAppli_TiePReport(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli &);
+        cAppli_TiePOriReport(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli &);
         int Exe() override;
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override;
@@ -177,7 +177,7 @@ class cAppli_TiePReport : public cMMVII_Appli
              std::string              mPrefixSave;
 };
 
-void cAppli_TiePReport::RegisterStatRes(const std::string & aFile,const cStatRes2D& aS2D, const std::string anAggreg)
+void cAppli_TiePOriReport::RegisterStatRes(const std::string & aFile,const cStatRes2D& aS2D, const std::string anAggreg)
 {
   std::vector<std::string>  aVecMsg{"XXXX","XXXX"};
    if (aS2D.mAvg2d.Nb())
@@ -192,14 +192,14 @@ void cAppli_TiePReport::RegisterStatRes(const std::string & aFile,const cStatRes
    );
 }
 
-void cAppli_TiePReport::InitReporStat(const std::string & aFile)
+void cAppli_TiePOriReport::InitReporStat(const std::string & aFile)
 {
     InitReportCSV(aFile,"csv",false);
     AddStdHeaderStatCSV(aFile,"Image",mPropStat,{"AvgX","AvgY"});
 }
 
 
-cAppli_TiePReport::cAppli_TiePReport
+cAppli_TiePOriReport::cAppli_TiePOriReport
 (
      const std::vector<std::string> &  aVArgs,
      const cSpecMMVII_Appli & aSpec
@@ -217,16 +217,16 @@ cAppli_TiePReport::cAppli_TiePReport
 {
 }
 
-std::vector<cOneHelpSampleCmp>  cAppli_TiePReport::Samples() const
+std::vector<cOneHelpSampleCmp>  cAppli_TiePOriReport::Samples() const
 {
     return
     {
-        {"MMVII ReportTieP .*JPG V1 Adjust  ParamPly=[1,4.0]"},
-        {"MMVII ReportTieP IMG_03.*JPG V1Dense Adjust InTieP=V1Dense  PairPatRes=IMG_035[0-3].JPG  PairPatFV=IMG_035[1-2].JPG"}
+        {"MMVII ReportTiePOri .*JPG V1 Adjust  ParamPly=[1,4.0]"},
+        {"MMVII ReportTiePOri IMG_03.*JPG V1Dense Adjust InTieP=V1Dense  PairPatRes=IMG_035[0-3].JPG  PairPatFV=IMG_035[1-2].JPG"}
     };
 }
 
-cCollecSpecArg2007 & cAppli_TiePReport::ArgObl(cCollecSpecArg2007 & anArgObl)
+cCollecSpecArg2007 & cAppli_TiePOriReport::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
       return     anArgObl
               << Arg2007(mSpecImIn,"Pattern/file for images",{{eTA2007::MPatFile,"0"},{eTA2007::FileDirProj}})
@@ -236,24 +236,24 @@ cCollecSpecArg2007 & cAppli_TiePReport::ArgObl(cCollecSpecArg2007 & anArgObl)
 }
 
 
-cCollecSpecArg2007 & cAppli_TiePReport::ArgOpt(cCollecSpecArg2007 & anArgOpt)
+cCollecSpecArg2007 & cAppli_TiePOriReport::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
 
     return   anArgOpt
 
-          << cHeaderSectionArg ("Parameters for per/image stas/visu")
-          << AOpt2007(mPatImRes,"PatImRes","Pattern of  images  where we generat residual (if any)")
-          << AOpt2007(mPatImFV,"PatImFV","Pattern of  images  where we generat field vector (if any)")
+          << cHeaderSectionArg ("Parameters for per/image stats/visu")
+          << AOpt2007(mPatImRes,"PatImRes","Pattern of  images  where we generate residual (if any)")
+          << AOpt2007(mPatImFV,"PatImFV","Pattern of  images  where we generate field vector (if any)")
           << AOpt2007(mDoImResCalib,"DoImResCalib","Do we generate images of residual by calibration ?",{eTA2007::HDV})
 
           << cHeaderSectionArg("Parameters by pairs ")
           << mPhProj.DPTieP().ArgDirInOpt("","Tie point in pair format for by pair stat/visu")
-          << AOpt2007(mPatternVFByPair,"PairPatFV","Pattern for pairs generatin vector fiels by pair")
+          << AOpt2007(mPatternVFByPair,"PairPatFV","Pattern for pairs generating vector fields by pair")
           << AOpt2007(mPatternResByPair,"PairPatRes","Pattern for pairs generating residual images")
 
 
-          << cHeaderSectionArg("General pameters (for per-images and pairs)")
-          << AOpt2007(mPropStat,"Perc","Percentil for stat exp",{eTA2007::HDV})
+          << cHeaderSectionArg("General parameters (for per-images and pairs)")
+          << AOpt2007(mPropStat,"Perc","Percentiles for stat export",{eTA2007::HDV})
           << cImageVectorField::ArgOpt(anArgOpt,mParamsFV)
              /*
           << AOpt2007
@@ -264,7 +264,7 @@ cCollecSpecArg2007 & cAppli_TiePReport::ArgOpt(cCollecSpecArg2007 & anArgOpt)
                  {{eTA2007::HDV},{eTA2007::ISizeV,"[1,5]"}}
              )*/
 
-          << cHeaderSectionArg("3D pameters")
+          << cHeaderSectionArg("3D parameters")
           << AOpt2007(mParamPly,"ParamPly","Generate a 3D visualization of ply files")
     ;
 }
@@ -272,7 +272,7 @@ cCollecSpecArg2007 & cAppli_TiePReport::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
 
-void  cAppli_TiePReport::ProcessOnePair(const std::string & aName1,const std::string& aName2)
+void  cAppli_TiePOriReport::ProcessOnePair(const std::string & aName1,const std::string& aName2)
 {
 
        cSensorImage* aSens1 = mPhProj.ReadSensor(aName1,true);
@@ -327,7 +327,7 @@ void  cAppli_TiePReport::ProcessOnePair(const std::string & aName1,const std::st
 }
 
 
-void  cAppli_TiePReport::ProcessByPair()
+void  cAppli_TiePOriReport::ProcessByPair()
 {
     InitReporStat(mPrefixCSVPairs);
 
@@ -340,7 +340,7 @@ void  cAppli_TiePReport::ProcessByPair()
     }
 }
 
-cPt3dr cAppli_TiePReport::ColourOfResidual(tREAL8 aRes)
+cPt3dr cAppli_TiePOriReport::ColourOfResidual(tREAL8 aRes)
 {
    tREAL8 aProp=    mHistoRes.PropCumul(aRes/mStepHisto);
 
@@ -367,7 +367,7 @@ cPt3dr cAppli_TiePReport::ColourOfResidual(tREAL8 aRes)
 }
 
 
-void cAppli_TiePReport::ProcessPly()
+void cAppli_TiePOriReport::ProcessPly()
 {
 
     // Compute residual & histogra!!
@@ -418,7 +418,7 @@ void cAppli_TiePReport::ProcessPly()
 
 }
 
-void cAppli_TiePReport::ProcessBySingleImage()
+void cAppli_TiePOriReport::ProcessBySingleImage()
 {
    std::map<std::string,cStatRes2D>                 aMapStatByCam;
    cStatRes2D                                       aStatGlob;
@@ -441,7 +441,7 @@ void cAppli_TiePReport::ProcessBySingleImage()
      //  std::string aNameCal = mCMTP->VSensors()
 
        // a litle check on indexe for these complexe structures
-       MMVII_INTERNAL_ASSERT_tiny(mSetNames[aKImGlob]==aNameIm,"Chek names in Appli_TiePReport::MakeStatByImage");
+       MMVII_INTERNAL_ASSERT_tiny(mSetNames[aKImGlob]==aNameIm,"Chek names in Appli_TiePOriReport::MakeStatByImage");
 
        cStatRes2D  aStat2;
 
@@ -482,12 +482,12 @@ void cAppli_TiePReport::ProcessBySingleImage()
               // Unused in mode release
               [[maybe_unused]] const auto & aConfig = aPairConfTiep->first;
               // a litle check on indexe for these complexe structures
-              MMVII_INTERNAL_ASSERT_tiny(aKImGlob==(size_t)aConfig.at(aKImLoc),"Check nums in cAppli_TiePReport::MakeStatByImage");
+              MMVII_INTERNAL_ASSERT_tiny(aKImGlob==(size_t)aConfig.at(aKImLoc),"Check nums in cAppli_TiePOriReport::MakeStatByImage");
            }
 
            const cVal1ConfTPM & aVal = aPairConfTiep->second; // The data itsefl : tiep, Pt3D ? ,
            size_t aMult = Multiplicity(*aPairConfTiep);
-           tREAL8 aAmplMul = aMult / tREAL8(aMult); // take into account degree of freedom
+           tREAL8 aAmplMul = aMult / tREAL8(aMult-1.0); // take into account degree of freedom
 
            // Parse all the points of this configuration that contain the image
            for (size_t aKp=0 ; aKp<NbPtsMul(*aPairConfTiep) ; aKp++)
@@ -549,7 +549,7 @@ void cAppli_TiePReport::ProcessBySingleImage()
 }
 
 
-int cAppli_TiePReport::Exe()
+int cAppli_TiePOriReport::Exe()
 {
    mPhProj.FinishInit();
 
@@ -583,7 +583,7 @@ int cAppli_TiePReport::Exe()
        MMVII_INTERNAL_ASSERT_User_UndefE(!IsInit(&mPatternResByPair),"Pattern residual without TieP By Pair");
 
      //  << mPhProj.DPTieP().ArgDirInOpt("","Tie point in pair format for by pair stat/visu")
-     //  << AOpt2007(mPatternVFByPair,"PairPatFV","Pattern for pairs generatin vector fiels by pair")
+     //  << AOpt2007(mPatternVFByPair,"PairPatFV","Pattern for pairs generating vector fields by pair")
      //  << AOpt2007(mPatternResByPair,"PairPatRes","Pattern for pairs generating residual images")
    }
 
@@ -601,15 +601,15 @@ int cAppli_TiePReport::Exe()
 
 /* ==================================================== */
 
-tMMVII_UnikPApli Alloc_TiePReport(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
+tMMVII_UnikPApli Alloc_TiePOriReport(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec)
 {
-   return tMMVII_UnikPApli(new cAppli_TiePReport(aVArgs,aSpec));
+   return tMMVII_UnikPApli(new cAppli_TiePOriReport(aVArgs,aSpec));
 }
 
-cSpecMMVII_Appli  TheSpec_TiePReport
+cSpecMMVII_Appli  TheSpec_TiePOriReport
 (
-     "ReportTieP",
-      Alloc_TiePReport,
+     "ReportTiePOri",
+      Alloc_TiePOriReport,
       "Reports on TieP projection",
       {eApF::TieP,eApF::Ori},
       {eApDT::TieP,eApDT::Orient},

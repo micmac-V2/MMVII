@@ -18,7 +18,7 @@
 #include <sstream>
 
 /** \file BenchSIFT.cpp
-    \brief Non regression bench of the commands SIFT, MatchSIFT and MatchSIFTSet.
+    \brief Non regression bench of the commands SIFT, MatchSIFT, MatchSIFTOneIm and MatchSIFTSet.
 
     A random image is generated, the other images are deduced from it by random 2D similarities
     (scale in [0.5,2], any rotation, no noise : the bench is a non regression test, not an evaluation
@@ -95,7 +95,9 @@ class cBenchSIFT
         static double PropFound(const std::vector<cPt4dr> & aVRef,std::vector<cPt4dr> aVTest);
         void TestFilters() const;
         void TestSetVsPair() const;
+        void TestReusedIndex() const;
         void TestMulScale() const;
+        void TestModeSign() const;
         void TestTruncatedKey() const;
 
         cParamExeBench &    mParam;
@@ -321,11 +323,51 @@ void cBenchSIFT::TestFilters() const
     CheckPair("TPFilt",0,1,"filters");
 }
 
-/// MatchSIFTSet calls MatchSIFT : same result
+/// MatchSIFTSet calls MatchSIFTOneIm : same result as MatchSIFT
 void cBenchSIFT::TestSetVsPair() const
 {
     MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPPair"})==EXIT_SUCCESS,"MatchSIFT");
     MMVII_INTERNAL_ASSERT_bench(StatPair("TPPair",0,1).mNb == StatPair("TP",0,1).mNb,"MatchSIFT / MatchSIFTSet differ");
+}
+
+/// The kd-trees of image 1 are reused from one pair to the next : the files must be those of MatchSIFT, pair by pair
+void cBenchSIFT::TestReusedIndex() const
+{
+    auto aContent = [](const std::string & aName)
+    {
+        std::ifstream aFile(aName);
+        MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Cannot read SIFT tie points " + aName);
+        std::ostringstream aRes;
+        aRes << aFile.rdbuf();
+        return aRes.str();
+    };
+
+    const std::vector<std::string> aVOpt {"","MulScale=[4,10,2]","TileSize=400"};
+    for (size_t aKOpt=0 ; aKOpt<aVOpt.size() ; aKOpt++)
+    {
+        std::vector<std::string> aOpts;
+        if (! aVOpt[aKOpt].empty())
+           aOpts.push_back(aVOpt[aKOpt]);
+        const std::string aDirSet  = "TPSameSet"  + ToStr(aKOpt);
+        const std::string aDirPair = "TPSamePair" + ToStr(aKOpt);
+
+        std::vector<std::string> aOptsSet = aOpts;
+        aOptsSet.push_back("AllPair=1");
+        MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFTSet,{"Key",aDirSet},aOptsSet)==EXIT_SUCCESS,"MatchSIFTSet " + aVOpt[aKOpt]);
+
+        // 2 pairs sharing the first image (the second one uses the already built trees) + the last pair
+        for (const auto & [aJ,aK] : std::vector<std::pair<int,int>>{{0,1},{0,4},{3,4}})
+        {
+            const std::string & aIm1 = mVIm.at(aJ).mName;
+            const std::string & aIm2 = mVIm.at(aK).mName;
+            MMVII_INTERNAL_ASSERT_bench(RunCom(TheSpecMatchSIFT,{aIm1,aIm2,"Key",aDirPair},aOpts)==EXIT_SUCCESS,"MatchSIFT " + aVOpt[aKOpt]);
+            MMVII_INTERNAL_ASSERT_bench
+            (
+                aContent(NameTieP(aDirSet,aIm1,aIm2)) == aContent(NameTieP(aDirPair,aIm1,aIm2)),
+                "MatchSIFT / MatchSIFTSet differ " + aVOpt[aKOpt]
+            );
+        }
+    }
 }
 
 /// Option MulScale : multi-scale rejection of pairs, and filtering of the final matching
@@ -358,6 +400,64 @@ void cBenchSIFT::TestMulScale() const
         "MatchSIFTSet with MulScale"
     );
     MMVII_INTERNAL_ASSERT_bench(StatPair("TPMulSet",0,1).mNb == 0,"MulScale not transmitted by MatchSIFTSet");
+}
+
+/// Option ModeSign : right points, of the expected sign
+void cBenchSIFT::TestModeSign() const
+{
+    // Points of image aK : (x,y,sigma), sigma being negative for a minimum
+    auto aReadSigned = [this](int aK)
+    {
+        std::string aName = cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"Key") + "SIFT-" + mVIm.at(aK).mName + ".key";
+        std::ifstream aFile(aName,std::ios::binary);
+        unsigned int aNb=0,aDim=0;
+        aFile.read(reinterpret_cast<char*>(&aNb),sizeof(aNb));
+        aFile.read(reinterpret_cast<char*>(&aDim),sizeof(aDim));
+        std::vector<cPt3dr> aRes;
+        for (unsigned int aKPt=0 ; aKPt<aNb ; aKPt++)
+        {
+            float aV[4];   // x, y, sigma, angle
+            aFile.read(reinterpret_cast<char*>(aV),sizeof(aV));
+            aFile.seekg(aDim,std::ios::cur);
+            aRes.push_back(cPt3dr(aV[0],aV[1],aV[2]));
+        }
+        MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Cannot read SIFT file " + aName);
+        return aRes;
+    };
+    const std::vector<cPt3dr> aVKp0 = aReadSigned(0);
+    const std::vector<cPt3dr> aVKp1 = aReadSigned(1);
+
+    // Is there a point of the sign at this position (the positions of tie points are written with 3 digits)
+    auto aHasSign = [](const std::vector<cPt3dr> & aVKp,double aX,double aY,bool isMax)
+    {
+        return std::any_of(aVKp.begin(),aVKp.end(),[&](const cPt3dr & aP)
+               {return (std::abs(aP.x()-aX)<0.002) && (std::abs(aP.y()-aY)<0.002) && ((aP.z()>=0)==isMax);});
+    };
+
+    for (const std::string aMode : {"Mixed","Splited","OnlyMax","OnlyMin"})
+    {
+        const std::string aDirTieP = "TPSign" + aMode;
+        MMVII_INTERNAL_ASSERT_bench
+        (
+            RunCom(TheSpecMatchSIFTSet,{"Key",aDirTieP},{"AllPair=1","ModeSign="+aMode})==EXIT_SUCCESS,
+            "MatchSIFTSet with ModeSign=" + aMode
+        );
+        CheckPair(aDirTieP,0,1,aMode);
+
+        std::ifstream aFile(NameTieP(aDirTieP,mVIm.at(0).mName,mVIm.at(1).mName));
+        std::string aLine;
+        std::getline(aFile,aLine);   // header
+        while (std::getline(aFile,aLine))
+        {
+            double x1,y1,x2,y2;
+            if (std::sscanf(aLine.c_str(),"%lf,%lf,%lf,%lf",&x1,&y1,&x2,&y2)!=4)
+               continue;
+            bool aOkMax = aHasSign(aVKp0,x1,y1,true)  && aHasSign(aVKp1,x2,y2,true);
+            bool aOkMin = aHasSign(aVKp0,x1,y1,false) && aHasSign(aVKp1,x2,y2,false);
+            bool aOk = (aMode=="Mixed") || ((aMode=="OnlyMax") ? aOkMax : ((aMode=="OnlyMin") ? aOkMin : (aOkMax||aOkMin)));
+            MMVII_INTERNAL_ASSERT_bench(aOk,"Wrong sign of SIFT tie point, ModeSign=" + aMode);
+        }
+    }
 }
 
 /// A truncated SIFT file must be refused
@@ -400,7 +500,9 @@ void cBenchSIFT::DoAll()
     TestTiles();
     TestFilters();
     TestSetVsPair();
+    TestReusedIndex();
     TestMulScale();
+    TestModeSign();
     TestTruncatedKey();
 }
 

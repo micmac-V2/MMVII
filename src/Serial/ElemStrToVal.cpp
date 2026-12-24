@@ -371,6 +371,14 @@ template<> cE2Str<eModeTestPropCov>::tMapE2Str cE2Str<eModeTestPropCov>::mE2S
 
 
 
+template<> cE2Str<eModeSignSIFT>::tMapE2Str cE2Str<eModeSignSIFT>::mE2S
+           {
+                {eModeSignSIFT::eMixed,"Mixed"},
+                {eModeSignSIFT::eSplited,"Splited"},
+                {eModeSignSIFT::eOnlyMax,"OnlyMax"},
+                {eModeSignSIFT::eOnlyMin,"OnlyMin"}
+           };
+
 template<> cE2Str<eModePaddingEpip>::tMapE2Str cE2Str<eModePaddingEpip>::mE2S
            {
                 {eModePaddingEpip::eMPE_NoPad,"NoPad"},
@@ -652,6 +660,7 @@ void BenchEnum(cParamExeBench & aParam)
     TplBenchEnum<eModeEpipMatch>();
     TplBenchEnum<eModeTestPropCov>();
     TplBenchEnum<eModePaddingEpip>();
+    TplBenchEnum<eModeSignSIFT>();
     TplBenchEnum<eModeCaracMatch>();
     TplBenchEnum<eDCTFilters>();
     TplBenchEnum<eTyCodeTarget>();
@@ -1579,6 +1588,7 @@ MACRO_INSTANTIATE_STRIO_ENUM(eOpAff,"OpAff")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeEpipMatch,"ModeEpiMatch")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeGeom,"ModeGeom")
 MACRO_INSTANTIATE_STRIO_ENUM(eModePaddingEpip,"ModePadEpip")
+MACRO_INSTANTIATE_STRIO_ENUM(eModeSignSIFT,"ModeSignSIFT")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeCaracMatch,"ModeCaracMatch")
 MACRO_INSTANTIATE_STRIO_ENUM(eDCTFilters,"DCTFilters")
 MACRO_INSTANTIATE_STRIO_ENUM(eTyCodeTarget,"TypeCodedTarget")

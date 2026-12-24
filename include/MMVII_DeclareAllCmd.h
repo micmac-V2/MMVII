@@ -40,6 +40,7 @@ extern cSpecMMVII_Appli  TheSpecCalcDescPCar;
 extern cSpecMMVII_Appli  TheSpecMatchTieP;
 extern cSpecMMVII_Appli  TheSpec_TiePConv;
 extern cSpecMMVII_Appli  TheSpec_ToTiePMul;
+extern cSpecMMVII_Appli  TheSpec_TiePAPrioriAnalysis;
 extern cSpecMMVII_Appli  TheSpec_PseudoIntersect;
 extern cSpecMMVII_Appli  TheSpecEpipGenDenseMatch;
 extern cSpecMMVII_Appli  TheSpecEpipDenseMatchEval;
@@ -124,7 +125,7 @@ extern cSpecMMVII_Appli  TheSpec_SpecSerial;
 extern cSpecMMVII_Appli  TheSpec_GCPReport;
 extern cSpecMMVII_Appli  TheSpec_CompareGCP;
 extern cSpecMMVII_Appli  TheSpec_MesImReport;
-extern cSpecMMVII_Appli  TheSpec_TiePReport;
+extern cSpecMMVII_Appli  TheSpec_TiePOriReport;
 extern cSpecMMVII_Appli  TheSpec_SegImReport;
 extern cSpecMMVII_Appli  TheSpec_PoseCmpReport;
 extern cSpecMMVII_Appli  TheSpec_Ecartometry;
@@ -191,6 +192,7 @@ extern cSpecMMVII_Appli  TheSpecAppliTestElemBundle;
 
 extern cSpecMMVII_Appli TheSpecSIFT;
 extern cSpecMMVII_Appli TheSpecMatchSIFT;
+extern cSpecMMVII_Appli TheSpecMatchSIFTOneIm;
 extern cSpecMMVII_Appli TheSpecMatchSIFTSet;
  
 };

@@ -32,16 +32,16 @@ protected:
   int    _nblevels;
   /*float*/ double  _threshold;
   /*float*/ double  _edgeThreshold;
-  int    _nodescr;
-  int    _noorient;
-  int    _savegss;
-  int    _verbose;
-  int    _binary;
+  bool   _nodescr;
+  bool   _noorient;
+  bool   _savegss;
+  bool   _verbose;
+  bool   _binary;
   //int    _haveKeypoints;
   std::vector<T3D<float> > _KeyPointsADecrire;//cas ou l'on a une liste de points que l'on souhaite decrire
   int _siftdense; //pas pour faire du sift dense...
   /*float*/ double _siftdensescalefixe;
-  /*signed char*/signed int  _signe;//signe < > : 0 > et < ; -1 < ; 1 >
+  /*signed char*/signed int  _signe;// DoG extrema: 0 all, 1 maxima only, -1 minima only
   /*float*/ double _sigman;
   //  float _sigma0;
   bool _demidescripteur;
@@ -74,12 +74,12 @@ public:
     _nblevels         = 3 ;
     _threshold      = 0.04f / _nblevels / 2.0f ;
     _edgeThreshold  = 10.0f;
-    _nodescr        = 0 ;
-    _noorient       = 0 ;
-    _savegss        = 0 ;
-    _binary         = 0 ;//plus vraiment d'utilité actuellement... ??
+    _nodescr        = false ;
+    _noorient       = false ;
+    _savegss        = false ;
+    _binary         = false ;// unused
     //    _haveKeypoints  = 0 ;
-    _signe          = 0 ;//signe < > : 0 > et < ; 1 < ; 2 >
+    _signe          = 0 ;// DoG extrema: 0 all, 1 maxima only, -1 minima only
     _sigman         = .5 ;
     //    _sigma0         = 1.6 * powf(2.0f, 1.0f / _nblevels) ;
     _siftdense=0;
@@ -106,12 +106,12 @@ public:
   const int nblevels() const{return _nblevels;}
   const /*float*/double threshold() const{return _threshold;}
   const /*float*/ double edgeThreshold() const{return _edgeThreshold;}
-  const int nodescr() const{return _nodescr;}
-  const int noorient() const{return _noorient;}
-  const int savegss() const{return _savegss;}
-  const int binary() const{return _binary;}
-  const int haveKeypoints() const{return /*_haveKeypoints*/_KeyPointsADecrire.size();}
-  const /*signed char*/ signed int signe() const{return _signe;}//signe < > : 0 > et < ; 1 < ; 2 >
+  const bool nodescr() const{return _nodescr;}
+  const bool noorient() const{return _noorient;}
+  const bool savegss() const{return _savegss;}
+  const bool binary() const{return _binary;}
+  const bool haveKeypoints() const{return /*_haveKeypoints*/!_KeyPointsADecrire.empty();}
+  const /*signed char*/ signed int signe() const{return _signe;}// DoG extrema: 0 all, 1 maxima only, -1 minima only
   const /*float*/ double sigman() const{return _sigman;}
   const /*float*/ double sigma0() const{return 1.6 * powf(2.0f, 1.0f / _nblevels);}
   const std::vector<T3D<float> > & KeyPointsADecrire() const{return _KeyPointsADecrire;}
@@ -127,12 +127,12 @@ public:
   int & nblevels() {return _nblevels;}
   /*float*/double & threshold() {return _threshold;}
   /*float*/ double & edgeThreshold() {return _edgeThreshold;}
-  int & nodescr() {return _nodescr;}
-  int & noorient() {return _noorient;}
-  int & savegss() {return _savegss;}
-  int & binary() {return _binary;}
+  bool & nodescr() {return _nodescr;}
+  bool & noorient() {return _noorient;}
+  bool & savegss() {return _savegss;}
+  bool & binary() {return _binary;}
   //  int & haveKeypoints() {return _haveKeypoints;}
-  /*signed char*/signed int & signe() {return _signe;}//signe < > : 0 > et < ; -1 < ; 1 >
+  /*signed char*/signed int & signe() {return _signe;}// DoG extrema: 0 all, 1 maxima only, -1 minima only
   std::vector<T3D<float> > & KeyPointsADecrire() {return _KeyPointsADecrire;}
   int & siftdense() {return _siftdense;}
   /*float*/ double & siftdensescalefixe() {return _siftdensescalefixe;}
@@ -165,7 +165,7 @@ protected:
   ParametragePretraitement _param_pretraitement;
   ParametrageDallage _param_dallage;
   ParametrageSift _param_sift;
-  int _verbose;
+  bool _verbose;
 public:
   ParametrageSiftDriver(){defaut();}
   virtual ~ParametrageSiftDriver(){}
@@ -174,18 +174,18 @@ public:
     _param_pretraitement.defaut();
     _param_dallage.defaut();
     _param_sift.defaut();
-    _verbose        = 0 ;
+    _verbose        = false ;
   }
   
   const ParametragePretraitement & pretraitement() const{return _param_pretraitement;}
   const ParametrageDallage & dallage() const{return _param_dallage;}
   const ParametrageSift & sift() const{return _param_sift;}
-  const int verbose() const{return _verbose;}
+  const bool verbose() const{return _verbose;}
 
   ParametragePretraitement & pretraitement() {return _param_pretraitement;}
   ParametrageDallage & dallage() {return _param_dallage;}
   ParametrageSift & sift() {return _param_sift;}
-  int & verbose() {return _verbose;}
+  bool & verbose() {return _verbose;}
 
 
   const bool LectureFichierParametres(std::string & adresse_fichier_parametres);

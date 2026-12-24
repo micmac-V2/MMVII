@@ -673,6 +673,11 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
 
         /// If we want to create a subdir inside the report, to have multiple reports
         void SetReportSubDir(const std::string &);
+        /** Name of the command used for the report directory, by default it's the name of the command
+            but we need to change that if the main command, calls secondary command with different names */
+        void SetReportCmdName(const std::string &);
+        /// Number of sub-process whose reports are merged, to call when ExeComParal is used directly (RunMultiSet does it)
+        void SetNbCallReport(size_t);
         /// Redirect the file in NewDir, typically when mecanism is used for exporting in csv, and not for report
         void  SetReportRedir(const std::string &anId,const std::string & aNewDir);
 
@@ -911,6 +916,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         /// If finally, we want to store finall result is another Dir (when report is used for generating data in csv as export)
         // std::map<std::string,std::string>  mMapIdRedirect;
         // std::set<std::string>              mReport2Merge;  ///< Memorize all the report identifier that must be merged
+        std::string                        mReportCmdName; ///< If not empty, replace the command name in report directory, see SetReportCmdName
         std::string                        mReportSubDir;  ///< In case we want to write in separate subdir (like with GCP)
 
         std::string                        mPatternInitGMA;

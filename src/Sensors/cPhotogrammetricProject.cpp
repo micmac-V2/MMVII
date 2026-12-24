@@ -1474,6 +1474,43 @@ std::string cPhotogrammetricProject::NameTiePIn(const std::string & aNameIm1,con
     return  aDir+aNameIm1+StringDirSeparator()+aNameIm2+"."+VectNameDefSerial();
 }
 
+std::vector<t2S> cPhotogrammetricProject::ReadPairImageHavingTiep(const std::string & aDirIn) const
+{
+    const std::string aDir = (aDirIn=="") ? mDPTieP.FullDirIn() : mDPTieP.ComputeFullDir(aDirIn);
+    const std::string aPostfix = "." + VectNameDefSerial();
+
+    // Layout is the one of SaveHomol : "Dir/Im1/Im2.ext"
+    std::vector<t2S> aRes;
+    for (const auto & aIm1 : GetSubDirFromDir(aDir,AllocRegex(".*")))
+    {
+        for (const auto & aFile : GetFilesFromDir(aDir+aIm1+StringDirSeparator(),AllocRegex(".*")))
+        {
+            if (    (aFile.size() > aPostfix.size())
+                 && (aFile.compare(aFile.size()-aPostfix.size(),aPostfix.size(),aPostfix) == 0)
+               )
+            {
+                const std::string aIm2 = aFile.substr(0,aFile.size()-aPostfix.size());
+                // By construction a pair is stored only once, with Im1<Im2
+                MMVII_INTERNAL_ASSERT_strong(aIm1<aIm2,"TieP pair not ordered : " + aIm1 + " " + aIm2 + " in " + aDir);
+                aRes.emplace_back(aIm1,aIm2);
+            }
+        }
+    }
+    std::sort(aRes.begin(),aRes.end());
+    return aRes;
+}
+
+std::vector<std::string> cPhotogrammetricProject::ReadImagesHavingTiep(const std::string & aDirIn) const
+{
+    std::set<std::string> aSetIm;
+    for (const auto & [aIm1,aIm2] : ReadPairImageHavingTiep(aDirIn))
+    {
+        aSetIm.insert(aIm1);
+        aSetIm.insert(aIm2);
+    }
+    return std::vector<std::string>(aSetIm.begin(),aSetIm.end());
+}
+
 
 void  cPhotogrammetricProject::ReadHomol
       (

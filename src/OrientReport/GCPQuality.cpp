@@ -241,7 +241,7 @@ cCollecSpecArg2007 & cAppli_GCPReport::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 std::vector<cOneHelpSampleCmp>  cAppli_GCPReport::Samples() const
 {
     return {
-        {"MMVII ReportGCP C2_0002.*JPG targets-out-wiSigma Targets-2D BA-Block  PatImFV=C2_00021.JPG GFV=[100,1,1,1,0]"}
+        {"MMVII ReportGCP C2_0002.*JPG targets-out-wiSigma Targets-2D BA-Block  PatImFV=C2_00021.JPG ParamFV=[100,1,1,1,0]"}
     };
 }
 

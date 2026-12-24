@@ -500,6 +500,16 @@ enum class eModePaddingEpip
    eNbVals
 };
 
+/** Use of the sign of the DoG extrema in SIFT matching */
+enum class eModeSignSIFT
+{
+   eMixed,    // All the points together
+   eSplited,  // Points are matched only with points of the same sign
+   eOnlyMax,  // Only the maxima
+   eOnlyMin,  // Only the minima
+   eNbVals
+};
+
 /** Mode  for image matching criteria */
 
 enum class eImatchCrit
@@ -810,6 +820,7 @@ const std::string & E2Str(const eTyPyrTieP &);
 const std::string & E2Str(const eModeEpipMatch &);
 const std::string & E2Str(const eModeTestPropCov &);
 const std::string & E2Str(const eModePaddingEpip &);
+const std::string & E2Str(const eModeSignSIFT &);
 const std::string & E2Str(const eModeCaracMatch &);
 const std::string & E2Str(const eModeSSR &);
 const std::string & E2Str(const eModResBund &);

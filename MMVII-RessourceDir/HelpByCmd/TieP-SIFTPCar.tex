@@ -1,0 +1,224 @@
+\documentclass[a4paper]{article}
+\usepackage{MMVII}
+
+\newcommand{\TheCmd}{TieP-SIFTPCar}
+
+\begin{document}
+\sloppy
+
+\CmdTitle
+
+\tableofcontents
+
+
+ %=================================================================================
+
+\SecDescr
+
+This command detects SIFT keypoints in one or several images and computes their
+descriptors.  It is the first step of the computation of tie points with SIFT,
+the second one being the matching of these keypoints, done by
+\FileSty{TieP-SIFTMatch}.
+
+For each image the processing is the following:
+
+\begin{itemize}
+   \item  a Gaussian scale space is built, organised in \emph{octaves} (the
+          smoothing is multiplied by $2$ from one octave to the next one, and the
+          image is subsampled by $2$), each octave being split in several
+          \emph{levels};
+   \item  keypoints are the local extrema, in position and scale, of the
+          differences of Gaussians (DoG); those with a weak contrast, or lying on an
+          edge, are rejected;
+   \item  one or several dominant orientations are computed for each point;
+   \item  a descriptor of $128$ values is computed for each point and orientation.
+\end{itemize}
+
+The colour images are processed as gray level images.
+
+
+ %=================================================================================
+
+\section{Run with default parameters}
+
+The command has two mandatory parameters: an image, or a pattern of images, and
+the name of the output \FileSty{SiftKey} folder.
+
+\begin{verbatim}
+MMVII TieP-SIFTPCar IMG_03.*JPG V1
+\end{verbatim}
+
+When a pattern is used, the images are processed in parallel.  For each image, the
+number of points is printed on the console, and a binary file
+\FileSty{SIFT-\Param{ImageName}.key} is written in the folder
+\FileSty{MMVII-PhgrProj/SiftKey/V1/}.
+
+The matching of all pairs of these images can then be run with:
+
+\begin{verbatim}
+MMVII TieP-SIFTMatch V1 V1Sift AllPair=true
+\end{verbatim}
+
+
+ %=================================================================================
+
+\section{Controlling the scale space}
+
+\begin{itemize}
+   \item  \FileSty{FirstOctave} (def $-1$): index of the first octave; $-1$ means
+          that the image is first enlarged by a factor $2$, $0$ that the computation
+          starts at full resolution, $1$ at half resolution, and so on.  The minimal value is $-2$.  Increasing it
+          is faster and gives fewer points, all at coarser scales;
+
+   \item  \FileSty{Octaves} (def $-1$): number of octaves; with $-1$ it is computed
+          from the size of the tiles (or of the image if smaller), which gives $7$
+          octaves with the default parameters;
+
+   \item  \FileSty{Levels} (def $3$): number of levels per octave, the smoothing is
+          multiplied by $2^{1/Levels}$ from one level to the next one.  Increasing it
+          gives a finer sampling of the scales, but costs more time and memory.
+\end{itemize}
+
+
+ %=================================================================================
+
+\section{Controlling the selection of points}
+
+\begin{itemize}
+   \item  \FileSty{Threshold} (def $0.04/3/2 \approx 0.0067$): minimal contrast, i.e.
+          absolute value of the DoG, the gray levels being normalized in $[0,1]$.
+          Decrease it to get more points, for example on poorly textured images;
+
+   \item  \FileSty{EdgeThreshold} (def $10$): maximal ratio between the two principal
+          curvatures of the DoG, used to reject points lying on edges.  Increase it
+          to keep more of these points;
+
+   \item  \FileSty{Sign} (def $0$): type of extrema, $0$ for all, $1$ for the maxima
+          of the DoG only, $-1$ for the minima only.
+\end{itemize}
+
+\textbf{Warning}: the default value of \FileSty{Threshold} does not depend on
+\FileSty{Levels}.  As the DoG values become smaller when \FileSty{Levels} increases,
+keeping the same selectivity requires to give $Threshold=0.04/Levels/2$, for
+example:
+
+\begin{verbatim}
+MMVII TieP-SIFTPCar IMG_03.*JPG V5 Levels=5 Threshold=0.004
+\end{verbatim}
+
+
+ %=================================================================================
+
+\section{Radiometric preprocessing}
+
+The gray level $v$ of the image is normalized to $(v-Min)/(Max-Min)$ before the
+computation.
+
+\begin{itemize}
+   \item  \FileSty{Max} (def $-1$): with a negative or null value, the maximal value
+          of the image is used; it can be fixed, for example to $255$, to use the same
+          normalization on all images;
+
+   \item  \FileSty{Min} (def $0$): value mapped to $0$;
+
+   \item  \FileSty{UseGradient} (def \FileSty{false}): compute the points on the norm
+          of the gradient of the image instead of the image itself.
+\end{itemize}
+
+
+ %=================================================================================
+
+\section{Tiling of large images}
+
+The images are processed by tiles, to limit the memory used.
+
+\begin{itemize}
+   \item  \FileSty{Tile} (def $1024$): size of the tiles, at least $64$;
+
+   \item  \FileSty{Overlap} (def $64$): number of pixels added on each side of a tile
+          when reading it.  A point is kept only by the tile that contains it, the
+          overlap giving it its neighbourhood.  The points at large scales have large
+          neighbourhoods, increasing \FileSty{Overlap} may be useful for them.
+\end{itemize}
+
+
+ %=================================================================================
+
+\section{Describing other points than the SIFT points}
+
+In these two modes, there is no detection, the descriptors are computed on points
+given by the user.
+
+\textbf{Warning}: in the current version, the descriptors computed in these modes
+may differ from those computed after a detection at the same position and scale
+(observed with \FileSty{InPts}).  Do not match them with the descriptors of detected
+points.
+
+\subsection{Points given in a file}
+
+The parameter \FileSty{InPts} is the name of a file containing the points to
+describe.  It can be a \FileSty{.key} file, as generated by \TheCmd, or a text file
+starting with the number of points and the number of values per point ($2$ or $3$),
+followed by one line per point, $x$ $y$ or $x$ $y$ $\sigma$, where $\sigma$ is the
+scale of the point (its default value is $2.6$):
+
+\begin{verbatim}
+2 3
+1024.5 768.0 1.6
+2000.0 150.2 3.2
+\end{verbatim}
+
+The same file is used for all the images of the pattern.  The orientations are
+computed again: in a \FileSty{.key} file, a point having several orientations appears
+several times, and will then be duplicated in the output.
+
+\subsection{Dense SIFT}
+
+\FileSty{DenseStep} and \FileSty{DenseScale}, like \FileSty{InPts}, are tuning
+parameters.
+
+With \FileSty{DenseStep} greater than $0$, the points are the nodes of a regular grid
+whose step, in pixels, is \FileSty{DenseStep}.  The parameter \FileSty{DenseScale}
+fixes the scale of these points; by default it is the scale of the first level of the
+first octave.
+
+\begin{verbatim}
+MMVII TieP-SIFTPCar IMG_0351.JPG Dense DenseStep=20 DenseScale=2
+\end{verbatim}
+
+
+ %=================================================================================
+
+\section{Orientation and descriptor}
+
+\begin{itemize}
+   \item  \FileSty{NoOrient} (def $0$): with $1$, the orientation is not computed and
+          is set to $0$; each point then has a single descriptor, which is not
+          invariant to rotation;
+
+   \item  \FileSty{NoDescr} (def $0$): with $1$, the descriptors are not computed;
+          the result cannot be matched (tuning parameter);
+
+   \item  \FileSty{HalfDesc} (def \FileSty{false}): descriptor of $64$ values, which
+          ignores the sign of the gradient (opposite directions are merged); it can
+          be useful when the contrast is inverted between images.
+\end{itemize}
+
+The parameter \FileSty{Verbose}, with value $1$, prints the detail of the steps of the
+computation.
+
+
+ %=================================================================================
+
+\SecRelatedCmd
+
+\begin{itemize}
+   \item  \FileSty{TieP-SIFTMatch}: matching of the keypoints for a set of pairs of
+          images;
+   \item  \FileSty{TieP-SIFTMatch1Pair}: matching of the keypoints for one pair of
+          images.
+\end{itemize}
+
+ %=================================================================================
+
+\end{document}

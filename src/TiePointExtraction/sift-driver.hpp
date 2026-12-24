@@ -171,7 +171,7 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
   //                                                   SIFT detector
   // ---------------------------------------------------------------    
   
-  if(parametres().sift().haveKeypoints()==0 && parametres().sift().siftdense()==0) {
+  if(!parametres().sift().haveKeypoints() && parametres().sift().siftdense()==0) {
     if(parametres().verbose()) MMVII::StdOut() << "Detecteur SIFT (threshold:"<<parametres().sift().threshold()
 					<< ", edge-threshold: "<<parametres().sift().edgeThreshold()
 					<< ") ..."<<std::flush ;
@@ -179,7 +179,7 @@ inline const int SiftDriver::traiter_dalle(VL::ImageBuffer & buffer,
     sift.detectKeypoints(parametres().sift().threshold(), parametres().sift().edgeThreshold(), parametres().sift().signe());
 
     if(parametres().verbose()) MMVII::StdOut() <<"OK "<<std::endl;
-  }else if(parametres().sift().haveKeypoints()!=0){
+  }else if(parametres().sift().haveKeypoints()){
     //Reads keypoint from file, compute descriptors
     //A REACTIVER UN JOUR, mais plutot plus haut (cf lecture et decoupage en dalle)
     for(std::vector<T3D<float> >::const_iterator ipadecrire=_parametres.sift().KeyPointsADecrire().begin();ipadecrire!=_parametres.sift().KeyPointsADecrire().end();++ipadecrire){
