@@ -174,7 +174,12 @@ int cBenchSIFT::RunCom(const cSpecMMVII_Appli & aSpec,const std::vector<std::str
     if (aFailOk)
     {
         aCom.AddNoMsg();
-        return GlobSysCall(aCom,true);
+        // The failure is expected : hide the error of the command and the "Aborted" of the shell
+#if (THE_MACRO_MMVII_SYS==MMVII_SYS_W)
+        return std::system((aCom.Com() + " 2>NUL").c_str());
+#else
+        return std::system(("{ " + aCom.Com() + " ; } 2>/dev/null").c_str());   // group : hides the message of the shell
+#endif
     }
     return aCom.ExecuteWithoutMsg(mParam.Show());
 }
@@ -369,9 +374,7 @@ void cBenchSIFT::TestTruncatedKey() const
     std::string aNameBad = aDirBad + "SIFT-" + mVIm.at(1).mName + ".key";
     fs::resize_file(aNameBad,fs::file_size(aNameBad)/2);
 
-    // MatchSIFT must fail here : the "Aborted" printed by the shell on the console is the expected result of this test
-    ErrOut() << "  SIFT bench, truncated SIFT file : a failure of MatchSIFT (\"Aborted\" below) is expected\n";
-
+    // MatchSIFT must fail here, RunCom hides the expected error messages
     MMVII_INTERNAL_ASSERT_bench
     (
         RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"KeyBad","TPBad"},{},true)!=EXIT_SUCCESS,
