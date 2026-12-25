@@ -184,10 +184,12 @@ The points of large scale are few and are often the most stable.
    \item  \FileSty{SigmaMin} and \FileSty{SigmaMax} (def $-1$, no limit): interval
           of the scales $\sigma$ of the points used;
 
-   \item  \FileSty{OctaveMin} and \FileSty{OctaveMax} (def $-2$, no limit): the same
+   \item  \FileSty{OctaveMin} and \FileSty{OctaveMax} (no limit when not given): the same
           selection expressed in octaves.  They replace \FileSty{SigmaMin} by
           $1.6 \cdot 2^{OctaveMin}$, and \FileSty{SigmaMax} by
-          $1.6 \cdot 2^{OctaveMax+1}$.
+          $1.6 \cdot 2^{OctaveMax+1}$.  It is an error to give both
+          \FileSty{SigmaMin} and \FileSty{OctaveMin}, or both \FileSty{SigmaMax}
+          and \FileSty{OctaveMax}.
 \end{itemize}
 
 \subsection{Selection by footprint}
@@ -227,12 +229,13 @@ The values of $S_k$ should decrease, so that the first tests are the fastest:
 MMVII TieP-SIFTMatch V1 V1Sift AllPair=true MulScale=[8,10,4,30]
 \end{verbatim}
 
-If the list has an odd number of values, the last one is the minimal scale of the
-points used by the final matching:
+The list must have an even number of values.  To also restrict the points used by
+the final matching, use \FileSty{SigmaMin} (which applies to the preliminary
+matchings too):
 
 \begin{verbatim}
 MMVII TieP-SIFTMatch V1 V1Sift AllPair=true \
-      MulScale=[8,10,4,30,1.5]
+      MulScale=[8,10,4,30] SigmaMin=1.5
 \end{verbatim}
 
 The adequate thresholds depend on the images; \FileSty{TieP-SIFTMatch1Pair} with

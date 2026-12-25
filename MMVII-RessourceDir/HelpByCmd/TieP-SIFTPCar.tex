@@ -62,6 +62,16 @@ MMVII TieP-SIFTMatch V1 V1Sift AllPair=true
 
  %=================================================================================
 
+For each image, the file \FileSty{Cmd-\Param{ImageName}.xml} (or \FileSty{json},
+depending on the format used by MMVII), written in the same folder, memorizes how
+its keypoints were computed: \FileSty{Command}, the command line executed for
+this image (without the internal arguments added when a pattern was used, and
+with apostrophes in place of double quotes), \FileSty{Time}, the computation time in
+seconds, and \FileSty{NbPts}, the number of keypoints.
+
+
+ %=================================================================================
+
 \section{Controlling the scale space}
 
 \begin{itemize}

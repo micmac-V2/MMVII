@@ -9,6 +9,7 @@
 #include "MMVII_Random.h"
 #include "MMVII_Sys.h"
 #include "MMVII_Sensor.h"
+#include "MMVII_2Include_Serial_Tpl.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -32,6 +33,21 @@ namespace MMVII
 namespace
 {
 namespace fs = std::filesystem;
+
+/// Content of the command file written by TieP-SIFTPCar
+struct cSiftCmdBench
+{
+    std::string mCommand;
+    double      mTime = -1;
+    int         mNbPts = -1;
+};
+
+void AddData(const cAuxAr2007 & anAux,cSiftCmdBench & anInfo)
+{
+    MMVII::AddData(cAuxAr2007("Command",anAux),anInfo.mCommand);
+    MMVII::AddData(cAuxAr2007("Time",anAux),anInfo.mTime);
+    MMVII::AddData(cAuxAr2007("NbPts",anAux),anInfo.mNbPts);
+}
 
 /// Change the current directory during the life of the object (same role as the class of BenchCodedTarget)
 class cScopedChdir
@@ -98,6 +114,7 @@ class cBenchSIFT
         void TestReusedIndex() const;
         void TestMulScale() const;
         void TestModeSign() const;
+        void TestCmdFiles() const;
         void TestTruncatedKey() const;
 
         cParamExeBench &    mParam;
@@ -342,7 +359,7 @@ void cBenchSIFT::TestReusedIndex() const
         return aRes.str();
     };
 
-    const std::vector<std::string> aVOpt {"","MulScale=[4,10,2]","TileSize=400"};
+    const std::vector<std::string> aVOpt {"","MulScale=[4,10,2,20]","TileSize=400"};
     for (size_t aKOpt=0 ; aKOpt<aVOpt.size() ; aKOpt++)
     {
         std::vector<std::string> aOpts;
@@ -370,7 +387,7 @@ void cBenchSIFT::TestReusedIndex() const
     }
 }
 
-/// Option MulScale : multi-scale rejection of pairs, and filtering of the final matching
+/// Option MulScale : multi-scale rejection of pairs; selection on sigma and incompatible options
 void cBenchSIFT::TestMulScale() const
 {
     auto aMatch = [this](const std::string & aDirTieP,const std::string & aMulScale)
@@ -388,10 +405,39 @@ void cBenchSIFT::TestMulScale() const
     MMVII_INTERNAL_ASSERT_bench(aMatch("TPMulOk","[4,10,2,20]").mNb == aNbRef,"MulScale changes the result");
     // Unreachable threshold : empty result
     MMVII_INTERNAL_ASSERT_bench(aMatch("TPMulRej","[4,10,2,1000000000]").mNb == 0,"MulScale does not reject the pair");
-    // Odd size : less points, still right
-    cStatHomol aStat = aMatch("TPMulSig","[4,10,2]");
-    MMVII_INTERNAL_ASSERT_bench((aStat.mNb>0) && (aStat.mNb<aNbRef),"MulScale, filtering of the final matching");
-    MMVII_INTERNAL_ASSERT_bench(aStat.mPropIn >= TheMinPropIn,"Too many wrong SIFT tie points, MulScale");
+    // SigmaMin : less points, still right
+    MMVII_INTERNAL_ASSERT_bench
+    (
+        RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPSigMin"},{"SigmaMin=2"})==EXIT_SUCCESS,
+        "MatchSIFT with SigmaMin"
+    );
+    cStatHomol aStat = StatPair("TPSigMin",0,1);
+    MMVII_INTERNAL_ASSERT_bench((aStat.mNb>0) && (aStat.mNb<aNbRef),"SigmaMin, selection of points");
+    MMVII_INTERNAL_ASSERT_bench(aStat.mPropIn >= TheMinPropIn,"Too many wrong SIFT tie points, SigmaMin");
+
+    // OctaveMax=-2 is a real limit (sigma<0.8), not a "no limit" value
+    MMVII_INTERNAL_ASSERT_bench
+    (
+        RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPOctMax"},{"OctaveMax=-2"})==EXIT_SUCCESS,
+        "MatchSIFT with OctaveMax"
+    );
+    MMVII_INTERNAL_ASSERT_bench(StatPair("TPOctMax",0,1).mNb < aNbRef,"OctaveMax=-2 is ignored");
+
+    // MatchSIFT must fail here, RunCom hides the expected error messages
+    const std::vector<std::vector<std::string>> aVBadOpts
+    {
+        {"MulScale=[4,10,2]"},
+        {"SigmaMin=2","OctaveMin=0"},
+        {"SigmaMax=20","OctaveMax=3"}
+    };
+    for (const auto & aBadOpts : aVBadOpts)
+    {
+        MMVII_INTERNAL_ASSERT_bench
+        (
+            RunCom(TheSpecMatchSIFT,{mVIm.at(0).mName,mVIm.at(1).mName,"Key","TPBadOpt"},aBadOpts,true)!=EXIT_SUCCESS,
+            "MatchSIFT accepts " + aBadOpts.front() + " ..."
+        );
+    }
 
     // The option is transmitted by MatchSIFTSet
     MMVII_INTERNAL_ASSERT_bench
@@ -461,6 +507,38 @@ void cBenchSIFT::TestModeSign() const
 }
 
 /// A truncated SIFT file must be refused
+/// One file per image memorizes the command of TieP-SIFTPCar and the number of points
+void cBenchSIFT::TestCmdFiles() const
+{
+    const std::string aDirKey = cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"Key");
+    for (const auto & anIm : mVIm)
+    {
+        const std::string aNameCmd = aDirKey + "Cmd-" + anIm.mName + "." + GlobTaggedNameDefSerial();
+        MMVII_INTERNAL_ASSERT_bench(ExistFile(aNameCmd),"No command file " + aNameCmd);
+
+        // Read with a structure having the same tags as the one of TieP-SIFTPCar
+        cSiftCmdBench aInfo;
+        ReadFromFile(aInfo,aNameCmd);
+
+        std::ifstream aFile(aDirKey + "SIFT-" + anIm.mName + ".key",std::ios::binary);
+        unsigned int aNb=0;
+        aFile.read(reinterpret_cast<char*>(&aNb),sizeof(aNb));
+        MMVII_INTERNAL_ASSERT_bench(aFile.good(),"Cannot read SIFT file of " + anIm.mName);
+
+        MMVII_INTERNAL_ASSERT_bench(aInfo.mCommand.find("TieP-SIFTPCar") != std::string::npos,"Command file : no command name");
+        MMVII_INTERNAL_ASSERT_bench(aInfo.mCommand.find(anIm.mName) != std::string::npos,"Command file : no image name");
+        MMVII_INTERNAL_ASSERT_bench(aInfo.mCommand.find(GIP_LevCall + "=") == std::string::npos,"Command file : internal args");
+        MMVII_INTERNAL_ASSERT_bench(aInfo.mCommand.find(GIP_PatternGMA) == std::string::npos,"Command file : internal args");
+        MMVII_INTERNAL_ASSERT_bench(aInfo.mTime >= 0,"Command file : bad time");
+        MMVII_INTERNAL_ASSERT_bench(aInfo.mNbPts == static_cast<int>(aNb),"Command file : bad number of points");
+    }
+
+    // The options of the user are kept (folder written by TestTiles)
+    cSiftCmdBench aInfo;
+    ReadFromFile(aInfo,cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"KeyTile") + "Cmd-" + mVIm.at(0).mName + "." + GlobTaggedNameDefSerial());
+    MMVII_INTERNAL_ASSERT_bench(aInfo.mCommand.find("Tile=400") != std::string::npos,"Command file : option lost");
+}
+
 void cBenchSIFT::TestTruncatedKey() const
 {
     std::string aDirKey  = cDirsPhProj::StdDirOfType(eTA2007::SiftKey,"Key");
@@ -503,6 +581,7 @@ void cBenchSIFT::DoAll()
     TestReusedIndex();
     TestMulScale();
     TestModeSign();
+    TestCmdFiles();
     TestTruncatedKey();
 }
 

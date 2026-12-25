@@ -235,7 +235,6 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   std::string mNameListIm2; ///< Mode OneIm : file of the images to match with mNameIm1
   std::string mIdReport; ///< Identifier of the CSV report
   std::unique_ptr<cSiftIndex> mIndexAll; ///< Points of image 1 (after the selections)
-  std::unique_ptr<cSiftIndex> mIndexSFinal; ///< Points of image 1 for the final matching, when MulScale has a final value
   std::vector<std::unique_ptr<cSiftIndex>> mVIndexScale; ///< Points of image 1 for each preliminary matching of MulScale
   std::vector<std::unique_ptr<cSiftIndex>> mVIndexTile; ///< Points of image 1 in each tile, when TileSize>0
   bool mWithFootprints=false; ///< Was the file of footprints given
@@ -261,10 +260,10 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   int m_tailledalle=0;
   double m_sigmamin=-1;
   double m_sigmamax=-1;
-  double m_octavemin=-2;
-  double m_octavemax=-2;
+  double m_octavemin=0;
+  double m_octavemax=0;
   bool   mGenTiepMul; ///< Do we merge the by/pair tie-points in multiple tie points
-  std::vector<double> mMulScale; ///< [S0,Nb0,S1,Nb1,...{,SFinal}], see MulScale option
+  std::vector<double> mMulScale; ///< [S0,Nb0,S1,Nb1,...], see MulScale option
   bool mGenerateResult;
 };
 
@@ -306,11 +305,11 @@ cCollecSpecArg2007 & cAppli_MatchSIFT::ArgOpt(cCollecSpecArg2007 & anArgOpt)
     << AOpt2007(m_verbose,"Verbose","Verbose",{eTA2007::HDV})
     << AOpt2007(m_sigmamin,"SigmaMin","Sigma min",{eTA2007::HDV})
     << AOpt2007(m_sigmamax,"SigmaMax","Sigma max",{eTA2007::HDV})
-    << AOpt2007(m_octavemin,"OctaveMin","Octave min",{eTA2007::HDV})
-    << AOpt2007(m_octavemax,"OctaveMax","Octave max",{eTA2007::HDV})
+    << AOpt2007(m_octavemin,"OctaveMin","Octave min")
+    << AOpt2007(m_octavemax,"OctaveMax","Octave max")
 
 
-    << AOpt2007(mMulScale,"MulScale","[S0,Nb0,S1,Nb1...] : stop (empty result) if less than Nbk matches with sigma>Sk; if odd size, last value is min sigma of final matching")
+    << AOpt2007(mMulScale,"MulScale","[S0,Nb0,S1,Nb1...] : stop (empty result) if less than Nbk matches with sigma>Sk")
     ;
   if(mMode==eModeMatchSIFT::eSet){
     anArgOpt
@@ -444,12 +443,10 @@ void cAppli_MatchSIFT::ReadKeys(const std::string & aNameIm,std::vector<KeyPoint
 
   double sigmamin=m_sigmamin;//-1;
   double sigmamax=m_sigmamax;//-1;
-  double octavemin=m_octavemin;//-2;
-  double octavemax=m_octavemax;//-2;
 
   bool selectionselonscale=false;
-  if(octavemin!=-2){sigmamin=1.6*std::pow(2.0,(double)octavemin);}
-  if(octavemax!=-2){sigmamax=1.6*std::pow(2.0,(double)(octavemax+1.0));}
+  if(IsInit(&m_octavemin)){sigmamin=1.6*std::pow(2.0,m_octavemin);}
+  if(IsInit(&m_octavemax)){sigmamax=1.6*std::pow(2.0,m_octavemax+1.0);}
   if(sigmamax>0){selectionselonscale=true;}else{sigmamax=10000000000;}
   if(sigmamin>0){selectionselonscale=true;}
 
@@ -491,12 +488,11 @@ void cAppli_MatchSIFT::PrepareIm1()
   for(size_t aK=0;aK+1<mMulScale.size();aK+=2){
     mVIndexScale.push_back(std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale[aK]),aSplitSign));
   }
-  if(mMulScale.size()%2==1){mIndexSFinal=std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale.back()),aSplitSign);}
   mIndexAll=std::make_unique<cSiftIndex>(std::move(kpdata),aSplitSign);
 
   //Tiles of image 1, on the points used by the final matching
   mVIndexTile.clear();
-  const std::vector<KeyPoint> & aVData = mIndexSFinal ? mIndexSFinal->VKp() : mIndexAll->VKp();
+  const std::vector<KeyPoint> & aVData = mIndexAll->VKp();
   const int tailledalle=m_tailledalle;//0;
   if(tailledalle<1 || aVData.empty()){return;}
 
@@ -564,10 +560,6 @@ ResultMEC<KeyPoint> cAppli_MatchSIFT::ComputeMatch()
       if(m_verbose){StdOut()<<"Sigma>"<<mMulScale[aK]<<" : "<<aIndex.VKp().size()<<"/"<<aVQuery.size()<<" points, "<<iddata_app.size()<<" matches"<<std::endl;}
       if(static_cast<double>(iddata_app.size())<mMulScale[aK+1]){return ResultMEC<KeyPoint>();}
     }
-    if(mMulScale.size()%2==1){
-      kpquery=SelectSigma(kpquery,mMulScale.back());
-      if(mIndexSFinal->VKp().empty() || kpquery.empty()){return ResultMEC<KeyPoint>();}
-    }
   }
 
   ResultMEC<KeyPoint> mec;
@@ -585,7 +577,7 @@ ResultMEC<KeyPoint> cAppli_MatchSIFT::ComputeMatch()
   };
 
   if(m_tailledalle<1){
-    aMatch(mIndexSFinal ? *mIndexSFinal : *mIndexAll);
+    aMatch(*mIndexAll);
   }else{
     for(auto & aIndexTile : mVIndexTile){aMatch(*aIndexTile);}
   }
@@ -665,6 +657,11 @@ void cAppli_MatchSIFT::GenerateMultTieP()
 
 int cAppli_MatchSIFT::Exe()
 {
+   // Two ways of setting the same threshold on sigma
+   if(IsInit(&m_sigmamin) && IsInit(&m_octavemin)){MMVII_UserError(eTyUEr::eBadOptParam,"SigmaMin and OctaveMin cannot be used together");}
+   if(IsInit(&m_sigmamax) && IsInit(&m_octavemax)){MMVII_UserError(eTyUEr::eBadOptParam,"SigmaMax and OctaveMax cannot be used together");}
+   if(mMulScale.size()%2!=0){MMVII_UserError(eTyUEr::eBadOptParam,"MulScale must be a list of couples [S0,Nb0,S1,Nb1,...]");}
+
   //  Need to SetMode and Pair mode write at the same place
   //  if(LevelCall()>0){SetReportCmdName(TheSpecMatchSIFTSet.Name());}
    mGenerateResult = mPhProj.DPTieP().DirOut() != MMVII_NONE;
@@ -717,8 +714,8 @@ int cAppli_MatchSIFT::Exe()
     m_tailledalle(0),
     m_sigmamin(-1),
     m_sigmamax(-1),
-    m_octavemin(-2),
-    m_octavemax(-2),
+    m_octavemin(0),
+    m_octavemax(0),
     mGenTiepMul  (aMode==eModeMatchSIFT::eSet),
     mGenerateResult (true)
 

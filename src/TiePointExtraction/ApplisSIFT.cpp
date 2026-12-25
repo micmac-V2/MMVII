@@ -1,6 +1,7 @@
 #include "MMVII_DeclareCste.h"
 #include "MMVII_Tpl_Images.h"
 #include "MMVII_Sensor.h"
+#include "MMVII_2Include_Serial_Tpl.h"
 
 #include<string>
 #include<iostream>
@@ -14,7 +15,27 @@
 namespace MMVII
 {
 
+/// Trace of the computation of the SIFT points of one image
+struct cSiftCmdInfo
+{
+    void AddData(const cAuxAr2007 & anAux);
 
+    std::string mCommand;   ///< command line used for this image
+    double      mTime = 0;  ///< computation time, in seconds
+    int         mNbPts = 0; ///< number of points in the SIFT file
+};
+
+void cSiftCmdInfo::AddData(const cAuxAr2007 & anAux)
+{
+    MMVII::AddData(cAuxAr2007("Command",anAux),mCommand);
+    MMVII::AddData(cAuxAr2007("Time",anAux),mTime);
+    MMVII::AddData(cAuxAr2007("NbPts",anAux),mNbPts);
+}
+
+void AddData(const cAuxAr2007 & anAux,cSiftCmdInfo & anInfo)
+{
+    anInfo.AddData(anAux);
+}
 
 class cAppli_SIFT : public cMMVII_Appli
 {
@@ -24,12 +45,26 @@ class cAppli_SIFT : public cMMVII_Appli
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
      private :
+        std::string NameCmdFile(const std::string & aNameIm) const; ///< File memorizing the command used for an image
+        std::string RemoveInternalArgs(const std::string & aCommand) const; ///< Command without the args added by the master process
+
         cPhotogrammetricProject mPhProj;
         ParametrageSiftDriver mParametres;
         std::string mNameIn;  ///< Input image name or pattern
         std::string mInputKeyPointsToBeDescribed;
 
 };
+
+std::string cAppli_SIFT::NameCmdFile(const std::string & aNameIm) const
+{
+   return mPhProj.DPSiftKey().FullDirOut() + "Cmd-" + aNameIm + "." + TaggedNameDefSerial();
+}
+
+std::string cAppli_SIFT::RemoveInternalArgs(const std::string & aCommand) const
+{
+   // They are added after those of the user, the first one being LevCall (see StrCallMMVII)
+   return aCommand.substr(0,aCommand.find(" " + GIP_LevCall + "="));
+}
 
 cCollecSpecArg2007 & cAppli_SIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
@@ -184,6 +219,9 @@ int cAppli_SIFT::Exe()
   
   //------------Debut du traitement d'une image----------------
   //Creation du flux de sortie
+  const double aT0 = SecFromT0();
+  const std::string aNameCmd = NameCmdFile(aNameIm);
+  if(ExistFile(aNameCmd)){RemoveFile(aNameCmd,false);}  // no obsolete trace if the computation fails
   std::ofstream fkey(aNameOut.c_str(),std::ios::out | std::ios::binary);
   if(!fkey.good()){MMVII_UserError(eTyUEr::eOpenFile,"Cannot write file "+aNameOut);}
   OutilsIOKeyPoint::FluxSortieKeypoint_fichierbinaire ffkey(fkey);
@@ -198,6 +236,14 @@ int cAppli_SIFT::Exe()
   ffkey.finir();
   StdOut()<<aNameIm<<" : "<<ffkey.size()<<" points"<<std::endl;
   fkey.close();
+
+  cSiftCmdInfo aCmdInfo;
+  aCmdInfo.mCommand = RemoveInternalArgs(CommandOfMain().Com());
+  // The serialization does not escape '"' in strings, the file could not be read back
+  std::replace(aCmdInfo.mCommand.begin(),aCmdInfo.mCommand.end(),'"','\'');
+  aCmdInfo.mTime = SecFromT0() - aT0;
+  aCmdInfo.mNbPts = ffkey.size();
+  SaveInFile(aCmdInfo,aNameCmd);
   //------------Fin du traitement d'une image------------------
 
     /*

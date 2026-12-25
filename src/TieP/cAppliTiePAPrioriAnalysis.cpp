@@ -34,7 +34,8 @@ class cTiePA_Vertex
 };
 
 /// Attribute of an oriented edge S1->S2 : inertia of the tie points in the image S1
-/** Width and area are computed from the standard deviations (sqrt of the eigen values) */
+/** Width and area are those of the ellipse which, uniformly filled, would have the same inertia:
+    semi axes are twice the standard deviations (sqrt of the eigen values) */
 class cTiePA_Oriented
 {
      public :
@@ -43,8 +44,8 @@ class cTiePA_Oriented
 
         /// Raw sums (not normalized) over x (variable 1) and y (variable 2)
         const tMatIn2r & Inertia() const {return mInertia;}
-        tREAL8 Width()    const {return mWidth;}     ///< Smallest std dev, in pixels
-        tREAL8 Area()     const {return mArea;}      ///< Product of the std devs, in pixels^2
+        tREAL8 Width()    const {return mWidth;}     ///< Small axis of the ellipse, in pixels
+        tREAL8 Area()     const {return mArea;}      ///< Surface of the ellipse, in pixels^2
         tREAL8 RelWidth() const {return mRelWidth;}  ///< Width / diagonal of the image
         tREAL8 RelArea()  const {return mRelArea;}   ///< Area / number of pixels
 
@@ -57,11 +58,7 @@ class cTiePA_Oriented
 };
 
 /// Attribute of a non oriented edge : values common to the two directions
- // AI:MPD:rajouter les champs mRelWidth et mRelWidth, le constructeur prend
-// en parametre les deux attribut non oriente et le CpleHom
-// les valeur de mRelWidth sont la moyenne des deux attrib non or
-// ajjoute aussi un champ mCost qui vaut mRelWidth * CpleHom.NbPts()
-// memorise aussi le nombre CpleHom.NbPts()
+
 
 class cTiePA_Sym
 {
@@ -72,13 +69,13 @@ class cTiePA_Sym
         size_t NbPts()    const {return mNbPts;}     ///< Number of tie points
         tREAL8 RelWidth() const {return mRelWidth;}  ///< Average of the two oriented values
         tREAL8 RelArea()  const {return mRelArea;}   ///< Average of the two oriented values
-        tREAL8 Cost()     const {return mCost;}      ///< RelWidth * NbPts
+        tREAL8 Gain()     const {return mGain;}      ///< RelWidth * NbPts
 
      private :
         size_t  mNbPts;
         tREAL8  mRelWidth;
         tREAL8  mRelArea;
-        tREAL8  mCost;
+        tREAL8  mGain;
 };
 
 typedef cVG_Graph<cTiePA_Vertex,cTiePA_Oriented,cTiePA_Sym>   tGraphTiePA;
@@ -101,8 +98,8 @@ cTiePA_Oriented::cTiePA_Oriented(const cSetHomogCpleIm & aSetH,bool IsDirect,con
 
 
     const auto [aVP1,aVP2] = mInertia.EigenVal();  // variances, aVP1 >= aVP2
-    mWidth = std::sqrt(aVP2);
-    mArea  = std::sqrt(aVP1) * mWidth;
+    mWidth = 4.0 * std::sqrt(aVP2);                           // full small axis : 2 * (2 sigma2)
+    mArea  = 4.0 * M_PI * std::sqrt(aVP1) * std::sqrt(aVP2);  // PI * (2 sigma1) * (2 sigma2)
 
     const cPt2di aSz = aVertex.MetaData().NbPixels();
     mRelWidth = mWidth / Norm2(ToR(aSz));
@@ -113,7 +110,7 @@ cTiePA_Sym::cTiePA_Sym(const cTiePA_Oriented & aAttr12,const cTiePA_Oriented & a
    mNbPts     (aSetH.NbH()),
    mRelWidth  ((aAttr12.RelWidth() + aAttr21.RelWidth()) / 2.0),
    mRelArea   ((aAttr12.RelArea()  + aAttr21.RelArea())  / 2.0),
-   mCost      (mRelWidth * mNbPts)
+   mGain      (mRelWidth * mNbPts)
 {
 }
 
@@ -207,7 +204,7 @@ void cAppli_TiePAPrioriAnalysis::MakeReportPairs()
     const std::string anId = "Pairs";
 
     SetReportSubDir(mPhProj.DPTieP().DirIn());
-    InitReportCSV(anId,"csv",false,{"Im1","Im2","Cost","NbPts","AreaRel","WidthRel"});
+    InitReportCSV(anId,"csv",false,{"Im1","Im2","Gain","NbPts","AreaRel","WidthRel"});
 
     for (const auto & aV1 : mGraph.AllVertices())
     {
@@ -222,7 +219,7 @@ void cAppli_TiePAPrioriAnalysis::MakeReportPairs()
                     {
                         aV1->Attr().NameIm(),
                         anE->Succ().Attr().NameIm(),
-                        ToStr(aSym.Cost()),
+                        ToStr(aSym.Gain()),
                         ToStr(aSym.NbPts()),
                         ToStr(aSym.RelArea()),
                         ToStr(aSym.RelWidth())
