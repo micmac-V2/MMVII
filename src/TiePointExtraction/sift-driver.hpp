@@ -9,6 +9,19 @@
 #include "outilsstring/Stringpp.hpp"
 
 
+namespace MMVII
+{
+/// Trace of the computation of the SIFT points of one image
+struct cSiftCmdInfo
+{
+    void AddData(const cAuxAr2007 & anAux);
+
+    std::string mCommand;   ///< command line used for this image
+    double      mTime = 0;  ///< computation time, in seconds
+    int         mNbPts = 0; ///< number of points in the SIFT file
+};
+}
+
 //=========================================================
 //SiftDriver
 //Classe de surcouche par rapport aux classes de sift++ (Vedaldi)

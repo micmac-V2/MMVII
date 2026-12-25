@@ -715,6 +715,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         const cCollecSpecArg2007 &                ArgFac() const;        ///< Optional/Facultative args
 
 
+        static std::string RemoveInternalArgs(const std::string & aCommand) ; ///< Command without the args added by the master process
 
 
     private:

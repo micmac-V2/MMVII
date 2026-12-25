@@ -15,15 +15,10 @@
 namespace MMVII
 {
 
-/// Trace of the computation of the SIFT points of one image
-struct cSiftCmdInfo
-{
-    void AddData(const cAuxAr2007 & anAux);
+/* ************************************************ */
+/*            cSiftCmdInfo                          */
+/* ************************************************ */
 
-    std::string mCommand;   ///< command line used for this image
-    double      mTime = 0;  ///< computation time, in seconds
-    int         mNbPts = 0; ///< number of points in the SIFT file
-};
 
 void cSiftCmdInfo::AddData(const cAuxAr2007 & anAux)
 {
@@ -46,7 +41,6 @@ class cAppli_SIFT : public cMMVII_Appli
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
      private :
         std::string NameCmdFile(const std::string & aNameIm) const; ///< File memorizing the command used for an image
-        std::string RemoveInternalArgs(const std::string & aCommand) const; ///< Command without the args added by the master process
 
         cPhotogrammetricProject mPhProj;
         ParametrageSiftDriver mParametres;
@@ -57,14 +51,16 @@ class cAppli_SIFT : public cMMVII_Appli
 
 std::string cAppli_SIFT::NameCmdFile(const std::string & aNameIm) const
 {
-   return mPhProj.DPSiftKey().FullDirOut() + "Cmd-" + aNameIm + "." + TaggedNameDefSerial();
+   return mPhProj.NameCmdKeySift(false,aNameIm);
 }
 
-std::string cAppli_SIFT::RemoveInternalArgs(const std::string & aCommand) const
+cSiftCmdInfo cPhotogrammetricProject::CmdKeySift(const std::string & aNameIm) const
 {
-   // They are added after those of the user, the first one being LevCall (see StrCallMMVII)
-   return aCommand.substr(0,aCommand.find(" " + GIP_LevCall + "="));
+    cSiftCmdInfo aRes;
+    ReadFromFile(aRes,NameCmdKeySift(true,aNameIm));
+    return aRes;
 }
+
 
 cCollecSpecArg2007 & cAppli_SIFT::ArgObl(cCollecSpecArg2007 & anArgObl)
 {

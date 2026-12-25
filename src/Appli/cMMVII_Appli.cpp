@@ -2082,6 +2082,12 @@ std::string  cMMVII_Appli::DirTmpOfCmd(eModeCreateDir aMode) const
 //  std::string  cMMVII_Appli::DirTmpOfProcess(eModeCreateDir) const;
 
 
+std::string cMMVII_Appli::RemoveInternalArgs(const std::string & aCommand)
+{
+   // They are added after those of the user, the first one being LevCall (see StrCallMMVII)
+   return aCommand.substr(0,aCommand.find(" " + GIP_LevCall + "="));
+}
+
 void cMMVII_Appli::InitOutFromIn(std::string &aFileOut,const std::string& aFileIn)
 {
    if (! IsInit(&aFileOut))

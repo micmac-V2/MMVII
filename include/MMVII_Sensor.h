@@ -670,6 +670,7 @@ class cPhotogrammetricProject : public cIPhProj
           /// To fix the "cur" sys co, its In,Out, or InOut, if both and diff use ArgChSys
           tPtrArg2007           ArgSysCo();
 
+          std::string NameCmdFile(const cDirsPhProj &,bool IsIn,const std::string & aNameIm) const;
 
           //===================================================================
           //==================   ORIENTATION      =============================
@@ -926,6 +927,11 @@ class cPhotogrammetricProject : public cIPhProj
          //==================   SIFT key points  =============================
          //===================================================================
 
+         /// File containing the command having generate the key file
+         std::string NameCmdKeySift(bool IsIn,const std::string & aNameIm) const;
+         /// Extract the cmd
+         cSiftCmdInfo CmdKeySift(const std::string & aNameIm) const;
+
          /// Short name of the SIFT file of an image
          static std::string NameSiftKey(const std::string & aNameIm);
          /// Full name of the SIFT file of an image in the output folder of DPSiftKey
@@ -950,6 +956,7 @@ class cPhotogrammetricProject : public cIPhProj
          cComputeMergeMulTieP * AllocStdFromMTPFromFolder(const std::string& aFolder,const std::vector<std::string> &aVNames,
                                      bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
                                );
+
 
          //===================================================================
          //==================    Coord Sys           =========================

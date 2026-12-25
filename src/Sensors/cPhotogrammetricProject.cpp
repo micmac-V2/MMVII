@@ -1324,6 +1324,16 @@ std::string cPhotogrammetricProject::NameMultipleTieP(const std::string & aNameI
 static const std::string TheSiftKeyPrefix = "SIFT-";
 static const std::string TheSiftKeyPostfix = ".key";
 
+std::string cPhotogrammetricProject::NameCmdFile(const cDirsPhProj & aDP,bool IsIn,const std::string & aNameIm) const
+{
+    return aDP.FullDirInOut(IsIn)+ "Cmd-" + aNameIm + "." + TaggedNameDefSerial();
+}
+
+std::string cPhotogrammetricProject::NameCmdKeySift(bool IsIn,const std::string & aNameIm) const
+{
+    return NameCmdFile(mDPSiftKey,IsIn,aNameIm);
+}
+
 std::string cPhotogrammetricProject::NameSiftKey(const std::string & aNameIm)
 {
    return TheSiftKeyPrefix + aNameIm + TheSiftKeyPostfix;
