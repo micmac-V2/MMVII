@@ -362,6 +362,13 @@ void cAppli_TiePAPrioriAnalysis::MakeReportConnectivity(const cVG_Forest<tGraphT
     cMMVII_Ofs aFile(DirReport()+"ConnectivityAnalysis.txt",eFileModeOut::CreateText);
     std::ofstream & anOfs = aFile.Ofs();
 
+    // header : parameters used to select the edges
+    anOfs << "TieP directory : " << mPhProj.DPTieP().DirIn() << "\n";
+    anOfs << "Pattern of images : " << mPatIm << "\n";
+    anOfs << "Selected edges : NbPts > " << mThrEdge.mMinNbPts
+          << " , RelWidth > " << mThrEdge.mMinRelWidth
+          << " , RelArea > " << mThrEdge.mMinRelArea << "\n\n";
+
     if (aVCompo.size()==1)
     {
         anOfs << "Graph is connected\n";

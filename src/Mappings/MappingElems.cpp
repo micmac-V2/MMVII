@@ -124,6 +124,8 @@ template  class cInvertMappingFromElem<cAffin2D<tREAL8>>;
 template  class cInvertMappingFromElem<cSim2D<tREAL8>>;
 template  class cInvertMappingFromElem<cHomot2D<tREAL8>>;
 template  class cInvertMappingFromElem<cHomogr2D<tREAL8>>;
+template  class cInvertMappingFromElem<cTrans2D<tREAL8>>;
+template  class cInvertMappingFromElem<cRot2D<tREAL8>>;
 
 
 template  class cInvertMappingFromElem<cBijAffMapElem<tREAL8,2>>;

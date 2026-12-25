@@ -2,6 +2,7 @@
 #include "MMVII_Geom3D.h"
 #include "MMVII_Tpl_Images.h"
 #include "MMVII_PCSens.h"
+#include "MMVII_Mappings.h"
 
 namespace MMVII
 {
@@ -877,6 +878,44 @@ template <class Type> void TplElBenchMap2D()
 
 }
 
+/// Noiseless points of a known map, with some outliers : the ransac must recover the map
+template <class tMap> void TplBenchAllocMap2D(const tMap & aMap)
+{
+    std::vector<cPt2dr> aVIn,aVOut;
+    for (int aK=0 ; aK<40 ; aK++)
+    {
+        aVIn.push_back(cPt2dr::PRandC());
+        aVOut.push_back(aMap.Value(aVIn.back()));
+        if ((aK%5)==0)  // 20% of outliers
+           aVOut.back() += cPt2dr::PRandUnit() * 0.5;
+    }
+
+    std::unique_ptr<cDataInvertibleMapping<tREAL8,2>> aRes(AllocMap2DFromPairs(tMap::TypeMap2D(),aVIn,aVOut));
+    // check that the switch allocated the type matching TypeMap2D()
+    MMVII_INTERNAL_ASSERT_bench(dynamic_cast<cInvertMappingFromElem<tMap>*>(aRes.get())!=nullptr,"AllocMap2D type");
+
+    for (int aK=0 ; aK<10 ; aK++)
+    {
+        const cPt2dr aPt = cPt2dr::PRandC();
+        const cPt2dr aImPt = aMap.Value(aPt);
+        MMVII_INTERNAL_ASSERT_bench(Norm2(aRes->Value(aPt)-aImPt)<1e-5,"AllocMap2D Value");
+        MMVII_INTERNAL_ASSERT_bench(Norm2(aRes->Inverse(aImPt)-aPt)<1e-5,"AllocMap2D Inverse");
+    }
+}
+
+void BenchAllocMap2D()
+{
+    for (int aK=0 ; aK<10 ; aK++)
+    {
+        TplBenchAllocMap2D(cTrans2D<tREAL8>(cPt2dr::PRandC()));
+        TplBenchAllocMap2D(cHomot2D<tREAL8>::RandomHomotInv(5,2,1e-1));
+        TplBenchAllocMap2D(cRot2D<tREAL8>::RandomRot(5));
+        TplBenchAllocMap2D(cSim2D<tREAL8>::RandomSimInv(5,2,1e-1));
+        TplBenchAllocMap2D(cAffin2D<tREAL8>::AllocRandom(1e-1));
+        TplBenchAllocMap2D(RandomMapId<cHomogr2D<tREAL8>>(0.1));
+    }
+}
+
 void  BenchMap2D()
 {
    for(int aK=0 ;aK<100; aK++)
@@ -1127,6 +1166,7 @@ void BenchGeom(cParamExeBench & aParam)
     BenchIsometrie(aParam);
     BenchRotation3D(aParam);
     BenchMap2D();
+    BenchAllocMap2D();
     BenchPlane3D();
 
     BenchDistSeg();

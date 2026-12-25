@@ -379,6 +379,16 @@ template<> cE2Str<eModeSignSIFT>::tMapE2Str cE2Str<eModeSignSIFT>::mE2S
                 {eModeSignSIFT::eOnlyMin,"OnlyMin"}
            };
 
+template<> cE2Str<eTypeMap2D>::tMapE2Str cE2Str<eTypeMap2D>::mE2S
+           {
+                {eTypeMap2D::eTrans,"Trans"},
+                {eTypeMap2D::eHomot,"Homot"},
+                {eTypeMap2D::eRot,"Rot"},
+                {eTypeMap2D::eSim,"Sim"},
+                {eTypeMap2D::eAffine,"Affine"},
+                {eTypeMap2D::eHomogr,"Homogr"}
+           };
+
 template<> cE2Str<eModePaddingEpip>::tMapE2Str cE2Str<eModePaddingEpip>::mE2S
            {
                 {eModePaddingEpip::eMPE_NoPad,"NoPad"},
@@ -661,6 +671,7 @@ void BenchEnum(cParamExeBench & aParam)
     TplBenchEnum<eModeTestPropCov>();
     TplBenchEnum<eModePaddingEpip>();
     TplBenchEnum<eModeSignSIFT>();
+    TplBenchEnum<eTypeMap2D>();
     TplBenchEnum<eModeCaracMatch>();
     TplBenchEnum<eDCTFilters>();
     TplBenchEnum<eTyCodeTarget>();
@@ -1595,6 +1606,7 @@ MACRO_INSTANTIATE_STRIO_ENUM(eModeEpipMatch,"ModeEpiMatch")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeGeom,"ModeGeom")
 MACRO_INSTANTIATE_STRIO_ENUM(eModePaddingEpip,"ModePadEpip")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeSignSIFT,"ModeSignSIFT")
+MACRO_INSTANTIATE_STRIO_ENUM(eTypeMap2D,"TypeMap2D")
 MACRO_INSTANTIATE_STRIO_ENUM(eModeCaracMatch,"ModeCaracMatch")
 MACRO_INSTANTIATE_STRIO_ENUM(eDCTFilters,"DCTFilters")
 MACRO_INSTANTIATE_STRIO_ENUM(eTyCodeTarget,"TypeCodedTarget")

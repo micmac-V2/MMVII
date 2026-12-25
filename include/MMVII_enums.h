@@ -510,6 +510,18 @@ enum class eModeSignSIFT
    eNbVals
 };
 
+/** Type of elementary 2D mapping (cTrans2D, cHomot2D ...) */
+enum class eTypeMap2D
+{
+   eTrans,
+   eHomot,
+   eRot,
+   eSim,
+   eAffine,
+   eHomogr,
+   eNbVals
+};
+
 /** Mode  for image matching criteria */
 
 enum class eImatchCrit

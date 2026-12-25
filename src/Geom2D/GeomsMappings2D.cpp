@@ -1,6 +1,7 @@
 #include "MMVII_Geom2D.h"
 #include "MMVII_Geom3D.h"
 #include "MMVII_SysSurR.h"
+#include "MMVII_Mappings.h"
 
 namespace MMVII
 {
@@ -1104,6 +1105,46 @@ INSTANTIATE_DerivFromParam(TYPE,cHomogr2D<TYPE>)
 INSTANTIATE_DerivFromParam_1TYPE(tREAL16)
 INSTANTIATE_DerivFromParam_1TYPE(tREAL8)
 INSTANTIATE_DerivFromParam_1TYPE(tREAL4)
+
+
+/* ========================== */
+/*      AllocMap2DFromPairs   */
+/* ========================== */
+
+/// Ransac estimation of one type of elementary map, returned as an invertible mapping
+template <class tMap>
+   static cInvertMappingFromElem<tMap> * AllocRansacMap
+          (const std::vector<cPt2dr> & aVIn,const std::vector<cPt2dr> & aVOut,const cParamCtrlOpt & aParam)
+{
+    MMVII_INTERNAL_ASSERT_tiny(aVIn.size()==aVOut.size(),"AllocMap2DFromPairs : different sizes of In/Out");
+    MMVII_INTERNAL_ASSERT_tiny((int)aVIn.size()>=tMap::NbPtsMin,"AllocMap2DFromPairs : not enough points");
+
+    const int aNbTest = aParam.ParamRS().NbTestOfErrAdm(tMap::NbPtsMin);
+    return new cInvertMappingFromElem<tMap>(tMap::RansacL1Estimate(aVIn,aVOut,aNbTest));
+}
+
+cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
+      (
+           eTypeMap2D                  aType,
+           const std::vector<cPt2dr> & aVIn,
+           const std::vector<cPt2dr> & aVOut,
+           const cParamCtrlOpt &       aParam
+      )
+{
+    switch (aType)
+    {
+        case eTypeMap2D::eTrans  : return AllocRansacMap<cTrans2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eHomot  : return AllocRansacMap<cHomot2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eRot    : return AllocRansacMap<cRot2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eSim    : return AllocRansacMap<cSim2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eAffine : return AllocRansacMap<cAffin2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eHomogr : return AllocRansacMap<cHomogr2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eNbVals : break;
+    }
+    MMVII_INTERNAL_ERROR("AllocMap2DFromPairs : bad type of map");
+    return nullptr;
+}
+
 
 
 

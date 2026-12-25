@@ -157,6 +157,7 @@ template <class Type>  class cTrans2D
           static constexpr int TheDim=2;
           static constexpr int NbDOF = 2;
           static std::string Name() {return "TransD";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eTrans;}
           static constexpr int NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef Type  tTypeElem;
@@ -228,6 +229,7 @@ template <class Type>  class cHomot2D
           static constexpr int TheDim=2;
           static constexpr int NbDOF = 3;
           static std::string Name() {return "Homot2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eHomot;}
           static constexpr int NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef cDenseVect<Type> tDV;
@@ -309,6 +311,7 @@ template <class Type>  class cSim2D
           static constexpr int TheDim=2;
           static constexpr int  NbDOF = 4;
           static std::string Name() {return "Sim2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eSim;}
           static constexpr int  NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef cDenseVect<Type> tDV;
@@ -393,6 +396,7 @@ template <class Type>  class cRot2D
           static constexpr int TheDim=2;
           static constexpr int  NbDOF = 3;
           static std::string Name() {return "Rot2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eRot;}
           static constexpr int  NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef cDenseVect<Type> tDV;
@@ -476,6 +480,7 @@ template <class Type>  class cAffin2D
           static constexpr int    TheDim= 2;
           static constexpr int    NbDOF = 6;
           static std::string Name() {return "Affin2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eAffine;}
           static constexpr int    NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef Type            tTypeElem;
@@ -568,6 +573,7 @@ template <class Type>  class cHomogr2D
           static constexpr int TheDim=2;
           static constexpr int NbDOF = 8;
           static std::string Name() {return "Homogr2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eHomogr;}
           static constexpr int NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef Type                 tTypeElem;
@@ -659,6 +665,16 @@ template <class Type>  class cHomogr2D
 
 typedef  cHomogr2D<tREAL8>  tHom2Dr;
 cBox2dr  ImageOfBox(const tHom2Dr & aAff,const cBox2dr & aBox);
+
+/** Robust (Ransac only) estimation of the map of type aType such that Map(VIn[K]) = VOut[K].
+    The result is to be deleted by the caller; least square part of aParam is not used */
+cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
+      (
+           eTypeMap2D                  aType,
+           const std::vector<cPt2dr> & aVIn,
+           const std::vector<cPt2dr> & aVOut,
+           const cParamCtrlOpt &       aParam = cParamCtrlOpt::Default()
+      );
 void AddData(const  cAuxAr2007 & anAux,tHom2Dr&);
 
 
