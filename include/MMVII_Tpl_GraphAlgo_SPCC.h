@@ -160,6 +160,8 @@ template <class TGraph>   class cAlgoSP
 
            /** compute the minimal forest (= set of tree) crossing  a set of seeds */
            void MinimumSpanningForest(tForest&,TGraph &,const tVectVertex&  aSeed, const tParamA &);
+           /** call above with seed = AllVertice */
+           void MinimumSpanningForestOfWholeGraph(tForest&,TGraph &, const tParamA &);
 
            /** generic public method for computing shortest path & trees */
            tVertex * MakeShortestPathGen
@@ -533,6 +535,17 @@ template <class TGraph>
    // recycle the bits for future use
    aGraph.FreeBitTemp(aBitReached);
    aGraph.FreeBitTemp(aBitOutHeap);
+}
+
+template <class TGraph>
+     void cAlgoSP<TGraph>::MinimumSpanningForestOfWholeGraph
+         (
+                tForest& aForest,
+                TGraph & aGraph,
+                const tParamA & aParam
+        )
+{
+    MinimumSpanningForest(aForest,aGraph,aGraph.AllVertices(),aParam);
 }
 
                   
