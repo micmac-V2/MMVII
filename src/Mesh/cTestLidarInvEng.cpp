@@ -116,7 +116,7 @@ cAppliTestTLSRevEng::cAppliTestTLSRevEng(const std::vector<std::string> & aVArgs
 cCollecSpecArg2007 & cAppliTestTLSRevEng::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
  return anArgObl
-          <<   Arg2007(mFullNameInputScan,"Name of input cloud/mesh", {eTA2007::FileDirProj,eTA2007::FileCloud})
+          <<   Arg2007(mFullNameInputScan,"Name of input scan", {eTA2007::FileDirProj,eTA2007::FileTLSImport})
    ;
 }
 

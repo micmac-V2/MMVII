@@ -151,6 +151,7 @@ void BenchManifold(cParamExeBench & aParam);
 void BenchDelaunay(cParamExeBench & aParam);
 void BenchTri2D(cParamExeBench & aParam);
 void BenchPly(cParamExeBench & aParam);
+void BenchPdalCloud(cParamExeBench & aParam);  ///< LAS/LAZ read with PDAL
 void Bench_Target_Encoding();
 void BenchHamming(cParamExeBench & aParam);
 void BenchPolynome(cParamExeBench & aParam);

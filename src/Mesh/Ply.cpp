@@ -157,6 +157,10 @@ template <class Type>  cTriangulation3D<Type>::cTriangulation3D(const std::strin
     {
        PlyInit(aName);
     }
+    else if (IsPdalCloudFile(aName))
+    {
+       PdalInit(aName);
+    }
     else
     {
        MMVII_UserError(eTyUEr::eBadPostfix,"Unknown postfix in cTriangulation3D");

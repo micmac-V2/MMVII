@@ -542,6 +542,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
         //====  MORE CONSISTENT BENCH
 
         BenchPly(aParam);
+        BenchPdalCloud(aParam);
         BenchMeshDev(aParam);
         BenchTri2D(aParam);
         BenchDelaunay(aParam);

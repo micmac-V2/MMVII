@@ -77,6 +77,9 @@ endif()
 # GDAL
 find_package(GDAL 3.4 REQUIRED)
 
+# PDAL (point clouds: LAS/LAZ)
+find_package(PDAL REQUIRED)
+
 # Threads
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads)
@@ -87,12 +90,8 @@ if((NOT OpenMP_CXX_FOUND) AND (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
    message(STATUS "OpenMP not found: did you install libomp-dev ?")
 endif()
 
-# libE57Format
-find_package( XercesC 3.2 REQUIRED )
-set(E57_RELEASE_LTO OFF CACHE BOOL "Compile release library with link-time optimization") # OFF for static
-add_subdirectory(ExternalInclude/libE57Format)
-include_directories(${CMAKE_BINARY_DIR}/E57-install/include)
-link_directories(${CMAKE_BINARY_DIR}/E57-install/lib)
+# libE57Format, the one of PDAL (conda: libpdal-e57; it looks for Xerces-C); its target E57Format exports the include dir of E57SimpleReader.h
+find_package(e57format CONFIG REQUIRED)
 
 #######################################################
 ##        Compilation toolchain
@@ -196,15 +195,14 @@ file(GLOB mmv2_headers "${mmv2_include_dir}/*.h" "${mmv2_include_dir}/*/*.h" "${
 #######################################################
 add_library(P2007_object OBJECT "${mmv2_libsrcs}" "${mmv2_headers}")
 
-target_include_directories(P2007_object PUBLIC "${mmv2_include_dir};${mmv1_include_dir};${EIGEN3_INCLUDE_PATH};${PROJ_INCLUDE_DIRS};${GDAL_INCLUDE_DIRS}")
-target_link_libraries(P2007_object PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES})
+target_include_directories(P2007_object PUBLIC "${mmv2_include_dir};${mmv1_include_dir};${EIGEN3_INCLUDE_PATH};${PROJ_INCLUDE_DIRS};${GDAL_INCLUDE_DIRS};${PDAL_INCLUDE_DIRS}")
+target_link_libraries(P2007_object PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} ${PDAL_LIBRARIES})
 
 target_link_libraries(P2007_object PUBLIC E57Format)
-add_dependencies(P2007_object E57Format)
 
 # Optional archive target: built only if explicitly requested
 add_library(P2007 STATIC EXCLUDE_FROM_ALL $<TARGET_OBJECTS:P2007_object>)
-target_link_libraries(P2007 PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} E57Format)
+target_link_libraries(P2007 PUBLIC MMVII_compiler_flags Threads::Threads ${PROJ_LIBRARIES} ${GDAL_LIBRARIES} ${PDAL_LIBRARIES} E57Format)
 
 # Force parallel compilation with MSVC
 if(MSVC)
@@ -271,9 +269,7 @@ endif()
 ##        Hide useless variable from ccmake cmake-gui
 #######################################################
 
-get_cmake_property(e57_vars VARIABLES)
-list(FILTER e57_vars INCLUDE REGEX "^E57")
-mark_as_advanced(FORCE ${e57_vars} ANN_lib elise_lib CMAKE_INSTALL_PREFIX tiff_DIR)
+mark_as_advanced(FORCE ANN_lib elise_lib CMAKE_INSTALL_PREFIX tiff_DIR)
 
 #######################################################
 ##        Custom targets

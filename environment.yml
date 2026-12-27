@@ -23,4 +23,6 @@ dependencies:
   - libspatialite=*=lgpl*
   - libarchive=*=lgpl*
   - proj
-  - xerces-c
+  # PDAL library without its optional drivers; libpdal-e57 brings libE57Format (headers, static library, CMake config) and Xerces-C
+  - libpdal-core
+  - libpdal-e57
