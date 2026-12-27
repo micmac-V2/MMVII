@@ -5,6 +5,7 @@
 #   apib11 (Python API) : nothing to add, ninja apib11 (patchelf is installed by the target when needed, Linux)
 #   fast linker (Linux only, used automatically when present) : conda install mold
 #   OpenMP with clang (macOS) : conda install llvm-openmp
+#   documentation: ninja Doc (main doc) and the help of the commands (every build of MMVII), see tectonic and pandoc below
 name: mmvii
 channels:
   - conda-forge
@@ -32,3 +33,6 @@ dependencies:
   - pybind11
   - numpy
   - doxygen                    # docstrings of the Python module
+  # documentation: LaTeX engine for all OS (fetches its TeX bundle on first use, needs the network) and .md -> .tex of the help of the commands
+  - tectonic
+  - pandoc

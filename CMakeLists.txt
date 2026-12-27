@@ -317,19 +317,24 @@ add_custom_target(rebuild
 ## apib11 : Python API, targets apib11 and apib11_deps (never built by default, tools looked for without failing)
 add_subdirectory(apib11)  # its targets are EXCLUDE_FROM_ALL (Visual Studio has no project for an excluded directory)
 
-## HelpByCmd : help of the commands, .md -> .tex (pandoc) -> .pdf (pdflatex). Unix only for now.
+## HelpByCmd : help of the commands, .md -> .tex (pandoc) -> .pdf (pdflatex, else tectonic of conda-forge). All OS.
 ## Every build of MMVII tries to update it (target HelpByCmd_opt, never an error) ; the PDF are not versioned.
-## Without pdflatex nothing is done, without pandoc only the .tex -> .pdf step is.
-if(UNIX)
-  find_program(HELP_PDFLATEX pdflatex)
-  find_program(HELP_PANDOC pandoc)
-  if(NOT HELP_PDFLATEX)
-    message(WARNING "pdflatex not found : the help PDF of the commands (MMVII-RessourceDir/HelpByCmd) will not be generated")
-  elseif(NOT HELP_PANDOC)
-    message(WARNING "pandoc not found : the .tex of the help of the commands will not be regenerated from the .md")
-  endif()
-  add_subdirectory(MMVII-RessourceDir/HelpByCmd)
-  add_dependencies(MMVII HelpByCmd_opt)
+## Without pdflatex nor tectonic nothing is done, without pandoc only the .tex -> .pdf step is.
+find_program(HELP_PDFLATEX pdflatex)
+find_program(HELP_TECTONIC tectonic)
+find_program(HELP_PANDOC pandoc)
+if(NOT HELP_PDFLATEX AND NOT HELP_TECTONIC)
+  message(WARNING "neither pdflatex nor tectonic found : the help PDF of the commands (MMVII-RessourceDir/HelpByCmd) will not be generated")
+elseif(NOT HELP_PANDOC)
+  message(WARNING "pandoc not found : the .tex of the help of the commands will not be regenerated from the .md")
 endif()
+add_subdirectory(MMVII-RessourceDir/HelpByCmd)
+add_dependencies(MMVII HelpByCmd_opt)
+add_subdirectory(Doc)   # target Doc : main documentation (not built by default)
+
+## target, targets : list of the targets ("help" is reserved by CMake) ; keep cmake/targets.txt up to date
+foreach(name target targets)
+  add_custom_target(${name} COMMAND "${CMAKE_COMMAND}" -E cat "${CMAKE_SOURCE_DIR}/cmake/targets.txt" VERBATIM USES_TERMINAL)
+endforeach()
 
 

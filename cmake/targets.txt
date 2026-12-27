@@ -1,0 +1,24 @@
+MMVII build targets ('ninja <target>' or 'make <target>')
+
+Target                 Also builds      Description
+------------------------------------------------------------------------------
+all (default)          MMVII            default target (+ vMMVII if enabled)
+MMVII                  HelpByCmd_opt    MMVII command line executable
+P2007                  -                MMVII C++ static library
+full                   all              generate symbolic derivatives, build
+full_P2007             full, P2007      full, plus the static library
+rebuild                distclean, all   like full, after distclean
+distclean              -                remove build and generated code
+apib11                 MMVII            Python module (not installed)
+apib11_install         apib11           Python module, installed with pip
+apib11_wheel           apib11           standalone wheel (conda environment)
+apib11_wheel_portable  apib11           wheel to be bundled with libs (CI)
+apib11_deps            -                install missing Python API tools
+Doc                    -                main PDF documentation
+HelpByCmd              -                PDF help of commands (strict)
+HelpByCmd_opt          -                same, only warns on failure
+target, targets        -                this list
+
+'Also builds': direct dependencies only.
+apib11* targets first install the missing Python API tools (conda).
+MMVII does not update libP2007.a: build P2007 for it.

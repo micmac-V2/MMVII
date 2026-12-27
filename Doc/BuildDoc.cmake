@@ -1,0 +1,92 @@
+# Script of the target Doc, run with
+#   cmake -DSRC_DIR=<Doc> -DWORK_DIR=<scratch> -DOUT_PDF=<result.pdf> [-DDOC_NAME=Doc2007_a4] [-DPDFLATEX=] [-DMAKEINDEX=] [-DTECTONIC=] [-DPYTHON=] -P BuildDoc.cmake
+# Compiles <DOC_NAME>.tex with pdflatex + makeindex, else with tectonic (conda-forge) + make_index.py (no makeindex outside TeX Live).
+# Nothing is written in SRC_DIR : intermediate files go to WORK_DIR, the result to OUT_PDF.
+cmake_minimum_required(VERSION 3.15)
+if(NOT SRC_DIR OR NOT WORK_DIR OR NOT OUT_PDF)
+    message(FATAL_ERROR "SRC_DIR, WORK_DIR and OUT_PDF must be defined")
+endif()
+if(NOT DOC_NAME)
+    set(DOC_NAME Doc2007_a4)
+endif()
+if(NOT DEFINED PDFLATEX)
+    find_program(PDFLATEX pdflatex)
+endif()
+if(NOT DEFINED TECTONIC)
+    find_program(TECTONIC tectonic)
+endif()
+if(NOT DEFINED MAKEINDEX)
+    find_program(MAKEINDEX makeindex)
+endif()
+if(NOT PDFLATEX AND NOT TECTONIC)
+    message(FATAL_ERROR "neither pdflatex nor tectonic found (conda install tectonic)")
+endif()
+if(NOT MAKEINDEX AND NOT PYTHON)
+    message(WARNING "neither makeindex nor Python found : the index will be empty")
+endif()
+
+if(WIN32)
+    set(PATH_SEP ";")
+else()
+    set(PATH_SEP ":")
+endif()
+file(REMOVE_RECURSE "${WORK_DIR}")
+file(MAKE_DIRECTORY "${WORK_DIR}")
+# pdflatex writes the .aux of each \include in the same sub-directory of WORK_DIR, which must exist
+file(GLOB_RECURSE TEX_FILES RELATIVE "${SRC_DIR}" "${SRC_DIR}/*.tex")
+foreach(F ${TEX_FILES})
+    get_filename_component(D "${F}" DIRECTORY)
+    file(MAKE_DIRECTORY "${WORK_DIR}/${D}")
+endforeach()
+set(IDX "${WORK_DIR}/${DOC_NAME}.idx")
+set(IND "${WORK_DIR}/${DOC_NAME}.ind")
+
+function(run_tex)
+    if(PDFLATEX)
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}" -E env "TEXINPUTS=${SRC_DIR}${PATH_SEP}"
+                    "${PDFLATEX}" -interaction=batchmode -halt-on-error "-output-directory=${WORK_DIR}" "${DOC_NAME}.tex"
+            WORKING_DIRECTORY "${SRC_DIR}" RESULT_VARIABLE RES OUTPUT_QUIET ERROR_QUIET)
+    else()
+        # tectonic reruns by itself ; the search paths give the sources and the index made between two runs
+        execute_process(
+            COMMAND "${TECTONIC}" -X compile --keep-intermediates --keep-logs -Z "search-path=${SRC_DIR}" -Z "search-path=${WORK_DIR}"
+                    --outdir "${WORK_DIR}" "${DOC_NAME}.tex"
+            WORKING_DIRECTORY "${SRC_DIR}" RESULT_VARIABLE RES OUTPUT_QUIET ERROR_QUIET)
+    endif()
+    if(NOT RES EQUAL 0)
+        message(WARNING "the TeX compilation of ${DOC_NAME} failed, first error below")
+        if(EXISTS "${WORK_DIR}/${DOC_NAME}.log")
+            file(STRINGS "${WORK_DIR}/${DOC_NAME}.log" LOG_ERR REGEX "^!" LIMIT_COUNT 1)
+            message(FATAL_ERROR "${LOG_ERR}")
+        endif()
+        message(FATAL_ERROR "see the log of the compiler")
+    endif()
+endfunction()
+
+function(make_index)
+    if(MAKEINDEX)
+        # relative names, in WORK_DIR : TeX Live makeindex refuses to write elsewhere (openout_any)
+        execute_process(COMMAND "${MAKEINDEX}" -q -o "${DOC_NAME}.ind" "${DOC_NAME}.idx" WORKING_DIRECTORY "${WORK_DIR}" RESULT_VARIABLE RES)
+    elseif(PYTHON)
+        execute_process(COMMAND "${PYTHON}" "${CMAKE_CURRENT_LIST_DIR}/make_index.py" "${IDX}" "${IND}" RESULT_VARIABLE RES)
+    else()
+        return()
+    endif()
+    if(NOT RES EQUAL 0)
+        message(FATAL_ERROR "the index was not made")
+    endif()
+endfunction()
+
+message(STATUS "${DOC_NAME}: first compilation (also gives the page numbers of the index)")
+run_tex()
+if(PDFLATEX)
+    run_tex()   # pdflatex needs one more run than tectonic for the final page numbers
+endif()
+make_index()
+message(STATUS "${DOC_NAME}: final compilation")
+run_tex()
+get_filename_component(OUT_DIR "${OUT_PDF}" DIRECTORY)
+file(MAKE_DIRECTORY "${OUT_DIR}")
+file(COPY_FILE "${WORK_DIR}/${DOC_NAME}.pdf" "${OUT_PDF}")
+message(STATUS "${OUT_PDF}")
