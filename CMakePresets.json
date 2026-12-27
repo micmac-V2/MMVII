@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "conda",
+      "hidden": true,
+      "description": "Dependencies from the active conda environment (environment.yml): conda activate mmvii first",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "MMVII_CONDA_PREFIX": "$env{CONDA_PREFIX}"
+      }
+    },
+    {
+      "name": "relwithdebinfo",
+      "displayName": "RelWithDebInfo (conda)",
+      "inherits": "conda",
+      "binaryDir": "${sourceDir}/build/conda",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (conda)",
+      "inherits": "conda",
+      "binaryDir": "${sourceDir}/build/conda-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (conda)",
+      "inherits": "conda",
+      "binaryDir": "${sourceDir}/build/conda-release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo" },
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" }
+  ]
+}

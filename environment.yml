@@ -1,0 +1,26 @@
+# conda-forge dependencies of MMVII, the only source of the dependencies (Linux, Windows).
+#   conda env create -f environment.yml && conda activate mmvii
+# Options, in the same environment:
+#   vMMVII : conda install qt6-main
+#   apib11 : conda install python pip doxygen
+#   fast linker (Linux only, used automatically when present) : conda install mold
+#   OpenMP with clang (macOS) : conda install llvm-openmp
+name: mmvii
+channels:
+  - conda-forge
+dependencies:
+  # compilers of conda-forge: same C++ runtime as the libraries (Windows: activates the installed MSVC)
+  - c-compiler
+  - cxx-compiler
+  - binutils                   # ar: the compilers of conda-forge do not bring it any more
+  - cmake
+  - ninja
+  - pkg-config
+  # GDAL is only used to read and write images: the core and the JPEG2000 driver (a plugin), not all the drivers
+  - libgdal-core
+  - libgdal-jp2openjpeg
+  # LGPL builds: the default ones carry GPL code (librttopo, lzo)
+  - libspatialite=*=lgpl*
+  - libarchive=*=lgpl*
+  - proj
+  - xerces-c

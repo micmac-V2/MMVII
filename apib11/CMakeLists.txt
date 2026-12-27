@@ -1,4 +1,8 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.21)
+
+# Same conda environment as MMVII, before project()
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/MMVIIDeps.cmake)
+
 project(pyMMVII LANGUAGES CXX)
 
 set(PYBIND11_FINDPYTHON ON)
@@ -13,21 +17,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # PROJ
-find_package(PROJ QUIET)
-if (NOT PROJ_FOUND)
-  # needed on Ubuntu
-  find_package(PkgConfig QUIET)
-  if(PKG_CONFIG_FOUND)
-    pkg_search_module(PROJ REQUIRED proj)
-  endif()
-
-  # Fallback
-  if (NOT PROJ_FOUND AND DEFINED ENV{CONDA_PREFIX})
-    set(PROJ_INCLUDE_DIRS "$ENV{CONDA_PREFIX}/Library/include")
-    set(PROJ_LIBRARIES "$ENV{CONDA_PREFIX}/Library/lib/proj.lib")
-    set(PROJ_FOUND TRUE)
-  endif()
-endif()
+find_package(PROJ CONFIG REQUIRED)
 
 if (PROJ_FOUND AND CMAKE_HOST_WIN32)
   find_file(PROJ_PROJ_DB_FILE proj.db PATHS ${PROJ_DIR} ${PROJ_BINARY_DIRS}/../share/proj NO_DEFAULT_PATH)
@@ -87,12 +77,6 @@ target_link_libraries(_MMVII PRIVATE Threads::Threads ${PROJ_LIBRARIES} ${GDAL_L
 # Force parallel compilation with MSVC
 if(MSVC)
  target_compile_options(_MMVII PRIVATE "/MP")
-endif()
-
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "9.1")
-  target_link_libraries(_MMVII PRIVATE -lstdc++fs)
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "9.0")
-  target_link_libraries(_MMVII PRIVATE -lc++fs)
 endif()
 
 if(OpenMP_CXX_FOUND)

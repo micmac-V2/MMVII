@@ -1,14 +1,12 @@
 #######################################################
 ##        Global configuration
 #######################################################
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.21)
 
-# VCPKG_MANIFEST_FEATURES must be set before project()
-# It will trigger download and install of QT5 via vcpkg.json if needed
-option(vMMVII_BUILD "Build vMMVII application (require Qt5)" OFF)
-if(vMMVII_BUILD)
-  list(APPEND VCPKG_MANIFEST_FEATURES "vmmvii")
-endif()
+option(vMMVII_BUILD "Build vMMVII application (require Qt)" OFF)
+
+# Dependencies from the conda environment, shared with apib11
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/MMVIIDeps.cmake)
 
 project(MMVII VERSION 1.0)
 
@@ -69,12 +67,7 @@ endif()
 #######################################################
 
 # PROJ
-find_package(PROJ QUIET)
-if (NOT  PROJ_FOUND)
-# needed on Ubuntu
-  find_package(PkgConfig)
-  pkg_search_module(PROJ REQUIRED proj)
-endif()
+find_package(PROJ CONFIG REQUIRED)
 
 if (PROJ_FOUND AND CMAKE_HOST_WIN32)
   find_file(PROJ_PROJ_DB_FILE proj.db PATHS ${PROJ_DIR} ${PROJ_BINARY_DIRS}/../share/proj NO_DEFAULT_PATH)
@@ -111,21 +104,39 @@ if(CCACHE_FOUND)
   set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE ccache)
 endif(CCACHE_FOUND)
 
-# try faster linkers (lld, gold) if available
-if (UNIX AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+# Faster linker. MMVII_LINKER=auto: mold if found, else the default linker (the lld of conda-forge does not link the
+# static libE57Format, tested 2026-12). Not on macOS/Windows.
+set(MMVII_LINKER "auto" CACHE STRING "Linker: auto, default, mold, lld, gold")
+set_property(CACHE MMVII_LINKER PROPERTY STRINGS auto default mold lld gold)
+if (UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MMVII_LINKER STREQUAL "default")
     include(CheckLinkerFlag)
-
-    check_linker_flag(CXX "-fuse-ld=lld"  HAS_LLD)
-    check_linker_flag(CXX "-fuse-ld=gold" HAS_GOLD)
-
-    if (HAS_LLD)
-        message(STATUS "Using lld linker")
-        add_link_options(-fuse-ld=lld)
-    elseif(HAS_GOLD)
-        message(STATUS "Using gold linker")
-        add_link_options(-fuse-ld=gold)
+    if (MMVII_LINKER STREQUAL "auto")
+        set(mmvii_ld_list mold)
     else()
-        message(STATUS "Using default linker")
+        set(mmvii_ld_list ${MMVII_LINKER})
+    endif()
+    set(mmvii_ld_found FALSE)
+    foreach(mmvii_ld ${mmvii_ld_list})
+        # mold is looked for in the conda environment too (the compiler may not search there)
+        find_program(MMVII_LD_${mmvii_ld} ld.${mmvii_ld} HINTS "${MMVII_CONDA_PREFIX}/bin")
+        set(mmvii_ld_opts "-fuse-ld=${mmvii_ld}")
+        if (MMVII_LD_${mmvii_ld})
+            get_filename_component(mmvii_ld_dir "${MMVII_LD_${mmvii_ld}}" DIRECTORY)
+            set(mmvii_ld_opts "-fuse-ld=${mmvii_ld}" "-B${mmvii_ld_dir}")
+        endif()
+        check_linker_flag(CXX "${mmvii_ld_opts}" MMVII_HAS_LD_${mmvii_ld})
+        if (MMVII_HAS_LD_${mmvii_ld})
+            message(STATUS "Using ${mmvii_ld} linker")
+            add_link_options(${mmvii_ld_opts})
+            set(mmvii_ld_found TRUE)
+            break()
+        endif()
+    endforeach()
+    if (NOT mmvii_ld_found)
+        if (NOT MMVII_LINKER STREQUAL "auto")
+            message(FATAL_ERROR "MMVII_LINKER=${MMVII_LINKER}: linker not usable")
+        endif()
+        message(STATUS "Using default linker (conda install mold for a faster link)")
     endif()
 endif()
 
@@ -228,12 +239,6 @@ target_link_options(MMVII PRIVATE
 
 target_include_directories(MMVII PRIVATE "${MMVII_SOURCE_DIR}/include"  )
 target_link_libraries(MMVII PRIVATE MMVII_compiler_flags Threads::Threads P2007_object ${mmv1_libs} ${mmv2_extlibs})
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION  VERSION_LESS "9.1")
-  target_link_libraries(MMVII PRIVATE -lstdc++fs)
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION  VERSION_LESS "9.0")
-  target_link_libraries(MMVII PRIVATE -lc++fs)
-endif()
-
 if(OpenMP_CXX_FOUND)
     target_link_libraries(MMVII PRIVATE OpenMP::OpenMP_CXX)
     target_link_libraries(P2007_object PUBLIC OpenMP::OpenMP_CXX)
@@ -256,7 +261,7 @@ if (vMMVII_BUILD)
       add_subdirectory(vMMVII)
     endif()
   else()
-    message(WARNING "Qt not found. vMMVII will not be compiled")
+    message(WARNING "Qt not found. vMMVII will not be compiled: conda install qt6-main, then reconfigure")
   endif()
 else()
   message(STATUS "vMMVII will not be compiled (config option)")
@@ -279,11 +284,7 @@ else()
   unset(make_parallel_prefix)
 endif()
 
-if(CMAKE_VERSION VERSION_LESS "3.17")
-  set(rmdir_command remove_directory)
-else()
-  set(rmdir_command rm -fr)
-endif()
+set(rmdir_command rm -fr)
 
 ##  distclean : clean + remove generated source files for symbolic calculus
 add_custom_target(distclean

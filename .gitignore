@@ -32,3 +32,4 @@ src/GeneratedCodes/
 /.cache
 /MMVII-RessourceDir/HelpByCmd/*.pdf
 .qtcreator/
+CMakeUserPresets.json
