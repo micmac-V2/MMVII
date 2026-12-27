@@ -4,6 +4,7 @@
 #include "MMVII_Tpl_ElemStrToVal.h"
 #include "MMVII_Sensor.h"
 
+#include <cstdlib>
 #include <thread>
 #include <mutex>
 
@@ -426,6 +427,24 @@ cMMVII_Appli::cMMVII_Appli
 }
 
 
+// Data of PROJ and GDAL, plugins of GDAL (JPEG2000) shipped with the binary (archives): the libraries do not find them alone
+static void SetEnvShippedData(const std::string & aTopDir)
+{
+    const char * aVData[][3] = { {"PROJ_DATA","PROJ_LIB","share/proj"} , {"GDAL_DATA","GDAL_DATA","share/gdal"} ,
+                                  {"GDAL_DRIVER_PATH","GDAL_DRIVER_PATH","lib/gdalplugins"} };
+    for (const auto & [aVar,aOldVar,aSubDir] : aVData)
+    {
+        std::string aDir = aTopDir + aSubDir;
+        if (std::getenv(aVar) || std::getenv(aOldVar) || !ExistFile(aDir))  // the choice of the user wins
+           continue;
+#if (THE_MACRO_MMVII_SYS==MMVII_SYS_W)
+        _putenv_s(aVar,aDir.c_str());
+#else
+        setenv(aVar,aDir.c_str(),1);
+#endif
+    }
+}
+
 void cMMVII_Appli::InitMMVIIDirs(const std::string& aMMVIIDir)
 {
     if (aMMVIIDir.length() == 0)
@@ -433,6 +452,7 @@ void cMMVII_Appli::InitMMVIIDirs(const std::string& aMMVIIDir)
 
     mTopDirMMVII       = aMMVIIDir;
     MakeNameDir(mTopDirMMVII);
+    SetEnvShippedData(mTopDirMMVII);
     mDirBinMMVII       = mTopDirMMVII + "bin" + StringDirSeparator();
     mFullBin           = mDirBinMMVII + MMVIIBin2007;
     mDirMicMacv2       = mTopDirMMVII;

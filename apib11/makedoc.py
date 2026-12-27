@@ -5,6 +5,7 @@
 
 import xml.sax
 import sys
+import os
 import re
 import textwrap
 from collections import deque
@@ -263,7 +264,12 @@ def main():
     parser.setFeature(xml.sax.handler.feature_namespaces, 0)
     docHandler = DoxygenHandler()
     parser.setContentHandler( docHandler )
-    for file in sys.argv[1:]:
+    files = sys.argv[1:]
+    if len(files) == 1 and os.path.isdir(files[0]):  # directory of doxygen xml (a command line of files is too long on Windows)
+        d = files[0]
+        files = [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.startswith(('class', 'struct')) and f.endswith('xml')]
+        files.append(os.path.join(d, 'namespaceMMVII.xml'))
+    for file in files:
         parser.parse(file)
 
     print(header);
