@@ -1,0 +1,32 @@
+# macOS (arm64) version of environment.yml:  conda env create -f environment-macos.yml && conda activate mmvii
+# Same libraries, but clang 22 instead of the c-compiler/cxx-compiler metapackages, which still give clang 21:
+# libE57Format.a of conda-forge holds LTO code of LLVM 22, that an older linker cannot read.
+# Keep the list of libraries in step with environment.yml.
+name: mmvii
+channels:
+  - conda-forge
+dependencies:
+  - clang_osx-arm64=22
+  - clangxx_osx-arm64=22
+  - llvm-tools=22
+  - "ld64=*=llvm22*"
+  - "cctools=*=llvm22*"
+  - llvm-openmp
+  - cmake
+  - ninja
+  - pkg-config
+  - libgdal-core
+  - libgdal-jp2openjpeg
+  - libspatialite=*=lgpl*
+  - libarchive=*=lgpl*
+  - proj
+  - libpdal-core
+  - libpdal-e57
+  # Python API (apib11): in the environment before the first configure, so that the tools of the system are never used
+  - python
+  - pip
+  - pybind11
+  - numpy
+  - doxygen                    # docstrings of the Python module
+  - tectonic
+  - pandoc

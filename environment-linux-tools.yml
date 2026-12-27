@@ -1,0 +1,10 @@
+# Linux tools added to the environment of environment.yml by the CI and by the build image (Dockerfile):
+#   conda env update -n mmvii -f environment-linux-tools.yml
+name: mmvii
+channels:
+  - conda-forge
+dependencies:
+  - ccache
+  - patchelf
+  - mold                       # fast linker, used when present
+  - sysroot_linux-64=2.28      # else the newest glibc: binaries would not run on older distributions

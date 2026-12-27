@@ -1,0 +1,370 @@
+name: MMVII of one OS
+
+# Build with the dependencies of environment.yml, MMVII Bench 1, redistribution archive, and Python wheels (one per Python
+# version) that carry their shared libraries, tested in a clean runner without conda. Called once per OS, so that no OS
+# waits for another one, by conda_ci.yml (Linux, Windows) and conda_ci_macos.yml.
+# Windows also has vMMVII (Qt) and the MicMac V1 library; Linux also publishes a Docker image of MMVII on GHCR.
+# A branch docker-* builds the image only (no release, no wheel).
+# Releases: <OS>_MMVII_build (zip or tar.gz), <OS>_MMVII_APIPY (wheels), MMVII_Documentation (pdf, built on Linux only, but
+# built and packed on every OS). Archives and wheels carry a licenses/ directory.
+
+on:
+  workflow_call:
+    inputs:
+      os:     # runner: ubuntu-latest, windows-latest, macos-latest
+        type: string
+        required: true
+      name:   # runner.os of this runner: Linux, Windows, macOS
+        type: string
+        required: true
+
+env:
+  PY_VERSIONS: |   # one per line, as actions/setup-python wants it
+    3.10
+    3.11
+    3.12
+    3.13
+    3.14
+    3.15
+  # oldest macOS the binaries and wheels run on, else the one of the runner (ignored on the other OS)
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+  IMAGE_ONLY: ${{ startsWith(github.ref_name, 'docker-') }}
+  # compiler cache, kept between runs by actions/cache (see the steps "ccache")
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_BASEDIR: ${{ github.workspace }}
+  CCACHE_COMPILERCHECK: content   # the compilers come from conda: modification times differ at each run
+  CCACHE_MAXSIZE: 1G
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['${{ inputs.os }}']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    env:
+      # secrets of the app that reads the private repository of the MicMac V1 library (Windows)
+      HAS_LIBELISE: ${{ secrets.LIBELISE_APP_ID != '' }}
+    permissions:
+      contents: write   # releases
+      packages: write   # Docker image
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Conda environment (environment.yml, environment-macos.yml)
+      uses: conda-incubator/setup-miniconda@v4
+      with:
+        miniforge-version: latest
+        environment-file: ${{ runner.os == 'macOS' && 'environment-macos.yml' || 'environment.yml' }}
+        activate-environment: mmvii
+        conda-remove-defaults: true
+
+    - name: Tools of the build
+      run: |
+        case "$RUNNER_OS" in
+          Linux)   conda env update -q -n mmvii -f environment-linux-tools.yml ;;
+          Windows) conda install -y -q ccache qt6-main ;;
+          macOS)   conda install -y -q ccache ;;
+        esac
+
+    - name: Token of the MicMac V1 library (Windows)
+      if: runner.os == 'Windows' && env.HAS_LIBELISE == 'true'
+      id: app-token
+      uses: actions/create-github-app-token@v3
+      with:
+        app-id: ${{ secrets.LIBELISE_APP_ID }}
+        private-key: ${{ secrets.LIBELISE_APP_PRIVATE_KEY }}
+        owner: micmac-V2
+        repositories: libelise-win-dev   # keep in step with the clone below
+
+    - name: MicMac V1 library (Windows, Git LFS)
+      if: runner.os == 'Windows' && env.HAS_LIBELISE == 'true'
+      run: git clone https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/micmac-V2/libelise-win-dev.git
+
+    - name: Compiler
+      run: ${CXX:-c++} --version || true
+
+    - name: ccache, restore
+      # one cache per OS, a new entry per run (the most recent one of the OS is restored, the oldest are evicted by GitHub)
+      uses: actions/cache/restore@v6
+      with:
+        path: .ccache
+        key: ccache-${{ runner.os }}-${{ github.run_id }}
+        restore-keys: ccache-${{ runner.os }}-
+
+    - name: ccache, statistics reset
+      run: ccache --zero-stats && ccache --show-config | grep -E "(cache_dir|base_dir|max_size|compiler_check) " || true
+
+    - name: Configure
+      # Ninja (Linux, macOS): ccache is the compiler launcher. Visual Studio (Windows) has no launcher: ccache, renamed cl.exe,
+      # replaces the compiler tool of MSBuild, which then starts one cl.exe per file (UseMultiToolTask)
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then
+          mkdir -p ccache-cl && cp "$(command -v ccache)" ccache-cl/cl.exe
+          GEN_ARGS=("-DCMAKE_VS_GLOBALS=UseMultiToolTask=true;CLToolExe=cl.exe;CLToolPath=$(cygpath -m "$PWD/ccache-cl");TrackFileAccess=false" -DvMMVII_BUILD=ON)
+          if [ "$HAS_LIBELISE" = true ]; then
+            GEN_ARGS+=(-DMMVII_KEEP_LIBRARY_MMV1=ON -DMMV1_PATH=libelise-win-dev)
+          else
+            echo "::warning::no LIBELISE secrets: Windows build without the MicMac V1 library"
+          fi
+        else
+          GEN_ARGS=(-G Ninja -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+        fi
+        cmake -S . -B build "${GEN_ARGS[@]}" -DCMAKE_BUILD_TYPE=Release
+
+    # --build also works with the Visual Studio generator of Windows, where the nested build of the target full
+    # is fine (with Ninja it regenerates build.ninja while the outer ninja holds it: "Permission denied")
+    - name: Build MMVII (full)
+      # -k 0 (Ninja only): every compilation error in one run, not the first one
+      run: cmake --build build --config Release --target full ${{ runner.os != 'Windows' && '-- -k 0' || '' }}
+
+    - name: ccache, statistics
+      if: always()
+      run: ccache --show-stats
+
+    - name: MMVII Bench 1
+      working-directory: bin
+      run: ./MMVII Bench 1
+
+    - name: Main documentation (every OS, tests the Doc target, goes in each redistribution)
+      run: cmake --build build --config Release --target Doc
+
+    - name: Stage of the Windows redistribution
+      if: runner.os == 'Windows'
+      run: |
+        pip install pefile
+        python .github/scripts/package_zip.py . "$CONDA_PREFIX" dist-zip
+        mkdir dist-zip/MMVII/Doc && cp build/Doc/Doc2007_a4.pdf dist-zip/MMVII/Doc/
+
+    - name: Zip of the Windows redistribution
+      if: runner.os == 'Windows'
+      run: |
+        7z a mmvii_windows.zip ./dist-zip/MMVII
+        echo "ARCHIVE=mmvii_windows.zip" >> "$GITHUB_ENV"
+
+    - name: Archive of the Linux and macOS redistribution
+      # the libraries of the conda environment are copied next to the binary (relative rpath): nothing to install
+      if: runner.os != 'Windows'
+      run: |
+        python .github/scripts/package_unix.py . "$CONDA_PREFIX" dist-unix
+        mkdir dist-unix/MMVII/Doc && cp build/Doc/Doc2007_a4.pdf dist-unix/MMVII/Doc/
+        ARCHIVE=mmvii_$(echo "$RUNNER_OS" | tr A-Z a-z)_$(uname -m).tar.gz
+        tar czf "$ARCHIVE" -C dist-unix MMVII
+        echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+        ls -l "$ARCHIVE"
+
+    - name: Test the Linux archive in bare Ubuntu 22.04, 24.04 and 26.04 containers
+      # no conda, no library of the host: only what the archive carries (SysCo uses the PROJ data of the archive)
+      if: runner.os == 'Linux'
+      run: |
+        mkdir test-archive && tar xzf "$ARCHIVE" -C test-archive
+        for V in 22.04 24.04 26.04; do
+          docker run --rm -w /tmp -v "$PWD/test-archive/MMVII:/mmvii" ubuntu:$V /mmvii/bin/MMVII Bench 1 'PatBench=SysCo'
+        done
+
+    - name: Docker image of MMVII (the Linux archive on Ubuntu)
+      if: runner.os == 'Linux'
+      # ghcr.io/<owner>/mmvii, prefixed by what the repository name carries besides MMVII and suffixed by the branch without
+      # its ci- or docker- prefix (none for main): a fork or a test branch never overwrites the official image
+      run: |
+        NAME=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+        PREFIX=$(printf '%s' "${NAME#*/}" | sed -e 's/mmvii//g' -e 's/[^a-z0-9]\+/-/g' -e 's/^-//' -e 's/-$//')
+        SUFFIX=""
+        if [ "$GITHUB_REF_NAME" != main ]; then
+          REF=${GITHUB_REF_NAME#docker-}; REF=${REF#ci-}
+          SUFFIX=$(printf '%s' "$REF" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9]\+/-/g' -e 's/^-//' -e 's/-$//')
+        fi
+        IMAGE="ghcr.io/${NAME%%/*}/${PREFIX:+$PREFIX-}mmvii${SUFFIX:+-$SUFFIX}"
+        echo "DOCKER_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+        rm -rf docker-context && mkdir docker-context
+        cp -a dist-unix/MMVII docker-context/
+        cp .github/docker/Dockerfile docker-context/
+        docker build --build-arg MMVII_IMAGE="$IMAGE:latest" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$IMAGE:latest" docker-context
+        docker run --rm "$IMAGE:latest" MMVII Bench 1
+
+    - name: Log in to GHCR
+      if: runner.os == 'Linux'
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Push the Docker image
+      if: runner.os == 'Linux'
+      # GHCR sometimes answers "denied": retry, then only warn (but fail on docker-*, whose only product is the image)
+      # no "exit 0": in a login shell (bash -l) exit runs ~/.bash_logout, which makes the step fail
+      run: |
+        pushed=
+        for i in 1 2 3; do docker push "$DOCKER_IMAGE:latest" && { pushed=1; break; }; sleep 30; done
+        if [ -z "$pushed" ]; then
+          if [ "$IMAGE_ONLY" = true ]; then exit 1; fi
+          echo "::warning::Docker image not pushed: $DOCKER_IMAGE:latest"
+        fi
+
+    - name: Test the macOS archive without conda
+      if: runner.os == 'macOS'
+      run: |
+        mkdir test-archive && tar xzf "$ARCHIVE" -C test-archive
+        cd test-archive/MMVII && env -i HOME="$HOME" PATH=/usr/bin:/bin bin/MMVII Bench 1 'PatBench=SysCo'
+
+    - name: Remove previous release of this redistribution
+      if: env.IMAGE_ONLY != 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      continue-on-error: true
+      run: for i in 1 2 3; do gh release delete ${{ runner.os }}_MMVII_build -y --cleanup-tag && break; sleep 10; done
+
+    - name: Upload the redistribution to the release
+      if: env.IMAGE_ONLY != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release create ${{ runner.os }}_MMVII_build "${{ env.ARCHIVE }}" --title '${{ runner.os }} MMVII build - Latest' --notes '' --latest=false
+
+    # the documentation alone is published from Linux only (it is also inside every redistribution)
+    - name: Remove previous documentation release
+      if: runner.os == 'Linux' && env.IMAGE_ONLY != 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      continue-on-error: true
+      run: gh release delete MMVII_Documentation -y --cleanup-tag
+
+    - name: Upload the documentation to the release
+      if: runner.os == 'Linux' && env.IMAGE_ONLY != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release create MMVII_Documentation "build/Doc/Doc2007_a4.pdf" --title 'MMVII Documentation - Latest' --notes '' --latest=false
+
+    - name: Python wheels (one build of the module per Python version)
+      if: env.IMAGE_ONLY != 'true'
+      run: |
+        mkdir -p wheelhouse raw
+        for V in $PY_VERSIONS; do
+          conda create -y -q -n py$V python=$V pybind11 numpy
+          PY=$(conda run -n py$V python -c "import sys; print(sys.executable)" | tr -d '\r')
+          if [ "$RUNNER_OS" = Windows ]; then PY=$(cygpath -m "$PY"); fi
+          # same build directory: only the module is compiled again, the library objects are reused
+          # without MicMac V1 (the module does not link it) nor vMMVII: Windows compiles the library once more
+          cmake -S . -B build -U'*Python*' -U'*pybind11*' -DPython_EXECUTABLE="$PY" -DMMVII_KEEP_LIBRARY_MMV1=OFF -DvMMVII_BUILD=OFF
+          cmake --build build --config Release --target apib11_wheel_portable ${{ runner.os == 'Linux' && 'apib11_wheel' || '' }}
+          cp build/apib11/portable/*.whl raw/
+          if [ "$RUNNER_OS" = Linux ]; then
+            mkdir -p wheelhouse/conda-$V && cp build/apib11/dist/* wheelhouse/conda-$V/
+          fi
+        done
+        ls -l raw
+
+    - name: Bundle the shared libraries in the wheels
+      if: env.IMAGE_ONLY != 'true'
+      run: |
+        python -m pip install ${{ runner.os == 'Linux' && 'auditwheel' || runner.os == 'macOS' && 'delocate' || 'delvewheel' }}
+        if [ "$RUNNER_OS" = Linux ]; then
+          # manylinux leaves libexpat, libz, libstdc++ and libgcc_s to the system, too old on some hosts for the conda-forge
+          # libraries (Ubuntu 22.04 has no GLIBCXX_3.4.32): bundle them too
+          python - <<'EOF'
+        import auditwheel, json, pathlib
+        p = pathlib.Path(auditwheel.__file__).parent / "policy" / "manylinux-policy.json"
+        d = json.load(open(p))
+        for pol in d:
+            pol["lib_whitelist"] = [l for l in pol["lib_whitelist"] if l not in ("libexpat.so.1", "libz.so.1", "libstdc++.so.6", "libgcc_s.so.1")]
+        json.dump(d, open(p, "w"))
+        EOF
+        fi
+        for W in raw/*.whl; do
+          case "$RUNNER_OS" in
+            # --disable-isa-ext-check: the linker marks the executable as needing x86_64_v3, probably through a static library
+            Linux)   LD_LIBRARY_PATH="$CONDA_PREFIX/lib" auditwheel repair --disable-isa-ext-check -w wheelhouse "$W" ;;
+            macOS)   DYLD_LIBRARY_PATH="$CONDA_PREFIX/lib" delocate-wheel -w wheelhouse -v "$W" ;;
+            Windows) delvewheel repair --analyze-existing --analyze-existing-exes --add-path "$CONDA_PREFIX/Library/bin" -w wheelhouse "$W" ;;
+          esac
+        done
+        if [ "$RUNNER_OS" = Linux ]; then
+          # auditwheel still tags from the C++ symbol versions, although libstdc++ is now in the wheel:
+          # the real requirement is the glibc of the sysroot
+          python -m pip install wheel
+          python -m wheel tags --remove --platform-tag manylinux_2_28_x86_64 wheelhouse/*.whl
+        fi
+        # licenses/ of the bundled libraries; pybind11 (header only) is in the environment of the Python builds
+        PYENV=$(conda run -n py${PY_VERSIONS%%[[:space:]]*} python -c "import sys; print(sys.prefix)" | tr -d '\r')
+        python .github/scripts/licenses.py . wheelhouse/*.whl --prefix "$CONDA_PREFIX" --prefix "$PYENV" --extra pybind11
+        ls -lR wheelhouse
+
+    - name: ccache, save
+      # also after a failure: the objects compiled so far are kept
+      if: always()
+      uses: actions/cache/save@v6
+      with:
+        path: .ccache
+        key: ccache-${{ runner.os }}-${{ github.run_id }}
+
+    - uses: actions/upload-artifact@v6
+      if: env.IMAGE_ONLY != 'true'
+      with:
+        name: wheels-${{ runner.os }}
+        path: wheelhouse
+        retention-days: 1   # only passed to the next jobs, the releases keep them
+
+  # one job (one runner) for all the Python versions: the wheels are published all together, or none
+  test_wheels:
+    # !cancelled(): the tests of the wheels run even if a later step of the build failed
+    if: ${{ !cancelled() && !startsWith(github.ref_name, 'docker-') }}
+    # clean runner, no conda: the wheel only, installed in the Python of the user
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['${{ inputs.os }}']
+    # Linux: tested on the oldest distribution the wheels are meant for
+    runs-on: ${{ matrix.os == 'ubuntu-latest' && 'ubuntu-22.04' || matrix.os }}
+    permissions:
+      contents: write   # release of the wheels
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.name }}_MMVII_APIPY
+    steps:
+    - uses: actions/checkout@v6   # only for the examples and their test data
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ env.PY_VERSIONS }}
+    - uses: actions/download-artifact@v8
+      with:
+        name: wheels-${{ runner.os }}
+        path: wheelhouse
+    - name: Install each wheel in its own virtual environment and run the examples
+      shell: bash
+      run: |
+        TOOLS=$RUNNER_TOOL_CACHE
+        EXE=bin/python3
+        VENV_PY=bin/python
+        if [ "$RUNNER_OS" = Windows ]; then
+          TOOLS=$(cygpath -u "$TOOLS"); EXE=python.exe; VENV_PY=Scripts/python.exe
+        fi
+        for V in $PY_VERSIONS; do
+          echo "::group::Python $V"
+          # the interpreters of actions/setup-python: <tool cache>/Python/<version>/<arch>/
+          PY=$(ls "$TOOLS"/Python/$V.*/*/$EXE | sort -V | tail -1)
+          "$PY" -m venv "venv-$V"
+          VPY=$PWD/venv-$V/$VENV_PY
+          TAGPY=cp${V/./}
+          "$VPY" -m pip install numpy wheelhouse/mmvii-*-$TAGPY-$TAGPY-*.whl
+          (cd apib11/examples && "$VPY" ex_minimal.py && "$VPY" ex_test.py && "$VPY" ex_camera_ori.py)
+          echo "::endgroup::"
+        done
+
+    # reached only when every wheel is tested
+    - name: Remove previous release of the wheels
+      continue-on-error: true
+      shell: bash
+      run: for i in 1 2 3; do gh release delete "$TAG" -y --cleanup-tag && break; sleep 10; done
+    - name: Upload the wheels to the release
+      shell: bash
+      run: gh release create "$TAG" wheelhouse/*.whl --title '${{ inputs.name }} MMVII Python API - Latest' --notes '' --latest=false

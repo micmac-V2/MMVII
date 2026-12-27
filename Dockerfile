@@ -10,62 +10,23 @@ LABEL org.opencontainers.image.licenses="CECILL-B"
 # variable has no reason to survive in the containers started from it.
 ARG DEBIAN_FRONTEND=noninteractive
 
-# ---- Toutes les dependances necessaires pour compiler MMVII ----
-#
-# Two compilers are meant to work. clang-18 with libomp-18-dev is the pair the
-# GitHub workflow builds MMVII with, so what this image produces matches the CI;
-# g++ comes from build-essential and works as an alternative, its OpenMP being
-# libgomp. The version of libomp is not a detail: it must match the clang it serves,
-# clang -fopenmp looking for its omp.h under its own llvm-<version> directory. With
-# a mismatched one, find_package(OpenMP) fails and MMVII is silently built without
-# OpenMP -- measured with clang-20 against libomp-dev, which is the 18 on noble.
-#
-# lld and ccache are not conveniences: CMakeLists.txt uses the first through
-# -fuse-ld=lld when the linker accepts it, and installs the second by itself as
-# RULE_LAUNCH_COMPILE when it finds it.
-#
-# The python3/pybind11/doxygen group is what apib11 needs: pybind11-dev for
-# find_package(pybind11), python3-dev for Python.h, doxygen for the docstrings
-# extracted by makedoc.py, and numpy/setuptools/wheel so that "pip wheel
-# --no-build-isolation" works without fetching anything. python3-venv is there
-# because Ubuntu 24.04 refuses "pip install" in the system environment (PEP 668):
-# install the wheel in a venv, or pass --break-system-packages knowingly.
+# ---- Compilers and libraries from conda-forge, as the CI: environment.yml + environment-linux-tools.yml ----
+# apt only brings what conda does not: git, the certificates, the locales.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    cmake \
-    git \
-    ccache \
-    lld \
-    gdb \
-    pkg-config \
-    libproj-dev \
-    proj-bin \
-    libgdal-dev \
-    gdal-bin \
-    libxerces-c-dev \
-    libomp-18-dev \
+    bzip2 \
     ca-certificates \
-    vim \
-    ninja-build \
-    clang-18 \
-    texlive-latex-base \
-    texlive-latex-recommended \
-    texlive-latex-extra \
-    texlive-fonts-recommended \
-    texlive-pictures \
-    texlive-science \
-    pandoc \
-    python3 \
-    python3-dev \
-    python3-pip \
-    python3-venv \
-    python3-numpy \
-    python3-setuptools \
-    python3-wheel \
-    pybind11-dev \
-    doxygen \
+    curl \
+    git \
     locales \
+    vim \
     && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C /usr/local bin/micromamba
+
+ENV MAMBA_ROOT_PREFIX=/opt/conda
+COPY environment.yml environment-linux-tools.yml /tmp/
+RUN micromamba create -y -p /opt/conda/envs/mmvii -f /tmp/environment.yml \
+    && micromamba install -y -p /opt/conda/envs/mmvii -f /tmp/environment-linux-tools.yml \
+    && micromamba clean -a -y
 
 # Locales. Without them, every shell of the container greets the user with
 # "setlocale: LC_ALL: cannot change locale", because both Docker and
@@ -135,6 +96,10 @@ fi
 # survives the container without needing a volume of its own. A "rm -rf build" throws
 # it away with the rest, which is the intent.
 export CCACHE_DIR="${CCACHE_DIR:-$PWD/${MMVII_BUILD_DIR:-build}/ccache}"
+
+# compilers, libraries and tools of the conda environment (its activation scripts do not support set -u)
+set +u
+eval "$(micromamba shell activate -s bash -p /opt/conda/envs/mmvii)"
 
 exec "$@"
 EOF

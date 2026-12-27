@@ -1,0 +1,23 @@
+name: Rerun the macOS jobs that got no runner
+
+# Only a failed run of conda_ci_macos.yml (a run cancelled by hand is left alone). Must be on the default branch to trigger.
+
+on:
+  workflow_run:
+    workflows: ['Build and test MMVII on macOS']
+    types: [completed]
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360   # the job waits for each new attempt
+    concurrency: rerun-macos-${{ github.event.workflow_run.id }}
+    permissions:
+      actions: write    # gh run rerun
+      contents: read    # the script
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v6
+    - run: .github/scripts/rerun_no_runner.sh ${{ github.event.workflow_run.id }}

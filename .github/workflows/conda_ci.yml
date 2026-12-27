@@ -1,0 +1,28 @@
+name: Build and test MMVII (conda-forge dependencies)
+
+# Linux and Windows, each one independent (build, tests, releases): see conda_build.yml. macOS: conda_ci_macos.yml.
+# Triggered by a push to main, or to a branch docker-* (Linux only: builds and publishes the image, no release), e.g.
+#   git push <remote> my-branch:docker-my-branch
+# Other branches are run by hand (Actions > Run workflow).
+
+on:
+  push:
+    branches: ['main', 'docker-*']
+  workflow_dispatch:
+
+jobs:
+  os:
+    name: ${{ matrix.target.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # os: runner label, name: runner.os of this runner; a branch docker-* only needs Linux
+        target: ${{ fromJSON(startsWith(github.ref_name, 'docker-') && '[{"name":"Linux","os":"ubuntu-latest"}]' || '[{"name":"Linux","os":"ubuntu-latest"},{"name":"Windows","os":"windows-latest"}]') }}
+    uses: ./.github/workflows/conda_build.yml
+    with:
+      os: ${{ matrix.target.os }}
+      name: ${{ matrix.target.name }}
+    secrets: inherit
+    permissions:
+      contents: write   # releases
+      packages: write   # Docker image

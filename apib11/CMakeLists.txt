@@ -114,6 +114,10 @@ add_custom_command(OUTPUT "${apib11_docstrings}"
 
 # ---- the module, built from the objects of the library (same flags and definitions as MMVII)
 file(GLOB apib11_srcs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+# pybind11 turns LTO on: MSVC then refuses E57Format.lib (/GL objects of an older compiler, error C1047)
+if(MSVC)
+  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION OFF)
+endif()
 pybind11_add_module(_MMVII EXCLUDE_FROM_ALL ${apib11_srcs} "${apib11_docstrings}")
 target_include_directories(_MMVII PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}")
 target_link_libraries(_MMVII PRIVATE P2007_object)

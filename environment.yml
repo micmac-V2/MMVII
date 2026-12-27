@@ -1,5 +1,6 @@
 # conda-forge dependencies of MMVII, the only source of the dependencies (Linux, Windows).
 #   conda env create -f environment.yml && conda activate mmvii
+# macOS uses environment-macos.yml (same libraries, newer compiler): keep the two lists in step.
 # Options, in the same environment:
 #   vMMVII : conda install qt6-main
 #   apib11 (Python API) : nothing to add, ninja apib11 (patchelf is installed by the target when needed, Linux)

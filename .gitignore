@@ -33,3 +33,5 @@ src/GeneratedCodes/
 /MMVII-RessourceDir/HelpByCmd/*.pdf
 .qtcreator/
 CMakeUserPresets.json
+# Linux/macOS redistribution staged by .github/scripts/package_unix.py
+/dist-unix/

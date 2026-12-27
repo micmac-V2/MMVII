@@ -1,8 +1,7 @@
 # MMVII runtime image, based on Ubuntu.
 #
-# This Dockerfile does *not* compile MMVII: it packages the binary and the data
-# directories already produced by the Linux build job. Its build context is the
-# staging directory prepared by .github/workflows/build_mmvii.yml:
+# This Dockerfile does *not* compile MMVII: it packages an existing MMVII tree. Its build context is the staging directory
+# prepared by .github/workflows/conda_build.yml (the tree of the Linux archive, with its own lib/ and share/):
 #
 #     <context>/Dockerfile
 #     <context>/MMVII/bin/MMVII
@@ -10,15 +9,9 @@
 #     <context>/MMVII/MMVII-LocalParameters/
 #     <context>/MMVII/MMVII-TestDir/
 #     <context>/MMVII/bash-completion/
-#     <context>/runtime-packages.txt
 #
-# The binary is dynamically linked, so it must have been built on the same Ubuntu
-# release as the base image. The workflow therefore passes the release of its own
-# runner as UBUNTU_VERSION, and the image follows it instead of being frozen here.
-# The default below only serves a manual build, and the smoke test at the end of
-# this file fails the image build rather than producing a container dying at run
-# time. The runtime packages are derived from the binary by that same job, so no
-# release-specific package name is written here either.
+# The tree carries its libraries: no MMVII dependency comes from Ubuntu. The smoke test at the end of this file fails
+# the image build rather than producing a container dying at run time.
 #
 # Usage: the container runs a shell, so that a whole session of MMVII commands
 # costs one container instead of one per command, and so that the completion is
@@ -47,21 +40,12 @@ LABEL org.opencontainers.image.description="MMVII photogrammetry command line to
 LABEL org.opencontainers.image.source="https://github.com/micmac-v2/MMVII"
 LABEL org.opencontainers.image.licenses="CECILL-B"
 
-# Runtime packages: the list is not written here because it is release-specific
-# (libgdal34t64, libproj25, libxerces-c3.2t64... on 24.04). The build job derives
-# it from the very binary being packaged, with ldd and dpkg -S, so it names the
-# libraries MMVII is actually linked against -- the OpenMP runtime of the compiler
-# that built it included, without having to install both. gdal-data and proj-data
-# arrive as dependencies of the GDAL and PROJ packages, so their resource files
-# are present.
-#
-# The few packages named here are not needed by MMVII itself, they serve the
+# The packages named here are not needed by MMVII itself, they serve the
 # interactive shell the container runs: bash-completion and python3 for the command
 # completion (see below), less, vim and nano to read and edit the files of a project,
 # file, tree, unzip and xz-utils to inspect and unpack its data, curl, wget and the
 # ssh client to bring that data in. ca-certificates, already required, is what makes
 # their TLS work.
-COPY runtime-packages.txt /tmp/runtime-packages.txt
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends --yes \
         bash-completion \
@@ -78,8 +62,7 @@ RUN apt-get update \
         wget \
         xz-utils \
         locales \
-        $(cat /tmp/runtime-packages.txt) \
- && rm -rf /var/lib/apt/lists/* /tmp/runtime-packages.txt
+ && rm -rf /var/lib/apt/lists/*
 
 # Locales. Without them, every shell of the container greets the user with
 # "setlocale: LC_ALL: cannot change locale", because both Docker and

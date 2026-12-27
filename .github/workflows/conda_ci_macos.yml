@@ -1,0 +1,21 @@
+name: Build and test MMVII on macOS
+
+# Apart from conda_ci.yml: macOS runners are not always available, and this must not mark the Linux and Windows run as
+# failed. The jobs that got no runner are run again by conda_ci_macos_rerun.yml.
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+jobs:
+  os:
+    name: macOS
+    uses: ./.github/workflows/conda_build.yml
+    with:
+      os: macos-latest
+      name: macOS
+    secrets: inherit
+    permissions:
+      contents: write   # releases
+      packages: write   # asked by conda_build.yml (Docker image, Linux only)
