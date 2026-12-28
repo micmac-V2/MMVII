@@ -200,7 +200,7 @@ template <class Type>  class cTrans2D
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// Refine an existing solution using least square
           tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
 
@@ -262,7 +262,7 @@ template <class Type>  class cHomot2D
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// Refine an existing solution using least square
           tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
 
@@ -361,7 +361,7 @@ template <class Type>  class cSim2D
           /// compute by least square the mapping such that Sim(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts & aVIn,tCRVPts& aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// Compute a random similitude, assuring that Amplitude of scale has a minimal value
           static cSim2D RandomSimInv(const Type&AmplTr,const Type&AmplSc,const Type&AmplMinSc);
           /// Refine an existing solution using least square
@@ -460,7 +460,7 @@ template <class Type>  class cRot2D
           /// compute with minimal number of samples
           static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// compute a quick estimate, assuming no outlayers, +or- generalization of FromMinimalSamples
           static tTypeMap QuickEstimate(tCRVPts aVIn,tCRVPts aVOut);
           /// Basic   Value(aPIn) - aPOUt
@@ -542,7 +542,7 @@ template <class Type>  class cAffin2D
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
 
           /// compute the minimal resolution in all possible direction
           Type  MinResolution() const;
@@ -624,7 +624,7 @@ template <class Type>  class cHomogr2D
           static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
 
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// Refine an existing solution using least square
@@ -674,6 +674,13 @@ cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
            const std::vector<cPt2dr> & aVIn,
            const std::vector<cPt2dr> & aVOut,
            const cParamCtrlOpt &       aParam = cParamCtrlOpt::Default()
+      );
+cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
+      (
+           eTypeMap2D                  aType,
+           const std::vector<cPt2dr> & aVIn,
+           const std::vector<cPt2dr> & aVOut,
+           int aNbTest
       );
 void AddData(const  cAuxAr2007 & anAux,tHom2Dr&);
 

@@ -145,14 +145,25 @@ cAvgDevLaw * cAvgDevLaw::GaussLaw(const tREAL8& A,const  tREAL8& D) { return new
 /* *************************************** */
 
 cParamRansac::cParamRansac(double  aProba1Err,double anErrAdm) :
+    mNbTest     (-1),
     mProba1Err (aProba1Err),
     mErrAdm    (anErrAdm)
 {
 }
 
+cParamRansac::cParamRansac(int aNbTest) :
+    mNbTest    (aNbTest),
+    mProba1Err (0.0),
+    mErrAdm    (1.0)
+{
+}
+
+
 
 int  cParamRansac::NbTestOfErrAdm(int aNbSample) const
 {
+    if (mNbTest>=0) return mNbTest;
+
    double aProbaAllOk = pow(1-mProba1Err,aNbSample);
 
    // (1- aProbaAllOk) ^ Nb < mErrAdm

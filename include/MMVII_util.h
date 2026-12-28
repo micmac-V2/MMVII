@@ -482,7 +482,11 @@ class cParamRansac
         int  NbTestOfErrAdm(int aNbSample) const;
         /// constructor pretty basic
         cParamRansac(double  aProba1Err,double anErrAdm);
+        /// Some time we just fix the number of test basically
+        cParamRansac(int aNbTest);
+
     private :
+        int    mNbTest;
         double mProba1Err;  //< probability of error of each samples, assumed to be globally independant
         double mErrAdm;      //< admissible global error
 };

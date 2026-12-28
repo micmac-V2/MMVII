@@ -143,7 +143,7 @@ cTiePA_Oriented::cTiePA_Oriented(const cSetHomogCpleIm & aSetH,bool IsDirect,con
     mArea  = 4.0 * M_PI * std::sqrt(aVP1) * std::sqrt(aVP2);  // PI * (2 sigma1) * (2 sigma2)
 
     const cPt2di aSz = aVertex.MetaData().NbPixels();
-    mRelWidth = mWidth / Norm2(ToR(aSz));
+    mRelWidth = mWidth / MinAbsCoord(aSz)   ;// Norm2(ToR(aSz));
     mRelArea  = mArea / (tREAL8(aSz.x()) * aSz.y());
 }
 

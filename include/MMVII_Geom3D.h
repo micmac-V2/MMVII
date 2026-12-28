@@ -250,7 +250,7 @@ template <class Type> class cRotation3D
 
        //  --------------------- Function to do the map estimate (Ransac/LeastSq ...) usign ge
        ///  Estimate using ransac
-       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
       ///  Refine least square solution
       tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
       /// Global estimate Ransac + Weight Least squares
@@ -365,7 +365,7 @@ template <class Type> class cIsometry3D
 
        //  --------------------- Function to do the map estimate (Ransac/LeastSq ...) usign ge
        ///  Estimate using ransac
-       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
       ///  Refine least square solution
       tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
       /// Global estimate Ransac + Weight Least squares
@@ -445,7 +445,7 @@ template <class Type> class cSimilitud3D
 
        //  --------------------- Function to do the map estimate (Ransac/LeastSq ...) usign ge
        ///  Estimate using ransac
-       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+       static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
       ///  Refine least square solution
       tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
       /// Global estimate Ransac + Weight Least squares
