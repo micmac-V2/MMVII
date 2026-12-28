@@ -122,7 +122,7 @@ class cAppliRadiom2ImageSameMod : public cMMVII_Appli
         // std::map<cPerspCamIntrCalib*,cComputeCalibRadSensor*>  mMapCal2Im;
         // std::map<tIdCalRad,cComputeCalibRadSensor*>  mMapCal2Im; ///<  Mapd GeomCalib+Aperture -->  Radial Calib
         cFusionIRDSEt                                mFusIndex;  ///< Fusion index for creating multiple points
-        cSetInterUK_MultipeObj<tREAL8> *             mSetInterv;  ///< Handle unkwons
+        cSetInterUK_MultipleObj<tREAL8> *             mSetInterv;  ///< Handle unkwons
         cResolSysNonLinear<tREAL8> *                 mCurSys;
         int                                          mMaxDegree; ///< Max Degree used in image model
         cSparseVect<tElSys>                          mSVFixSum;  // sparse vector to fixx the sum
@@ -468,7 +468,7 @@ int cAppliRadiom2ImageSameMod::Exe()
     //==================================================
     //     1  INITIALIZE / READ
     //==================================================
-    mSetInterv	= new cSetInterUK_MultipeObj<tREAL8>;
+    mSetInterv	= new cSetInterUK_MultipleObj<tREAL8>;
 
     size_t aLimitIndex =0;  // will store max of max of index for dimensionning mFusIndex
     mNbIm = VectMainSet(0).size(); // facility

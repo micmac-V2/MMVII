@@ -175,7 +175,7 @@ class cElemBA
        cCalculator<double> *              mEqElemCamN;   ///< Colinerity equation - Cam N
        cCalculator<double> *              mEqElemCam12;   ///< Co-planrarity equatipn
 
-       cSetInterUK_MultipeObj<double> *   mSetInterv;   ///< coordinator for autom numbering
+       cSetInterUK_MultipleObj<double> *   mSetInterv;   ///< coordinator for autom numbering
        cResolSysNonLinear<double> *       mSys;         ///< Solver
        cLeasSqtAA<tREAL8> *               mSystAA;      ///< Pointer to dense least square solve (short cut for linDet12 case)
        cP3dNormWithUK                     mTr2;         ///< Unknown  trans for cam2 force to unity
@@ -511,7 +511,7 @@ class cEstimatePosRel2Im  // Herit for combinatorial opt
     void  EstimPose_By_MatEssRansac(int aNbPts,int aNbTest);
 
     /// Test the combinatorial/heuristik opt,  unused for now (slow and not efficient)
-    void EstimateHeuristik();
+    void EstimateHeuristic();
 
     ///  Put in VRes the residual corresponding to Pose, using mVDir1/mVDir2
     void EstimateResidual(std::vector<tREAL8>& aVRes,const tPoseR& aPose,const cSetHomogCpleDir& aSetDir) const;

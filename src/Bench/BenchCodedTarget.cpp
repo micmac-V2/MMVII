@@ -61,7 +61,7 @@ class cBenchCodedTarget
     private :
 
       /// Do all the tesst for a given
-      void DoOneTest(eTyCodeTarget aType,int aNBB,int aNbTartget);
+      void DoOneTest(eTyCodeTarget aType,int aNBB,int aNbTarget);
 
       /// [1] Generate random background image :
       void GenerateRandomImages(int aNumberOfImages,const cPt2di&  aSizeOfImages);
@@ -270,9 +270,9 @@ void  cBenchCodedTarget::ReadMeasureIm(const std::string & aPrefix,const std::st
     }
     else
     {
-        std::string aName = aDir + cSaveExtrEllipe::PrefixAttr + "-" +  cSetMesPtOf1Im::StdNameFileOfIm(aNameIm);
+        std::string aName = aDir + cSaveExtrEllipse::PrefixAttr + "-" +  cSetMesPtOf1Im::StdNameFileOfIm(aNameIm);
 
-        std::vector<cSaveExtrEllipe> aVecSEE;
+        std::vector<cSaveExtrEllipse> aVecSEE;
         ReadFromFile(aVecSEE,aName);
         for (const auto & aSEE : aVecSEE )
         {
@@ -341,7 +341,7 @@ void cBenchCodedTarget::VerifTargets()
              << "\n";
 }
 
-void  cBenchCodedTarget::DoOneTest(eTyCodeTarget aType,int aNBB,int aNbTartget)
+void  cBenchCodedTarget::DoOneTest(eTyCodeTarget aType,int aNBB,int aNbTarget)
 {
     mCurType = aType;
     mCurIsIgn = (mCurType!= eTyCodeTarget::eCERN);
@@ -405,8 +405,8 @@ void BenchCodedTarget(cParamExeBench & aParam)
     {
         MMVII_DEV_WARNING("BenchCodedTarget not active w/o MPD");
     }
-    bool OnlyVerif = AppliDevloperGetBoolSpecValue("OnlyVerif","If true, do only the comparison extract/ref ");
-    bool ShowCom = AppliDevloperGetBoolSpecValue("ShowCom","If true, print the comment executed");
+    bool OnlyVerif = AppliDeveloperGetBoolSpecValue("OnlyVerif","If true, do only the comparison extract/ref ");
+    bool ShowCom = AppliDeveloperGetBoolSpecValue("ShowCom","If true, print the comment executed");
 
     if (ShowUnusedDevKey())
     {

@@ -31,7 +31,7 @@ class cAppli_HierarchSfm : public cMMVII_Appli
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
         cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
 
-        static void BenchHierchBA(cTimerSegm * aTS,
+        static void BenchHierarchBA(cTimerSegm * aTS,
                            bool         PerfInter,
                            bool         isSubVert);
 

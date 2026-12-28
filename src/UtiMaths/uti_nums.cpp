@@ -644,7 +644,7 @@ template  double NonConstMediane(std::vector<double> &);
 template  double ConstMediane(const std::vector<double> &);
 
 
-bool SignalAtFrequence(tREAL8 anIndex,tREAL8 aFreq,tREAL8  aCenterPhase)
+bool SignalAtFrequency(tREAL8 anIndex,tREAL8 aFreq,tREAL8  aCenterPhase)
 {
    tREAL8 aCoord0 = 0.5 + (anIndex-aCenterPhase + 0.5) * aFreq;
    tREAL8 aCoord1 = 0.5 + (anIndex-aCenterPhase - 0.5) * aFreq;

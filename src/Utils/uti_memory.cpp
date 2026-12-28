@@ -81,7 +81,7 @@ void cMemManager::CheckRestoration(const cMemState & aState)
 {
    if (!IsOkCheckRestoration(aState))
    {
-        const std::vector<bool> * aVF = cMemCountable::AdrTheVectFreeed();
+        const std::vector<bool> * aVF = cMemCountable::AdrTheVectFreed();
         if (aVF)
         {
            const std::vector<const cMemCountable*> *  aVObj = cMemCountable::AdrTheVectObjects();
@@ -181,8 +181,8 @@ void * cMemManager::Calloc(size_t nmemb, size_t size)
           unsigned char * aRes1 = static_cast<unsigned char *> (v) + 16;
           // unsigned char * res1 = static_cast<unsigned char *> (v) + 16;
           // int1_t char * res1 = static_cast<unsigned char *> (v) + 16;
-          size_t aNbOctAllign8 = 8 * aNb8;
-          for (size_t i =   aNbOct ; i < aNbOctAllign8; i++)
+          size_t aNbOctAlign8 = 8 * aNb8;
+          for (size_t i =   aNbOct ; i < aNbOctAlign8; i++)
           {
               aRes1[i] = maj_octet;
           }
@@ -220,8 +220,8 @@ void   cMemManager::Free(void * aPtr)
 
      {
           unsigned char * aRes1 = static_cast<unsigned char *> (aPtr) ;
-          size_t aNbOctAllign8 = 8 * aNb8;
-          for (size_t i =   aNbOct ; i < aNbOctAllign8; i++)
+          size_t aNbOctAlign8 = 8 * aNb8;
+          for (size_t i =   aNbOct ; i < aNbOctAlign8; i++)
           {
               MMVII_INTERNAL_ASSERT_always(aRes1[i]==maj_octet,aMesDebord);
           }
@@ -272,12 +272,12 @@ int     cMemCountable::TheNbObjLive=0;
 int     cMemCountable::TheCptObj = 0;
 int  cMemCountable::TheNumObjTagged = -1;
 #if (The_MMVII_DebugLevel >= The_MMVII_DebugLevel_InternalError_micro)
-std::vector<bool>  cMemCountable::TheVectFreeed;
+std::vector<bool>  cMemCountable::TheVectFreed;
 std::vector<const cMemCountable*>  cMemCountable::TheVectObjects;
-const std::vector<bool> * cMemCountable::AdrTheVectFreeed() {return &TheVectFreeed;}
+const std::vector<bool> * cMemCountable::AdrTheVectFreed() {return &TheVectFreed;}
 const std::vector<const cMemCountable*> * cMemCountable::AdrTheVectObjects() {return &TheVectObjects;}
 #else
-const std::vector<bool> * cMemCountable::AdrTheVectFreeed() {return nullptr;}
+const std::vector<bool> * cMemCountable::AdrTheVectFreed() {return nullptr;}
 const std::vector<const cMemCountable*> * cMemCountable::AdrTheVectObjects() {return nullptr;}
 #endif
 

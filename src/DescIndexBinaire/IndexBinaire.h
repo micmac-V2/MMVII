@@ -80,7 +80,7 @@ class cAppli_ComputeParamIndexBinaire : public cMMVII_Appli
          void TestNewSol(const std::vector<int> &,const std::vector<tPtVBool> &);
          double ScoreSol(int & aKMax,const  std::vector<tPtVBool> &aNewVB);
 
-         double  ScoreAPrioiri(const std::vector<int>& aSet) const;
+         double  ScoreAPriori(const std::vector<int>& aSet) const;
 
 
          void ComputeIndexBinaire();

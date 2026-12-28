@@ -300,10 +300,10 @@ void Bench_HBA(cParamExeBench & aParam)
     }
 
 
-    cCamSimul::BenchHierchBA_InitOnly(aTS,false);
-    cCamSimul::BenchHierchBA_BAOnly(aTS,false);
+    cCamSimul::BenchHierarchBA_InitOnly(aTS,false);
+    cCamSimul::BenchHierarchBA_BAOnly(aTS,false);
     // HERE
-    cCamSimul::BenchHierchBA(aTS,true,false);
+    cCamSimul::BenchHierarchBA(aTS,true,false);
 
     delete aTS;
     aParam.EndBench();
@@ -488,7 +488,7 @@ static double CompareWithGT(const std::vector<cSensorCamPC*>& aGTCams,
 
 /*  Bench 0: spanning tree initialisation followed by BA */
 
-void cCamSimul::BenchHierchBA(cTimerSegm * aTS,
+void cCamSimul::BenchHierarchBA(cTimerSegm * aTS,
                               bool         PerfInter,
                               bool         isSubVert)
 {
@@ -542,7 +542,7 @@ void cCamSimul::BenchHierchBA(cTimerSegm * aTS,
 
 /*  Bench 1: spanning tree initialisation only (no BA) */
 
-void cCamSimul::BenchHierchBA_InitOnly(cTimerSegm* aTS, bool isSubVert)
+void cCamSimul::BenchHierarchBA_InitOnly(cTimerSegm* aTS, bool isSubVert)
 {
     const int aNbCam = 25;
     const int aNbTri = round_ni((aNbCam-1)/2 * 5);
@@ -583,7 +583,7 @@ void cCamSimul::BenchHierchBA_InitOnly(cTimerSegm* aTS, bool isSubVert)
 
 /*  Bench 2: BA refinement only - GT poses as initialisation           */
 
-void cCamSimul::BenchHierchBA_BAOnly(cTimerSegm* aTS, bool isSubVert)
+void cCamSimul::BenchHierarchBA_BAOnly(cTimerSegm* aTS, bool isSubVert)
 {
     const int aNbCam = 25;
     const int aNbTri = round_ni((aNbCam-1)/2 * 5);

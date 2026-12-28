@@ -154,9 +154,9 @@ template <class TGraph>   class cAlgoSP
 
 
            /** compute the minimum spanning tree starting from  aSeed */
-           tTree  MinimumSpanninTree (TGraph & aGraph, tVertex &  aSeed, const tParamA &);
+           tTree  MinimumSpanningTree (TGraph & aGraph, tVertex &  aSeed, const tParamA &);
            /** idem, but avoi copy of result */
-           void  MinimumSpanninTree (tTree&,TGraph & aGraph, tVertex &  aSeed, const tParamA &);
+           void  MinimumSpanningTree (tTree&,TGraph & aGraph, tVertex &  aSeed, const tParamA &);
 
            /** compute the minimal forest (= set of tree) crossing  a set of seeds */
            void MinimumSpanningForest(tForest&,TGraph &,const tVectVertex&  aSeed, const tParamA &);
@@ -197,7 +197,7 @@ template <class TGraph>   class cAlgoSP
                     bool                 CleanAnFreeBits // to we 1-un mark the vertices 2-recycle the flag in graph
                  );
 
-              void  Internal_MinimumSpanninTree
+              void  Internal_MinimumSpanningTree
                     (
                           tTree&           aTree,
                           TGraph &         aGraph,
@@ -399,7 +399,7 @@ template <class TGraph>
       /* =========================  Some interfaces for minimum spaning tree ======================= */
 
 template <class TGraph>
-     void cAlgoSP<TGraph>::Internal_MinimumSpanninTree
+     void cAlgoSP<TGraph>::Internal_MinimumSpanningTree
            (
                           tTree& aTree,
                           TGraph & aGraph,
@@ -444,7 +444,7 @@ template <class TGraph>
 /** simplified interface, case we compute the tree with a single vertex as seed */
 
 template <class TGraph>
-     void cAlgoSP<TGraph>::MinimumSpanninTree
+     void cAlgoSP<TGraph>::MinimumSpanningTree
           (
                 tTree   & aTree,
                 TGraph & aGraph,
@@ -455,7 +455,7 @@ template <class TGraph>
     size_t aBitReached = aGraph.AllocBitTemp();
     size_t aBitOutHeap  = aGraph.AllocBitTemp();
 
-     Internal_MinimumSpanninTree
+     Internal_MinimumSpanningTree
      (
           aTree,aGraph,aSeed,aParam,
           aBitReached,
@@ -466,7 +466,7 @@ template <class TGraph>
 
 /** idem, but return the value (simpler but makes copy)*/
 template <class TGraph>
-     typename  cAlgoSP<TGraph>::tTree cAlgoSP<TGraph>::MinimumSpanninTree
+     typename  cAlgoSP<TGraph>::tTree cAlgoSP<TGraph>::MinimumSpanningTree
           (
                 TGraph & aGraph,
                 tVertex &  aSeed,
@@ -474,7 +474,7 @@ template <class TGraph>
           )
 {
        tTree aTree(aGraph);
-       MinimumSpanninTree(aTree,aGraph,aSeed,aParam);
+       MinimumSpanningTree(aTree,aGraph,aSeed,aParam);
 
        return aTree;
 }
@@ -504,7 +504,7 @@ template <class TGraph>
            aForest.mVTrees.push_back(tTree(aGraph,aSeed));
         
            // compute tree with the seed
-           Internal_MinimumSpanninTree
+           Internal_MinimumSpanningTree
            (
                  aForest.mVTrees.back(),
                  aGraph,*aSeed,aParam,
@@ -842,14 +842,14 @@ template <class TGraph>   cVG_Tree<TGraph>::cVG_Tree(const tSetEdges & aSetE) :
 }
 
 template <class TGraph>
-     void cVG_Tree<TGraph>::Split(t2Tree& a2T ,tEdge *aSplitingEdge) const
+     void cVG_Tree<TGraph>::Split(t2Tree& a2T ,tEdge *aSplittingEdge) const
 {
-    aSplitingEdge = aSplitingEdge->EdgeInitOr();
+    aSplittingEdge = aSplittingEdge->EdgeInitOr();
 
     // computed a vector of all edges except aSplitingEdge
     std::vector<tEdge*> aVEdgesMaintained;
     for (const auto & anE : mEdges)
-        if (anE->EdgeInitOr() != aSplitingEdge)
+        if (anE->EdgeInitOr() != aSplittingEdge)
            aVEdgesMaintained.push_back(anE);
     MMVII_INTERNAL_ASSERT_tiny(mEdges.size()==(aVEdgesMaintained.size()+1)," Split: edge not in tree");
 

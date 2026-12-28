@@ -555,9 +555,9 @@ void BenchcNewReadFilesStruct(cParamExeBench & aParam)
         aBRNF.ReadFile(aNRFSX6);
         MMVII_INTERNAL_ASSERT_bench(aNRFSX6.NbLineRead()==3,"Bad nb lines in cBenchcNewReadFilesStruct");
         // Check the function "Arrity"
-        MMVII_INTERNAL_ASSERT_bench(aNRFSX6.ArrityField("X")==6,"Bad arrity X in cBenchcNewReadFilesStruct");
-        MMVII_INTERNAL_ASSERT_bench(aNRFSX6.ArrityField("Name")==1,"Bad arrity Name in cBenchcNewReadFilesStruct");
-        MMVII_INTERNAL_ASSERT_bench(aNRFSX6.ArrityField("Y")==0,"Bad arrity Y in cBenchcNewReadFilesStruct");
+        MMVII_INTERNAL_ASSERT_bench(aNRFSX6.ArityField("X")==6,"Bad arrity X in cBenchcNewReadFilesStruct");
+        MMVII_INTERNAL_ASSERT_bench(aNRFSX6.ArityField("Name")==1,"Bad arrity Name in cBenchcNewReadFilesStruct");
+        MMVII_INTERNAL_ASSERT_bench(aNRFSX6.ArityField("Y")==0,"Bad arrity Y in cBenchcNewReadFilesStruct");
 
         cNewReadFilesStruct aNRFSAll(TheFormatAll,TheFormatAll,TheFormatAll);
         aBRNF.ReadFile(aNRFSAll);

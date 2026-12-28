@@ -107,9 +107,9 @@ template <class Type> void cTriangulation3D<Type>::Bench()
     tTriangulation3D  aTriTxt3D(aDirI+"MeshTxt.ply");
     tTriangulation3D  aTriBin3D(aDirI+"MeshBin.ply");
 
-    MMVII_INTERNAL_ASSERT_Unresolved(aTriTxt3D.HeuristikAlmostEqual(aTriBin3D,1e-5,1e-5),"cTriangulation3D::Bench");
+    MMVII_INTERNAL_ASSERT_Unresolved(aTriTxt3D.HeuristicAlmostEqual(aTriBin3D,1e-5,1e-5),"cTriangulation3D::Bench");
     //  With -1 on Tol Face : OK
-    MMVII_INTERNAL_ASSERT_bench(aTriTxt3D.HeuristikAlmostEqual(aTriBin3D,1e-5,-1),"cTriangulation3D::Bench");
+    MMVII_INTERNAL_ASSERT_bench(aTriTxt3D.HeuristicAlmostEqual(aTriBin3D,1e-5,-1),"cTriangulation3D::Bench");
     //           bool  AlmostEqual (const cTriangulation<Dim> &,double)  const;
 
     // StdOut() << "SzP= " << aTriTxt3D.mVPts.size() << " " << aTriBin3D.mVPts.size() << std::endl;
@@ -121,8 +121,8 @@ template <class Type> void cTriangulation3D<Type>::Bench()
     tTriangulation3D  aNewTriTxt3D(aDirTmp+"MeshTxt.ply");
     tTriangulation3D  aNewTriBin3D(aDirTmp+"MeshBin.ply");
     //  With -1 on Tol Face : OK
-    MMVII_INTERNAL_ASSERT_bench(aTriBin3D.HeuristikAlmostEqual(aNewTriBin3D,1e-5,1e-5),"cTriangulation3D::Bench");
-    MMVII_INTERNAL_ASSERT_bench(aTriTxt3D.HeuristikAlmostEqual(aNewTriTxt3D,1e-5,1e-5),"cTriangulation3D::Bench");
+    MMVII_INTERNAL_ASSERT_bench(aTriBin3D.HeuristicAlmostEqual(aNewTriBin3D,1e-5,1e-5),"cTriangulation3D::Bench");
+    MMVII_INTERNAL_ASSERT_bench(aTriTxt3D.HeuristicAlmostEqual(aNewTriTxt3D,1e-5,1e-5),"cTriangulation3D::Bench");
 
 #if (WITH_MMV1_FUNCTION)
     cDataBoundedSet<tREAL8,3> * aMasq=  MMV1_Masq(aNewTriBin3D.BoxEngl().ToR(),aDirI+"AperiCloud_Basc_selectionInfo.xml");

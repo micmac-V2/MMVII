@@ -58,7 +58,7 @@ cGenGauss3D::cGenGauss3D(const cDenseMatrix<double> & aVecEig,
 {
 }
 
-void cGenGauss3D::GetDistribGaus(std::vector<cPt3dr> & aVPts,int aN1,int aN2,int aN3)
+void cGenGauss3D::GetDistribGauss(std::vector<cPt3dr> & aVPts,int aN1,int aN2,int aN3)
 {
     cPt3dr aVec0,aVec1,aVec2;
     GetCol(aVec0,mVecP,0);

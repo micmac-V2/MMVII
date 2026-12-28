@@ -183,7 +183,7 @@ class cJsonSerialTokenParser : public cSerialFileParser
      public :
           cJsonSerialTokenParser(const std::string & aName);
 
-          static  const  std::string  ComentString;
+          static  const  std::string  CommentString;
      protected :
 
           static  const  std::string  OpenCars;  ///< cars generating an opening "{["

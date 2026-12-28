@@ -92,8 +92,8 @@ int  cAppliDMEvalRef::Exe()
     {
         StdOut() << " V=" << aV
                  << " Bad=" << aHC.PercBads(aV*mDyn)
-                 << " ErTh=" << aHC.AvergBounded(aV*mDyn) / mDyn
-                 << " ErApod=" << aHC.ApodAverg(aV*mDyn) / mDyn
+                 << " ErTh=" << aHC.AverageBounded(aV*mDyn) / mDyn
+                 << " ErApod=" << aHC.ApodAverage(aV*mDyn) / mDyn
                  << "\n";
     }
     return EXIT_SUCCESS;

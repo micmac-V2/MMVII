@@ -17,13 +17,13 @@ typedef std::map<const cTopoPoint*, cPt3dr> tPointToVectorMap;
 /**
  * @brief The cTopoObsSet class represents a set of observations sharing the same set of parameters.
  */
-class cTopoObsSet : public cObjWithUnkowns<tREAL8>, public cMemCheck
+class cTopoObsSet : public cObjWithUnknowns<tREAL8>, public cMemCheck
 {
     friend class cTopoObs;
     friend class cTopoData;
 public:
     virtual ~cTopoObsSet();
-    void PutUknowsInSetInterval() override ; ///< describes its unknowns
+    void PutUnknownsInSetInterval() override ; ///< describes its unknowns
     virtual void OnUpdate() override = 0;    ///< "reaction" after linear update, eventually update inversion
     virtual std::string toString() const;
     eTopoObsSetType getType() const {return mType;}

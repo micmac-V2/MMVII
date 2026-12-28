@@ -65,7 +65,7 @@ void GenSpec_SysCo(const std::string & aDir);
 
 int  cAppliSpecSerial::Exe()
 {
-   std::string aDir = DirRessourcesMMVII() + "SpecifSerial/";
+   std::string aDir = DirResourcesMMVII() + "SpecifSerial/";
 
    // SpecificationSaveInFile<cTestSerial1>(aDir+"cTestSerial1.xml");
    // SpecificationSaveInFile<cTestSerial1>(aDir+"cTestSerial1.json");

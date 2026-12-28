@@ -67,7 +67,7 @@ class cAppliCompletUncodedTarget : public cMMVII_Appli
         cSensorCamPC *                 mCamPC;
         cSetMesGndPt                   mMesImGCP;
         cSetMesPtOf1Im                 mImageM;
-        std::vector<cSaveExtrEllipe>   mVSEE;
+        std::vector<cSaveExtrEllipse>   mVSEE;
         std::string                    mNameReportEllipse;
 };
 
@@ -229,7 +229,7 @@ int  cAppliCompletUncodedTarget::Exe()
 
 
 
-   std::string  aNameE = cSaveExtrEllipe::NameFile(mPhProj,mMesImGCP.MesImInitOfName(mNameIm),true);
+   std::string  aNameE = cSaveExtrEllipse::NameFile(mPhProj,mMesImGCP.MesImInitOfName(mNameIm),true);
    ReadFromFile(mVSEE,aNameE);
 
    CompleteAll();
@@ -240,7 +240,7 @@ int  cAppliCompletUncodedTarget::Exe()
 
    mPhProj.SaveMeasureIm(mImageM);
 
-   aNameE = cSaveExtrEllipe::NameFile(mPhProj,mMesImGCP.MesImInitOfName(mNameIm),false);
+   aNameE = cSaveExtrEllipse::NameFile(mPhProj,mMesImGCP.MesImInitOfName(mNameIm),false);
    SaveInFile(mVSEE,aNameE);
 
    return EXIT_SUCCESS;

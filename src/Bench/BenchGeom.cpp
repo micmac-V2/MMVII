@@ -1160,7 +1160,7 @@ void BenchGeom(cParamExeBench & aParam)
    }
 
 
-    cEllipse::BenchEllispe();
+    cEllipse::BenchEllipse();
     cGenGauss3D::Bench();
 
     BenchIsometrie(aParam);

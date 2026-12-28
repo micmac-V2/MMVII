@@ -2203,15 +2203,15 @@ int  cComputecKernelGraph::GetKernel()
     {
          int aKWorst=-1;
          double aBestCost = 1e9;
-         double aWortCost = -1e9;
+         double aWorstCost = -1e9;
          for (int aK=0 ; aK<mNb ; aK++)
          {
              if (mDPdsSom[aK] >0)
              {
                 double aCost =  mDCostSom[aK]  / mDPdsSom[aK];
-                if (aCost>aWortCost)
+                if (aCost>aWorstCost)
                 {
-                     aWortCost = aCost;
+                     aWorstCost = aCost;
                      aKWorst = aK;
                 }
                 if (aCost< aBestCost)

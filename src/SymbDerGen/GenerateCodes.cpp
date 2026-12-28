@@ -273,7 +273,7 @@ cCalculator<double> * EqConsRatioDist(bool WithDerive,int aSzBuf)
      //  Network for points
 cCalculator<double> * EqNetworkConsDistProgCov(bool WithDerive,int aSzBuf,const cPt2di& aSzN)
 {
-    return StdAllocCalc(NameFormula(cNetworConsDistProgCov(aSzN),WithDerive),aSzBuf);
+    return StdAllocCalc(NameFormula(cNetworkConsDistProgCov(aSzN),WithDerive),aSzBuf);
 }
 
 cCalculator<double> * EqNetworkConsDistFixPoints(bool WithDerive,int aSzBuf,const cPt2di& aSzN,bool WithSimUK)
@@ -286,14 +286,14 @@ cCalculator<double> * EqNetworkConsDistFixPoints(bool WithDerive,int aSzBuf,int 
     return StdAllocCalc(NameFormula(cNetWConsDistSetPts(aNbPts,true),WithDerive),aSzBuf);
 }
 
-cCalculator<double> * EqDeformImHomotethy(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqDeformImHomothety(bool WithDerive,int aSzBuf)
 {
-     return StdAllocCalc(NameFormula(cDeformImHomotethy(),WithDerive),aSzBuf);
+     return StdAllocCalc(NameFormula(cDeformImHomothety(),WithDerive),aSzBuf);
 }
 
-cCalculator<double> * EqDeformImLinearGradHomotethy(bool WithDerive,int aSzBuf)
+cCalculator<double> * EqDeformImLinearGradHomothety(bool WithDerive,int aSzBuf)
 {
-     return StdAllocCalc(NameFormula(cDeformImHomotethy(true),WithDerive),aSzBuf);
+     return StdAllocCalc(NameFormula(cDeformImHomothety(true),WithDerive),aSzBuf);
 }
 
 cCalculator<double> * EqDeformImAffinity(bool WithDerive,int aSzBuf)
@@ -990,7 +990,7 @@ int cAppliGenCode::Exe()
        // cDist2DConservation aD2C;
        GenCodesFormula((tREAL8*)nullptr,cDist2DConservation(),WithDer);
        GenCodesFormula((tREAL8*)nullptr,cRatioDist2DConservation(),WithDer);
-       GenCodesFormula((tREAL8*)nullptr,cNetworConsDistProgCov(cPt2di(2,2)),WithDer);
+       GenCodesFormula((tREAL8*)nullptr,cNetworkConsDistProgCov(cPt2di(2,2)),WithDer);
        for (const auto WithSimUk : {true,false})
            GenCodesFormula((tREAL8*)nullptr, cNetWConsDistSetPts(cPt2di(2,2),WithSimUk),WithDer);
        GenCodesFormula((tREAL8*)nullptr,cNetWConsDistSetPts(3,true),WithDer);
@@ -1008,7 +1008,7 @@ int cAppliGenCode::Exe()
        GenCodesFormula((tREAL8*)nullptr,cFormulaTopoDH(),WithDer);
 
        for (const auto IsLinearGrad : {true,false})
-           GenCodesFormula((tREAL8*)nullptr,cDeformImHomotethy(IsLinearGrad)     ,WithDer);
+           GenCodesFormula((tREAL8*)nullptr,cDeformImHomothety(IsLinearGrad)     ,WithDer);
 
 
        //  ===============   CODE FOR RADIOMETRY =========================================

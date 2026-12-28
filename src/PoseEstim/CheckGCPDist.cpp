@@ -17,7 +17,7 @@
 namespace MMVII
 {
 
-class cGeomCERNPannel
+class cGeomCERNPanel
 {
      public :
              const std::string TheNameClass;
@@ -48,12 +48,12 @@ class cGeomCERNPannel
              bool IsAlmostZ(tREAL8 aZ,tREAL8 aRef) {return std::abs(aZ-aRef) < mDH;}
 };
 
-template <>  std::string cStrIO<cGeomCERNPannel>::msNameType() { return "GeomCERNPannel"; }
+template <>  std::string cStrIO<cGeomCERNPanel>::msNameType() { return "GeomCERNPannel"; }
 
 
-void cGeomCERNPannel::AddData(const cAuxAr2007 & anAux0)
+void cGeomCERNPanel::AddData(const cAuxAr2007 & anAux0)
 {
-    cAuxAr2007 anAux(cStrIO<cGeomCERNPannel>::msNameType(),anAux0);
+    cAuxAr2007 anAux(cStrIO<cGeomCERNPanel>::msNameType(),anAux0);
 
     MMVII::AddData(cAuxAr2007("H0",anAux),mH0);
     MMVII::AddData(cAuxAr2007("H1",anAux),mH1);
@@ -71,7 +71,7 @@ void cGeomCERNPannel::AddData(const cAuxAr2007 & anAux0)
 }
 
 
-void AddData(const cAuxAr2007 & anAux,cGeomCERNPannel & aGCP)
+void AddData(const cAuxAr2007 & anAux,cGeomCERNPanel & aGCP)
 {
         aGCP.AddData(anAux);
 }
@@ -123,7 +123,7 @@ class cAppli_CheckGCPDist : public cMMVII_Appli
 
         bool                     mGenSpecCERN = false;  ///< do we generate the specification of cGeomCERNPannel
         bool                     mUseGCP;       ///< Do we use a CERN Pannel Filter
-        cGeomCERNPannel          mPannel;          ///< parametrs specific to CERN Panel
+        cGeomCERNPanel          mPanel;          ///< parametrs specific to CERN Panel
         std::string              mNameGCP;      ///< Name of mGCP
 
         int                      mNbMin11P;      ///< number minimal of point for 11 parameters estimation
@@ -182,7 +182,7 @@ cCollecSpecArg2007 & cAppli_CheckGCPDist::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
     return    anArgOpt
               << AOpt2007(mNameGCP,"CERNFilter","File for Geometric of CERN-like pannel, for special filtering",
-                       {{eTA2007::XmlOfTopTag,cStrIO<cGeomCERNPannel>::msNameType()}})
+                       {{eTA2007::XmlOfTopTag,cStrIO<cGeomCERNPanel>::msNameType()}})
               << AOpt2007(mNbMin11P,"NbMin11P","Number minimal of point for 11 Param",{eTA2007::HDV})
               << AOpt2007(mMinPlan11,"MinPlane11P","Minim planarity index of 11 Param",{eTA2007::HDV})
               << AOpt2007(mNbMinResec,"NbMinResec","Number minimal of point for space resection",{eTA2007::HDV})
@@ -202,7 +202,7 @@ void   cAppli_CheckGCPDist::ComputeGridId(const cSetMesGndPt & aSetMes)
     cHomogr2D<tREAL8> aHNum ;
     std::vector<cPt2dr>  aVPlani;
     std::vector<cPt2dr>  aVNum;
-    for (const auto & aPair : mPannel.mPtGrid)
+    for (const auto & aPair : mPanel.mPtGrid)
     {
         aVNum.push_back(ToR(aPair.second));
         SetSupEq(mSupId,aPair.second);
@@ -217,7 +217,7 @@ void   cAppli_CheckGCPDist::ComputeGridId(const cSetMesGndPt & aSetMes)
     for (auto & aPC : mPtCheck)
     {
        cPt3dr aPGr = aPC.mGr->mPt;
-       aPC.mIsZ0 = (mPannel.IsZ0(aPGr.z()));
+       aPC.mIsZ0 = (mPanel.IsZ0(aPGr.z()));
        if (aPC.mIsZ0)
        {
             cPt2dr aP2 = Proj(aPGr);
@@ -234,18 +234,18 @@ void   cAppli_CheckGCPDist::ComputeGridId(const cSetMesGndPt & aSetMes)
         }
         else
         {
-            MMVII_INTERNAL_ASSERT_tiny(mPannel.IsZ1(aPGr.z()),"CERN pannel nor z0 nor z1 ");
+            MMVII_INTERNAL_ASSERT_tiny(mPanel.IsZ1(aPGr.z()),"CERN pannel nor z0 nor z1 ");
             mNbZ1++;
         }
      }
 
-     int aRab = NormInf(mPannel.mSzRect);
+     int aRab = NormInf(mPanel.mSzRect);
      mImId = cIm2D<tU_INT1>(mSupId+cPt2di(aRab,aRab),nullptr,eModeInitImage::eMIA_Null);
 }
 
 bool   cAppli_CheckGCPDist::ComputeMainHomogr(cHomogr2D<tREAL8> & aHG2I)
 {
-  if (ComputeSquareAdj() < mPannel.mNbMinRect)
+  if (ComputeSquareAdj() < mPanel.mNbMinRect)
      return false;
 
    mNbZ0 = 0;
@@ -261,7 +261,7 @@ bool   cAppli_CheckGCPDist::ComputeMainHomogr(cHomogr2D<tREAL8> & aHG2I)
            }
    }
 
-   if (mNbZ0<mPannel.mNbMinZ0)
+   if (mNbZ0<mPanel.mNbMinZ0)
    {
       return false;
    }
@@ -290,10 +290,10 @@ bool   cAppli_CheckGCPDist::ComputeMainHomogr(cHomogr2D<tREAL8> & aHG2I)
           }
    }
 
-  if (ComputeSquareAdj() < mPannel.mNbMinRect)
+  if (ComputeSquareAdj() < mPanel.mNbMinRect)
      return false;
 
-   return  (mNbZ0 >= mPannel.mNbMinZ0) ;
+   return  (mNbZ0 >= mPanel.mNbMinZ0) ;
 }
 
 
@@ -310,7 +310,7 @@ bool  cAppli_CheckGCPDist::ComputeHomogrZ1(const cHomogr2D<tREAL8> & aH0)
           }
    }
 
-   if (int(aVPlani.size()) < mPannel.mNbMinZ1)
+   if (int(aVPlani.size()) < mPanel.mNbMinZ1)
       return false;
 
    mNbZ1=0;
@@ -333,7 +333,7 @@ bool  cAppli_CheckGCPDist::ComputeHomogrZ1(const cHomogr2D<tREAL8> & aH0)
           }
    }
 
-   return (mNbZ1 >= mPannel.mNbMinZ1);
+   return (mNbZ1 >= mPanel.mNbMinZ1);
 }
 
 int   cAppli_CheckGCPDist::ComputeSquareAdj()
@@ -350,8 +350,8 @@ int   cAppli_CheckGCPDist::ComputeSquareAdj()
 
     for (const auto & aPix : cRect2(cPt2di(0,0),mSupId) )
     {
-        int aS1 = SumIm(aDIm,cRect2(aPix,aPix +        mPannel.mSzRect));
-        int aS2 = SumIm(aDIm,cRect2(aPix,aPix + PSymXY(mPannel.mSzRect)));
+        int aS1 = SumIm(aDIm,cRect2(aPix,aPix +        mPanel.mSzRect));
+        int aS2 = SumIm(aDIm,cRect2(aPix,aPix + PSymXY(mPanel.mSzRect)));
 
         UpdateMax(aRes,std::max(aS1,aS2));
     }
@@ -397,7 +397,7 @@ bool cAppli_CheckGCPDist::MakeOneIm(const std::string & aNameIm)
     if (mUseGCP)
     {
 
-       mThresholdHomog  =  mCalib ?  mPannel.mThreshHomogCalib : mPannel.mThreshHomogNoCal;
+       mThresholdHomog  =  mCalib ?  mPanel.mThreshHomogCalib : mPanel.mThreshHomogNoCal;
        ComputeGridId(aSetMes);
        cHomogr2D<tREAL8> aHG2I;
 
@@ -496,21 +496,21 @@ int cAppli_CheckGCPDist::Exe()
     //  if we just need a pattern for xml file
     if (mGenSpecCERN)
     {
-       SpecificationSaveInFile<cGeomCERNPannel>();
+       SpecificationSaveInFile<cGeomCERNPanel>();
        return EXIT_SUCCESS;
     }
 
     mUseGCP =IsInit(&mNameGCP);
     if (mUseGCP)
     {
-       ReadFromFile(mPannel,mNameGCP);
+       ReadFromFile(mPanel,mNameGCP);
     }
 
     mSaveMeasures = mPhProj.DPGndPt2D().DirOutIsInit();
     // For now this case woul be probably not coherent , but I dont see how avoid it before, so test it now
     if (mUseGCP!=mSaveMeasures)
     {
-        MMVII_UnclasseUsEr("Must save measure iff have CERN Pannel");
+        MMVII_UnclassifiedUsEr("Must save measure iff have CERN Pannel");
     }
 
 

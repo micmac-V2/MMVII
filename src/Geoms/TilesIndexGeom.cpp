@@ -186,7 +186,7 @@ template <const int Dim>  typename cTilingIndex<Dim>::tRPt  cTilingIndex<Dim>::P
         return    (aPt-tRPt::PCste(1.0))*mStep + mRBoxIn.P0();
 }
 
-template <const int Dim>  typename cTilingIndex<Dim>::tRPt  cTilingIndex<Dim>::PIndex2MidleBox(const tIPt & aPt) const
+template <const int Dim>  typename cTilingIndex<Dim>::tRPt  cTilingIndex<Dim>::PIndex2MiddleBox(const tIPt & aPt) const
 {
         return PIndex2RPt(ToR(aPt) + tRPt::PCste(0.5));
 }
@@ -300,7 +300,7 @@ void OneBenchSpatialIndex()
 
        {
             cPt2di aP0 = aSI.RPt2PIndex(aPt);
-            cPt2dr aP1 = aSI.PIndex2MidleBox(aP0);
+            cPt2dr aP1 = aSI.PIndex2MiddleBox(aP0);
             cPt2di aP2 = aSI.RPt2PIndex(aP1);
             // StdOut() << "OneBenchSpatialIndexOneBenchSpatialIndex : " << aP1 << aP0 << aP2 << "\n";  //  getchar();
             MMVII_INTERNAL_ASSERT_bench(aP0==aP2,"Spat index RPt2PIndex/PIndex2MidleBox");

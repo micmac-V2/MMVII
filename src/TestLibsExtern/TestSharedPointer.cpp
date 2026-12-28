@@ -346,7 +346,7 @@ int cAppli_MMVII_TestCpp11::Exe()
    // Les const expression sont garanties evaluables a la compile
    constexpr auto i = 3+4;
    typedef decltype (1/2.0) tDouble;  // declaration de type a partir d'une expression
-   tDouble aUnusedtDouble; IgnoreUnused(aUnusedtDouble);
+   tDouble aUnusedDouble; IgnoreUnused(aUnusedDouble);
    // i++;
    // auto l = constexpr 3+4;
    // l++;

@@ -258,7 +258,7 @@ template <class Type,const int DimIn,const int DimOut>
 #endif
 {
 #if (MAP_STATIC_BUF)
-   ASSERT_NO_MUTI_THREAD(); //in multi thread pb with SetActiveMemoryCount !!
+   ASSERT_NO_MULTI_THREAD(); //in multi thread pb with SetActiveMemoryCount !!
 
    cMemManager::SetActiveMemoryCount(false);  // static vector of shared matrix will never be unallocated
    thread_local static tVecJac  mJacReserve;

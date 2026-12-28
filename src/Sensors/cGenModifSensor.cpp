@@ -92,7 +92,7 @@ class cExternalSensorModif2D  : public cSensorImage
               /// return the calculator of residual in colinearity equation
          cCalculator<double> * CreateEqColinearity(bool WithDerives,int aSzBuf,bool ReUse) override;
               /// add, when required, the unknowns in equation
-         void PutUknowsInSetInterval() override;
+         void PutUnknownsInSetInterval() override;
               /// add, when required, the observation (rather context dependant constant) in colinearity equation
          void PushOwnObsColinearity( std::vector<double> &,const cPt3dr &)  override;
           
@@ -154,7 +154,7 @@ cExternalSensorModif2D::cExternalSensorModif2D
 {
     InitEquation();
     if (mSensorInit)
-       TransferateCoordSys(*mSensorInit);
+       TransferCoordSys(*mSensorInit);
 }
 
 size_t  cExternalSensorModif2D::NbParam() const
@@ -178,7 +178,7 @@ cExternalSensorModif2D::~cExternalSensorModif2D()
 void cExternalSensorModif2D::InitSensor(const cPhotogrammetricProject & aPhP)
 {
      mSensorInit = aPhP.ReadSensorFromFolder(mDirSensInit,mNameImage,true,false);
-     TransferateCoordSys(*mSensorInit);
+     TransferCoordSys(*mSensorInit);
 }
 
                // -  -  -  -  -  - naming an object  -  -  -  -  -  -
@@ -281,7 +281,7 @@ cCalculator<double> * cExternalSensorModif2D::CreateEqColinearity(bool WithDeriv
     return EqColinearityCamGen(mDegree,WithDerive,aSzBuf,ReUse);
 }
 
-void cExternalSensorModif2D::PutUknowsInSetInterval()
+void cExternalSensorModif2D::PutUnknownsInSetInterval()
 {
      // the unknowns that the sensor want to estimate are the coefficient of the monom
      mSetInterv->AddOneInterv(mVParams);

@@ -715,11 +715,11 @@ template <class Type> void cResolSysNonLinear<Type>::CalcAndAddObs
                                   tCalc * aCalcVal,
                                   const tVectInd & aVInd,
                                   const tStdVect& aVObs,
-                                  const tResidualW & aWeigther
+                                  const tResidualW & aWeighter
                             )
 {
     std::vector<tIO_RSNL> aVIO(1,tIO_RSNL(aVInd,aVObs));
-    CalcVal(aCalcVal,aVIO,{},true,aWeigther,false);
+    CalcVal(aCalcVal,aVIO,{},true,aWeighter,false);
     AddObs(aVIO);
 }
 
@@ -762,7 +762,7 @@ template <class Type> void cResolSysNonLinear<Type>::AddObs(const std::vector<tI
           // parse all values
           for (size_t aKVal=0 ; aKVal<aIO.mVals.size() ; aKVal++)
           {
-              Type aW = aIO.WeightOfKthResisual(aKVal);
+              Type aW = aIO.WeightOfKthResidual(aKVal);
               if (aW>0)
               {
                  tSVect aSV;
@@ -821,7 +821,7 @@ template <> void   cResolSysNonLinear<tREAL8>::R_AddEq2Subst
 
 template <class Type> void cResolSysNonLinear<Type>::AddObsWithTmpUK (const tSetIO_ST & aSetIO,const Type aEpsLVM)
 {
-    currNbObs += aSetIO.NbRedundacy();
+    currNbObs += aSetIO.NbRedundancy();
     mSysLinear->PublicAddObsWithTmpUK(aSetIO,aEpsLVM);
 }
 
@@ -893,7 +893,7 @@ template <class Type>
 if (0)
 {
     cDenseMatrix<Type> aDenseM = mSysLinear->V_tAA();
-    StdOut()  << "BEFORE " << aDenseM.GetElem(0,0) << " Sym=" << aDenseM.Symetricity() << "\n";
+    StdOut()  << "BEFORE " << aDenseM.GetElem(0,0) << " Sym=" << aDenseM.Symmetricity() << "\n";
     cResulSymEigenValue<Type> aEigFull = aDenseM.SymEigenValue();
     std::cout<<"\nEigenValues Full: "<<aEigFull.EigenValues()<<"\n";
 }

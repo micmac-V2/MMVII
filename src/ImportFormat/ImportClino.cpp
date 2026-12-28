@@ -68,13 +68,13 @@ void cSetMeasureClino::Add1Mesures(const cOneMesureClino & aMes)
        }
        else if (mNamesClino.size() !=  aMes.Angles().size()) // else check coherence
        {
-           MMVII_UnclasseUsEr("Incoherence between number of angles and name");
+           MMVII_UnclassifiedUsEr("Incoherence between number of angles and name");
        }
    }
    else  // else, check size coherence between different clino values
    {
        if (mSetMeasures.back().Angles().size() != aMes.Angles().size())
-           MMVII_UnclasseUsEr("Variable size in name clino");
+           MMVII_UnclassifiedUsEr("Variable size in name clino");
    }
    mSetMeasures.push_back(aMes);
 }
@@ -127,7 +127,7 @@ void cSetMeasureClino::Merge(const cSetMeasureClino& anOld)
 {
     if (mNamesClino != anOld.mNamesClino)
     {
-         MMVII_UnclasseUsEr ("Different names in cSetMeasureClino::Merge");
+         MMVII_UnclassifiedUsEr ("Different names in cSetMeasureClino::Merge");
     }
     for (const auto & anOldM : anOld.SetMeasures())
     {
@@ -298,17 +298,17 @@ int cAppli_ImportClino::Exe()
     aNRFS.ReadFile(mNameFile,mParamRead);
 
     // Analyse the number of angle & sigma
-    size_t aNbAngle = aNRFS.ArrityField(mNameFieldAngle);
-    size_t aNbSigma = aNRFS.ArrityField(mNameFieldSigma);
-    size_t aNbNameC = aNRFS.ArrityField(mNameFieldNClino);
+    size_t aNbAngle = aNRFS.ArityField(mNameFieldAngle);
+    size_t aNbSigma = aNRFS.ArityField(mNameFieldSigma);
+    size_t aNbNameC = aNRFS.ArityField(mNameFieldNClino);
 
     if ((aNbSigma!=0) && (aNbSigma!=aNbAngle))
     {
-        MMVII_UnclasseUsEr("Nb sigma must equal nb angle or 0");
+        MMVII_UnclassifiedUsEr("Nb sigma must equal nb angle or 0");
     }
     if ((aNbNameC!=0) && (aNbNameC!=aNbAngle))
     {
-        MMVII_UnclasseUsEr("Nb name clino must equal nb angle or 0");
+        MMVII_UnclassifiedUsEr("Nb name clino must equal nb angle or 0");
     }
 
     // Create set,

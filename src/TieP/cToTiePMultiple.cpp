@@ -284,14 +284,14 @@ class cOneImMEff2MP
           void ShowInit() const;    ///  Show cnx after initialisation
           void ShowCur() const;     /// Show curent state of conexion
 
-          void AddCnx(int aNumIm,bool IsFirt);  /// Add a connexion with aNumIm, IsFirst indicate if was firt of the pair
+          void AddCnx(int aNumIm,bool IsFirst);  /// Add a connexion with aNumIm, IsFirst indicate if was firt of the pair
           /// Read the point&store a unique geomtry & Store the Homolog as vector of int in each image ref to geom
           void ComputeIndexPts(cInterfImportHom &,const  cMemoryEffToMultiplePoint &);
           ///  Create the multiple point structure by adding the edges in
           void CreatMultiplePoint(cMemoryEffToMultiplePoint &);
 
           /// Mark Done False for all points, to avoid redundancy in parsing
-          void MarkeMergeUndone();
+          void MarkMergeUndone();
 
           ///  Compute for each point if there is no incoherence, and if yes add it to results "aRes"
           void ComputeMergedOk(cComputeMergeMulTieP & aRes,const std::vector<cOneImMEff2MP> &  aVIms);
@@ -340,7 +340,7 @@ class cMemoryEffToMultiplePoint
 
       private :
           /// Mark Done False for all points
-           void MarkeMergeUndone();
+           void MarkMergeUndone();
            cInterfImportHom &           mInterImport;
            size_t                       mNbIm;
            std::vector<cOneImMEff2MP>   mVIms;
@@ -482,7 +482,7 @@ cComputeMergeMulTieP::cComputeMergeMulTieP
            //  Previous behaviour : if we require sensor and dont exit => error
            if ((mVSensors.back()==nullptr) && (!MayBeFalse(mWithSensor)))
            {
-               MMVII_UnclasseUsEr("Cannot read required sensor for image=" + aName);
+               MMVII_UnclassifiedUsEr("Cannot read required sensor for image=" + aName);
            }
       }
    }
@@ -902,7 +902,7 @@ void cOneImMEff2MP::SetNumIm(int aNumIm)
     mNumIm = aNumIm;
 }
 
-void cOneImMEff2MP::MarkeMergeUndone()
+void cOneImMEff2MP::MarkMergeUndone()
 {
     for (auto & aMerged : mMerge)
         aMerged->mDone = false;
@@ -1232,7 +1232,7 @@ cMemoryEffToMultiplePoint::cMemoryEffToMultiplePoint
     }
 
     // Make all point undone (to avoid multiple computation)
-    MarkeMergeUndone();
+    MarkMergeUndone();
 
     // Compute for all merged point if it OK
     for (size_t aKIm=0 ; aKIm<mNbIm ; aKIm++)
@@ -1250,10 +1250,10 @@ cMemoryEffToMultiplePoint::~cMemoryEffToMultiplePoint()
 }
 
 
-void cMemoryEffToMultiplePoint::MarkeMergeUndone()
+void cMemoryEffToMultiplePoint::MarkMergeUndone()
 {
     for (auto & aIm : mVIms)
-        aIm.MarkeMergeUndone();
+        aIm.MarkMergeUndone();
 }
 
 void cMemoryEffToMultiplePoint::ShowCur() const

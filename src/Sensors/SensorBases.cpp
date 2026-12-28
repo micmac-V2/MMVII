@@ -216,7 +216,7 @@ cCalculator<double> * cSensorImage::CreateEqColinearity(bool WithDerives,int aSz
     return nullptr;
 }
 
-void cSensorImage::PutUknowsInSetInterval()
+void cSensorImage::PutUnknownsInSetInterval()
 {
     MMVII_INTERNAL_ERROR("cSensorImage::PutUknowsInSetInterval not implemanted");
 }
@@ -547,7 +547,7 @@ void cSensorImage::SetCoordinateSystem(const std::string& aSysCo)
 }
 std::optional<std::string> &  cSensorImage::OptCoordinateSystem() { return mNameSysCo; }
 
-void cSensorImage::TransferateCoordSys(const cSensorImage & aSI)
+void cSensorImage::TransferCoordSys(const cSensorImage & aSI)
 {
     if (aSI.HasCoordinateSystem())
        SetCoordinateSystem(aSI.GetCoordinateSystem());
@@ -570,7 +570,7 @@ cSensorCamPC * cSensorImage::UserGetSensorCamPC()
 {
    if (!IsSensorCamPC())
    {
-      MMVII_UnclasseUsEr("Camera " +  NameImage() + " was not central perspective");
+      MMVII_UnclassifiedUsEr("Camera " +  NameImage() + " was not central perspective");
    }
    return GetSensorCamPC();
 }
@@ -615,8 +615,8 @@ cIm2D<tREAL4> cSensorImage::ImageDepth2ImagePax
     for (const auto & aP1 : aDataImD)
     {
         cPt3dr  aP1AndD(aP1.x(),aP1.y(),aDataImD.GetV(aP1));
-        cPt3dr aPGroud = ImageAndDepth2Ground(aP1AndD);
-        cPt3dr aP2AndD = aSens2.Ground2ImageAndDepth(aPGroud);
+        cPt3dr aPGround = ImageAndDepth2Ground(aP1AndD);
+        cPt3dr aP2AndD = aSens2.Ground2ImageAndDepth(aPGround);
         cPt2dr aP2 = Proj(aP2AndD-aP1AndD);
 
         aImPax.DIm().SetV(aP1,aP2.x());

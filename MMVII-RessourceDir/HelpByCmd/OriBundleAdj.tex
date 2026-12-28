@@ -237,13 +237,13 @@ The \FileSty{Interp} fields are interpolator specifications (list of strings, fo
 \subsubsection{LidarPhotogra}
 
 Adjustment between a lidar point cloud and the images, by triangulation (repeatable).
-\ArgSyntax{LidarPhotogra=[Mode,PlyFile,Sigma,Interp,Pertubate,NbPtsPerPatch]}
+\ArgSyntax{LidarPhotogra=[Mode,PlyFile,Sigma,Interp,Perturbate,NbPtsPerPatch]}
 \begin{fieldtab}
 \texttt{Mode} & ImatchCrit & \Req & similarity criterion between lidar and image\\
 \texttt{PlyFile} & string & \Req & lidar point cloud (\FileSty{ply})\\
 \texttt{Sigma} & real & \Req & sigma factor of the constraint\\
 \texttt{Interp} & list & {\small\url{[Tabul,1000,SinCApod,10,10]}} & interpolator used to sample the images\\
-\texttt{Pertubate} & bool & false & perturbate the radiometry (simulation/test)\\
+\texttt{Perturbate} & bool & false & perturbate the radiometry (simulation/test)\\
 \texttt{NbPtsPerPatch} & integer & 49 & approximate number of points per patch\\
 \end{fieldtab}
 

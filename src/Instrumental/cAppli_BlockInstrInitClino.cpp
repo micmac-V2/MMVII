@@ -165,7 +165,7 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
         void Process2OrthogClino(const cPt2di &);
 
         /// Score of pair of orthog clino coded as a rotation
-          tREAL8 Score2OthogClino(const tRotR& aR) const;
+          tREAL8 Score2OrthogClino(const tRotR& aR) const;
         /// Score of an WPK, with signature for cDataMapping
        ///  cPt1dr  Value(const cPt3dr&) const override ;
 
@@ -319,7 +319,7 @@ cRes_ClinoInit & cAppli_BlockInstrInitClino::Result(const std::string& aName)
 tREAL8  cAppli_BlockInstrInitClino::Score(const tPoseAsPair& aPair,int) const
 {
     mBlock->SetVerticalCste(VUnit(aPair.first));
-    return Score2OthogClino(aPair.second);
+    return Score2OrthogClino(aPair.second);
 
 }
 
@@ -380,7 +380,7 @@ void cAppli_BlockInstrInitClino::ProcessVerticalAnd1Clino(int  aKClino)
      // ========================  3D optimisation ==========================
      //=====================================================================
 
-tREAL8 cAppli_BlockInstrInitClino::Score2OthogClino(const tRotR& aR) const
+tREAL8 cAppli_BlockInstrInitClino::Score2OrthogClino(const tRotR& aR) const
 {
         tREAL8 aRes1 = Score1Clino(aR.AxeI(),mK1CurC);
         tREAL8 aRes2 = Score1Clino(aR.AxeJ(),mK2CurC);
@@ -390,7 +390,7 @@ tREAL8 cAppli_BlockInstrInitClino::Score2OthogClino(const tRotR& aR) const
 
 tREAL8 cAppli_BlockInstrInitClino::Score(const tRotR& aR,int) const
 {
-        return Score2OthogClino(aR);
+        return Score2OrthogClino(aR);
 }
 
 
@@ -468,7 +468,7 @@ int cAppli_BlockInstrInitClino::Exe()
         else if (aDOF==5)  AddResult(N_Vert2O,5,true,true);
         else
         {
-            MMVII_UnclasseUsEr("Bad value in degree of freedom");
+            MMVII_UnclassifiedUsEr("Bad value in degree of freedom");
         }
     }
 

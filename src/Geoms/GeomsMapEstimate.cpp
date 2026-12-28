@@ -168,7 +168,7 @@ template <class TypeMap>
              }
          }
          if (aModeRnk)
-             aSomDist = RankWeigthedAverage(aVecRes,1.0,false);
+             aSomDist = RankWeightedAverage(aVecRes,1.0,false);
          // Update best map
          aWMin.Add(aMap,aSomDist);
     }

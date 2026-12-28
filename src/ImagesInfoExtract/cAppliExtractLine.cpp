@@ -445,7 +445,7 @@ void  cAppliExtractLine::DoOneImage(const std::string & aNameIm)
         aEx1L.mAng    = aHS1->DistAnglAntiPar(*aHS2) * mExtrL->Hough().RhoMax() ;
         aEx1L.mWidth  = -( aHS1->DY(*aHS2) + aHS2->DY(*aHS1) ) / 2.0;
         aEx1L.mCumul  = (aHS1->Cumul()+aHS2->Cumul())/2.0;
-        aEx1L.mSeg    = aHS1->MidlSeg();
+        aEx1L.mSeg    = aHS1->MiddleSeg();
 
         aExAllLines.mLines.push_back(aEx1L);
     }

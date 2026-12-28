@@ -582,7 +582,7 @@ template <class T,const int Dim> inline double RatioMax(const cPtxd<T,Dim> & aP1
 }
 
 /// Absolute value of surface of the parallelograp OP1 OP2, defined for dim=2&3
-template <class Type,const int Dim>  Type AbsSurfParalogram(const cPtxd<Type,Dim>&aP1,const cPtxd<Type,Dim>&aP2);
+template <class Type,const int Dim>  Type AbsSurfParallelogram(const cPtxd<Type,Dim>&aP1,const cPtxd<Type,Dim>&aP2);
 
 
 
@@ -631,7 +631,7 @@ template <class tContPts>  class cComputeCentroids
        typedef  typename tPts::tEl            tEl;
 
        static tPts   MedianCentroids(const tContPts &);
-       static tPts   LinearWeigtedCentroids(const tContPts &,const tPts & aP0,double aSigma,double aExpN2=1.0,double aErRej=1e10);
+       static tPts   LinearWeightedCentroids(const tContPts &,const tPts & aP0,double aSigma,double aExpN2=1.0,double aErRej=1e10);
        static tREAL8 SigmaDist(const tContPts &,const tPts & aP0,double aProp);
 
        static tPts  StdRobustCentroid(const tContPts &,double aProp,int aNbIter);
@@ -639,7 +639,7 @@ template <class tContPts>  class cComputeCentroids
        /// Median of dist to  MedianCentroids
        static tREAL8   MedianSigma(const tContPts &);
 
-       static tPts   LinearWeigtedCentroids(const tContPts &,const std::vector<tEl>* =nullptr);
+       static tPts   LinearWeightedCentroids(const tContPts &,const std::vector<tEl>* =nullptr);
 
        // return the avge quare dist to barry taking into account degre of redundance, fail if 0
        static tREAL8 StdDev(const tContPts &,const tREAL8&aDef);

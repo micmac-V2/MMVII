@@ -39,8 +39,8 @@ void TestReloadAndShow_cFullSpecifTarget(const std::string & aDir,const std::str
 
          // -3.1- visualize centers and corners
     aImZoom.DrawCircle(cRGBImage::Blue,aFullSpec->Center(),1.0);
-    aImZoom.DrawCircle(cRGBImage::Red,aFullSpec->CornerlEl_BW(),3.0);
-    aImZoom.DrawCircle(cRGBImage::Green,aFullSpec->CornerlEl_WB(),3.0);
+    aImZoom.DrawCircle(cRGBImage::Red,aFullSpec->CornerEl_BW(),3.0);
+    aImZoom.DrawCircle(cRGBImage::Green,aFullSpec->CornerEl_WB(),3.0);
 
          // -3.2- visualize the bits
     for (const auto & aC : aFullSpec->BitsCenters())
@@ -298,7 +298,7 @@ void cParamCodedTarget::FinishInitOfSpec(const cSpecBitEncoding & aSpec,bool cre
 
 cPt2dr cParamCodedTarget::Pix2Norm(const cPt2dr & aPix) const
 {
-   return (aPix-mMidle) / mScale;
+   return (aPix-mMiddle) / mScale;
 }
 cPt2dr cParamCodedTarget::Pix2Norm(const cPt2di & aPix) const
 {
@@ -309,7 +309,7 @@ cPt2dr cParamCodedTarget::Pix2Norm(const cPt2di & aPix) const
 
 cPt2dr cParamCodedTarget::Norm2PixR(const cPt2dr & aP) const
 {
-    return mMidle + aP * mScale;
+    return mMiddle + aP * mScale;
 }
 cPt2di cParamCodedTarget::Norm2PixI(const cPt2dr & aP) const
 {
@@ -386,7 +386,7 @@ void cParamCodedTarget::FinishWoSpec()
 
   // mMidle = ToR(mSzBin-cPt2di(1,1)) / 2.0 - cPt2dr(1,1) ; //  pixel center model,suppose sz=2,  pixel 0 and 1 => center is 0.5
   cPt2di aSz4Mid =  mCBAtTop ? cPt2di(mNbPixelBin,mNbPixelBin) : mSzBin ;
-  mMidle = ToR(aSz4Mid-cPt2di(mSzGaussDeZoom,mSzGaussDeZoom)) / 2.0  ; //  pixel center model,suppose sz=2,  pixel 0 and 1 => center is 0.5
+  mMiddle = ToR(aSz4Mid-cPt2di(mSzGaussDeZoom,mSzGaussDeZoom)) / 2.0  ; //  pixel center model,suppose sz=2,  pixel 0 and 1 => center is 0.5
                                                                      
   mScale = mNbPixelBin / (2.0 * mRho_EndIm);
 
@@ -415,14 +415,14 @@ void cParamCodedTarget::FinishWoSpec()
   }
 }
 
-int cParamCodedTarget::NbCodeAvalaible() const
+int cParamCodedTarget::NbCodeAvailable() const
 {
    return  mDecP.MulBase();
 }
 
 int cParamCodedTarget::BaseForNum() const
 {
-    int aNBC = NbCodeAvalaible();
+    int aNBC = NbCodeAvailable();
     if (aNBC < 100)
             return 10;  // decimal number on 2 dig
     if (aNBC <= 256)
@@ -616,7 +616,7 @@ int   cStraightNP2B::BitsOfNorm(const cPt2dr & aPt) const
 /* *************************************************** */
 
 
-bool IsCircularTarge(eTyCodeTarget aType)
+bool IsCircularTarget(eTyCodeTarget aType)
 {
         return (aType==eTyCodeTarget::eCERN) || (aType==eTyCodeTarget::eIGNIndoor);
 }
@@ -624,7 +624,7 @@ bool IsCircularTarge(eTyCodeTarget aType)
 
 cNormPix2Bit * cNormPix2Bit::Alloc(const cFullSpecifTarget & aSpecif)
 {
-   if (IsCircularTarge(aSpecif.Type()))
+   if (IsCircularTarget(aSpecif.Type()))
       return new cCircNP2B(aSpecif);
 
 
@@ -863,8 +863,8 @@ cCodedTargetPatternIm::tIm cCodedTargetPatternIm::MakeOneImTarget(const cOneEnco
 
         // udate highth of string, to adapt to length (aIndSplit is maximal legnt of 2 substrings)
         // int aHigth = (aP11.y()-aP00.y()) / aIndSplit;
-        int aHigth = (aP11.y()-aP00.y()) ;
-        aP11 =  cPt2di(aP11.x(),aP00.y() + aHigth);
+        int aHeight = (aP11.y()-aP00.y()) ;
+        aP11 =  cPt2di(aP11.x(),aP00.y() + aHeight);
 
         // loop for processing the 2 subsrt string
         for (const auto & aLeftSS : {true,false} )
@@ -877,18 +877,18 @@ cCodedTargetPatternIm::tIm cCodedTargetPatternIm::MakeOneImTarget(const cOneEnco
              cDataIm2D<tU_INT1>&  aDImStr =  aImStr.DIm();
 
              // compute the size of each pixel to fill the hights
-             tREAL8 aSzPixStr = aHigth / tREAL8(aDImStr.Sz().y());
+             tREAL8 aSzPixStr = aHeight / tREAL8(aDImStr.Sz().y());
 
              cPt2di aPOri = aP00;
              if (! aLeftSS)
              {
-                  int aWitdhStr = round_ni(aDImStr.Sz().x())*aSzPixStr;  // Width of string
+                  int aWidthStr = round_ni(aDImStr.Sz().x())*aSzPixStr;  // Width of string
                   //  Off + WidtStr/2 =  SzBin.x - P4.x
-                  int OffsX  = mSzBin.x()  - aP00.x() -  aWitdhStr;
+                  int OffsX  = mSzBin.x()  - aP00.x() -  aWidthStr;
                   aPOri = cPt2di(OffsX,aP00.y());
              }
 
-             cPt2di  aP4Sym = ToI(mSpec.Render().mMidle * 2.0) - cPt2di(1,1);
+             cPt2di  aP4Sym = ToI(mSpec.Render().mMiddle * 2.0) - cPt2di(1,1);
 
              for (const auto & aPixStr : aDImStr)
              {
@@ -1007,8 +1007,8 @@ tREAL8 cFullSpecifTarget::Rho_3_BeginCar() const   {return mRender.mRho_3_BeginC
 
 
 const cPt2dr & cFullSpecifTarget::Center() const {return mRender.mCenterF;}
-const cPt2dr & cFullSpecifTarget::CornerlEl_BW() const {return mRender.mCornEl1;}
-const cPt2dr & cFullSpecifTarget::CornerlEl_WB() const {return mRender.mCornEl2;}
+const cPt2dr & cFullSpecifTarget::CornerEl_BW() const {return mRender.mCornEl1;}
+const cPt2dr & cFullSpecifTarget::CornerEl_WB() const {return mRender.mCornEl2;}
 bool  cFullSpecifTarget::AntiClockWiseBit() const { return mRender.mAntiClockWiseBit; }
 bool  cFullSpecifTarget::ZeroIsBackGround() const { return mRender.mZeroIsBackGround; }
 bool  cFullSpecifTarget::WhiteBackGround() const  { return mRender.mWhiteBackGround; }

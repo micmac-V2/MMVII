@@ -185,11 +185,11 @@ public :
     tPt Value(const tPt &)   const override; //< to GeoC
     tPt Inverse(const tPt &) const override; //< from GeoC
 
-    virtual const tPoseR* getTranfo2GeoC() const override { return &mTranfo2GeoC; }
+    virtual const tPoseR* getTransfo2GeoC() const override { return &mTransfo2GeoC; }
 protected:
     cSysCoLEuc(const std::string & def, bool aDebug); //< construct from a definition, starting with LEuc
     cSysCoLEuc(bool aDebug); //< default constructor for derived classes
-    tPoseR mTranfo2GeoC; //< the transfo to geocentric
+    tPoseR mTransfo2GeoC; //< the transfo to geocentric
     tREAL8 mCenterLatRad, mCenterLongRad;
 };
 
@@ -245,7 +245,7 @@ cSysCo::~cSysCo()
     proj_context_destroy(mPJContext);
 }
 
-bool cSysCo::isEuclidian() const
+bool cSysCo::isEuclidean() const
 {
     switch (mType) {
     case eSysCo::eGeoC:
@@ -343,7 +343,7 @@ tPt3dr cSysCo::fromGeoG(const tPt &aPtInGeoG) const
     return Inverse(fromPjCoord(pj_geoc));
 }
 
-const tPoseR* cSysCo::getTranfo2GeoC() const
+const tPoseR* cSysCo::getTransfo2GeoC() const
 {
     MMVII_INTERNAL_ASSERT_User(false, eTyUEr::eSysCo,
                                std::string("Error: getTranfo2GeoC() not defined for SysCo type ") + E2Str(mType));
@@ -455,7 +455,7 @@ cSysCoGeoC::cSysCoGeoC(const std::string &aDef, bool aDebug) :
 //------------------------------------------------------------
 
 cSysCoLEuc::cSysCoLEuc(const std::string &aDef, bool aDebug) :
-    cSysCo(aDef, aDebug), mTranfo2GeoC({}, cRotation3D<tREAL8>::Identity()),
+    cSysCo(aDef, aDebug), mTransfo2GeoC({}, cRotation3D<tREAL8>::Identity()),
     mCenterLatRad(NAN), mCenterLongRad(NAN)
 {
     mType = eSysCo::eLEuc;
@@ -467,11 +467,11 @@ cSysCoLEuc::cSysCoLEuc(const std::string &aDef, bool aDebug) :
     {
         MMVII_INTERNAL_ASSERT_User(tokens.size()==7, eTyUEr::eInsufNbParam,
                                    "Error in LEuc definition format: \""+mDef+"\"")
-        mTranfo2GeoC.Tr() = {std::stod(tokens[1]), std::stod(tokens[2]), std::stod(tokens[3])};
+        mTransfo2GeoC.Tr() = {std::stod(tokens[1]), std::stod(tokens[2]), std::stod(tokens[3])};
         tPt aOmegaPhiKappa(std::stod(tokens[4]), std::stod(tokens[5]), std::stod(tokens[6]));
-        mTranfo2GeoC.SetRotation(cRotation3D<tREAL8>::RotFromWPK(aOmegaPhiKappa));
+        mTransfo2GeoC.SetRotation(cRotation3D<tREAL8>::RotFromWPK(aOmegaPhiKappa));
 
-        PJ_COORD to = proj_trans(mPJ_GeoC2Geog, PJ_FWD, toPjCoord(mTranfo2GeoC.Tr()));
+        PJ_COORD to = proj_trans(mPJ_GeoC2Geog, PJ_FWD, toPjCoord(mTransfo2GeoC.Tr()));
         if (mDebug) testPJerror(mPJ_GeoC2Geog, MMVII_SysCoGeoC, MMVII_SysCoDefLatLong);
         mCenterLatRad = to.lp.phi/AngleFromRad(eTyUnitAngle::eUA_degree);
         mCenterLongRad = to.lp.lam/AngleFromRad(eTyUnitAngle::eUA_degree);
@@ -484,7 +484,7 @@ cSysCoLEuc::cSysCoLEuc(const std::string &aDef, bool aDebug) :
 }
 
 cSysCoLEuc::cSysCoLEuc(bool aDebug) :
-    cSysCo(aDebug), mTranfo2GeoC({}, cRotation3D<tREAL8>::Identity()),
+    cSysCo(aDebug), mTransfo2GeoC({}, cRotation3D<tREAL8>::Identity()),
     mCenterLatRad(NAN), mCenterLongRad(NAN)
 {
     mType = eSysCo::eLEuc;
@@ -498,13 +498,13 @@ cSysCoLEuc::~cSysCoLEuc()
 tPt3dr cSysCoLEuc::Value(const tPt & in)   const  //< to GeoC
 {
     MMVII_INTERNAL_ASSERT_User(mIsReady, eTyUEr::eSysCo, "SysCo not ready")
-    return getTranfo2GeoC()->Rot().Mat() * in + getTranfo2GeoC()->Tr();
+    return getTransfo2GeoC()->Rot().Mat() * in + getTransfo2GeoC()->Tr();
 }
 
 tPt3dr cSysCoLEuc::Inverse(const tPt & in) const //< from GeoC
 {
     MMVII_INTERNAL_ASSERT_User(mIsReady, eTyUEr::eSysCo, "SysCo not ready")
-    return getTranfo2GeoC()->Rot().Mat().Transpose() * (in - getTranfo2GeoC()->Tr());
+    return getTransfo2GeoC()->Rot().Mat().Transpose() * (in - getTransfo2GeoC()->Tr());
 }
 
 
@@ -567,7 +567,7 @@ bool cSysCoRTL::computeRTL(tPt anOrigin, std::string aInDef)
     to = proj_trans(pj_in2geocent, PJ_FWD, from);
     if (mDebug) testPJerror(pj_in2geocent, aInDef, MMVII_SysCoDefGeoC);
 
-    mTranfo2GeoC.Tr() = fromPjCoord(to);
+    mTransfo2GeoC.Tr() = fromPjCoord(to);
     to = proj_trans(pj_in2latlong, PJ_FWD, from);
     if (mDebug) testPJerror(pj_in2latlong, aInDef, MMVII_SysCoDefLatLong);
 
@@ -577,7 +577,7 @@ bool cSysCoRTL::computeRTL(tPt anOrigin, std::string aInDef)
     auto Ry = cRotation3D<tREAL8>::RotPhi( mCenterLatRad - M_PI/2.);
     auto Rz2 = cRotation3D<tREAL8>::RotFromCanonicalAxes("-jik").Mat();
             //            cRotation3D<tREAL8>::RotKappa(-M_PI/2);
-    mTranfo2GeoC.Rot() = cRotation3D<tREAL8>((Rz2*Ry*Rz).Transpose(),false);
+    mTransfo2GeoC.Rot() = cRotation3D<tREAL8>((Rz2*Ry*Rz).Transpose(),false);
 
     proj_destroy(pj_in2latlong);
     proj_destroy(pj_in2geocent);
@@ -587,9 +587,9 @@ bool cSysCoRTL::computeRTL(tPt anOrigin, std::string aInDef)
         std::ostringstream oss;
         oss.precision(8);
         oss<<std::fixed;
-        tPt aOmegaPhiKappa = mTranfo2GeoC.Rot().ToWPK();
+        tPt aOmegaPhiKappa = mTransfo2GeoC.Rot().ToWPK();
         oss<<MMVII_SysCoLEuc<<SysCoDefSep
-          <<mTranfo2GeoC.Tr().x()<<SysCoDefSep<<mTranfo2GeoC.Tr().y()<<SysCoDefSep<<mTranfo2GeoC.Tr().z()<<SysCoDefSep
+          <<mTransfo2GeoC.Tr().x()<<SysCoDefSep<<mTransfo2GeoC.Tr().y()<<SysCoDefSep<<mTransfo2GeoC.Tr().z()<<SysCoDefSep
           <<aOmegaPhiKappa.x()<<SysCoDefSep<<aOmegaPhiKappa.y()<<SysCoDefSep<<aOmegaPhiKappa.z();
         mDef = oss.str();
     }
@@ -605,7 +605,7 @@ cRotation3D<tREAL8> cSysCoRTL::getRot2Vertical(const tPt & aPtIn)  const
     auto anOtherRTL = cSysCoLEuc::makeRTL(ptGeoC, MMVII_SysCoDefGeoC);
     auto anOtherRTL_asRTL = static_cast<cSysCoRTL*>(anOtherRTL.get());
     // TODO: add vertical deflection
-    return cRotation3D(anOtherRTL_asRTL->getTranfo2GeoC()->Rot().Mat().Transpose(),false)* getTranfo2GeoC()->Rot();
+    return cRotation3D(anOtherRTL_asRTL->getTransfo2GeoC()->Rot().Mat().Transpose(),false)* getTransfo2GeoC()->Rot();
 }
 
 //------------------------------------------------------------
@@ -736,7 +736,7 @@ void BenchSysCo(cParamExeBench & aParam)
     // Geocentr =   0.9991052491816668    -0.031843805452299215  0.027832950112332798  * RTL +    177860.1878016033
     //              0                      0.6580976792477065    0.7529325630949846              4779236.016271434
 
-    auto aPose = aSysCoRTL_asRTL->getTranfo2GeoC();
+    auto aPose = aSysCoRTL_asRTL->getTransfo2GeoC();
     MMVII_INTERNAL_ASSERT_bench(Norm2(aPose->Tr()-tPt3dr(4201661.926785135,177860.1878016033,4779236.016271434))<0.00001,"SysCo RTL");
     MMVII_INTERNAL_ASSERT_bench(Norm2(aPose->Rot().AxeI()-tPt3dr(-0.042293037933441094,0.9991052491816668,0.))<0.00001,"SysCo RTL");
     MMVII_INTERNAL_ASSERT_bench(Norm2(aPose->Rot().AxeJ()-tPt3dr(-0.7522588760680056,-0.031843805452299215,0.6580976792477065))<0.00001,"SysCo RTL");
@@ -746,7 +746,7 @@ void BenchSysCo(cParamExeBench & aParam)
     // RTL to GeoC
     tPtrSysCo aSysCoGeoC = cSysCo::MakeSysCo("GeoC");
     cChangeSysCo aRTL2GeoC(aSysCoRTL, aSysCoGeoC);
-    tPt3dr aPtGeoC = aSysCoRTL_asRTL->getTranfo2GeoC()->Tr();
+    tPt3dr aPtGeoC = aSysCoRTL_asRTL->getTransfo2GeoC()->Tr();
     MMVII_INTERNAL_ASSERT_bench(Norm2(aRTL2GeoC.Inverse(aPtGeoC)-tPt3dr(0.,0.,0.))<0.00001,"SysCo RTL2GeoC");
 
     tPt3dr aPtRTL = {100.,10,1.};

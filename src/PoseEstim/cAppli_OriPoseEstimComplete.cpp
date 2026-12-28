@@ -99,7 +99,7 @@ class cCdt2Orient : public cMemCheck
 
    private:
        cCdt2Orient(const cCdt2Orient&) = delete;
-       void SimulOrtoProj(const cParamSimulOrthoProj &, cSet2D3D & aCorresp);
+       void SimulOrthoProj(const cParamSimulOrthoProj &, cSet2D3D & aCorresp);
        void ComputePrio() ;
 
        void ModifInerMat(tREAL8 aWeight,const cPt2dr & aPtIm);
@@ -247,7 +247,7 @@ void  cCdt2Orient::ComputePrio()
     mPrio = std::sqrt(mMat.EigenVal().second)  * mMat.S0();
 }
 
-void cCdt2Orient::SimulOrtoProj(const cParamSimulOrthoProj & aParamSim, cSet2D3D & aCorresp)
+void cCdt2Orient::SimulOrthoProj(const cParamSimulOrthoProj & aParamSim, cSet2D3D & aCorresp)
 {
    cSet2D3D aNewSet;
    tSim3dR aSim =  tSim3dR::RandomSim3D(aParamSim.mAmplSCale,aParamSim.mAmplTr);

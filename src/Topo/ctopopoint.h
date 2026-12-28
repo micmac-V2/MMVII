@@ -25,7 +25,7 @@ public:
 
     void findUK(cMMVII_BundleAdj &aBA, cPhotogrammetricProject *aPhProj); //< all params can be null
     cPt3dr* getPt() const;
-    cObjWithUnkowns<tREAL8>* getUK() const;
+    cObjWithUnknowns<tREAL8>* getUK() const;
     bool isReady() const { return mUK!=nullptr; } //< ready after findOrMakeUK. Can't use in equations if not ready
 
     void setVertDefl(const cPtxd<tREAL8, 2> &_vertDefl);
@@ -39,7 +39,7 @@ protected:
     cPt3dr mInitCoord; //< coord initialized only for pure topo points, may be also reference coordinates if not free for any type of point
     std::optional<cPtxd<tREAL8, 2> > mVertDefl;
     // Unknowns part
-    cObjWithUnkowns<tREAL8>* mUK; //< the unknowns are stored as ptr, to be owned or common with GPC or image
+    cObjWithUnknowns<tREAL8>* mUK; //< the unknowns are stored as ptr, to be owned or common with GPC or image
     cPt3dr* mPt;
 };
 

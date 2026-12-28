@@ -25,7 +25,7 @@ std::string ArithmReplace(const std::string & aStrIn0,const std::regex& aPat,con
     if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
     {
      //   StdOut() << " PAT=" << <<"\n";
-         MMVII_UnclasseUsEr("In ARITHMETIC replace : num of expr incompatible with pattern : " );
+         MMVII_UnclassifiedUsEr("In ARITHMETIC replace : num of expr incompatible with pattern : " );
     }
 
     // auto aMatch  = aBoundMatch[aKExpr];
@@ -43,7 +43,7 @@ std::string ArithmReplace(const std::string & aStrIn0,const std::regex& aPat,con
        aNum %= aOffset;
     else
     {
-       MMVII_UnclasseUsEr("Bad operand in arithmetic : " + aVArg[0]);
+       MMVII_UnclassifiedUsEr("Bad operand in arithmetic : " + aVArg[0]);
     }
 
     int aNbDig = (aVArg.size()> 3) ? cStrIO<int>::FromStr(aVArg[3]) : aStrNumIn.size();
@@ -359,7 +359,7 @@ void cAppli_Rename::TestSet(const std::string & aNameOut)
 {
     if (BoolFind(mSetOut,aNameOut))
     {
-        MMVII_UnclasseUsEr("Proposed replacement would create a conflict");
+        MMVII_UnclassifiedUsEr("Proposed replacement would create a conflict");
     }
     mSetOut.insert(aNameOut);
 }
@@ -459,7 +459,7 @@ int cAppli_Rename::Exe()
                 StdOut() << " * "<< aOut << " <=== " << aIn << "\n";
             }
         }
-        MMVII_UnclasseUsEr("Renaming woul lead to lost file");
+        MMVII_UnclassifiedUsEr("Renaming woul lead to lost file");
     }
 
     if (mDoReplace)
@@ -533,7 +533,7 @@ int cAppli_Rename::OldExe()
 
              if ((aKExpr<0)||(aKExpr >= (int) aBoundMatch.size()))
              {
-                  MMVII_UnclasseUsEr("Num of expr incompatible with pattern : " + mArithmReplace[2]);
+                  MMVII_UnclassifiedUsEr("Num of expr incompatible with pattern : " + mArithmReplace[2]);
              }
 
              // auto aMatch  = aBoundMatch[aKExpr];
@@ -549,7 +549,7 @@ int cAppli_Rename::OldExe()
                 aNum %= aOffset;
              else
              {
-                MMVII_UnclasseUsEr("Bad operand in arithmetic : " + mArithmReplace[0]);
+                MMVII_UnclassifiedUsEr("Bad operand in arithmetic : " + mArithmReplace[0]);
              }
 
              int aNbDig = (mArithmReplace.size()> 3) ? cStrIO<int>::FromStr(mArithmReplace[3]) : aStrNumIn.size();
@@ -583,7 +583,7 @@ int cAppli_Rename::OldExe()
        auto aStrOut = aPair.second;
        if (ExistFile(aStrOut) && (! BoolFind(mSetOut,aStrOut)))
        {
-           MMVII_UnclasseUsEr("File already exist");
+           MMVII_UnclassifiedUsEr("File already exist");
        }
     }
     //StdOut() << " NbFiles= " << aVInOut.size() << "\n";

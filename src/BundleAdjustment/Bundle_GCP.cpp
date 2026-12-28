@@ -392,7 +392,7 @@ template <const int Dim>  cPtxdr_UK<Dim>::~cPtxdr_UK()
         OUK_Reset();
 }
 
-template <const int Dim> void cPtxdr_UK<Dim>::PutUknowsInSetInterval()
+template <const int Dim> void cPtxdr_UK<Dim>::PutUnknownsInSetInterval()
 {
     mSetInterv->AddOneInterv(mPt);
 }

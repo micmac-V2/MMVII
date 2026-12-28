@@ -6,7 +6,7 @@
 namespace MMVII
 {
 template <class Type> class  cSMLineTransf;        // for fast compress/uncompress of compressed line
-template<class Type>  class cSparseWeigtedVect;    //  Sparse line +a weight
+template<class Type>  class cSparseWeightedVect;    //  Sparse line +a weight
 template<class Type>  class cValAndSWVPtr;         //  Pointer to sparse line + value(of the column)
 template <class Type> class  cLineSparseLeasSqtAA; //  storage of sparse normal matrix
 template<class Type>  class cSparseLeasSqtAA ;  // class for sparse least sq usign normal equation
@@ -158,10 +158,10 @@ template<class Type>
 
 /** Auxilary class for memorazing a weighted sparse vector in Buffer Input of cSparseLeasSqtAA */
 
-template<class Type>  class cSparseWeigtedVect : public cMemCheck
+template<class Type>  class cSparseWeightedVect : public cMemCheck
 {
      public :
-        cSparseWeigtedVect(const Type & aWeight,const std::vector<cCplIV<Type> > & aVect) :
+        cSparseWeightedVect(const Type & aWeight,const std::vector<cCplIV<Type> > & aVect) :
                 mWeight (aWeight),
                 mVect   (aVect)
         {
@@ -181,7 +181,7 @@ template<class Type>  class cSparseWeigtedVect : public cMemCheck
 template<class Type>  class cValAndSWVPtr : public cMemCheck
 {
      public :
-        cValAndSWVPtr(const Type & aVal,cSparseWeigtedVect<Type> *  aPtrV) :
+        cValAndSWVPtr(const Type & aVal,cSparseWeightedVect<Type> *  aPtrV) :
                 mVal  (aVal),
                 mPtrV (aPtrV)
         {
@@ -191,7 +191,7 @@ template<class Type>  class cValAndSWVPtr : public cMemCheck
         const std::vector<cCplIV<Type> > &   Vect() const {return mPtrV->mVect;}
 
         Type                         mVal;
-        cSparseWeigtedVect<Type> *   mPtrV;
+        cSparseWeightedVect<Type> *   mPtrV;
 };
 
 /** Enum to store the state of a line */
@@ -315,7 +315,7 @@ template <class Type> class cIndexSLMPtr
 template<class Type>  class cSparseLeasSqtAA : public cSparseLeasSq<Type>
 {
       public :
-         typedef cSparseWeigtedVect<Type>         tWeigtedVect;
+         typedef cSparseWeightedVect<Type>         tWeightedVect;
          typedef cValAndSWVPtr<Type>              tVal_WV;
          typedef cCplIV<Type>                     tCplIV;
          typedef cLineSparseLeasSqtAA<Type>       tLine;
@@ -343,7 +343,7 @@ template<class Type>  class cSparseLeasSqtAA : public cSparseLeasSq<Type>
 
          void  SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM)  override;
          /// Put bufferd line in matrixs, used at end or during filling to liberate memorry
-         void PutBufererEqInNormalMatrix() ;
+         void PutBufferedEqInNormalMatrix() ;
 
          ///  Set a temporary line, can be allocated new or recycled from an existing line
          void  SetTempoDenseLine(tLine & aLine);
@@ -353,7 +353,7 @@ template<class Type>  class cSparseLeasSqtAA : public cSparseLeasSq<Type>
 
       private :
 
-         std::list<tWeigtedVect>   mBufInput;
+         std::list<tWeightedVect>   mBufInput;
          double                    mPerEmpty;
          std::vector<tLine *>      mtAA;    /// Som(W tA A)
          cDenseVect<Type>          mtARhs;  /// Som(W tA Rhs)
@@ -643,7 +643,7 @@ template<class Type> cDenseVect<Type> cSparseLeasSqtAA<Type>::SpecificSolve()
 
 template<class Type> void cSparseLeasSqtAA<Type>::PutInTriplet(std::vector<cEigenTriplet<Type> > & aVCoeff) const
 {
-   const_cast<cSparseLeasSqtAA<Type>*>(this)->PutBufererEqInNormalMatrix();
+   const_cast<cSparseLeasSqtAA<Type>*>(this)->PutBufferedEqInNormalMatrix();
    for (auto & aLine : mtAA)
    {
        aLine->TransfertInTriplet(aVCoeff,this->mNbVar);
@@ -653,7 +653,7 @@ template<class Type> void cSparseLeasSqtAA<Type>::PutInTriplet(std::vector<cEige
 template<class Type> cDenseMatrix<Type> cSparseLeasSqtAA<Type>::V_tAA() const
 {
    cDenseMatrix<Type> aRes(this->mNbVar,eModeInitImage::eMIA_Null); // result, init to null matrix
-   const_cast<cSparseLeasSqtAA<Type>*>(this)->PutBufererEqInNormalMatrix(); // transferate in matrix the result "bufferized"
+   const_cast<cSparseLeasSqtAA<Type>*>(this)->PutBufferedEqInNormalMatrix(); // transferate in matrix the result "bufferized"
 
    for (auto & aLine : mtAA)
    {
@@ -689,15 +689,15 @@ template<class Type> void  cSparseLeasSqtAA<Type>::SpecificAddObservation
     // modify the vector RHS
     mtARhs.WeightedAddIn(aWeight*aRHS,aCoeff);
     // memorize the equation in the list mBufInput
-    mBufInput.push_back(tWeigtedVect(aWeight,aCoeff.IV()));
+    mBufInput.push_back(tWeightedVect(aWeight,aCoeff.IV()));
     mNbInBuff+= double(aCoeff.size());
 
     // if too many equation memorized, save them in normal matrix
     if (mNbInBuff >= (this->mNbVar*mPerEmpty))
-       PutBufererEqInNormalMatrix();
+       PutBufferedEqInNormalMatrix();
 }
 
-template<class Type> void  cSparseLeasSqtAA<Type>::PutBufererEqInNormalMatrix()
+template<class Type> void  cSparseLeasSqtAA<Type>::PutBufferedEqInNormalMatrix()
 {
    // make an indexation of all buffered equations
    // For each line y,  aVListSW[y]  will store all equation that belongs to it
@@ -890,7 +890,7 @@ template<class Type>
          for (size_t aKEq=0 ; aKEq<aSetEq.mVals.size() ; aKEq++)
          {
                  const std::vector<Type> & aVDer = aSetEq.mDers.at(aKEq);
-                 Type aSW = Sqrt(aSetEq.WeightOfKthResisual(aKEq));
+                 Type aSW = Sqrt(aSetEq.WeightOfKthResidual(aKEq));
 
                  size_t  aIndTmp =  this->mNbVar+mNbTmpVar;
                  for (size_t aKGlob=0 ; aKGlob<aSetEq.mGlobVInd.size() ; aKGlob++)

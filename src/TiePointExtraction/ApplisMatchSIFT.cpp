@@ -249,7 +249,7 @@ class cAppli_MatchSIFT : public cMMVII_Appli
   bool m_usefiltrevoisinage=false;
   int m_neighiter=2; ///< Max number of passes of the neighbourhood filter
   bool m_usefiltresigne=false;
-  eModeSignSIFT mModeSign=eModeSignSIFT::eSplited; ///< Use of the sign of extrema
+  eModeSignSIFT mModeSign=eModeSignSIFT::eSplit; ///< Use of the sign of extrema
   bool m_usefiltreappariementunique=false;
   bool m_usefiltredoublons=false;
   double m_filtreratio=0.6;
@@ -483,7 +483,7 @@ void cAppli_MatchSIFT::PrepareIm1()
     SIFT2RootSIFT(kpdata);
   }
 
-  const bool aSplitSign = (mModeSign==eModeSignSIFT::eSplited);
+  const bool aSplitSign = (mModeSign==eModeSignSIFT::eSplit);
   mVIndexScale.clear();
   for(size_t aK=0;aK+1<mMulScale.size();aK+=2){
     mVIndexScale.push_back(std::make_unique<cSiftIndex>(SelectSigma(kpdata,mMulScale[aK]),aSplitSign));

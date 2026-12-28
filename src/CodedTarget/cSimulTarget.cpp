@@ -365,7 +365,7 @@ void  cAppliSimulCodeTarget::IncrustTarget(cGeomSimDCT & aGSD)
         if ( aDImIn.Inside(aPix))
         {
             // compute a weighted coordinate in target coordinates,
-            cRessampleWeigth  aRW = cRessampleWeigth::GaussBiCub(ToR(aPix),aHomIm2T,mSzKernel);
+            cResampleWeight  aRW = cResampleWeight::GaussBiCub(ToR(aPix),aHomIm2T,mSzKernel);
             const std::vector<cPt2di>  & aVPts = aRW.mVPts;
             if (!aVPts.empty())
             {

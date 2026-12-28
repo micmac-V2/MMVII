@@ -86,9 +86,9 @@
 
 #if SYMBDER_WITH_EIGEN
 #include "Eigen/Dense"
-#define EIGEN_ALLIGNMENT_IN_MMVII EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+#define EIGEN_ALIGNMENT_IN_MMVII EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 #else
-#define EIGEN_ALLIGNMENT_IN_MMVII
+#define EIGEN_ALIGNMENT_IN_MMVII
 #endif
 
 
@@ -486,7 +486,7 @@ template <class TypeElem> class cImplemF  : public SYMBDER_cMemCheck
     public :
       // See eigen documentation,  this macro is mandatory for alignment reason
        //  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
-       EIGEN_ALLIGNMENT_IN_MMVII
+       EIGEN_ALIGNMENT_IN_MMVII
 
        typedef TypeElem                        tElem;
        typedef cCoordinatorF<TypeElem>         tCoordF;

@@ -37,20 +37,20 @@ template <class Type> void  NormalizeProdDiagPos(cDenseMatrix<Type> &aM1,cDenseM
     }
 }
 
-static std::vector<eLevelCheck> VEigenDoTestSucces{eLevelCheck::Error};
+static std::vector<eLevelCheck> VEigenDoTestSuccess{eLevelCheck::Error};
 
 void PushErrorEigenErrorLevel(eLevelCheck aLevel)
 {
-    VEigenDoTestSucces.push_back(aLevel);
+    VEigenDoTestSuccess.push_back(aLevel);
 }
 void PopErrorEigenErrorLevel()
 {
-    VEigenDoTestSucces.pop_back();
+    VEigenDoTestSuccess.pop_back();
 }
 
 bool EigenDoTestSuccess()
 {
-    return VEigenDoTestSucces.back() != eLevelCheck::NoCheck;
+    return VEigenDoTestSuccess.back() != eLevelCheck::NoCheck;
 }
 void OnEigenNoSucc(const  char * aMesg,int aLine,const char * aFile)
 {
@@ -61,7 +61,7 @@ void OnEigenNoSucc(const  char * aMesg,int aLine,const char * aFile)
 
     MMVII_DEV_WARNING(std::string("EIGEN operation didnot reached success : ") + aMesg + " at line " +  ToStr(aLine) +" of " +  aFile);
 
-    if (VEigenDoTestSucces.back() == eLevelCheck::Error)
+    if (VEigenDoTestSuccess.back() == eLevelCheck::Error)
     {
         MMVII_INTERNAL_ERROR("Unhandled error in Eigen operation");
     }
@@ -109,7 +109,7 @@ template <class Type> Type cDenseMatrix<Type>::Trace() const
 }
 
 
-template <class Type> double cDenseMatrix<Type>::Symetricity() const
+template <class Type> double cDenseMatrix<Type>::Symmetricity() const
 {
    cMatrix<Type>::CheckSquare(*this);
    int aNb = Sz().x();
@@ -124,7 +124,7 @@ template <class Type> double cDenseMatrix<Type>::Symetricity() const
    return sqrt(aRes/DIm().NbElem());
 }
 
-template <class Type> double cDenseMatrix<Type>::AntiSymetricity() const
+template <class Type> double cDenseMatrix<Type>::AntiSymmetricity() const
 {
    cMatrix<Type>::CheckSquare(*this);
    int aNb = Sz().x();
@@ -142,7 +142,7 @@ template <class Type> double cDenseMatrix<Type>::AntiSymetricity() const
 }
 
 
-template <class Type> void cDenseMatrix<Type>::SelfSymetrize()
+template <class Type> void cDenseMatrix<Type>::SelfSymmetrize()
 {
    cMatrix<Type>::CheckSquare(*this);
    int aNb = Sz().x();
@@ -157,7 +157,7 @@ template <class Type> void cDenseMatrix<Type>::SelfSymetrize()
    }
 }
 
-template <class Type> void cDenseMatrix<Type>::SelfSymetrizeBottom()
+template <class Type> void cDenseMatrix<Type>::SelfSymmetrizeBottom()
 {
    cMatrix<Type>::CheckSquare(*this);
    int aNb = Sz().x();
@@ -173,7 +173,7 @@ template <class Type> void cDenseMatrix<Type>::SelfSymetrizeBottom()
 
 
 
-template <class Type> void cDenseMatrix<Type>::SelfAntiSymetrize()
+template <class Type> void cDenseMatrix<Type>::SelfAntiSymmetrize()
 {
    cMatrix<Type>::CheckSquare(*this);
    int aNb = Sz().x();
@@ -189,16 +189,16 @@ template <class Type> void cDenseMatrix<Type>::SelfAntiSymetrize()
 }
 
 
-template <class Type> cDenseMatrix<Type>  cDenseMatrix<Type>::Symetrize() const
+template <class Type> cDenseMatrix<Type>  cDenseMatrix<Type>::Symmetrize() const
 {
    cDenseMatrix<Type> aRes = Dup();
-   aRes.SelfSymetrize();
+   aRes.SelfSymmetrize();
    return aRes;
 }
-template <class Type> cDenseMatrix<Type>  cDenseMatrix<Type>::AntiSymetrize() const
+template <class Type> cDenseMatrix<Type>  cDenseMatrix<Type>::AntiSymmetrize() const
 {
    cDenseMatrix<Type> aRes = Dup();
-   aRes.SelfAntiSymetrize();
+   aRes.SelfAntiSymmetrize();
    return aRes;
 }
 
@@ -320,7 +320,7 @@ template <class Type>  void cDenseMatrix<Type>::SelfTriangSup()
      }
 }
 
-template <class Type>  double cDenseMatrix<Type>::TriangSupicity() const   ///< How close to triangular sup
+template <class Type>  double cDenseMatrix<Type>::TriangSup() const   ///< How close to triangular sup
 {
      double aNb=0;
      double aSom =0.0;

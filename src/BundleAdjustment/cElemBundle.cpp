@@ -24,7 +24,7 @@ cElemBA::cElemBA(eModResBund aMode,const std::vector<tPoseR>& aVPose) :
     mEqElemCamN  (EqBundleElem_CamN(mMode,true,mSzBuf,true)),
     mEqElemCam12 (EqBundleElem_Cam12(mMode,true,mSzBuf,true)),
   //  mEqElemCamN (nullptr),
-    mSetInterv   (new   cSetInterUK_MultipeObj<double> ),
+    mSetInterv   (new   cSetInterUK_MultipleObj<double> ),
     mSys         (nullptr),
     mTr2         (cPt3dr(0,0,1),"BAElem","Base1"),
     mRot2        (tRotR::Identity()),
@@ -112,9 +112,9 @@ tREAL8  cElemBA::AddEquationColinearity_Cam2
 {
     std::vector<int> aVIndGlob = {-1,-2,-3}; //< Index UK, begin with 3D point
     std::vector<double> aVObs = aDirB2.ToStdVector(); // Obs : begin bundle
-    mTr2.AddIdexesAndObs(aVIndGlob,aVObs);  // Add Obs & UK for unitary translation
+    mTr2.AddIndexesAndObs(aVIndGlob,aVObs);  // Add Obs & UK for unitary translation
     // false dont transpose, we use Cam->Word
-    mRot2.AddIdexesAndObs(aVIndGlob,aVObs,  false); // Add Ob & Uk for rotation
+    mRot2.AddIndexesAndObs(aVIndGlob,aVObs,  false); // Add Ob & Uk for rotation
 
     // Add in sub-stru equation forcing point to belong to bundle, taking into account the unknown pose
     mSys->R_AddEq2Subst(aStrSubst,mEqElemCam2,aVIndGlob,aVObs,aWeight);
@@ -142,7 +142,7 @@ tREAL8 cElemBA::AddEquationColinearity_CamN
     std::vector<double> aVObs = aDirB.ToStdVector(); // Obs : begin bundle
 
     // false dont transpose, we use Cam->Word
-    mPoseN.at(aIndC-mIndCamGen)->AddIdexesAndObs(aVIndGlob,aVObs,false);
+    mPoseN.at(aIndC-mIndCamGen)->AddIndexesAndObs(aVIndGlob,aVObs,false);
     // Add in  equation forcing point to belong to bundle, taking into account the unknown pose
     mSys->R_AddEq2Subst(aStrSubst,mEqElemCamN,aVIndGlob,aVObs,aWeight);
 
@@ -207,8 +207,8 @@ tREAL8 cElemBA::AddEquationCoplanarity(const cPt3dr & aDirB1,const cPt3dr & aDir
       std::vector<int> aVIndGlob ;// indexe of unknowns
       // obe begin with two bundles
       std::vector<double> aVObs = Append(aDirB1.ToStdVector(),aDirB2.ToStdVector());
-      mTr2.AddIdexesAndObs(aVIndGlob,aVObs); // add obs & unknowns of translation
-      mRot2.AddIdexesAndObs(aVIndGlob,aVObs,  false); // add obs & unknowns of rotation
+      mTr2.AddIndexesAndObs(aVIndGlob,aVObs); // add obs & unknowns of translation
+      mRot2.AddIndexesAndObs(aVIndGlob,aVObs,  false); // add obs & unknowns of rotation
 
       // Add equation in subst struct
       mSys->R_CalcAndAddObs(mEqElemCam12,aVIndGlob,aVObs,aWeight);

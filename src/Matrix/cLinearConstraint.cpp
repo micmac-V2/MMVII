@@ -566,7 +566,7 @@ cBenchLinearConstr::cBenchLinearConstr(int aNbVar,int aNbCstr) :
 
 void BenchFrozenAndShare()
 {
-    cSetInterUK_MultipeObj<double> aSetIntervMultObj;
+    cSetInterUK_MultipleObj<double> aSetIntervMultObj;
 
     cPt3dr_UK pA( cPt3dr(100., 100.,100.),"A" );
     cPt3dr_UK pB( cPt3dr(110., 100.,100.),"B" );
@@ -673,14 +673,14 @@ void  BenchLinearConstr(cParamExeBench & aParam)
 }
 
 
-#define INSTANTIATE_LINEAER_CONSTR(TYPE)\
+#define INSTANTIATE_LINEAR_CONSTR(TYPE)\
 template class  cSetLinearConstraint<TYPE>;\
 template class  cOneLinearConstraint<TYPE>;\
 template class  cDSVec<TYPE>;
 
-INSTANTIATE_LINEAER_CONSTR(tREAL16)
-INSTANTIATE_LINEAER_CONSTR(tREAL8)
-INSTANTIATE_LINEAER_CONSTR(tREAL4)
+INSTANTIATE_LINEAR_CONSTR(tREAL16)
+INSTANTIATE_LINEAR_CONSTR(tREAL8)
+INSTANTIATE_LINEAR_CONSTR(tREAL4)
 
 // template class  cOneLinearConstraint<tREAL16>;
 // template class  cOneLinearConstraint<tREAL8>;

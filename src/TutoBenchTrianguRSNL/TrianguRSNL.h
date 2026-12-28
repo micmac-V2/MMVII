@@ -120,7 +120,7 @@ template <class Type>  class  cMainNetwork
           Type  NetSz() const {return Norm2(mBoxInd.Sz());}
 
           /// If we use this iteration for covariance calculation , we dont add constraint, and dont solve
-          Type DoOneIterationCompensation(double  aWeigthGauge,bool WithCalcReset,bool CanMangleCstr);
+          Type DoOneIterationCompensation(double  aWeightGauge,bool WithCalcReset,bool CanMangleCstr);
 
 
           ///  Distance observed between 2 points, can be redefined if we want to add noise

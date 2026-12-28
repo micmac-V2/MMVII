@@ -26,7 +26,7 @@ void cTopoObsSet::create()
 }
 
 
-void cTopoObsSet::PutUknowsInSetInterval()
+void cTopoObsSet::PutUnknownsInSetInterval()
 {
     if (!mParams.empty())
         mSetInterv->AddOneInterv(mParams);

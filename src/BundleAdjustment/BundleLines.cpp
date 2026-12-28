@@ -107,7 +107,7 @@ class cCam2_Line_2Dto3D : public cMemCheck
 
 
 /// class handling a 3D unknown line for bundle adjusment
-class cUK_Line3D_4BA :   public cObjWithUnkowns<tREAL8>
+class cUK_Line3D_4BA :   public cObjWithUnknowns<tREAL8>
 {
     public :
          friend cMMVII_BundleAdj;
@@ -126,7 +126,7 @@ class cUK_Line3D_4BA :   public cObjWithUnkowns<tREAL8>
          /// "reaction" after linear update
          void OnUpdate() override;
          /// method called when the object must indicate its unknowns
-         void PutUknowsInSetInterval() override;
+         void PutUnknownsInSetInterval() override;
          void  FillGetAdrInfoParam(cGetAdrInfoParam<tREAL8> &) override;
 
          cMMVII_BundleAdj*      mBA;
@@ -349,7 +349,7 @@ void cUK_Line3D_4BA::InitNormals()
     mNorm_y = aRot.AxeK();
 }
 
-void cUK_Line3D_4BA::PutUknowsInSetInterval()
+void cUK_Line3D_4BA::PutUnknownsInSetInterval()
 {
    mSetInterv->AddOneInterv(mUkN1);
    mSetInterv->AddOneInterv(mUkN2);

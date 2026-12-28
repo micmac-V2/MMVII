@@ -375,7 +375,7 @@ int cAppli_TestGraphPart::Exe()
        else if (aPix.x() == aPix.y())
           aDIm.SetV(aPix,1);
    }
-   mMat0.SelfSymetrizeBottom();
+   mMat0.SelfSymmetrizeBottom();
 
    tMat aId = tMat::Identity(mMat0.Sz().x());
 

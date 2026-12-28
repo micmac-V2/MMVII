@@ -145,7 +145,7 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
        std::pair<tREAL8,cPt2dr> GetValueAndGradInterpol(const cDiffInterpolator1D &,const cPt2dr & aP) const override;
        /// Interpolated value, using a generic interpolator, accept point partially inside, if accept no point
        /// must give a def value & Ok
-       double ClipedGetValueInterpol(const cInterpolator1D &,const cPt2dr & aP,double  aDefVal=0,bool * Ok=nullptr) const override;
+       double ClippedGetValueInterpol(const cInterpolator1D &,const cPt2dr & aP,double  aDefVal=0,bool * Ok=nullptr) const override;
 
        /// Bilinear value
        inline double GetVBL(const cPt2dr & aP) const  override
@@ -318,15 +318,15 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
             int aX0 = round_down(aP.x());  ///<  "Left" limit of  pixel
             int aY0 = round_down(aP.y());  ///<  "Up" limit of pixel
 
-            double aWeigthX1 = aP.x() - aX0;
-            double aWeightX0 = 1-aWeigthX1;
+            double aWeightX1 = aP.x() - aX0;
+            double aWeightX0 = 1-aWeightX1;
             double aWeightY1 = aP.y() - aY0;
 
             const Type  * aL0 = mRawData2D[aY0  ] + aX0;
             const Type  * aL1 = mRawData2D[aY0+1] + aX0;
 
-            return  (1-aWeightY1) * (aWeightX0*aL0[0]  + aWeigthX1*aL0[1])
-                  +     aWeightY1 * (aWeightX0*aL1[0]  + aWeigthX1*aL1[1])  ;
+            return  (1-aWeightY1) * (aWeightX0*aL0[0]  + aWeightX1*aL0[1])
+                  +     aWeightY1 * (aWeightX0*aL1[0]  + aWeightX1*aL1[1])  ;
         }
 
         /** Bilinear interpolation + Grad of bilinear interpol */
@@ -335,8 +335,8 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
             int aX0 = round_down(aP.x());  ///<  "Left" limit of  pixel
             int aY0 = round_down(aP.y());  ///<  "Up" limit of pixel
 
-            double aWeigthX1 = aP.x() - aX0;
-            double aWeightX0 = 1-aWeigthX1;
+            double aWeightX1 = aP.x() - aX0;
+            double aWeightX0 = 1-aWeightX1;
             double aWeightY1 = aP.y() - aY0;
             double aWeightY0 = 1-aWeightY1;
 
@@ -349,10 +349,10 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
                           + aWeightY1 * (aL1[1]-aL1[0]), // Gx on line 1
 
                             aWeightX0 * (aL1[0]-aL0[0])  // Gy on col 0
-                          + aWeigthX1 * (aL1[1]-aL0[1]), // Gy on col 1
+                          + aWeightX1 * (aL1[1]-aL0[1]), // Gy on col 1
 
-                           aWeightY0 *(aWeightX0*aL0[0] + aWeigthX1*aL0[1])
-                       +   aWeightY1 *(aWeightX0*aL1[0] + aWeigthX1*aL1[1])
+                           aWeightY0 *(aWeightX0*aL0[0] + aWeightX1*aL0[1])
+                       +   aWeightY1 *(aWeightX0*aL1[0] + aWeightX1*aL1[1])
                      );
         }
 
@@ -362,8 +362,8 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
             int aX0 = round_down(aP.x());  ///<  "Left" limit of  pixel
             int aY0 = round_down(aP.y());  ///<  "Up" limit of pixel
 
-            double aWeigthX1 = aP.x() - aX0;
-            double aWeightX0 = 1-aWeigthX1;
+            double aWeightX1 = aP.x() - aX0;
+            double aWeightX0 = 1-aWeightX1;
             double aWeightY1 = aP.y() - aY0;
             double aWeightY0 = 1 - aWeightY1;
 
@@ -371,9 +371,9 @@ template <class Type>  class cDataIm2D  : public cDataTypedIm<Type,2>
             Type  * aL1 = mRawData2D[aY0+1] + aX0;
 
             aL0[0] += aWeightY0  * aWeightX0 *  aVal;
-            aL0[1] += aWeightY0  * aWeigthX1 *  aVal;
+            aL0[1] += aWeightY0  * aWeightX1 *  aVal;
             aL1[0] += aWeightY1  * aWeightX0 *  aVal;
-            aL1[1] += aWeightY1  * aWeigthX1 *  aVal;
+            aL1[1] += aWeightY1  * aWeightX1 *  aVal;
 
         }
 
@@ -610,7 +610,7 @@ class cRGBImage
 
         /// draw only 1 pixel , use zoom for change geom
         void SetRGBPoint(const cPt2dr & aPoint,const cPt3di & aCoul);
-        void DrawLine(const cPt2dr & aP1,const cPt2dr & aP2,const cPt3di & aCoul,tREAL8 aWitdh=-1);
+        void DrawLine(const cPt2dr & aP1,const cPt2dr & aP2,const cPt3di & aCoul,tREAL8 aWidth=-1);
         void DrawEllipse(const cPt3di& aCoul,const cPt2dr & aCenter,tREAL8 aGA,tREAL8 aSA,tREAL8 aTeta);
         void DrawCircle (const cPt3di& aCoul,const cPt2dr & aCenter,tREAL8 aRay);
         void FillRectangle (const cPt3di& aCoul,const cPt2di & aP1,const cPt2di & aP2,const cPt3dr & aAlpha);

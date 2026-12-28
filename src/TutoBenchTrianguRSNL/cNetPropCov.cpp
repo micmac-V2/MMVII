@@ -930,8 +930,8 @@ template <class Type>  void cElemNetwork<Type>::PropagCov(double aWCheatMT)
 */
          int aNbVar = this->mNum;
          std::vector<int>    aVIndTransf(this->mNum,-1);
-         cDenseMatrix<Type>  aMatrixTranf(aNbVar,eModeInitImage::eMIA_Null);  ///< Square
-         cDenseVect<Type>    aVecTranf(aNbVar,eModeInitImage::eMIA_Null);  ///< Square
+         cDenseMatrix<Type>  aMatrixTransf(aNbVar,eModeInitImage::eMIA_Null);  ///< Square
+         cDenseVect<Type>    aVecTransf(aNbVar,eModeInitImage::eMIA_Null);  ///< Square
 
          tPt aSc(cos(aTeta),sin(aTeta));
 
@@ -943,13 +943,13 @@ template <class Type>  void cElemNetwork<Type>::PropagCov(double aWCheatMT)
              aVIndTransf.at(aKx) = aHomMain.mNumX;
              aVIndTransf.at(aKy) = aHomMain.mNumY;
 
-             aVecTranf(aKx) = aTr.x();
-             aVecTranf(aKy) = aTr.y();
+             aVecTransf(aKx) = aTr.x();
+             aVecTransf(aKy) = aTr.y();
 
-             aMatrixTranf.SetElem(aKx,aKx,aSc.x());
-             aMatrixTranf.SetElem(aKy,aKx,-aSc.y());
-             aMatrixTranf.SetElem(aKx,aKy,aSc.y());
-             aMatrixTranf.SetElem(aKy,aKy,aSc.x());
+             aMatrixTransf.SetElem(aKx,aKx,aSc.x());
+             aMatrixTransf.SetElem(aKy,aKx,-aSc.y());
+             aMatrixTransf.SetElem(aKx,aKy,aSc.y());
+             aMatrixTransf.SetElem(aKy,aKy,aSc.x());
          }
 
 
@@ -972,7 +972,7 @@ template <class Type>  void cElemNetwork<Type>::PropagCov(double aWCheatMT)
                    aVecGlob(aKy) = aPGlob.y();
                }
 
-               cDenseVect<Type>  aVLoc2 =  (aMatrixTranf * aVecGlob) + aVecTranf;
+               cDenseVect<Type>  aVLoc2 =  (aMatrixTransf * aVecGlob) + aVecTransf;
                cDenseVect<Type>  aVDif = aVLoc2 - aVecLoc;
 
                StdOut() << "DIF " << aVDif.L2Norm() << std::endl;
@@ -991,8 +991,8 @@ template <class Type>  void cElemNetwork<Type>::PropagCov(double aWCheatMT)
          for (int aK=0 ; aK<int (aVIndTransf.size()) ; aK++)
              aG0(aK) = this->mMainNW->CurSol(aVIndTransf[aK]);
 
-         const cDenseMatrix<Type> & M =   aMatrixTranf;
-         cDenseVect<Type>    T=  aVecTranf + M* aG0 - this->mSys->CurGlobSol();
+         const cDenseMatrix<Type> & M =   aMatrixTransf;
+         cDenseVect<Type>    T=  aVecTransf + M* aG0 - this->mSys->CurGlobSol();
          cDenseMatrix<Type> A  = this->mSys->SysLinear()->V_tAA ();
          cDenseVect<Type> V  =   this->mSys->SysLinear()->V_tARhs ();
 

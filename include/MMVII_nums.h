@@ -23,7 +23,7 @@ double  IKthVal(std::vector<double> & aV, int aK);
 or have a cos shape (~ 1 in 0 , Esp^2 at max), and can be modulated with a pow. The RankMin is added
 iw we want than even high value have some influence.
 */
-tREAL8 RankWeigthedAverage(const std::vector<tREAL8>&,tREAL8 aPow,bool CosTransf,tREAL8 aRkMin=0.0);
+tREAL8 RankWeightedAverage(const std::vector<tREAL8>&,tREAL8 aPow,bool CosTransf,tREAL8 aRkMin=0.0);
 
 
 tREAL8 AngleFromRad(eTyUnitAngle);
@@ -883,7 +883,7 @@ template <class TypeVal> class cAvgAndBoundVals  : public cBoundVals<TypeVal>
 // This rather "strange" function returns a value true at frequence  as close as possible
 // to aFreq, and with the warantee that it is true for last index
 
-bool SignalAtFrequence(tREAL8 anIndex,tREAL8 aFreq,tREAL8  aCenterPhase);
+bool SignalAtFrequency(tREAL8 anIndex,tREAL8 aFreq,tREAL8  aCenterPhase);
 
 /*  ****************************************** */
 /*       Analytical function used with fisheye */
@@ -1024,7 +1024,7 @@ class cCompEquiCodes : public cMemCheck
        typedef std::pair<cCelCC*,std::vector<cPt2di> > tAmbigPair;  // to represent possible ambiguity
 
        static std::string NameCERNLookUpTable(size_t aNbBits); ///< name of file where are stored CERN'S   LUT
-       static std::string NameCERNPannel(size_t aNbBits); ///< name of file where are stored CERN'S   3D target
+       static std::string NameCERNPanel(size_t aNbBits); ///< name of file where are stored CERN'S   3D target
        ///  allocate & compute code , return the same adress if param eq
        static cCompEquiCodes * Alloc(size_t aNbBits,size_t aPerAmbig=1,bool WithMirror=false,bool OkSelfSym=true);
 
@@ -1038,7 +1038,7 @@ class cCompEquiCodes : public cMemCheck
        cCelCC *  CellOfCode(size_t) ;  ///< nullptr if bad range or no cell
 
        ~cCompEquiCodes();
-       static void Bench(size_t aNBB,size_t aPer,bool Miror);
+       static void Bench(size_t aNBB,size_t aPer,bool Mirror);
 
    private :
        static std::string NameCERStuff(const std::string & aPrefix,size_t aNbBits); ///< name of file where are stored CERN'S   3D target
@@ -1059,14 +1059,14 @@ class cCompEquiCodes : public cMemCheck
 };
 
 
-class  cHamingCoder
+class  cHammingCoder
 {
     public :
          /// Constructor , indicate the number of bit of information
-         cHamingCoder(int aNbBitsIn);
+         cHammingCoder(int aNbBitsIn);
 
          /// Different of default, here we indicate the total number of bits, last indicate if require even number
-         static cHamingCoder HCOfBitTot(int aNbBitsTot,bool WithParity=false);
+         static cHammingCoder HCOfBitTot(int aNbBitsTot,bool WithParity=false);
 
          int NbBitsOut() const; ///< Number of bit of coded messages
          int NbBitsIn() const;  ///< Number of bits of information

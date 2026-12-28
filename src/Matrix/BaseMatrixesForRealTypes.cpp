@@ -7,7 +7,7 @@ namespace MMVII
 
 template <class Type>  cDenseMatrix<Type>  cDenseVect<Type>::MatLineOfVect(const std::vector<tDV>  & aVVect)
 {
-    int aDimV = AllDimComon(aVVect);
+    int aDimV = AllDimCommon(aVVect);
     int aDimMat = std::max(aDimV,int(aVVect.size()));
     cDenseMatrix<Type> aMat(aDimMat,eModeInitImage::eMIA_Null);
     for (size_t aKY=0 ; aKY<aVVect.size() ; aKY++)
@@ -20,7 +20,7 @@ template <class Type>  Type  cDenseVect<Type>::DegenDegree(const std::vector<tDV
 {
      cDenseMatrix<Type> aMat = MatLineOfVect(aVVect);
      cResulSVDDecomp<Type> aSVD = aMat.SVD();
-     int aDimMin = std::min((int)aVVect.size(),AllDimComon(aVVect));
+     int aDimMin = std::min((int)aVVect.size(),AllDimCommon(aVVect));
     
      // singular values are >=0 and decreasing
 

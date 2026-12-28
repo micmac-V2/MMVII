@@ -590,7 +590,7 @@ cRatioPolynXY * cRatioPolynXY::Dup() const
 cRPCSens * cRPCSens::Dup() const
 {
     auto * aRes = new cRPCSens(NameImage());
-    aRes->TransferateCoordSys(*this);
+    aRes->TransferCoordSys(*this);
     aRes->mDirectRPC  = mDirectRPC->Dup();
     aRes->mInverseRPC = mInverseRPC->Dup();
     aRes->mImOffset = mImOffset;

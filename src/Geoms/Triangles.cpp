@@ -175,7 +175,7 @@ template <class Type,const int Dim> Type cTriangle<Type,Dim>::Regularity() const
     tPt aV12 = mPts[2]-mPts[1];
     Type aSomSqN2 = SqN2(aV01) + SqN2(aV02) + SqN2(aV12);
     if (aSomSqN2==0) return 0;
-    return AbsSurfParalogram(aV01,aV02) / aSomSqN2;
+    return AbsSurfParallelogram(aV01,aV02) / aSomSqN2;
 }
 
 template <class Type,const int Dim> Type cTriangle<Type,Dim>::MinDist() const
@@ -203,7 +203,7 @@ template <class Type,const int Dim> Type cTriangle<Type,4>::Area() const
 
 template <class Type,const int Dim> Type cTriangle<Type,Dim>::Area() const
 {
-    return AbsSurfParalogram(mPts[1]-mPts[0],mPts[2]-mPts[0]) / 2.0;
+    return AbsSurfParallelogram(mPts[1]-mPts[0],mPts[2]-mPts[0]) / 2.0;
 }
 
 
@@ -621,7 +621,7 @@ template <class Type,const int Dim> cTplBox<Type,Dim>
     return aBox;
 }
 
-template <class Type,const int Dim> Type HeuristikDistTri (const cTriangle<Type,Dim> & aT1,const cTriangle<Type,Dim> & aT2)
+template <class Type,const int Dim> Type HeuristicDistTri (const cTriangle<Type,Dim> & aT1,const cTriangle<Type,Dim> & aT2)
 {
     Type aDMin = 1e20;
 
@@ -638,7 +638,7 @@ template <class Type,const int Dim> Type HeuristikDistTri (const cTriangle<Type,
 
 
 template <class Type,const int Dim>
-         bool cTriangulation<Type,Dim>::HeuristikAlmostInclude
+         bool cTriangulation<Type,Dim>::HeuristicAlmostInclude
                (const cTriangulation<Type,Dim> &aT2,Type aTolP,Type aTolF)  const
 {
      for (const auto & aP1 : mVPts)
@@ -659,7 +659,7 @@ template <class Type,const int Dim>
              Type aDMin =aTolF+1000;
              for (int aK2=0 ; (aK2<int(aT2.mVFaces.size())) && (aDMin>aTolF) ; aK2++)
              {
-                 UpdateMin(aDMin,HeuristikDistTri(KthTri(aK1),aT2.KthTri(aK2)));
+                 UpdateMin(aDMin,HeuristicDistTri(KthTri(aK1),aT2.KthTri(aK2)));
              }
              if (aDMin>aTolF)
              {
@@ -672,7 +672,7 @@ template <class Type,const int Dim>
 }
 
 template <class Type,const int Dim>
-         bool cTriangulation<Type,Dim>::HeuristikAlmostEqual
+         bool cTriangulation<Type,Dim>::HeuristicAlmostEqual
               (const cTriangulation<Type,Dim> &aT2,Type aTolP,Type aTolF)  const
 {
     if  (mVPts.size() != aT2.mVPts.size())
@@ -681,12 +681,12 @@ template <class Type,const int Dim>
     if  (mVFaces.size() != aT2.mVFaces.size())
         return false;
 
-    return HeuristikAlmostInclude (aT2,aTolP,aTolF) && aT2.HeuristikAlmostInclude(*this,aTolP,aTolF);
+    return HeuristicAlmostInclude (aT2,aTolP,aTolF) && aT2.HeuristicAlmostInclude(*this,aTolP,aTolF);
 }
 
 template <class Type,const int Dim>
     void cTriangulation<Type,Dim>::Filter
-                        (const cDataBoundedSet<tREAL8,Dim> & aSet,int aNbVertixThres)
+                        (const cDataBoundedSet<tREAL8,Dim> & aSet,int aNbVertexThres)
 {
     std::vector<tFace> aVFaces;
     std::vector<tPt>   aVPts;
@@ -704,7 +704,7 @@ template <class Type,const int Dim>
     for (const auto & aFace : mVFaces)
     {
         int aNbIn = aVPtsInSet.at(aFace.x()) + aVPtsInSet.at(aFace.y()) + aVPtsInSet.at(aFace.z());
-        if (aNbIn>=aNbVertixThres)
+        if (aNbIn>=aNbVertexThres)
         {
              aVFaces.push_back(aFace);
              for (int aK=0 ; aK<3 ; aK++)  // if we maintain face, maintain all vertices

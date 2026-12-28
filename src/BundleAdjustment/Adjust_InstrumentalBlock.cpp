@@ -250,8 +250,8 @@ void cBA_BlockInstr::OneIterOneClino(const cIrbComp_TimeS& aDataS,size_t aKC,tMa
 
     aCam->Pose_WU().PushObs(aVecObs,false);
     aCam->PushIndexes(aVIndexes);
-    aCalClino.CurPNorm().AddIdexesAndObs(aVIndexes,aVecObs);
-    mVertical.AddIdexesAndObs(aVIndexes,aVecObs);
+    aCalClino.CurPNorm().AddIndexesAndObs(aVIndexes,aVecObs);
+    mVertical.AddIndexesAndObs(aVIndexes,aVecObs);
     aVecObs.push_back(aDataClino.Angle());
     aCalClino.PolCorr().PushIndexes(aVIndexes);
 
@@ -309,8 +309,8 @@ tREAL8 cBA_BlockInstr::AddConstrOrthogClino
     std::vector<int>      aVIndexes;
     std::vector<double>   aVecObs;
 
-    aCal1.CurPNorm().AddIdexesAndObs(aVIndexes,aVecObs);
-    aCal2.CurPNorm().AddIdexesAndObs(aVIndexes,aVecObs);
+    aCal1.CurPNorm().AddIndexesAndObs(aVIndexes,aVecObs);
+    aCal2.CurPNorm().AddIndexesAndObs(aVIndexes,aVecObs);
 
     tREAL8 aSigma = mMulSigmOrthogCl * aCstrOrthog.Sigma();
 
@@ -738,7 +738,7 @@ void cBA_BlockInstr::SaveSigma()
     else
     {
         // To do later, an evaluation based on var/covar
-        MMVII_UnclasseUsEr("Unhandled value for SaveSigma ");
+        MMVII_UnclassifiedUsEr("Unhandled value for SaveSigma ");
     }
 }
 
@@ -761,7 +761,7 @@ std::string GetNameBlock(const std::vector<std::string> & aVNames)
 }
 
 
-void cMMVII_BundleAdj::AddClinoBlokcInstr(const cParamClinoBOI & aParam)
+void cMMVII_BundleAdj::AddClinoBlocInstr(const cParamClinoBOI & aParam)
 {
     StdOut() << " --- BEGIN AddClinoBlokcInstr\n";
 
@@ -777,7 +777,7 @@ void cMMVII_BundleAdj::AddClinoBlokcInstr(const cParamClinoBOI & aParam)
         }
     }
 
-    MMVII_UnclasseUsEr("Could not find bloc in Clino-Adjust");
+    MMVII_UnclassifiedUsEr("Could not find bloc in Clino-Adjust");
 }
 
 
@@ -785,7 +785,7 @@ void cMMVII_BundleAdj::AddBlockInstr(const cParamBOI & aParam)
 {
     if (! mPhProj->DPBlockInstr().DirInIsInit())
     {
-        MMVII_UnclasseUsEr("Dir for bloc of instrument not init with parameter for BOI/Compensation");
+        MMVII_UnclassifiedUsEr("Dir for bloc of instrument not init with parameter for BOI/Compensation");
     }
 
      std::string aNameBlock = GetNameBlock(aParam.Pair.Bloc);

@@ -71,7 +71,7 @@ cPt3dr* cTopoPoint::getPt() const
     return mPt;
 }
 
-cObjWithUnkowns<tREAL8>* cTopoPoint::getUK() const
+cObjWithUnknowns<tREAL8>* cTopoPoint::getUK() const
 {
     MMVII_INTERNAL_ASSERT_strong(isReady(), "Error: UK not ready for pt "+mName)
     return mUK;

@@ -174,8 +174,8 @@ class cProjPointCloud
          cDataIm2D<tImageDepth>* mDImDepth;
          cIm2D<tREAL4>            mImRad;
          cDataIm2D<tREAL4>*       mDImRad;
-         cIm2D<tREAL4>            mImWeigth;
-         cDataIm2D<tREAL4>*       mDImWeigth;
+         cIm2D<tREAL4>            mImWeight;
+         cDataIm2D<tREAL4>*       mDImWeight;
          cIm2D<int>               mImIndex;
          cDataIm2D<int>*          mDImIndex;
 };

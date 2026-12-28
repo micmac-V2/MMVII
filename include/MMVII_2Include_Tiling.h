@@ -59,7 +59,7 @@ template <const int Dim> class cTilingIndex  : public cMemCheck
            /// Invert of RPt2PIndex, work R/R
            tRPt  PIndex2RPt(const tRPt &) const;
            /// Return the middle of the box
-           tRPt  PIndex2MidleBox(const tIPt &) const;
+           tRPt  PIndex2MiddleBox(const tIPt &) const;
 
            const tIBox &  IBoxIn() const {return mIBoxIn;} ///< accessor
            const tREAL8 &  Step() const {return mStep;} ///< accessor
@@ -247,7 +247,7 @@ FakeUseIt(aDistWMargin);
                      int aInd = this->PInd2II(aPInt);
 
                       if (   (this->mIndIsBorder.at(aInd))  // border box cannot be bounded  by DIAM
-                          || aPrimG2.InfEqDist(this->PIndex2MidleBox(aPInt),aDistWMargin)
+                          || aPrimG2.InfEqDist(this->PIndex2MiddleBox(aPInt),aDistWMargin)
                         )
                         {
                          // int anInd = this->PInd2II(aPInt);

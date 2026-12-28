@@ -160,8 +160,8 @@ tREAL8  cAppli_FilterImDepth::OneFilterVal(const cPt2di & aPix,const tDIm& aDIm)
         for (int aDy=-1 ; aDy<=1 ; aDy++)
         {
              tREAL8 aV = aDIm.GetV(aPix+cPt2di(aDx,aDy));
-             tREAL8 aWeigth = 1 /(1+ Square((aV-aV0)/mDivDev));
-             anAv.Add(aWeigth,aV);
+             tREAL8 aWeight = 1 /(1+ Square((aV-aV0)/mDivDev));
+             anAv.Add(aWeight,aV);
         }
     }
 

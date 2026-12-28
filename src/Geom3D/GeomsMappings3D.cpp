@@ -569,7 +569,7 @@ template <class Type> cPtxd<Type,3>  cRotation3D<Type>::ToWPK() const
     Type aCosPhi = std::cos(aPhi);
 //StdOut() << "TpWPK "  << __LINE__  << mMat.Sz() << "\n";
 
-    Type aKapa ,aOmega;
+    Type aKappa ,aOmega;
     if (std::abs(aCosPhi) < 1e-4)
     {
 
@@ -578,23 +578,23 @@ template <class Type> cPtxd<Type,3>  cRotation3D<Type>::ToWPK() const
         Type aCombin = std::atan2(mMat(0,1),mMat(1,1));
         if (aSinPhi>0)
         {
-              aKapa = aCombin/2;
+              aKappa = aCombin/2;
               aOmega = aCombin/2;
         }
         else
         {
-              aKapa = aCombin/2;
+              aKappa = aCombin/2;
               aOmega = -aCombin/2;
         }
     }
     else
     {
-       aKapa =  std::atan2(-mMat(1,0),mMat(0,0));
+       aKappa =  std::atan2(-mMat(1,0),mMat(0,0));
        aOmega = std::atan2(-mMat(2,1),mMat(2,2));
     }
 //StdOut() << "TpWPK "  << __LINE__  << mMat.Sz() << "\n";
 
-    tPt aWPK(aOmega,aPhi,aKapa);
+    tPt aWPK(aOmega,aPhi,aKappa);
 
     // aWPK += tPt::PRandC()*Type(0.05);
 
@@ -1530,7 +1530,7 @@ void BenchSampleQuat()
 
 /*
 */
-#define MACRO_INSTATIATE_PTXD(TYPE)\
+#define MACRO_INSTANTIATE_PTXD(TYPE)\
 template  cIsometry3D<TYPE>    TransfoPose(const cSimilitud3D<TYPE> & aSim,const cIsometry3D<TYPE> & aR);\
 template  cRotation3D<tREAL8>  ToReal8(const cRotation3D<TYPE>  & aRot);\
 template  cIsometry3D<tREAL8>  ToReal8(const cIsometry3D<TYPE>  & anIsom);\
@@ -1552,11 +1552,11 @@ template <class Type> cRotation3D<Type>  cRotation3D<Type>::CompleteRON(const tP
 
 #define MMVII_INSTANTIATE_REAL16 true
 
-MACRO_INSTATIATE_PTXD(tREAL4)
-MACRO_INSTATIATE_PTXD(tREAL8)
+MACRO_INSTANTIATE_PTXD(tREAL4)
+MACRO_INSTANTIATE_PTXD(tREAL8)
 
 #if (MMVII_INSTANTIATE_REAL16)
-MACRO_INSTATIATE_PTXD(tREAL16)
+MACRO_INSTANTIATE_PTXD(tREAL16)
 #endif
 
 

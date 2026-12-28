@@ -253,11 +253,11 @@ void cAppli_CernInitRep::ProcessOneBloc(const std::vector<cSensorCamPC *> & aVPC
 
    // 1 =========  VERTICAL =====================================================
    auto[aScoreVert, aVertLocCamDown]  = aGetVert.OptimGlob(50,1e-9);  // this vertical in camera coordinates (only use clino calib)
-   cPt3dr aVertPannelDow = aCamClino->Vec_L2W(aVertLocCamDown); // verical in "word of pannel" coordinates
+   cPt3dr aVertPanelDow = aCamClino->Vec_L2W(aVertLocCamDown); // verical in "word of pannel" coordinates
 
    if (mTestAlreadyV)
    {
-      StdOut() << "TestV: " << aVertPannelDow << "\n";
+      StdOut() << "TestV: " << aVertPanelDow << "\n";
       return;
    }
 
@@ -333,7 +333,7 @@ void cAppli_CernInitRep::ProcessOneBloc(const std::vector<cSensorCamPC *> & aVPC
        //    *   K is vertical UP
        //    *   I is ~ the direction of wire and orthog to k
        //    *   J is 3rd axe
-   cPt3dr aNewAxeK = - VUnit(aVertPannelDow);                // Axes Vertical , goes Up
+   cPt3dr aNewAxeK = - VUnit(aVertPanelDow);                // Axes Vertical , goes Up
    cPt3dr aNewAxeJ = VUnit(aNewAxeK ^ aLocSegWire.V12());  // Axe  J = K ^ i
    cPt3dr aNewAxeI = aNewAxeJ ^aNewAxeK;                   // I = J ^K , projection of wire on horizontal line
 
@@ -403,15 +403,15 @@ int cAppli_CernInitRep::Exe()
 
     std::vector<std::vector<cSensorCamPC *>>  aVVC = mTheBloc->GenerateOrientLoc(mPhProj,VectMainSet(0));
 
-    for (auto & aVPannel : aVVC)
+    for (auto & aVPanel : aVVC)
     {
-        std::vector<cSensorCamPC *> aVecCam = aVPannel;
+        std::vector<cSensorCamPC *> aVecCam = aVPanel;
 
         bool  mCamInit = true || mTestAlreadyV;
         if ( mCamInit)
         {
             aVecCam.clear();
-            for (const auto & aPtr : aVPannel)
+            for (const auto & aPtr : aVPanel)
             {
                 aVecCam.push_back(mPhProj.ReadCamPC(aPtr->NameImage(),DelAuto::No));
 // Position varies
@@ -424,7 +424,7 @@ int cAppli_CernInitRep::Exe()
         {
             ProcessOneBloc(aVecCam,aKIter);
         }
-        DeleteAllAndClear(aVPannel);
+        DeleteAllAndClear(aVPanel);
         if (mCamInit)
            DeleteAllAndClear(aVecCam);
     }

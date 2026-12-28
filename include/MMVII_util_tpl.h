@@ -492,7 +492,7 @@ template <class TVal,class TFunc> void VecFilter(std::vector<TVal> & aVec,const 
 }
 
 
-template <class TVal,class TFunc> TVal * WhitchMinVect(std::vector<TVal> & aVec,const TFunc & aFunc)
+template <class TVal,class TFunc> TVal * WhichMinVect(std::vector<TVal> & aVec,const TFunc & aFunc)
 {
      cWhichMin <TVal*,tREAL8>  aWM(nullptr,1e60);
      for (auto & aVal :  aVec)
@@ -501,9 +501,9 @@ template <class TVal,class TFunc> TVal * WhitchMinVect(std::vector<TVal> & aVec,
      return aWM.IndexExtre();
 }
 
-template <class TVal,class TFunc> TVal * WhitchMaxVect(std::vector<TVal> & aVec,const TFunc & aFunc)
+template <class TVal,class TFunc> TVal * WhichMaxVect(std::vector<TVal> & aVec,const TFunc & aFunc)
 {
-    return WhitchMinVect(aVec,[&aFunc](auto & aV){return -aFunc(aV);});
+    return WhichMinVect(aVec,[&aFunc](auto & aV){return -aFunc(aV);});
 }
 
 template <class Type>  void SubVector(std::vector<Type>& aRes,const std::vector<Type>& aFull,const std::vector<size_t>& aVInd)

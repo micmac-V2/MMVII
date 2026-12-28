@@ -760,7 +760,7 @@ template<class Type> class cTriangulation2D : public cTriangulation<Type,2>
 class cEllipse
 {
      public :
-       static void BenchEllispe();
+       static void BenchEllipse();
 
        /// Create from a vector of parameter ABCEF such elipse is definedby  :  Axx+2Bxy+Cyy+Dx+Fy=1
        cEllipse(cDenseVect<tREAL8> aDV,const cPt2dr & aC0);
@@ -823,7 +823,7 @@ class cEllipse
     private :
        inline void AssertOk() const;
 
-       void OneBenchEllispe();
+       void OneBenchEllipse();
        cDenseVect<tREAL8>     mV;
        double                 mNorm;
        cPt2dr                 mC0;
@@ -923,7 +923,7 @@ class cExtract_BW_Ellipse  : public cExtract_BW_Target
 
              const std::list<cExtractedEllipse> & ListExtEl() const;  ///< Accessor
 
-             void   ComputeBlurr();  /// experimental, to review later, maybe ...
+             void   ComputeBlur();  /// experimental, to review later, maybe ...
         private :
              std::list<cExtractedEllipse> mListExtEl;
 };
@@ -932,13 +932,13 @@ class cCircTargExtr;
 
 /** Minimal struct to save the result of an ellipse extracted in image */
 
-struct cSaveExtrEllipe
+struct cSaveExtrEllipse
 {
      public :
-          cSaveExtrEllipe (const cCircTargExtr &,const std::string & aNameCode);
-          cSaveExtrEllipe (const cEllipse &,int aBlack,int aWhite,const std::string & aNameCode);
+          cSaveExtrEllipse (const cCircTargExtr &,const std::string & aNameCode);
+          cSaveExtrEllipse (const cEllipse &,int aBlack,int aWhite,const std::string & aNameCode);
 
-          cSaveExtrEllipe ();
+          cSaveExtrEllipse ();
           static std::string NameFile(const cPhotogrammetricProject & ,const cSetMesPtOf1Im &,bool Input);
           static const std::string PrefixAttr ;         ///< Used in extraction
           static const std::string PrefixGroundTruth ;  ///< Used in simulation
@@ -953,7 +953,7 @@ struct cSaveExtrEllipe
 };
 extern std::string NameGTSimulTargetFromIm(const std::string & aNameIm);
 
-void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipe & aCTE);
+void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipse & aCTE);
 
 
 template <class TypeMap>  void CheckSzInOut(const  typename TypeMap::tVPts& aVIn,const  typename TypeMap::tVPts & aVOut)

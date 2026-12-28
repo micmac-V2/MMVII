@@ -95,7 +95,7 @@ class tProjImAndGrad
 
 /*  base-class  4 all image sensor */
 class cSensorImage  :   public cObj2DelAtEnd,
-                        public cObjWithUnkowns<tREAL8>
+                        public cObjWithUnknowns<tREAL8>
 {
      public :
           cSensorImage(const std::string & aNameImage);
@@ -270,7 +270,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
          /// Return the calculator, adapted to the type, for computing colinearity equation, def=error
          virtual cCalculator<double> * CreateEqColinearity(bool WithDerives,int aSzBuf,bool ReUse);
          ///  cObjWithUnkowns , default error
-         void PutUknowsInSetInterval() override;
+         void PutUnknownsInSetInterval() override;
          /// If the camera has its own "obs/cste" (like curent rot for PC-Cam) that's the place to say it
          virtual  void PushOwnObsColinearity(std::vector<double> &,const cPt3dr & aPGround) ;
          
@@ -285,7 +285,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
          const  std::string & GetCoordinateSystem() const ; ///< Get it if exist (and error else ...)
          void SetCoordinateSystem(const std::string&) ; ///< Fix the coordinate system
          std::optional<std::string> &  OptCoordinateSystem() ; ///< redondant with 3 above, but usefull for serialization
-         void TransferateCoordSys(const cSensorImage & aSI); ///< Transferat coordinate sys  aSI if it has any
+         void TransferCoordSys(const cSensorImage & aSI); ///< Transferat coordinate sys  aSI if it has any
          static const std::string TagCoordSys;
                                                            
          //  Cast to possible heriting class

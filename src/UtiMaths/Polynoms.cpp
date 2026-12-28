@@ -1080,21 +1080,21 @@ template<class Type> void TplBenchPolynome()
      for (int aK=0 ; aK< 20 ; aK++)
      {
          Type aV = RandUnif_C();
-         Type aChekMul  = aPol1.Value(aV) * aPol2.Value(aV);
-         Type aChekP  = aPol1.Value(aV) + aPol2.Value(aV);
-         Type aChekMin  = aPol1.Value(aV) - aPol2.Value(aV);
+         Type aCheckMul  = aPol1.Value(aV) * aPol2.Value(aV);
+         Type aCheckP  = aPol1.Value(aV) + aPol2.Value(aV);
+         Type aCheckMin  = aPol1.Value(aV) - aPol2.Value(aV);
 
          Type aDerA =  aDerP1P2_A.Value(aV) ;
          Type aDerB =  aDerP1P2_B.Value(aV) ;
          MMVII_INTERNAL_ASSERT_bench(std::abs(aDerA-aDerB) <aEps,"Polyn  mul");
 
-         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aChekMul,aP1mul2.Value(aV)))<aEps,"Polyn  mul");
-         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aChekMul,aP2mul1.Value(aV)))<aEps,"Polyn  mul");
-         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aChekP,aP2p1.Value(aV)))<aEps,"Polyn  mul");
-         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aChekP,aP1p2.Value(aV)))<aEps,"Polyn  mul");
+         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aCheckMul,aP1mul2.Value(aV)))<aEps,"Polyn  mul");
+         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aCheckMul,aP2mul1.Value(aV)))<aEps,"Polyn  mul");
+         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aCheckP,aP2p1.Value(aV)))<aEps,"Polyn  mul");
+         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aCheckP,aP1p2.Value(aV)))<aEps,"Polyn  mul");
 
-         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aChekMin,aP1min2.Value(aV)))<aEps,"Polyn  mul");
-         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(-aChekMin,aP2min1.Value(aV)))<aEps,"Polyn  mul");
+         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(aCheckMin,aP1min2.Value(aV)))<aEps,"Polyn  mul");
+         MMVII_INTERNAL_ASSERT_bench(std::abs(RelativeSafeDifference(-aCheckMin,aP2min1.Value(aV)))<aEps,"Polyn  mul");
      }
 
      for (int aK=0 ; aK< 600 ; aK++)

@@ -287,13 +287,13 @@ int cAppli_TiePConvert::Exe()
    }
    else
    {
-       MMVII_UnclasseUsEr("Only mmv1 and Colmap suported now for tie point import");
+       MMVII_UnclassifiedUsEr("Only mmv1 and Colmap suported now for tie point import");
    }
 
 
    if (aNbExist==0)
    {
-       MMVII_UnclasseUsEr("No file found (if MMV1 : maybe change dat/txt)");
+       MMVII_UnclassifiedUsEr("No file found (if MMV1 : maybe change dat/txt)");
    }
 
    delete aIIH;

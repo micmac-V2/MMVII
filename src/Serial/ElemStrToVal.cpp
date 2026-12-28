@@ -233,7 +233,7 @@ template<> cE2Str<eTyUEr>::tMapE2Str cE2Str<eTyUEr>::mE2S
                 {eTyUEr::eDirInDoesntExist,"DirInDoesntExist"},
                 {eTyUEr::eDirInDoesntExist,"DirInDoesntExist"},
                 {eTyUEr::eLVM_NoConstraint,"LVM_NoConstraint"},
-                {eTyUEr::eLVM_SchurrNoConstraint,"LVM_SchurrNoConstraint"},
+                {eTyUEr::eLVM_SchurNoConstraint,"LVM_SchurrNoConstraint"},
                 {eTyUEr::eForceGauge,"ForceGauge"},
                 {eTyUEr::eUnExpectedEmptyData,"UnexpetedEmptyData"},
                 {eTyUEr::eRemoveFile,"RmFile"},
@@ -263,7 +263,7 @@ template<> cE2Str<eTyUEr>::tMapE2Str cE2Str<eTyUEr>::mE2S
                 {eTyUEr::eBadDimForPt,"BadDimension4Pts"},
                 {eTyUEr::eBadDimForBox,"BadDimension4Box"},
                 {eTyUEr::eBadSize4Vect,"BadSize4Vector"},
-                {eTyUEr::eMultiplePostifx,"MultiplePostifx"},
+                {eTyUEr::eMultiplePostfix,"MultiplePostifx"},
                 {eTyUEr::eBadPostfix,"BadPostifx"},
                 {eTyUEr::eNoAperture,"NoAperture"},
                 {eTyUEr::eNoFocale,"NoFocale"},
@@ -374,7 +374,7 @@ template<> cE2Str<eModeTestPropCov>::tMapE2Str cE2Str<eModeTestPropCov>::mE2S
 template<> cE2Str<eModeSignSIFT>::tMapE2Str cE2Str<eModeSignSIFT>::mE2S
            {
                 {eModeSignSIFT::eMixed,"Mixed"},
-                {eModeSignSIFT::eSplited,"Splited"},
+                {eModeSignSIFT::eSplit,"Splited"},
                 {eModeSignSIFT::eOnlyMax,"OnlyMax"},
                 {eModeSignSIFT::eOnlyMin,"OnlyMin"}
            };
@@ -1322,7 +1322,7 @@ void Str2VecAlgo(const std::string & aStrGlob, bool ExceptionOnError,
 
                           //   - - std::vector<Type>  - -
 
-#define MACRO_INSTANTITATE_STRIO_VECT_TYPE(TYPE)\
+#define MACRO_INSTANTIATE_STRIO_VECT_TYPE(TYPE)\
 template <>  std::string cStrIO<std::vector<TYPE>>::ToStr(const std::vector<TYPE>  & aV)\
 {\
    return  Vect2Str(aV);\
@@ -1333,10 +1333,10 @@ template <>  std::vector<TYPE> cStrIO<std::vector<TYPE> >::FromStr(const std::st
 }\
 template <>  std::string cStrIO<std::vector<TYPE>>::msNameType() { return  std::string("vector<") + cStrIO<TYPE>::msNameType() +  ">" ;}
 
-MACRO_INSTANTITATE_STRIO_VECT_TYPE(std::string)
-MACRO_INSTANTITATE_STRIO_VECT_TYPE(std::vector<std::string>)
-MACRO_INSTANTITATE_STRIO_VECT_TYPE(int)
-MACRO_INSTANTITATE_STRIO_VECT_TYPE(double)
+MACRO_INSTANTIATE_STRIO_VECT_TYPE(std::string)
+MACRO_INSTANTIATE_STRIO_VECT_TYPE(std::vector<std::string>)
+MACRO_INSTANTIATE_STRIO_VECT_TYPE(int)
+MACRO_INSTANTIATE_STRIO_VECT_TYPE(double)
 
 
 std::vector<std::string> Str2VStr(const std::string & aS)
@@ -1357,7 +1357,7 @@ template <>  std::string cStrIO<std::pair<std::string,std::string>>::ToStr(const
 
 
 //template <>  t2S cStrIO<t2S>::FromStr(const std::string & aStr, bool ExceptionOnError);
-#define MACRO_INSTANTITATE_STRIO_PAIR_TYPE(TYPE1,TYPE2)\
+#define MACRO_INSTANTIATE_STRIO_PAIR_TYPE(TYPE1,TYPE2)\
 template <>  std::string cStrIO<std::pair<TYPE1,TYPE2>>::ToStr(const std::pair<TYPE1,TYPE2>  & aV)\
 {\
     std::string aS1 =  cStrIO<TYPE1>::ToStr(aV.first);\
@@ -1379,11 +1379,11 @@ template <>  std::string cStrIO<std::pair<TYPE1,TYPE2>>::msNameType() \
 
 
 
-MACRO_INSTANTITATE_STRIO_PAIR_TYPE(std::string,std::string)
-MACRO_INSTANTITATE_STRIO_PAIR_TYPE(std::string,tREAL8)
+MACRO_INSTANTIATE_STRIO_PAIR_TYPE(std::string,std::string)
+MACRO_INSTANTIATE_STRIO_PAIR_TYPE(std::string,tREAL8)
 
 
-#define MACRO_INSTANTITATE_STRIO_MAP_TYPE(TYPE1,TYPE2)\
+#define MACRO_INSTANTIATE_STRIO_MAP_TYPE(TYPE1,TYPE2)\
 template <>  std::string cStrIO<std::map<TYPE1,TYPE2>>::ToStr(const std::map<TYPE1,TYPE2>  & aMap)\
 {\
     std::vector<std::pair<TYPE1,TYPE2>> aVec(aMap.begin(),aMap.end());\
@@ -1401,8 +1401,8 @@ template <>  std::string cStrIO<std::map<TYPE1,TYPE2>>::msNameType() \
 { return  std::string("std::map<") + cStrIO<TYPE1>::msNameType() + "," + cStrIO<TYPE2>::msNameType()+">" ;}
 
 
-MACRO_INSTANTITATE_STRIO_MAP_TYPE(std::string,std::string)
-MACRO_INSTANTITATE_STRIO_MAP_TYPE(std::string,tREAL8)
+MACRO_INSTANTIATE_STRIO_MAP_TYPE(std::string,std::string)
+MACRO_INSTANTIATE_STRIO_MAP_TYPE(std::string,tREAL8)
 
 /* ==================================== */
 /*                                      */
@@ -1482,7 +1482,7 @@ void ApplyFieldSemantics(const tPtrArg2007 & aSpec,const cArg2007FieldSemantics 
                           //   - - cPtxd  - -
 
 
-#define MACRO_INSTANTITATE_STRIO_CPTXD(TYPE,DIM)\
+#define MACRO_INSTANTIATE_STRIO_CPTXD(TYPE,DIM)\
 template <>  std::string cStrIO<cTplBox<TYPE,DIM> >::ToStr(const cTplBox<TYPE,DIM>  & aV)\
 {\
   std::vector<TYPE> aVec;\
@@ -1523,18 +1523,18 @@ template <>  cTplBox<TYPE,DIM> cStrIO<cTplBox<TYPE,DIM> >::FromStr(const std::st
 template <>  std::string cStrIO<cPtxd<TYPE,DIM> >::msNameType() { return  "cPtxd<" #TYPE ","  #DIM ">";}\
 template <>  std::string cStrIO<cTplBox<TYPE,DIM> >::msNameType() { return "cTplBox<" #TYPE ","  #DIM ">";}\
 
-MACRO_INSTANTITATE_STRIO_CPTXD(int,2)
-MACRO_INSTANTITATE_STRIO_CPTXD(double,2)
-MACRO_INSTANTITATE_STRIO_CPTXD(int,3)
-MACRO_INSTANTITATE_STRIO_CPTXD(double,3)
+MACRO_INSTANTIATE_STRIO_CPTXD(int,2)
+MACRO_INSTANTIATE_STRIO_CPTXD(double,2)
+MACRO_INSTANTIATE_STRIO_CPTXD(int,3)
+MACRO_INSTANTIATE_STRIO_CPTXD(double,3)
 
-MACRO_INSTANTITATE_STRIO_CPTXD(int,4)
-MACRO_INSTANTITATE_STRIO_CPTXD(double,4)
-MACRO_INSTANTITATE_STRIO_CPTXD(int,5)
-MACRO_INSTANTITATE_STRIO_CPTXD(double,5)
+MACRO_INSTANTIATE_STRIO_CPTXD(int,4)
+MACRO_INSTANTIATE_STRIO_CPTXD(double,4)
+MACRO_INSTANTIATE_STRIO_CPTXD(int,5)
+MACRO_INSTANTIATE_STRIO_CPTXD(double,5)
 
 
-MACRO_INSTANTITATE_STRIO_VECT_TYPE(cPt2di)
+MACRO_INSTANTIATE_STRIO_VECT_TYPE(cPt2di)
 
 
 void OneBenchStrIO(std::string aStr,const  std::vector<std::string> & aV)

@@ -209,7 +209,7 @@ class cAppli : public cMMVII_Appli
         eModePaddingEpip mModePad;
         eModeEpipMatch   mModeMatchInit;  ///< Method for Matching at low resol
         double         mSzBasculeMM;  ///< sz in mega pixel of transition between MatchInit/MatchFinal
-        bool           mRandPaded; ///< Force Px to be >=0 (assuming the interval prevision on paralax is right)
+        bool           mRandPadded; ///< Force Px to be >=0 (assuming the interval prevision on paralax is right)
         cPt2di         mSzTile;    ///< Size of tiles for matching
         std::string    mOutPx;     ///< Output file
         cPt2di         mSzOverL;   ///< Size of overlap between tile to limit sides effect
@@ -303,7 +303,7 @@ std::string cOneLevel::StdFullName(const std::string & aName) const
 {
     return  (mLevel==0)                                                      ?
             mIm.mAppli.DirProject()+ aName                                   :
-            mIm.mAppli.DirTmpOfCmd() + "Lev" + ToStr(mLevel) + "_" + ChgPostix(aName,"tif")   ;
+            mIm.mAppli.DirTmpOfCmd() + "Lev" + ToStr(mLevel) + "_" + ChgPostfix(aName,"tif")   ;
 }
 
 cOneLevel::cOneLevel(cOneIm &anIm,int aLevel) :
@@ -314,7 +314,7 @@ cOneLevel::cOneLevel(cOneIm &anIm,int aLevel) :
     mDownLev  (nullptr),
     mNameIm   (StdFullName(mIm.mNameIm)),
     mNameMasq (StdFullName(mIm.mNameMasq)),
-    mNamePx   (AddBefore(ChgPostix(mNameIm,"tif"),"Px_"))
+    mNamePx   (AddBefore(ChgPostfix(mNameIm,"tif"),"Px_"))
 {
    if (aLevel==0)
       mAppli.SetOutPut(mNamePx);
@@ -350,7 +350,7 @@ std::string  cOneLevel::NameClip(const std::string & aPrefix,const cPt2di & aInd
 {
      return     mIm.mAppli.DirTmpOfCmd()
             +   aPrefix + Index2Str(aInd)
-            +   ChgPostix(FileOfPath(mNameIm),"tif")
+            +   ChgPostfix(FileOfPath(mNameIm),"tif")
      ;
 }
 
@@ -400,7 +400,7 @@ cParamCallSys cOneLevel::StrComClipIm(bool ModeIm,const cPt2di & aInd,const cPar
           aCom.AddArgs("XMinNot0=" + ToStr(aParam.mBoxUtiIn1.P0().x()));
    }
 
-   if (ModeIm &&   mAppli.mRandPaded)
+   if (ModeIm &&   mAppli.mRandPadded)
       aCom.AddArgs("AmplRandVout=255");
 
    return aCom;
@@ -617,7 +617,7 @@ cAppli::cAppli
 )  :
    cMMVII_Appli(aVArgs,aSpec),
    mSzBasculeMM  (0.5),  // correspond to 2000x2000 pixel
-   mRandPaded    (false),
+   mRandPadded    (false),
    mSzTile     (900,900),
    mSzOverL    (100,100),
    mIncPxProp  (0.05),
@@ -655,7 +655,7 @@ cCollecSpecArg2007 & cAppli::ArgOpt(cCollecSpecArg2007 & anArgOpt)
          << AOpt2007(mSzBasculeMM,"SzBascMM","Sz in MegaPix of transition Init/Final for match mode",{eTA2007::HDV})
          << AOpt2007(mOutPx,CurOP_Out,"Name of Out file, def=Px_+$Im1")
          << AOpt2007(mModePad,"ModePad","Type of padding, default depend of match mode")
-         << AOpt2007(mRandPaded,"RandPaded","Generate random value for added pixel")
+         << AOpt2007(mRandPadded,"RandPaded","Generate random value for added pixel")
          // -- Tuning
          << AOpt2007(mDoPyram,"DoPyram","Compute the pyramid",{eTA2007::HDV,eTA2007::Tuning})
          << AOpt2007(mDoClip,"DoClip","Compute the clip of images",{eTA2007::HDV,eTA2007::Tuning})
@@ -852,7 +852,7 @@ void  cAppli::MatchOneLevel(int aLevel)
 
         // At a given frequency we execute the accumulated commands
 
-        if (aBoxParser.BoxIndex().SignalAtFrequence(anIndex,aFreqExec))
+        if (aBoxParser.BoxIndex().SignalAtFrequency(anIndex,aFreqExec))
         {
             // Create all cliped images
             if (mDoClip)

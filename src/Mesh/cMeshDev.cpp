@@ -139,7 +139,7 @@ class cDevTriangu3d
           void ExportDev(const std::string &aName,const std::string &aNameIn,bool Bin) const;
           
           /// Show statistics on geometry preservation : distance & angles
-          tCoordDevTri GlobDistortiontDist() const;
+          tCoordDevTri GlobDistortionDist() const;
 
 
           const tTriangulation3D & Tri() const;  ///< accessor
@@ -645,8 +645,8 @@ void  cDevTriangu3d::OneIterationCompens(bool IsLast)
                aVSomEc.push_back(aEcNorm);
                aFace.EcMax() = std::max(aEcNorm,aFace.EcMax());
  
-               double aWeigth = mParam.mWeightTriRot * (1+ std::min(200.0,aFace.EcMax()*500));
-               cBasicWeighter<tREAL8>  aWeighter(aWeigth);
+               double aWeight = mParam.mWeightTriRot * (1+ std::min(200.0,aFace.EcMax()*500));
+               cBasicWeighter<tREAL8>  aWeighter(aWeight);
                std::vector<double> aVTmp{aRot.Tr().x(),aRot.Tr().y(),aRot.Teta()};
 
                cSetIORSNL_SameTmp<tREAL8>  aSetIO(aVTmp);
@@ -769,7 +769,7 @@ void  cDevTriangu3d::ExportDev(const std::string &aName,const std::string &aName
      */
 }
 
-tCoordDevTri cDevTriangu3d::GlobDistortiontDist() const
+tCoordDevTri cDevTriangu3d::GlobDistortionDist() const
 {
     tCoordDevTri aSomDiff=0,aSomDist=0;
     for (const auto & aKF : mVReachedFaces)
@@ -930,7 +930,7 @@ void BenchMeshDev(cParamExeBench & aParam)
        // StdOut() <<  "WWWWs= " <<  aParam.mWeightEdgeTriDist  << " " << aParam.mWeightTriRot << std::endl;
 
        cDevTriangu3d aDev(aTri3D,aParam);
-       tCoordDevTri  aDist = aDev.GlobDistortiontDist();
+       tCoordDevTri  aDist = aDev.GlobDistortionDist();
        if (aDist>=1e-10)
        {
             StdOut() << "DDD " << aDist << std::endl;

@@ -68,7 +68,7 @@ void MMVII_UserError(const eTyUEr & aRef,const std::string & aMes)
     );
 }
 
-void MMVII_UnclasseUsEr(const std::string & aMes)
+void MMVII_UnclassifiedUsEr(const std::string & aMes)
 {
     MMVII_UserError(eTyUEr::eUnClassedError,aMes);
 }

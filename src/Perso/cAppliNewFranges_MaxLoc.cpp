@@ -53,7 +53,7 @@ eTypePix cAppliNewFrange::NewCC(eTypePix aLabel,std::vector<cPt2di>  & aVCC,cons
         return aLabel;
 
     if (aVCC.size()< aThSmall)
-        return eTypePix::eTypeSmalCC;
+        return eTypePix::eTypeSmallCC;
 
     cWeightAv<tREAL8,tREAL8> aWScore;
     for (const auto & aPt : aVCC)

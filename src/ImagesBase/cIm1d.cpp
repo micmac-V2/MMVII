@@ -339,7 +339,7 @@ template <class TypeH,class TypeCumul> double  cHistoCumul<TypeH,TypeCumul>::Per
    return 100.0 * (1.0-PropCumul(aThr));
 }
 
-template <class TypeH,class TypeCumul> double  cHistoCumul<TypeH,TypeCumul>::AvergBounded(double aThr,bool Apod) const
+template <class TypeH,class TypeCumul> double  cHistoCumul<TypeH,TypeCumul>::AverageBounded(double aThr,bool Apod) const
 {
    double aSumW = 0;
    double aSumWVal = 0;
@@ -360,9 +360,9 @@ template <class TypeH,class TypeCumul> double  cHistoCumul<TypeH,TypeCumul>::Ave
    return SafeDiv(aSumWVal,aSumW);
 }
 
-template <class TypeH,class TypeCumul> double  cHistoCumul<TypeH,TypeCumul>::ApodAverg(double aThr) const
+template <class TypeH,class TypeCumul> double  cHistoCumul<TypeH,TypeCumul>::ApodAverage(double aThr) const
 {
-        return  AvergBounded(aThr,true);
+        return  AverageBounded(aThr,true);
 }
 
 

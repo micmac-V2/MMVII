@@ -7,7 +7,7 @@
 namespace MMVII
 {
 
-tREAL8 RankWeigthedAverage(const std::vector<tREAL8>& aResInit,tREAL8 aPow,bool CosTransf,tREAL8 aRkMin)
+tREAL8 RankWeightedAverage(const std::vector<tREAL8>& aResInit,tREAL8 aPow,bool CosTransf,tREAL8 aRkMin)
 {
    std::vector<tREAL8> aResSort = aResInit;
    std::sort(aResSort.begin(),aResSort.end());
@@ -915,15 +915,15 @@ template<class Type> const cComputeStdDev<Type > & cSymMeasure<Type>::Dev() cons
 
 
 
-template<class Type> Type  cSymMeasure<Type>::Sym(const Type & anEspilon) const
+template<class Type> Type  cSymMeasure<Type>::Sym(const Type & anEpsilon) const
 {
     Type aAvgD = mDif / mDev.SomW();
 
     aAvgD = std::sqrt(aAvgD);
 
-    Type aDiv  = std::max(anEspilon,mDev.StdDev(1e-5));
+    Type aDiv  = std::max(anEpsilon,mDev.StdDev(1e-5));
 
-    return (std::max(anEspilon,aAvgD) ) / aDiv ;
+    return (std::max(anEpsilon,aAvgD) ) / aDiv ;
 }
 
 

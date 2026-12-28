@@ -40,7 +40,7 @@ cAppliCheckBoardTargetExtract::cAppliCheckBoardTargetExtract(const std::vector<s
    mOptimSegByRadiom (false),
    mLInitTeta        (5.0),
    mLInitProl        (3.0),
-   mLengtProlong     (20.0),
+   mLengthProlong     (20.0),
    mStepSeg          (0.5),
    mMaxCostCorrIm    (0.1),
    mNbMaxBlackCB     (10000),
@@ -64,7 +64,7 @@ cAppliCheckBoardTargetExtract::cAppliCheckBoardTargetExtract(const std::vector<s
    mNumDebugSaddle   (-1),
    mNbMinPtEllipse   (6),
    mTryC             (false),
-   mStepHeuristikRefinePos    (-1),
+   mStepHeuristicRefinePos    (-1),
    mStepGradRefinePos (1e-4),
    mModeDistance     (eTargetDistanceEstim::ePlaneEstim),
    mZoomVisuDetec    (9),
@@ -115,7 +115,7 @@ cCollecSpecArg2007 & cAppliCheckBoardTargetExtract::ArgOpt(cCollecSpecArg2007 & 
              <<  AOpt2007(mLInitProl,"LSIP","Length Segment Init, for prolongation",{eTA2007::HDV})
              <<  AOpt2007(mNbMinPtEllipse,"NbMinPtEl","Number minimal of point for ellipse estimation",{eTA2007::HDV})
              <<  AOpt2007(mTryC,"TryC","Try also circle when ellipse fails",{eTA2007::HDV})
-             <<  AOpt2007(mStepHeuristikRefinePos,"HeuristikStepRefinePos","Step Gradient-Refine final position with SinC interpol & over sampling (<0 : no refine)",{eTA2007::HDV,eTA2007::Tuning})
+             <<  AOpt2007(mStepHeuristicRefinePos,"HeuristikStepRefinePos","Step Gradient-Refine final position with SinC interpol & over sampling (<0 : no refine)",{eTA2007::HDV,eTA2007::Tuning})
              <<  AOpt2007(mModeDistance,"ModeDist","With TLS, how to estimate target distance",{eTA2007::HDV})
 
              <<  AOpt2007(mStepGradRefinePos,"GradStepRefinePos","Step Gradient-Refine final position with SinC interpol & over sampling (<0 : no refine)",{eTA2007::HDV})
@@ -253,8 +253,8 @@ void   cAppliCheckBoardTargetExtract::ComplImaEllipse(cRGBImage & aIm,const  cCd
      }
 
      // Draw the 2 corner
-     aIm.DrawCircle(aCol_CornWB,aCDE.CornerlEl_WB()-ToR(aCDE.mDec),0.5);
-     aIm.DrawCircle(aCol_CornBW,aCDE.CornerlEl_BW()-ToR(aCDE.mDec),0.5);
+     aIm.DrawCircle(aCol_CornWB,aCDE.CornerEl_WB()-ToR(aCDE.mDec),0.5);
+     aIm.DrawCircle(aCol_CornBW,aCDE.CornerEl_BW()-ToR(aCDE.mDec),0.5);
 
      // Draw the bits position
      for (const auto & aPBit : mSpecif->BitsCenters())
@@ -379,13 +379,13 @@ void cAppliCheckBoardTargetExtract::SetLabel(const cPt2dr& aPt,tU_INT1 aLabel)
 
 cCdRadiom cAppliCheckBoardTargetExtract::MakeCdtRadiom(cScoreTetaLine & aSTL,const cCdSym & aCdSym,tREAL8 aThickness)
 {
-    bool IsMarqed = IsPtTest(aCdSym.mC);
+    bool IsMarked = IsPtTest(aCdSym.mC);
 //    static int aCptGlob=0 ; aCptGlob++;
-    static int aCptMarq=0 ; if (IsMarqed) aCptMarq++;
-    DebugCB = (aCptMarq == mNumDebugMT) && IsMarqed;
+    static int aCptMarq=0 ; if (IsMarked) aCptMarq++;
+    DebugCB = (aCptMarq == mNumDebugMT) && IsMarked;
 
     auto aPairTeta = aSTL.Tetas_CheckBoard(mLInitTeta,aCdSym.mC,0.1,1e-3);
-    tREAL8 aLength = aSTL.Prolongate(mLInitProl,mLengtProlong,aPairTeta);
+    tREAL8 aLength = aSTL.Prolongate(mLInitProl,mLengthProlong,aPairTeta);
 
     // now restimate teta with a more appropriate lenght ?
     //  aPairTeta = aSTL.Tetas_CheckBoard(aLength,aCdSym.mC,0.1,1e-3);
@@ -406,7 +406,7 @@ cCdRadiom cAppliCheckBoardTargetExtract::MakeCdtRadiom(cScoreTetaLine & aSTL,con
 }
 
 
-void cAppliCheckBoardTargetExtract::ReadImagesAndBlurr()
+void cAppliCheckBoardTargetExtract::ReadImagesAndBlur()
 {
     /* [0]    Initialise : read image and mask */
 
@@ -491,7 +491,7 @@ void cAppliCheckBoardTargetExtract::ComputeTopoSadles()
  *    As it is used on a purely relative criteria, we dont have to bother how it change the value.
  *
  */
-void cAppliCheckBoardTargetExtract::SaddleCritFiler()
+void cAppliCheckBoardTargetExtract::SaddleCritFilter()
 {
     cAutoTimerSegm aTSCritSad(mTimeSegm,"3.0-CritSad");
 
@@ -530,7 +530,7 @@ void cAppliCheckBoardTargetExtract::SaddleCritFiler()
         SetLabel(aCdt.mC,eTopoMaxLoc);
 }
 
-void cAppliCheckBoardTargetExtract::SymetryFiler()
+void cAppliCheckBoardTargetExtract::SymmetryFilter()
 {
     cAutoTimerSegm aTSSym(mTimeSegm,"4-SYM");
     cFilterDCT<tREAL4> * aFSym = cFilterDCT<tREAL4>::AllocSym(mImInCur,0.0,mRayCalcSym0,1.0);
@@ -576,7 +576,7 @@ void  cAppliCheckBoardTargetExtract::AddCdtE(const cCdEllipse & aCDE)
 
 void  cAppliCheckBoardTargetExtract::DoExport()
 {
-     std::vector<cSaveExtrEllipe>  aVSavE;
+     std::vector<cSaveExtrEllipse>  aVSavE;
      cSetMesPtOf1Im  aSetM(FileOfPath(mNameIm));
 
      cTLS* aLidar = nullptr;
@@ -598,7 +598,7 @@ void  cAppliCheckBoardTargetExtract::DoExport()
              aMesIm.mPt = MulCByC(aMesIm.mPt, aImFactor);
 
              cEllipse anEl = aCdtM.Ell().Scale(aCdtM.mScaleDetec);
-             cSaveExtrEllipe aSEE(anEl,aCdtM.mBlack,aCdtM.mWhite,aCode);
+             cSaveExtrEllipse aSEE(anEl,aCdtM.mBlack,aCdtM.mWhite,aCode);
              aSEE.mAffIm2Ref = aCdtM.AffImZ1ToMod();
              aVSavE.push_back(aSEE);
 
@@ -643,7 +643,7 @@ void  cAppliCheckBoardTargetExtract::DoExport()
      aSetM.SortMes();
      mPhProj.SaveMeasureIm(aSetM);
 
-     SaveInFile(aVSavE,cSaveExtrEllipe::NameFile(mPhProj,aSetM,false));
+     SaveInFile(aVSavE,cSaveExtrEllipse::NameFile(mPhProj,aSetM,false));
 }
 
 void cAppliCheckBoardTargetExtract::DoOneImage()
@@ -688,11 +688,11 @@ void cAppliCheckBoardTargetExtract::DoOneImage()
         DoOneImageAndScale(aScale,aScIm);
     }
 
-    if (mStepHeuristikRefinePos>0)
+    if (mStepHeuristicRefinePos>0)
     {
         cAutoTimerSegm aTSRefine(mTimeSegm,"RefineHeuristik");
         for (auto & aCdtM : mVCdtMerged)
-            aCdtM.HeuristikOptimizePosition(*mInterpol,mStepHeuristikRefinePos);
+            aCdtM.HeuristicOptimizePosition(*mInterpol,mStepHeuristicRefinePos);
     }
     if (mStepGradRefinePos>0)
     {
@@ -732,13 +732,13 @@ void cAppliCheckBoardTargetExtract::DoOneImageAndScale(tREAL8 aScale,const  tIm 
        cCdSadle::TheNum2Debug= mNumDebugSaddle ;
 
     /* [0]    Initialise : read image ,  mask + Blurr */
-    ReadImagesAndBlurr();
+    ReadImagesAndBlur();
     /* [2]  Compute "topological" saddle point */
     ComputeTopoSadles();
     /* [3]  Compute point that are max local of  saddle point criteria */
-    SaddleCritFiler();
+    SaddleCritFilter();
     /* [4]  Calc Symetry criterion */
-    SymetryFiler();
+    SymmetryFilter();
 
     /* [5]  Compute lines, radiom model & correlation */
     std::vector<cCdRadiom> aVCdtRad;

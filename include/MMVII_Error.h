@@ -18,7 +18,7 @@ namespace MMVII
 
 // It generates error that, to my best knowledge, should not. Waiting for better time where
 // I will understand and solve them, they are tagged unresolved
-#define  The_MMVII_DebugLevel_Unresoved     7
+#define  The_MMVII_DebugLevel_Unresolved     7
 //  New level added for tracking memory leak, relatively costly in memory
 #define  The_MMVII_DebugLevel_InternalError_micro    6
 // Ce ne sont pas de petite erreurs, mais des erruer couteuse a checker
@@ -59,7 +59,7 @@ void MMVII_RestoreDefaultHandle();
 // void MMVVI_Error(const std::string & aType,const std::string &  aMes,const char * aFile,int aLine);
 
 #define MMVII_INTERNAL_ASSERT_Unresolved(aTest,aMes)\
- if ((The_MMVII_DebugLevel>=The_MMVII_DebugLevel_Unresoved ) && (!(aTest)))\
+ if ((The_MMVII_DebugLevel>=The_MMVII_DebugLevel_Unresolved ) && (!(aTest)))\
 {MMVII_INTERNAL_ERROR(aMes);}
 
 // Version not friendly but sure at 100% that has no impact on performance
@@ -93,7 +93,7 @@ void MMVII_UserError(const eTyUEr &,const std::string & aMes);
 #define MMVII_INTERNAL_ASSERT_User(aTest,aRef,aMes)\
  if ((The_MMVII_DebugLevel>=The_MMVII_DebugLevel_UserError) && (!(aTest))) \
 {  MMVII_UserError(aRef,aMes);}
-void MMVII_UnclasseUsEr(const std::string & aMes);
+void MMVII_UnclassifiedUsEr(const std::string & aMes);
 
 #define MMVII_INTERNAL_ASSERT_User_UndefE(aTest,aMes)\
 {MMVII_INTERNAL_ASSERT_User(aTest,eTyUEr::eUnClassedError,aMes);}

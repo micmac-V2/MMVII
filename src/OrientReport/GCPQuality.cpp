@@ -110,11 +110,11 @@ template <class Type> void cSetIm4SparseDist<Type>::SaveDenseSave
                            (
                                   const std::string& aDir,
                                   const std::string & aPref,
-                                  bool WithLayebefore,
+                                  bool WithLayerbefore,
                                   bool WithLayerAfter
                             )
 {
-    GenFiles(aDir,aPref,WithLayebefore);
+    GenFiles(aDir,aPref,WithLayerbefore);
     MakeDense();
     GenFiles(aDir,aPref,WithLayerAfter);
 }
@@ -254,7 +254,7 @@ void cAppli_GCPReport::AddProjPt(bool isDetected,const cMes1Gnd3D & aGCP, cSenso
         return;
     if (! aSensIm->IsSensorCamPC())
     {
-        MMVII_UnclasseUsEr("Central Perspective Sensor required for AddProjPt");
+        MMVII_UnclassifiedUsEr("Central Perspective Sensor required for AddProjPt");
     }
 
     const cSensorCamPC * aPC = aSensIm->GetSensorCamPC();

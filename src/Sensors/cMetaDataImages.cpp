@@ -787,7 +787,7 @@ int cAppli_EditCalcMetaDataImage::Exe()
          }
          else
          {
-              MMVII_UnclasseUsEr("Bad rank for Modif");
+              MMVII_UnclassifiedUsEr("Bad rank for Modif");
          }
     }
 

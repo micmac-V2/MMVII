@@ -44,7 +44,7 @@ template <class TGroup>  class cBench_G3  // Grid-Group-Graph
           cBench_G3
           (
               const cPt2di & aSz,int aNbMin,int aNbMax,tREAL8 aPropOutLayer,
-              tREAL8 aNoiseInLayer,tREAL8 aNoiseMinOutlayer,tREAL8 aNoiseMaxOutLayer
+              tREAL8 aNoiseInLayer,tREAL8 aNoiseMinOutlier,tREAL8 aNoiseMaxOutLayer
           );
 
           tGG &    GG() {return mGG;}

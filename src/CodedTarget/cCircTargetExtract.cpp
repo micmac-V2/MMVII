@@ -126,7 +126,7 @@ void cEllipse::GetTetasRegularSample(std::vector<tREAL8> & aVTetas,const tREAL8 
 
 void cCircTargExtr::RefinePosBySym(tREAL8 aStepLim,const tDIm & aDIm ,const cDiffInterpolator1D & anInt)
 {
-     cOptimSymetryOnImage aOptim(mEllipse.Center(),aDIm,anInt);
+     cOptimSymmetryOnImage aOptim(mEllipse.Center(),aDIm,anInt);
      std::vector<tREAL8> aVTeta;
      tREAL8 aStepDist = 0.25;
      mEllipse.GetTetasRegularSample(aVTeta,aStepDist);
@@ -187,7 +187,7 @@ void cCircTargExtr::RefinePosBySym(tREAL8 aStepLim,const tDIm & aDIm ,const cDif
 /* ********************************************* */
 
 
-cSaveExtrEllipe::cSaveExtrEllipe(const cEllipse & anEllipse,int aBlack,int aWhite,const std::string & aNameCode) :
+cSaveExtrEllipse::cSaveExtrEllipse(const cEllipse & anEllipse,int aBlack,int aWhite,const std::string & aNameCode) :
     mEllipse  (anEllipse),
     mNameCode (aNameCode),
     mBlack    (aBlack),
@@ -196,21 +196,21 @@ cSaveExtrEllipe::cSaveExtrEllipe(const cEllipse & anEllipse,int aBlack,int aWhit
 }
 
 
-cSaveExtrEllipe::cSaveExtrEllipe(const cCircTargExtr & aCTE,const std::string & aCode) :
-    cSaveExtrEllipe(aCTE.mEllipse,aCTE.mVBlack,aCTE.mVWhite,aCode)
+cSaveExtrEllipse::cSaveExtrEllipse(const cCircTargExtr & aCTE,const std::string & aCode) :
+    cSaveExtrEllipse(aCTE.mEllipse,aCTE.mVBlack,aCTE.mVWhite,aCode)
 {
 
 }
 
 
-cSaveExtrEllipe::cSaveExtrEllipe()  :
+cSaveExtrEllipse::cSaveExtrEllipse()  :
     mAffIm2Ref (tAff2Dr::Translation(cPt2dr(0,0))),
     mEllipse (cEllipse(cDenseVect<tREAL8>(std::vector<tREAL8>{1,0,1,0,0}) ,cPt2dr(0,0)))
 {
 }
 
 
-void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipe & aCTE)
+void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipse & aCTE)
 {
     AddData(cAuxAr2007("AffinIm2Ref",anAux)  , aCTE.mAffIm2Ref);
      AddData(cAuxAr2007("Ellipse",anAux)  , aCTE.mEllipse);
@@ -219,10 +219,10 @@ void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipe & aCTE)
      AddData(cAuxAr2007("White",anAux)    , aCTE.mWhite);
 }
 
-const std::string cSaveExtrEllipe::PrefixAttr = "Attribute";
-const std::string cSaveExtrEllipe::PrefixGroundTruth = "GroundTruth";
+const std::string cSaveExtrEllipse::PrefixAttr = "Attribute";
+const std::string cSaveExtrEllipse::PrefixGroundTruth = "GroundTruth";
 
-std::string cSaveExtrEllipe::NameFile(const cPhotogrammetricProject & aPhp,const cSetMesPtOf1Im &  aSetM,bool Input)
+std::string cSaveExtrEllipse::NameFile(const cPhotogrammetricProject & aPhp,const cSetMesPtOf1Im &  aSetM,bool Input)
 {
     return  (Input ? aPhp.DPGndPt2D().FullDirIn() :   aPhp.DPGndPt2D().FullDirOut() )
             + "Attribute-"
@@ -776,7 +776,7 @@ class cAppliExtractCircTarget : public cMMVII_Appli,
 
         void MakeImageLabel();
         void MakeImageSeed();
-        void MakeImageFinalEllispe();
+        void MakeImageFinalEllipse();
 
         void TestOnSimul();
         void DoExport();
@@ -798,13 +798,13 @@ class cAppliExtractCircTarget : public cMMVII_Appli,
         std::string                 mPrefixOut;
         bool                        mHasMask;
         std::string                 mNameMask;
-        std::string                 mPatHihlight;
+        std::string                 mPatHighlight;
         bool                        mUseSimul;
         cResSimul                   mGT_Simul;  // Ground Truth coming from simulation
         bool                        mDoReportSimul;  // At glob level is true iff one the sub process is true
         std::string                 mReportSimulDet;
         std::string                 mReportSimulGlob;
-        std::string                 mReportMutipleDetec;  // Name for report of multiple detection in on target
+        std::string                 mReportMultipleDetec;  // Name for report of multiple detection in on target
 
         double                      mRatioDMML;
 
@@ -841,7 +841,7 @@ cAppliExtractCircTarget::cAppliExtractCircTarget
    mExtrEll          (nullptr),
    mImMarq           (cPt2di(1,1)),
    mPhProj           (*this),
-   mPatHihlight      ("XXXXX"),
+   mPatHighlight      ("XXXXX"),
    mUseSimul         (false),
    mDoReportSimul    (false),
    mRatioDMML        (1.5),
@@ -877,7 +877,7 @@ cCollecSpecArg2007 & cAppliExtractCircTarget::ArgOpt(cCollecSpecArg2007 & anArgO
              << AOpt2007(mZoomVisuSeed,"ZoomVisuSeed","Make a visualisation of seed point",{eTA2007::HDV})
              << AOpt2007(mZoomVisuElFinal,"ZoomVisuEllipse","Make a visualisation extracted ellispe & target",{eTA2007::HDV})
              << AOpt2007(mShowOnlyMul,"ShowOnlyMul","Show Only Mutlipe detectection",{eTA2007::HDV})
-             << AOpt2007(mPatHihlight,"PatHL","Pattern for highliting targets in visu",{eTA2007::HDV})
+             << AOpt2007(mPatHighlight,"PatHL","Pattern for highliting targets in visu",{eTA2007::HDV})
              <<  AOpt2007(mModeDistance,"ModeDist","With TLS, how to estimate target distance",{eTA2007::HDV})
 
              << AOpt2007(mNbMaxMT_Init,"NbMMT0","Nb max of multiple target acceptable initial (for 0 image)",{eTA2007::HDV})
@@ -911,7 +911,7 @@ void cAppliExtractCircTarget::DoExport()
     // std::string mExportPtsMul = "PtsMul";
 
      cSetMesPtOf1Im  aSetM(FileOfPath(mNameIm));
-     std::vector<cSaveExtrEllipe>  mVSavE;
+     std::vector<cSaveExtrEllipse>  mVSavE;
      for (const auto & anEE : mVCTE)
      {
          if (anEE->mCardDetect==1)
@@ -942,7 +942,7 @@ void cAppliExtractCircTarget::DoExport()
              aSetM.AddMeasure(aMesIm);
              Tpl_AddOneObjReportCSV(*this,mIdExportCSV,aMesIm);
 
-             cSaveExtrEllipe anESave(*anEE,aCode);
+             cSaveExtrEllipse anESave(*anEE,aCode);
 
              mVSavE.push_back(anESave);
 
@@ -970,7 +970,7 @@ void cAppliExtractCircTarget::DoExport()
      }
 
      //SaveInFile(mVSavE,mPhProj.DPPointsMeasures().FullDirOut()+ "Attribute-"+  aSetM.StdNameFile());
-     SaveInFile(mVSavE,cSaveExtrEllipe::NameFile(mPhProj,aSetM,false));
+     SaveInFile(mVSavE,cSaveExtrEllipse::NameFile(mPhProj,aSetM,false));
 }
 
 
@@ -992,7 +992,7 @@ void cAppliExtractCircTarget::MakeImageSeed()
     aImVisu.ToJpgFileDeZoom(mPhProj.DirVisuAppli()+mPrefixOut + "_VisuSeed.tif",mZoomVisuSeed);
 }
 
-void cAppliExtractCircTarget::MakeImageFinalEllispe()
+void cAppliExtractCircTarget::MakeImageFinalEllipse()
 {
    cRGBImage   aImVisu=  cRGBImage::FromFile(mNameIm,CurBoxIn());
 
@@ -1023,7 +1023,7 @@ void cAppliExtractCircTarget::MakeImageFinalEllispe()
        if ((!mShowOnlyMul) || (anEE->mCardDetect!=1))
        {
            const cEllipse &   anEl  = anEE->mEllipse;
-           bool doHL = MatchRegex(anEE->mEncode.Name(),mPatHihlight);
+           bool doHL = MatchRegex(anEE->mEncode.Name(),mPatHighlight);
            for (tREAL8 aMul = 1.0; aMul < (doHL ? 4.0 : 2.5); aMul += (doHL ? 0.05 : 0.4))
            {
                aImVisu.DrawEllipse
@@ -1261,7 +1261,7 @@ int cAppliExtractCircTarget::ExeOnParsedBox()
                for (const auto & aPtr : aLPtr)
                {
                    cPt2dr aC = aPtr->mEllipse.Center();
-                   AddOneReportCSV(mReportMutipleDetec,{APBI_NameIm(),aName,ToStr(aLPtr.size()),ToStr(aC.x()),ToStr(aC.y())});
+                   AddOneReportCSV(mReportMultipleDetec,{APBI_NameIm(),aName,ToStr(aLPtr.size()),ToStr(aC.x()),ToStr(aC.y())});
                    aPtr->mCardDetect = aLPtr.size();
                }
            }
@@ -1286,7 +1286,7 @@ int cAppliExtractCircTarget::ExeOnParsedBox()
 
    if (mZoomVisuElFinal!=0)
    {
-      MakeImageFinalEllispe();
+      MakeImageFinalEllipse();
    }
 
    DoExport();
@@ -1302,7 +1302,7 @@ int cAppliExtractCircTarget::ExeOnParsedBox()
 
 void cAppliExtractCircTarget::OnCloseReport(int aNbLine,const std::string & anIdent,const std::string & aNameFile) const
 {
-    if (anIdent==mReportMutipleDetec)
+    if (anIdent==mReportMultipleDetec)
     {
 
         if (aNbLine>(mNbMaxMulTargetTot*2))  // Each target is detected 2 times
@@ -1326,8 +1326,8 @@ int  cAppliExtractCircTarget::Exe()
                mDoReportSimul = true;
    }
 
-   mReportMutipleDetec = "MultipleTarget";
-   InitReportCSV(mReportMutipleDetec,"csv",true,{"Image","Target","Mult","x","y"});
+   mReportMultipleDetec = "MultipleTarget";
+   InitReportCSV(mReportMultipleDetec,"csv",true,{"Image","Target","Mult","x","y"});
 
 
    if (mDoReportSimul)

@@ -26,11 +26,11 @@ cEstimOrthoGraphicProj::cEstimOrthoGraphicProj(const cSet2D3D& aSet32,int aNb0) 
     for (size_t aKTri=0 ; aKTri<mVTriGenerator.size() ; aKTri++)
     {
         const auto & aTri = mVTriGenerator.at(aKTri);
-        tREAL8 aCost = RanascQualityTri(aTri,false);
+        tREAL8 aCost = RansacQualityTri(aTri,false);
         aMinCost.Add(aKTri,aCost);
 
     }
-    RanascQualityTri(mVTriGenerator.at(aMinCost.IndexExtre()),true);
+    RansacQualityTri(mVTriGenerator.at(aMinCost.IndexExtre()),true);
     StdOut() << " COST OTHOG MIN=" << aMinCost.ValExtre() << "\n";
    // MakeVTri(mVTriValidation,aNb1);
 }
@@ -58,7 +58,7 @@ void cEstimOrthoGraphicProj::MakeVTri(std::vector<cPt3di> & aResult,int aNbTri)
         cPt2dr aP0 = mSet32.KthPair(aTri.x()).mP2;
         cPt2dr aP1 = mSet32.KthPair(aTri.y()).mP2;
         cPt2dr aP2 = mSet32.KthPair(aTri.z()).mP2;
-        tREAL8 aSurf = AbsSurfParalogram(aP1-aP0,aP2-aP0);
+        tREAL8 aSurf = AbsSurfParallelogram(aP1-aP0,aP2-aP0);
         // The higher surfac the beter quality, but also a litlle radomize
         aVIndW.push_back(cPt2dr(aKTri,-aSurf*RandUnif_0_1()));
     }
@@ -71,7 +71,7 @@ void cEstimOrthoGraphicProj::MakeVTri(std::vector<cPt3di> & aResult,int aNbTri)
         aResult.push_back(aVTri.at(round_ni(aVIndW.at(aK).x())));
 }
 
-tREAL8  cEstimOrthoGraphicProj::RanascQualityTri(const cPt3di & aTri,bool isFinish) const
+tREAL8  cEstimOrthoGraphicProj::RansacQualityTri(const cPt3di & aTri,bool isFinish) const
 {
 
     // compute trinagle 2d and 3D corresponding to triple
@@ -116,7 +116,7 @@ tREAL8  cEstimOrthoGraphicProj::RanascQualityTri(const cPt3di & aTri,bool isFini
 
     }
 
-    tREAL8 aRes = RankWeigthedAverage(aVDist,1.0,false);
+    tREAL8 aRes = RankWeightedAverage(aVDist,1.0,false);
 
    return aRes;
 
@@ -552,7 +552,7 @@ template <class Type>
        {
            cIsometry3D<tREAL8>  aIsomR8 = ToReal8(anIsom);
            cSensorCamPC aCam("RansacSpaceResection",aIsomR8,&aCalib);
-           std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(*aSetTest);
+           std::vector<tREAL8> aVRes = aCam.ListAngularProjResidual(*aSetTest);
 
            tREAL8 aScore = 0.0;
 
@@ -564,7 +564,7 @@ template <class Type>
            {
              //  std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(*aSetTest);
 
-              aScore = RankWeigthedAverage(aVRes,1.0,true);
+              aScore = RankWeightedAverage(aVRes,1.0,true);
 
 //              StdOut() << "ScorRobSesec " << aVRes << "\n";
 /*
@@ -593,7 +593,7 @@ template <class Type>
        StdOut() << "FINAL RES : " << aWMin.ValExtre() << "\n";
        cSensorCamPC aCam("RansacSpaceResection",aWMin.IndexExtre(),&aCalib);
 
-       std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(*aSetTest);
+       std::vector<tREAL8> aVRes = aCam.ListAngularProjResidual(*aSetTest);
        cStdStatRes aSR (aVRes);
        int aKMax = aSR.IndMax();
 
@@ -614,7 +614,7 @@ template <class Type>
         cWeightedPair2D3D aPairMax = aSetTest->KthPair(aKMax);
 
         StdOut() << " IndM : " << aKMax
-                 << " Angle :" <<    aCam.AngularProjResiudal(aPairMax)
+                 << " Angle :" <<    aCam.AngularProjResidual(aPairMax)
                  << " P2=" << aPairMax.mP2
                  << "\n";
    }
@@ -920,7 +920,7 @@ int cAppli_CalibratedSpaceResection::Exe()
 
     {
         // Vector of residual, in pixel (* Focal
-        std::vector<double> aVRes = aCam.ListAngularProjResiudal(mSet23,true);
+        std::vector<double> aVRes = aCam.ListAngularProjResidual(mSet23,true);
         //  ordere from low to high, supress 3 lowest because
         // they are intrisically 0 (Ransac), this may be important for low number of point
      /*   for (const auto & aPair : mSet23.Pairs())
@@ -959,14 +959,14 @@ int cAppli_CalibratedSpaceResection::Exe()
          {
              if (mRobustEstim)
              {
-                aVRes = aCam.ListAngularProjResiudal(mSet23,true);
+                aVRes = aCam.ListAngularProjResidual(mSet23,true);
                 if (aK==0)
                     aVRes0 = aVRes;
                 EstimateParam(aVRes,mParamWeight);
 
                 for (auto & aPair : aBA32.SetCorresp().Pairs())
                 {
-                    tREAL8 aResidual = aCam.AngularProjResiudal(aPair,true);
+                    tREAL8 aResidual = aCam.AngularProjResidual(aPair,true);
                     tREAL8 aW = 1.0 / (1.0 +std::pow(aResidual/mEstimSigma,mParamWeight.at(3)));
                     if (aResidual > mEstimRejec)
                         aW = 0.0;
@@ -998,7 +998,7 @@ int cAppli_CalibratedSpaceResection::Exe()
     {
          cFilterMesIm aFMIM(mPhProj,mNameIm);
          StdOut() <<   " =====  WORST RESIDUAL ============= " << std::endl;
-         std::vector<tREAL8> aVRes = aCam.ListAngularProjResiudal(mSet23,true);
+         std::vector<tREAL8> aVRes = aCam.ListAngularProjResidual(mSet23,true);
          EstimateParam(aVRes,mParamFiltered);
 
         // tREAL8 aThShow = aVRes.at(std::max(0,int(aVRes.size()-5)));  // arbitray threshols for worst points
@@ -1009,7 +1009,7 @@ int cAppli_CalibratedSpaceResection::Exe()
                  cPt2dr aPtIm  = aMes.VMeasures().at(0);
                  cMes1Gnd3D      aGCP =  mSetMes.MesGCP().at(aMes.NumPt());
 
-                 tREAL8 aRes = aCam.AngularProjResiudal(cPair2D3D(aPtIm,aGCP.mPt),true) ;
+                 tREAL8 aRes = aCam.AngularProjResidual(cPair2D3D(aPtIm,aGCP.mPt),true) ;
 
                  if (aRes>=mEstimRejec)
                  {

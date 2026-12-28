@@ -39,7 +39,7 @@ tREAL8 ScoreReprojIsometry
     for (const auto & aMes : aVMes)
     {
         cPt3dr aPBlock = aWorld2Block.Value(aMes.mPWorld);
-        tREAL8 aRes = aMes.mCam->AngularProjResiudal(cPair2D3D(aMes.mPIm,aPBlock),true);
+        tREAL8 aRes = aMes.mCam->AngularProjResidual(cPair2D3D(aMes.mPIm,aPBlock),true);
         aSum += aRes * aSigmaPix / (aSigmaPix + aRes);
         if (aVRes)
             aVRes->push_back(aRes);

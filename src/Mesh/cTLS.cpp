@@ -92,7 +92,7 @@ template class cLazyRaster<tU_INT1>;
 
 
 cTLSImporter::cTLSImporter() :
-    mHasRowCol(false), mNoMiss(false), mAllPointsReturn(false), mIsStrucured(false),
+    mHasRowCol(false), mNoMiss(false), mAllPointsReturn(false), mIsStructured(false),
     mReadPose(), mDistMinToExist(1e-5),
     mNbCol            (0),
     mNbLine           (0),
@@ -315,7 +315,7 @@ void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsInt
         mHasIntensity = true; // to check
         mHasSpherical = false;
         mHasRowCol = true; // directly computed
-        mIsStrucured = true;
+        mIsStructured = true;
         mNoMiss = false;
         mAllPointsReturn = false;
 
@@ -395,12 +395,12 @@ bool cTLSImporter::read(const std::string & aName, int aScanNum, bool OkNone,
     {
         if (! OkNone)
         {
-           MMVII_UnclasseUsEr("Cannot read cloud for " + aName);
+           MMVII_UnclassifiedUsEr("Cannot read cloud for " + aName);
         }
         return false;
     }
     if (aForceStructured)
-        mIsStrucured = true;
+        mIsStructured = true;
 
     StdOut() << "Read data: ";
     if (HasCartesian())
@@ -447,7 +447,7 @@ void cTLSImporter::convertToThetaPhiDist()
             aNbPtsNul++;
     }
     StdOut() << aNbPtsNul << " null points\n";
-    mNoMiss = mIsStrucured || (aNbPtsNul>0);
+    mNoMiss = mIsStructured || (aNbPtsNul>0);
     mAllPointsReturn = (aNbPtsNul==0);
 }
 
@@ -466,7 +466,7 @@ void cTLSImporter::convertToXYZ()
             aNbPtsNul++;
     }
     StdOut() << aNbPtsNul << " null points\n";
-    mNoMiss = mIsStrucured || (aNbPtsNul>0);
+    mNoMiss = mIsStructured || (aNbPtsNul>0);
     mAllPointsReturn = (aNbPtsNul==0);
 }
 
@@ -580,7 +580,7 @@ void cTLSImporter::decimXY(const cPt2di & aDecimXY)
 }
 
 
-void cTLSImporter::ComputeAgregatedAngles()
+void cTLSImporter::ComputeAggregatedAngles()
 {
     mVectPhisCol.resize(mNbLine, 0.);
     mVectThetasLine.resize(mNbCol, 0.);

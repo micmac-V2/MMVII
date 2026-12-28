@@ -162,7 +162,7 @@ tREAL8 cEstimatePosRel2Im::RnkW_ScorePose (const tPoseR& aPose,const cSetHomogCp
         aRes = std::min(aRes,TheMaxResPixScore/mFocMoy);
 
    //  return Average(aVRes); not significative gain in time & worst in result
-    return RankWeigthedAverage(aVRes,1.0,false); // 1.0 Exp , false no cos transfo
+    return RankWeightedAverage(aVRes,1.0,false); // 1.0 Exp , false no cos transfo
 }
 
 
@@ -171,7 +171,7 @@ tREAL8 cEstimatePosRel2Im::RnkW_ScorePose (const tPoseR& aPose,const cSetHomogCp
    /*  At the time being : slow & unefficient            */
    /* -------------------------------------------------- */
 
-void cEstimatePosRel2Im::EstimateHeuristik()
+void cEstimatePosRel2Im::EstimateHeuristic()
 {
      MMVII_INTERNAL_ERROR("cEstimatePosRel2Im::EstimateHeuristik()");
 }
@@ -246,7 +246,7 @@ void cEstimatePosRel2Im::TestPlanar()
            std::vector<size_t> aVInd;
            while ((int)aVInd.size()<aNbTarget)
            {
-               mIndexP1.GetIndexInNeighbourhhod(aVInd,aC,aRay);
+               mIndexP1.GetIndexInNeighbourhood(aVInd,aC,aRay);
                aRay *= 1.5;
            }
            // select a random subset of 4 point
@@ -534,7 +534,7 @@ void cEstimatePosRel2Im::ShowSol(const tPoseR& aPose,const std::string & aMsg)
 
 
     StdOut()  << " MSG:" << aMsg << " ";
-    StdOut() << " ResRnk=" << RankWeigthedAverage(aVRes,1.0,false)*mFocMoy;
+    StdOut() << " ResRnk=" << RankWeightedAverage(aVRes,1.0,false)*mFocMoy;
     if (mWithGT)
     {
         StdOut() << " [GT " <<  aPose.DistPose(mGTPose,1.0) * mFocMoy << "] " ;

@@ -43,7 +43,7 @@ cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
             << cHeaderSectionArg("Pose visualisation")
            << AOpt2007(mCamScale,"CamScale","Scale camera frustum",{eTA2007::HDV})
-           << AOpt2007(mEstimmLengthPyrCam,"ELPFD","Param for estimate lenght pyram from depth",{eTA2007::HDV})
+           << AOpt2007(mEstimLengthPyrCam,"ELPFD","Param for estimate lenght pyram from depth",{eTA2007::HDV})
 
            << cHeaderSectionArg("Point cloud")
            << AOpt2007(mErrProjMax,"ErrMax","Outlier threshold",{eTA2007::HDV})
@@ -173,10 +173,10 @@ int cAppli_VisuPoseStr3D::Exe()
 
         if (! aVDist.empty() && (!IsInit(&mCamScale)))
         {
-            mCamScale = mEstimmLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimmLengthPyrCam.mProp);
+            mCamScale = mEstimLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimLengthPyrCam.mProp);
             StdOut()  << "Camera scal fixed to " << mCamScale << "\n";
 
-            StdOut() << "EPFL " <<  mEstimmLengthPyrCam.mMult << " " << mEstimmLengthPyrCam.mProp << "\n";
+            StdOut() << "EPFL " <<  mEstimLengthPyrCam.mMult << " " << mEstimLengthPyrCam.mProp << "\n";
         }
        // StdOut()  << " VDIST-SZ=" << aVDist.size() << " CS=" << mCamScale << "\n";
     }

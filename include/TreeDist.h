@@ -138,7 +138,7 @@ class cAdjGraph  : public TREEDIST_cMemCheck
            remove potential exsiting edge. */
        inline void InitAdj(const std::vector<int> & aVS1,const std::vector<int> & aVS2);
 
-       inline void SupressAdjSom(const int aS); ///< Supress all the neigboor of S in two way
+       inline void SuppressAdjSom(const int aS); ///< Supress all the neigboor of S in two way
        inline int  NbNeigh(int) const;  ///<  Number of neigboor
        inline void Show() const; ///< Print a representation
        
@@ -211,7 +211,7 @@ class cFastTreeDist : private cAdjGraph
             - aLev = the   Level in the recursive call
             - aNumCC = num of the CC, used a level 1 to memorize if 2 summit are connected
         */
-        inline void Explorate(int aS,int aLev,int aNumCC);
+        inline void Explore(int aS,int aLev,int aNumCC);
 
         bool mShow;         ///< Print message ?
         int  mNbLevel;      ///< Number max of level,
@@ -313,7 +313,7 @@ void cAdjGraph::Show() const
     }
 }
 
-void cAdjGraph::SupressAdjSom(const int aS1)
+void cAdjGraph::SuppressAdjSom(const int aS1)
 {
     AssertOk(aS1);
     // 1- Parse the neighoor S2 of S1, and supress S1 in the neighboor of S2
@@ -474,7 +474,7 @@ void cFastTreeDist::ComputeQualityPivot(int aS1)
     }
 }
 
-void cFastTreeDist::Explorate(int aS0,int aLev,int aNumCC)
+void cFastTreeDist::Explore(int aS0,int aLev,int aNumCC)
 {
     // Probably not necessary, but I have no formall proof that pre computation is enough
     while (int(mLevels.size())<=aLev)
@@ -599,12 +599,12 @@ void cFastTreeDist::Explorate(int aS0,int aLev,int aNumCC)
     }
 
     // 7 Recursive call on trees after supression of origin
-    SupressAdjSom(aBestOrig);
+    SuppressAdjSom(aBestOrig);
     for (const auto  & aS : aCC)
     {
         if ((aS!=aBestOrig) && (mMarq[aS]==aLev))
         {
-            Explorate(aS,aLev+1,-1);  // -1 for NumCC as it is unused after lev 0
+            Explore(aS,aLev+1,-1);  // -1 for NumCC as it is unused after lev 0
         }
     }
 }
@@ -625,7 +625,7 @@ void cFastTreeDist::MakeDist(const std::vector<int> & aVS1,const std::vector<int
     {
          if (mMarq[aS] == -1)
          {
-            Explorate(aS,0,aNumCC);
+            Explore(aS,0,aNumCC);
             aNumCC++;
          }
     }
@@ -682,7 +682,7 @@ class cOneBenchFastTreeDist
 {
     public :
       inline cOneBenchFastTreeDist(int aNbSom,int aNbCC);
-      inline void MakeOneTest(bool Show,bool ChekDist);
+      inline void MakeOneTest(bool Show,bool CheckDist);
 
       double  AvgT() {return mSomAvgT / mNbTest;}
       double  SomAvgLowT() {return mSomAvgLowT / mNbTest;}

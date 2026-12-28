@@ -51,7 +51,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
    // To see : maybe don't update each time; probably add some robust option
    aMTP->SetPGround();
 
-   cWeightAv<tREAL8> aWeigthedRes;
+   cWeightAv<tREAL8> aWeightedRes;
    cStdStatRes aStatResidual;
    bool doStatRes = ! mTiePShowPerMil.empty();
 
@@ -109,7 +109,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                    tREAL8 aN2Res = Norm2(aResidual);
                    if (aWeightImage>0)
                    {
-                       aWeigthedRes.Add(aWeightImage,aN2Res);
+                       aWeightedRes.Add(aWeightImage,aN2Res);
                        mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeightImage);
                        aNbEqAdded++;
                        aAvgCamDir+=aSens->Image2Bundle(ToR(aSens->PixelDomain().Sz())/2.).V12();
@@ -132,9 +132,9 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
    }
    StdOut() << Color::argument << " *[TieP]: " << Color::end
             << Color::descr <<  "  Name=" << Color::end << aBA_TieP.mName
-            << Color::descr << " Weighted="  << Color::end << aWeigthedRes.Average(-1)
+            << Color::descr << " Weighted="  << Color::end << aWeightedRes.Average(-1)
             << Color::descr << " UnWeighted=" << Color::end << aUnWeightedRed.Average(-1)
-            << Color::descr << " NbObs=" << Color::end  << aWeigthedRes.Nb()
+            << Color::descr << " NbObs=" << Color::end  << aWeightedRes.Nb()
      ;
 
    /// MPD :done quick & dirty,  amelioration : user fix %% + put in MMVII lib the format

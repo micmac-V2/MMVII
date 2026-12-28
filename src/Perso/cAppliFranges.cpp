@@ -53,7 +53,7 @@ typedef cVG_Vertex<cASom,cAEdgeOriented,cAEdgeSym> tVertexFrange;
 typedef cVG_Edge<cASom,cAEdgeOriented,cAEdgeSym>  tEdgeFrange;
 typedef cVG_Graph<cASom,cAEdgeOriented,cAEdgeSym> tGraphFrange;
 
-class cWeithGr : public cAlgo_ParamVG<tGraphFrange>
+class cWeightGr : public cAlgo_ParamVG<tGraphFrange>
 {
    public :
       tREAL8 WeightEdge(const    tEdgeFrange & anEdge) const  override
@@ -68,20 +68,20 @@ class cWeithGr : public cAlgo_ParamVG<tGraphFrange>
 struct cCalcSym
 {
     double mFactRed;
-    double mWitdhCalc;
+    double mWidthCalc;
     double mDistFrange;
 
 
     cCalcSym () :
       mFactRed    (5.0),
-      mWitdhCalc  (40.0),
+      mWidthCalc  (40.0),
       mDistFrange (500.0)
     {
     }
 
     ARG2007_STRUCT_FIELDS (
         mFactRed,FieldSem({eTA2007::AddCom,"Reduction factor"}),
-        mWitdhCalc,FieldSem({eTA2007::AddCom,"Witdh for calc of symetry(at full resol)"}),
+        mWidthCalc,FieldSem({eTA2007::AddCom,"Witdh for calc of symetry(at full resol)"}),
         mDistFrange,FieldSem({eTA2007::AddCom,"Typicall dist between Frange (at full resol)"})
 
         )
@@ -311,8 +311,8 @@ class cAppliFranges : public cMMVII_Appli
         tREAL8                   mSigCurv = 0.0;  ///< Sigma for comutig Cuvres
         int                      mNbIter;  ///<  Number of iteration of smoothing
 
-        tREAL8                   mWidhMinAll;    ///< Witdh Min of Connected compenent
-        tREAL8                   mWidhMinBorder; ///< Idem but for border image
+        tREAL8                   mWidthMinAll;    ///< Witdh Min of Connected compenent
+        tREAL8                   mWidthMinBorder; ///< Idem but for border image
         tREAL8                   mMinHeightBorderRight;
         bool                     mDoVisu;        ///< Do we generate visualisation
         std::vector<std::string> mParamStack;    ///< Param for image stacking if any
@@ -370,8 +370,8 @@ cAppliFranges::cAppliFranges(const std::vector<std::string> & aVArgs,const cSpec
     mIntY             (0,10000000),
     mSigma            (30.0,5.0),
     mNbIter           (5),
-    mWidhMinAll       (200.0),
-    mWidhMinBorder    (300.0),
+    mWidthMinAll       (200.0),
+    mWidthMinBorder    (300.0),
     mMinHeightBorderRight (200.0),
     mDoVisu           (mMode==1),
     mParamStack       {},
@@ -418,8 +418,8 @@ cCollecSpecArg2007 & cAppliFranges::ArgOpt(cCollecSpecArg2007 & anArgOpt)
             << AOpt2007(mIntY,"IntY","Interval for Y",{eTA2007::HDV})
             << AOpt2007(mNbIter,"NbIt","Number of iter initial smoothing",{eTA2007::HDV})
             << AOpt2007(mDoVisu,"DoVisu","Generate Visualisation ?",{eTA2007::HDV})
-            << AOpt2007(mWidhMinAll,"MinWidth","Minimal witdh, general case",{eTA2007::HDV})
-            << AOpt2007(mWidhMinBorder,"BorderMinWidth","Minimal witdh for border",{eTA2007::HDV})
+            << AOpt2007(mWidthMinAll,"MinWidth","Minimal witdh, general case",{eTA2007::HDV})
+            << AOpt2007(mWidthMinBorder,"BorderMinWidth","Minimal witdh for border",{eTA2007::HDV})
             << AOpt2007(mMinHeightBorderRight,"MinHeightBorderRight","Minimal Heitgh for right border",{eTA2007::HDV})
             << AOpt2007(mParamStack,"Stack","Stacking parm [Pat,Nb,Mode] ",{{eTA2007::ISizeV,"[3,3]"}})
          ;
@@ -475,13 +475,13 @@ bool cAppliFranges::ConnectedCompIsValide(const std::vector<cPt2di> & aVPts,cons
     // CC touches  extrem left, not full -> false
     if (aBox.P0().x() <= 10) return false;
 
-    if (aBox.Sz().x() < mWidhMinAll)  // not width enough
+    if (aBox.Sz().x() < mWidthMinAll)  // not width enough
         return false;
 
     // more strict width rule for CC touching the right
     if (aBox.P1().x() >=  mCurSz.x()-10)
     {
-        if  (aBox.Sz().x() < mWidhMinBorder)
+        if  (aBox.Sz().x() < mWidthMinBorder)
             return false;
     }
 
@@ -664,12 +664,12 @@ tREAL8 cAppliFranges::Cost(const tVertexFrange * aVertex0,const tVertexFrange * 
 void cAppliFranges::HalfComputeCurvePrgDyn(int aX0,int  aSignY)
 {
     mGraph = new tGraphFrange();
-    int mWitdh = 500 / mFactRed;
-    int mLenght = 1200 / mFactRed;
+    int mWidth = 500 / mFactRed;
+    int mLength = 1200 / mFactRed;
 
-    int aX1 = std::min(aX0+mLenght,mSzImRed.x());
+    int aX1 = std::min(aX0+mLength,mSzImRed.x());
     int aY0 =  mYCenter;
-    int aY1 = aY0 + mWitdh * aSignY;
+    int aY1 = aY0 + mWidth * aSignY;
     aY1 = std::max(0,std::min(aY1,mSzImRed.y()));
 
     std::vector<std::vector<tVertexFrange *>> aMatVertex;
@@ -762,7 +762,7 @@ void cAppliFranges::HalfComputeCurvePrgDyn(int aX0,int  aSignY)
                                   *mGraph,
                                   true,
                                   {aVertexInit},
-                                  cWeithGr(),
+                                  cWeightGr(),
                                   aGrTarget
                               );
 
@@ -865,7 +865,7 @@ void cAppliFranges::CalcAxeSym()
     ExpFilterOfStdDev(*mDImBlur,5,2.0,4.0);
     mDImBlur->ToFile("toto-blured.tif");
 
-    mWidthCS = std::max(3,round_up(mCalcSym.mWitdhCalc / mFactRed));
+    mWidthCS = std::max(3,round_up(mCalcSym.mWidthCalc / mFactRed));
     //tREAL8 aDisFS = mCalcSym.mDistFrange /
 
 

@@ -162,7 +162,7 @@ template <class Type> class  cDenseVect
            /*  =========  Othognalization & projection stuff =========== */
 
         /// test all vector have same dimension an return it
-        static int  AllDimComon(const std::vector<tDV>  & aVVect) ;
+        static int  AllDimCommon(const std::vector<tDV>  & aVVect) ;
         /**  if Number of               =>  (A 0)  or  (A B)
              Vect != dim, pad with 0        (B 0)      (0 0) */
         static cDenseMatrix<Type>  MatLineOfVect(const std::vector<tDV>  & aVVect) ;
@@ -238,8 +238,8 @@ template <class Type> class cMatrix  : public cRect2
 
 
          //==== Put here to make bench easier, but else not very usefull
-         virtual double TriangSupicity() const ; ///< How much is  it triangular sup
-         virtual void SelfSymetrizeBottom() ;    ///< Symetrize by setting copying up in Bottom
+         virtual double TriangSup() const ; ///< How much is  it triangular sup
+         virtual void SelfSymmetrizeBottom() ;    ///< Symetrize by setting copying up in Bottom
 
                      //  ============= tREAL4 ===============
          virtual void  Add_tAB(const tDV & aCol,const tDV & aLine) ;
@@ -532,17 +532,17 @@ template <class Type> class cDenseMatrix : public cUnOptDenseMatrix<Type>
 
         //  ====  Symetricity/Transpose/Triangularise manipulation
 
-        double Symetricity() const; ///< how much close to a symetrix matrix, square only ,
-        void SelfSymetrize() ; ///< replace by closest  symetrix matrix, square only
-        tDM    Symetrize() const ; ///< return closest  symetrix matrix, square only
+        double Symmetricity() const; ///< how much close to a symetrix matrix, square only ,
+        void SelfSymmetrize() ; ///< replace by closest  symetrix matrix, square only
+        tDM    Symmetrize() const ; ///< return closest  symetrix matrix, square only
 
-        double AntiSymetricity() const; ///< how much close to a symetrix matrix, square only
-        void SelfAntiSymetrize() ; ///< closest  symetrix matrix, square only
-        tDM    AntiSymetrize() const ; ///< closest  symetrix matrix, square only
+        double AntiSymmetricity() const; ///< how much close to a symetrix matrix, square only
+        void SelfAntiSymmetrize() ; ///< closest  symetrix matrix, square only
+        tDM    AntiSymmetrize() const ; ///< closest  symetrix matrix, square only
 
         void   SelfTriangSup();         ///< Make the image triangular
-        double TriangSupicity() const override;        ///< How much is  it triangular sup
-        void SelfSymetrizeBottom() override ; ///< Symetrize by setting copying up in Bottom
+        double TriangSup() const override;        ///< How much is  it triangular sup
+        void SelfSymmetrizeBottom() override ; ///< Symetrize by setting copying up in Bottom
 
         void TransposeIn(tDM & M2) const;  ///< Put transposate in M2
         void SelfTransposeIn() ;  ///< transposate in this, square only
@@ -1020,7 +1020,7 @@ template<class Type> class cSymMeasure
             mDev.Add(aW,aV1);
             mDev.Add(aW,aV2);
         }
-        Type  Sym(const Type & Espilon=1) const;
+        Type  Sym(const Type & Epsilon=1) const;
         const cComputeStdDev<Type > & Dev() const ;
     private :
         Type                   mDif;
@@ -1115,7 +1115,7 @@ template <class Type> class cDataGenDimTypedIm : public cMemCheck
 
         Type *   RawDataLin() const;
         int      NbElem() const;
-        int Adress(const tIndex&) const;
+        int Address(const tIndex&) const;
         const tIndex & Sz() const;
         void AddData(const cAuxAr2007 &);
         cIm2D<Type>  ToIm2D() const;  // If 2 d, return a standard image , sharing same date. If not=>ERROR ...

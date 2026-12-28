@@ -322,7 +322,7 @@ std::string LastPostfix(const std::string & aStr,char aSep)
     return Postfix(aStr,aSep,true,true);
 }
 
-std::string ChgPostix(const std::string & aPath,const std::string & aPost)
+std::string ChgPostfix(const std::string & aPath,const std::string & aPost)
 {
     return LastPrefix(aPath,'.') + "." + aPost;
 }
@@ -757,7 +757,7 @@ void CreateLink(const std::filesystem::path & aFileTarget,const std::filesystem:
          {
              StdOut() << "\n\n   ****** FOR WINDOW SYMBLOLIC LINK REQUIRE ADMIN or DEVELOPPER PRIVILEGE; ask BILL WHY !!!\n\n";
          }
-         MMVII_UnclasseUsEr("Cannot create required symbolic link");
+         MMVII_UnclassifiedUsEr("Cannot create required symbolic link");
     }
 }
 

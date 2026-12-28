@@ -49,9 +49,9 @@ template <class TGraph>   class cAlgoEnumCycle
           ~cAlgoEnumCycle();
 
           /// Explorate all the cycles of the grah and calls the call back on each
-          void ExplorateAllCycles();
+          void ExploreAllCycles();
           /// Explorate the cycle going through  a given edges
-          void ExplorateCyclesOneEdge(tEdge & anE);
+          void ExploreCyclesOneEdge(tEdge & anE);
 
           /// Accesor to the last computed path
           const std::vector<tEdge*> &  CurPath() const {return mCurPath;}
@@ -61,7 +61,7 @@ template <class TGraph>   class cAlgoEnumCycle
 
      private :
           /// Internal method for 1 edge, WithMarker=>do we mark the edge at the end for not going several time
-          void ExplorateCyclesOneEdge(tEdge & anE,bool WithMarker);
+          void ExploreCyclesOneEdge(tEdge & anE,bool WithMarker);
 
           /// recursive method for exploring the cycle of 1 edge
           void RecExplCycles1Edge();
@@ -118,15 +118,15 @@ template <class TGraph> bool  cAlgoEnumCycle<TGraph>::OkEdge(const tEdge & anE) 
     ;
 }
 
-template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExplorateCyclesOneEdge(tEdge & anE)
+template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExploreCyclesOneEdge(tEdge & anE)
 {
   // Not sure if we must return quik or generate an error, exceptionnaly be the kind guy and accept it
   if (! OkEdge(anE)) return;
 
-  ExplorateCyclesOneEdge(anE,false);
+  ExploreCyclesOneEdge(anE,false);
 }
 
-template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExplorateCyclesOneEdge(tEdge & anE,bool WithMarker)
+template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExploreCyclesOneEdge(tEdge & anE,bool WithMarker)
 {
      //  ----------------[0]  Prepare the recursive exploration ----------------------
 
@@ -217,7 +217,7 @@ template <class TGraph> void  cAlgoEnumCycle<TGraph>::RecExplCycles1Edge()
 
 
 
-template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExplorateAllCycles()
+template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExploreAllCycles()
 {
     for (auto & aVPTr : mGraph.AllVertices())
     {
@@ -228,7 +228,7 @@ template <class TGraph> void  cAlgoEnumCycle<TGraph>::ExplorateAllCycles()
                    // we can restrict to IsDirInit
                    if (anEdgePtr->IsDirInit() && OkEdge(*anEdgePtr))
                    {
-                         ExplorateCyclesOneEdge(*anEdgePtr,true);
+                         ExploreCyclesOneEdge(*anEdgePtr,true);
                    }
                }
           }

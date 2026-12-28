@@ -177,16 +177,16 @@ static void OneBenchEditSet
 
     std::string anExt = (aRealNumOut==2) ? anAp.TaggedNameDefSerial() : "xml";
     std::string Input = "Input." + anExt;
-    std::string Ouput = "Ouput." + anExt;
+    std::string Output = "Ouput." + anExt;
 
     // if true uses GOP_DirProj else fix it via mandatory arg
     bool UseDirP = (aNumTest==1);
 
     if (InitInput)
     {
-       if (ExistFile(aDirT+Ouput))
+       if (ExistFile(aDirT+Output))
        {
-          RenameFiles(aDirT+Ouput,aDirI+Input);
+          RenameFiles(aDirT+Output,aDirI+Input);
        }
        else
        {
@@ -205,7 +205,7 @@ static void OneBenchEditSet
     // reutiliser à chaque fois
 
     // Line bottom was used to chekc emptyness of StrOpt / StrObl
-    cColStrAOpt & anArgOpt = anAp.StrOpt() << t2S("Out",Ouput);
+    cColStrAOpt & anArgOpt = anAp.StrOpt() << t2S("Out",Output);
 
 
     if (aNumAskedOut!=0)
@@ -227,16 +227,16 @@ static void OneBenchEditSet
 
 
 
-    RenameFiles(aDirI+Ouput,aDirT+Ouput);
+    RenameFiles(aDirI+Output,aDirT+Output);
 
     const std::string & aTag = (aRealNumOut==1) ?  MMv1XmlTag_SetName : TagSetOfName;
     MMVII_INTERNAL_ASSERT_always
     (
-        IsFileGivenTag((aRealNumOut==2),aDirT+Ouput,aTag) ,
+        IsFileGivenTag((aRealNumOut==2),aDirT+Output,aTag) ,
         "Tag in OneBenchEditSet"
     );
 
-    tNameSet aSet = SetNameFromString(aDirT+Ouput,false);
+    tNameSet aSet = SetNameFromString(aDirT+Output,false);
 
     MMVII_INTERNAL_ASSERT_always
     (
@@ -648,7 +648,7 @@ void OneBenchEditRel
 {
     cMMVII_Appli &  anAp = cMMVII_Appli::CurrentAppli();
     std::string aDirI = DirBenchEditSetRel();
-    std::string aNameFullFime = aDirI + aNameFile ;
+    std::string aNameFullFile = aDirI + aNameFile ;
     anAp.ExeCallMMVII
     (
         TheSpecEditRel,
@@ -656,7 +656,7 @@ void OneBenchEditRel
         anArgOpt
     );
 
-    tNameRel aRelInOut =  RelNameFromFile (aNameFullFime);
+    tNameRel aRelInOut =  RelNameFromFile (aNameFullFile);
     std::vector<const tNamePair *> aVP;
     aRelInOut.PutInVect(aVP,true);
     

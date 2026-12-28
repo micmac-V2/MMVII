@@ -84,21 +84,21 @@ template <class Type> Type * cDataGenDimTypedIm<Type>::RawDataLin() const {retur
 
 template <class Type> const Type & cDataGenDimTypedIm<Type>::GetV(const tIndex& anIndex) const
 {
-   return mRawDataLin[Adress(anIndex)];
+   return mRawDataLin[Address(anIndex)];
 }
 
 template <class Type> void cDataGenDimTypedIm<Type>::SetV(const tIndex& anIndex,const tBase &aVal)
 {
    MMVII_INTERNAL_ASSERT_tiny(tNumTrait<Type>::ValueOk(aVal),"Bad val in cDataGenDimTypedIm");
-   mRawDataLin[Adress(anIndex)] = aVal;
+   mRawDataLin[Address(anIndex)] = aVal;
 }
 
 template <class Type> void cDataGenDimTypedIm<Type>::AddV(const tIndex& anIndex,const tBase &anIncr)
 {
-   Type & aDest = mRawDataLin[Adress(anIndex)];
+   Type & aDest = mRawDataLin[Address(anIndex)];
    tBase  aNewV = aDest + anIncr;
    MMVII_INTERNAL_ASSERT_tiny(tNumTrait<Type>::ValueOk(aNewV),"Bad val in cDataGenDimTypedIm");
-   mRawDataLin[Adress(anIndex)] = aNewV;
+   mRawDataLin[Address(anIndex)] = aNewV;
 }
 
 
@@ -108,7 +108,7 @@ template <class Type> const cDenseVect<int> & cDataGenDimTypedIm<Type>::Sz() con
 }
 
 
-template <class Type> int cDataGenDimTypedIm<Type>::Adress(const tIndex& anIndex) const
+template <class Type> int cDataGenDimTypedIm<Type>::Address(const tIndex& anIndex) const
 {
    AssertOk(anIndex);
    int aAdr = 0;

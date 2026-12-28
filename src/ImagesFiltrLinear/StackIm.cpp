@@ -107,7 +107,7 @@ int cAppli_StackIm::Exe()
 
          AddIn(aDIm0,aImK.DIm());
 
-         if (SignalAtFrequence(aKIm,mFreq,0.0))
+         if (SignalAtFrequency(aKIm,mFreq,0.0))
              StdOut() << " StackIm still to do " << aVecIm.size() - aKIm << "\n";
     }
     DivCsteIn(aDIm0,tREAL4(aVecIm.size()));

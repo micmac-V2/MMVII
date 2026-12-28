@@ -458,7 +458,7 @@ template <class Type> Type cDenseVect<Type>::ApproxDistBetweenSubspace(const std
 }
 
 
-template <class Type> int cDenseVect<Type>::AllDimComon(const std::vector<tDV>  & aVVect)
+template <class Type> int cDenseVect<Type>::AllDimCommon(const std::vector<tDV>  & aVVect)
 {
    MMVII_INTERNAL_ASSERT_tiny(!aVVect.empty(),"cDenseVect<Type>::AllDimComon");
    int aRes =  aVVect[0].Sz();
@@ -552,7 +552,7 @@ template <class Type> cMatrix<Type>::cMatrix(int aX,int aY) :
 }
 
 
-template <class Type> double cMatrix<Type>::TriangSupicity() const   ///< How close to triangular sup
+template <class Type> double cMatrix<Type>::TriangSup() const   ///< How close to triangular sup
 {
      double aNb=0;
      double aSom =0.0;
@@ -567,7 +567,7 @@ template <class Type> double cMatrix<Type>::TriangSupicity() const   ///< How cl
      aSom /= std::max(1.0,aNb);
      return std::sqrt(aSom);
 }
-template <class Type> void cMatrix<Type>::SelfSymetrizeBottom()
+template <class Type> void cMatrix<Type>::SelfSymmetrizeBottom()
 {
    cMatrix<Type>::CheckSquare(*this);
    int aNb = Sz().x();

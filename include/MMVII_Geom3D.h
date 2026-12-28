@@ -583,8 +583,8 @@ class cPlane3D
          static cPt3dr DirInterPlane(const std::vector<const cPlane3D*>& aVPlanes,int aSzMin=2);
          static cPt3dr DirInterPlane(const std::vector<cPlane3D>& aVPlanes,int aSzMin=2);
 
-         static tSeg3dr InterPlane(const std::vector<const cPlane3D*>& aVPlanes,int aSzMin=2,tREAL8 aWeithStab=1e-10);
-         static tSeg3dr InterPlane(const std::vector<cPlane3D>& aVPlanes,int aSzMin=2,tREAL8 aWeithStab=1e-10);
+         static tSeg3dr InterPlane(const std::vector<const cPlane3D*>& aVPlanes,int aSzMin=2,tREAL8 aWeightStab=1e-10);
+         static tSeg3dr InterPlane(const std::vector<cPlane3D>& aVPlanes,int aSzMin=2,tREAL8 aWeightStab=1e-10);
      private :
          cPlane3D(const cPt3dr & aP0,const cPt3dr& aAxeI , const cPt3dr& aAxeJ);
          cPt3dr mP0;
@@ -732,7 +732,7 @@ class cGenGauss3D
 
         //distribution de points selon e1,e2,e3
         //indiqué par (2*aN1+1),(2*aN2+1),(2*aN3+1) et Gauss
-        void GetDistribGaus(std::vector<cPt3dr> &,int,int,int);
+        void GetDistribGauss(std::vector<cPt3dr> &,int,int,int);
 
         //generate a requested distribution
         void GetDistribNPts(std::vector<cPt3dr> &,eDistrVirTPs,double aSca=1.0);

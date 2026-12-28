@@ -127,16 +127,16 @@ class cAppli_ReportBlock : public cMMVII_Appli
         bool                                    mSCFreeScale;  ///< do we have a free scale
         cSetMesGndPt                            mMesGround;     ///< "Absolute" coordinate of the point
         std::string                             mPatDistWire;   ///< Pattern of point name for computing distance point <--> WIRE
-        std::string                             mPatAgregateDist;  ///< Pattern for aggregatinf distance
+        std::string                             mPatAggregateDist;  ///< Pattern for aggregatinf distance
         std::string                             mCern_ReportSynthGlob;
 
         bool                                    mWithClino;  /// Where clino measure loade
-        bool                                    mWithAgregateDist; ///< Do we agregate the measure
+        bool                                    mWithAggregateDist; ///< Do we agregate the measure
         cSetMeasureClino                        mMesClino; ///< store clinometers measures
 
         /// For a given name of point memorize the set of pair "Cam+Im Measure"
         std::map<std::string,std::vector<tPairCamPt>> mMapMatch;
-        bool    mInfoDetailledDebugNamePt;
+        bool    mInfoDetailedDebugNamePt;
 
 
 };
@@ -164,7 +164,7 @@ cAppli_ReportBlock::cAppli_ReportBlock
      mPercStat      {15,25,50,75,85},
      mSCFreeScale   (false),
      mPatDistWire   ("CENTRE"),
-     mInfoDetailledDebugNamePt (false)
+     mInfoDetailedDebugNamePt (false)
 
 {
     FakeUseIt(mSCFreeScale);
@@ -197,7 +197,7 @@ cCollecSpecArg2007 & cAppli_ReportBlock::ArgOpt(cCollecSpecArg2007 & anArgOpt)
              << mPhProj.DPGndPt3D().ArgDirInOpt("","GCP 3D coordinate for computing centre")
 
              << AOpt2007(mPatDistWire,"Cern-PatDistWire","Pattern of points name to computing distance point<-->wire",{{eTA2007::HDV}})
-             << AOpt2007(mPatAgregateDist,"Cern-AggregateDist","Pattern of points name to computing distance point<-->wire",{{eTA2007::HDV}})
+             << AOpt2007(mPatAggregateDist,"Cern-AggregateDist","Pattern of points name to computing distance point<-->wire",{{eTA2007::HDV}})
               << AOpt2007(mCern_ReportSynthGlob, "CernReportSynthGlob","File for s syntehic global report")
              << mPhProj.DPMeasuresClino().ArgDirInOpt("Cern-Clino")
 
@@ -206,7 +206,7 @@ cCollecSpecArg2007 & cAppli_ReportBlock::ArgOpt(cCollecSpecArg2007 & anArgOpt)
              << AOpt2007(mShow,"Show","Show details on results",{{eTA2007::HDV}})
              << AOpt2007(mParamReportShared,"SaveRem","Remanent save [File,Id in Csv,Do we Reset?]",{{eTA2007::ISizeV,"[3,3]"}})
 
-             << AOpt2007(mInfoDetailledDebugNamePt,
+             << AOpt2007(mInfoDetailedDebugNamePt,
                          "InfoDetailledDebugNamePt",
                          "To understand \"NO Measure valide  for ...\"",
                          {{eTA2007::HDV}}
@@ -241,9 +241,9 @@ void cAppli_ReportBlock::AddStatDistWirePt
      std::string anIdGlob = StrGLOB;
      std::string anIdAgreg;
 
-     if (mWithAgregateDist)
+     if (mWithAggregateDist)
      {
-         std::string aName = ReplacePattern(mPatAgregateDist,"$1",anIm0);
+         std::string aName = ReplacePattern(mPatAggregateDist,"$1",anIm0);
          int aL = cStrIO<int>::FromStr(aName);
          aName = ToStr(aL,3);
          anIdAgreg =  "LOC-"+aName;
@@ -257,7 +257,7 @@ void cAppli_ReportBlock::AddStatDistWirePt
         aDV = Norm2(aCompV);
         aMapPt[anIdGlob].mStatH.Add(aDH);
         aMapPt[anIdGlob].mStatV.Add(aDV);
-        if (mWithAgregateDist)
+        if (mWithAggregateDist)
         {
             aMapPt[anIdAgreg].mStatH.Add(aDH);
             aMapPt[anIdAgreg].mStatV.Add(aDV);
@@ -266,7 +266,7 @@ void cAppli_ReportBlock::AddStatDistWirePt
 
 
      aMapPt[anIdGlob].mStat3d.Add(Norm2(anEc));
-     if (mWithAgregateDist)
+     if (mWithAggregateDist)
      {
          aMapPt[anIdAgreg].mStat3d.Add(Norm2(anEc));
      }
@@ -406,7 +406,7 @@ void cAppli_ReportBlock::TestPoint3D
                     aNbMesOK++;
                     mMapMatch[aMes.mNamePt].push_back(tPairCamPt(aCam,aMes));
                   }
-                 else if (mInfoDetailledDebugNamePt)
+                 else if (mInfoDetailedDebugNamePt)
                  {
                      StdOut() << " NamePt=" <<  aMes.mNamePt << " Pat=" << mPatNameGCP << "\n";
                  }
@@ -555,7 +555,7 @@ int cAppli_ReportBlock::Exe()
 
     mWithClino = mPhProj.DPMeasuresClino().DirInIsInit() ;
     mWithCoordGround = mPhProj.DPGndPt3D().DirInIsInit();
-    mWithAgregateDist = mWithClino && mWithClino && IsInit(&mPatAgregateDist);
+    mWithAggregateDist = mWithClino && mWithClino && IsInit(&mPatAggregateDist);
 
     if (mWithWire && !IsInit(&mWireFolder))
         mWireFolder = mPhProj.DPGndPt2D().DirIn();

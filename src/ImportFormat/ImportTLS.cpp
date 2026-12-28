@@ -812,7 +812,7 @@ void cAppli_ImportTLS::importOneScan(int aScanNum)
     file1.close();
 */
 
-    mSL_importer.ComputeAgregatedAngles();
+    mSL_importer.ComputeAggregatedAngles();
 
     // create sensor from imported data
     std::string aScanName = cTLS::IdFromStationAndScan(mStationName, mScanNames.at(aScanNum));

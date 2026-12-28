@@ -1,5 +1,5 @@
-#ifndef  _MMVII_Heuristik_Opt_H_
-#define  _MMVII_Heuristik_Opt_H_
+#ifndef  _MMVII_Heuristic_Opt_H_
+#define  _MMVII_Heuristic_Opt_H_
 
 #include "MMVII_Ptxd.h"
 #include "MMVII_Mappings.h"

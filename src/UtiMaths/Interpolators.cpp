@@ -95,7 +95,7 @@ const cInterpolSpec * cInterpolSpec::OfName(const std::string & aName,bool aSVP)
            return aSpec;
 
     if (! aSVP)
-       MMVII_UnclasseUsEr("Unknown interpolator [" + aName + "], expecting one of " + StrAllNames());
+       MMVII_UnclassifiedUsEr("Unknown interpolator [" + aName + "], expecting one of " + StrAllNames());
     return nullptr;
 }
 
@@ -195,7 +195,7 @@ std::pair<tREAL8,tREAL8>   cDiffInterpolator1D::WAndDiff(tREAL8  anX) const
 cInterpolator1D * cInterpolator1D::AllocFromNames(const std::vector<std::string> & aVName,size_t & aK)
 {
      if (aK >= aVName.size())
-        MMVII_UnclasseUsEr("Missing interpolator name while parsing " + ToStr(aVName)
+        MMVII_UnclassifiedUsEr("Missing interpolator name while parsing " + ToStr(aVName)
                            + ", expecting one of " + cInterpolSpec::StrAllNames());
 
      const cInterpolSpec & aSpec = *cInterpolSpec::OfName(aVName.at(aK),false);
@@ -204,7 +204,7 @@ cInterpolator1D * cInterpolator1D::AllocFromNames(const std::vector<std::string>
      //  the parameters of the interpolator, then, for a wrapper, the interpolator it wraps
      const size_t aNbP = aSpec.Params().size();
      if ((aK+aNbP) > aVName.size())
-        MMVII_UnclasseUsEr("Interpolator [" + aSpec.Name() + "] expects " + ToStr(int(aNbP))
+        MMVII_UnclassifiedUsEr("Interpolator [" + aSpec.Name() + "] expects " + ToStr(int(aNbP))
                            + " parameter(s), got only " + ToStr(int(aVName.size()-aK)));
      cInterpolParams aParams(std::vector<std::string>(aVName.begin()+aK,aVName.begin()+aK+aNbP));
      aK += aNbP;
@@ -226,7 +226,7 @@ cInterpolator1D * cInterpolator1D::AllocFromNames(const std::vector<std::string>
      if (aK != aVName.size())
      {
         delete aRes;
-        MMVII_UnclasseUsEr("Too many strings while parsing interpolator " + ToStr(aVName));
+        MMVII_UnclassifiedUsEr("Too many strings while parsing interpolator " + ToStr(aVName));
      }
      return aRes;
 }
@@ -241,7 +241,7 @@ cDiffInterpolator1D * cDiffInterpolator1D::AllocFromNames(const std::vector<std:
      {
         const std::string aName = aRes->VNames().empty() ? std::string("?") : aRes->VNames().at(0);
         delete aRes;
-        MMVII_UnclasseUsEr("Interpolator [" + aName + "] is not differentiable, tabulate it with ["
+        MMVII_UnclassifiedUsEr("Interpolator [" + aName + "] is not differentiable, tabulate it with ["
                            + cTabulatedDiffInterpolator::TheNameInterpol + "]");
      }
      return aDiff;
@@ -387,10 +387,10 @@ std::pair<tREAL8,tREAL8>   cCubicInterpolator::WAndDiff(tREAL8  x) const
 /*                                                     */
 /* *************************************************** */
 
-cSinCApodInterpolator::cSinCApodInterpolator(tREAL8 aSzSinC,tREAL8 aSzAppod) :
-    cDiffInterpolator1D  (aSzSinC+aSzAppod,{TheNameInterpol,ToStr(aSzSinC),ToStr(aSzAppod)}),
+cSinCApodInterpolator::cSinCApodInterpolator(tREAL8 aSzSinC,tREAL8 aSzApod) :
+    cDiffInterpolator1D  (aSzSinC+aSzApod,{TheNameInterpol,ToStr(aSzSinC),ToStr(aSzApod)}),
     mSzSinC              (aSzSinC),
-    mSzAppod             (aSzAppod)
+    mSzApod             (aSzApod)
 {
 }
 
@@ -412,7 +412,7 @@ tREAL8  cSinCApodInterpolator::Weight(tREAL8  anX) const
        return aSinC;
 
     // Apod coeff compute so tha value =  1 in mSzSinc , 0 in SzKernel
-    anX = (mSzKernel - anX) / mSzAppod;
+    anX = (mSzKernel - anX) / mSzApod;
     return anX * aSinC;
 
     //  Tentative to   use CubAppGaussVal to make apodisation a differentiable function
@@ -495,23 +495,23 @@ static cInterpolSpec TheSpec_SinCApod
  *    dF+/dx(3/2) = 0
  */
 
-cMMVII2Inperpol::cMMVII2Inperpol():
+cMMVII2Interpol::cMMVII2Interpol():
     cDiffInterpolator1D (1.5,{TheNameInterpol})
 {
 }
 
-const std::string cMMVII2Inperpol::TheNameInterpol = "MMVII";
+const std::string cMMVII2Interpol::TheNameInterpol = "MMVII";
 
 // Declare and auto-register this interpolator (see cInterpolSpec constructor)
 static cInterpolSpec TheSpec_MMVII
 (
-    cMMVII2Inperpol::TheNameInterpol,"MMVII kernel, same as MMVIIK with exponent 2",
+    cMMVII2Interpol::TheNameInterpol,"MMVII kernel, same as MMVIIK with exponent 2",
     {},
-    [](const cInterpolParams &) -> cInterpolator1D * {return new cMMVII2Inperpol;}
+    [](const cInterpolParams &) -> cInterpolator1D * {return new cMMVII2Interpol;}
 );
 
 
-tREAL8  cMMVII2Inperpol::Weight(tREAL8  anX) const
+tREAL8  cMMVII2Interpol::Weight(tREAL8  anX) const
 {
     anX = std::abs(anX) ;
     if (anX<=0.5)  return 0.5 *(1.5-2*Square(anX));
@@ -520,7 +520,7 @@ tREAL8  cMMVII2Inperpol::Weight(tREAL8  anX) const
     return 0.0;
 }
 
-tREAL8  cMMVII2Inperpol::DiffWeight(tREAL8  anX) const
+tREAL8  cMMVII2Interpol::DiffWeight(tREAL8  anX) const
 {
     int aS = SignSupEq0(anX);
     tREAL8 aXAbs = aS * anX;
@@ -1098,7 +1098,7 @@ void TestBiasInterpolator()
 
     //  OK
     TestBiasInterpolator(cLinearInterpolator());
-    TestBiasInterpolator(cMMVII2Inperpol());
+    TestBiasInterpolator(cMMVII2Interpol());
     TestBiasInterpolator(cSinCApodInterpolator(20,20));
 
     TestBiasInterpolator(cCubicInterpolator(-0.5));
@@ -1183,9 +1183,9 @@ void Bench_cMultiScaledInterpolator()
      
      BenchScaleIm<tREAL8>(1.0,1e-5,cLinearInterpolator());
 
-     BenchScaleIm<tREAL4>(1.0,1e-5,cMMVII2Inperpol());
-     BenchScaleIm<tU_INT2>(50000,1e-2,cMMVII2Inperpol());
-     BenchScaleIm<tINT4>(100000000,1e-4,cMMVII2Inperpol());
+     BenchScaleIm<tREAL4>(1.0,1e-5,cMMVII2Interpol());
+     BenchScaleIm<tU_INT2>(50000,1e-2,cMMVII2Interpol());
+     BenchScaleIm<tINT4>(100000000,1e-4,cMMVII2Interpol());
      // BenchScaleIm<tREAL8>(1.0,1e-5,cSinCApodInterpolator(10,10));
      // BenchScaleIm<tREAL8>(1.0);
 

@@ -835,7 +835,7 @@ void cOriTriplets::Add1SolInitial
    // StdOut() << "NBNEG=" << aNbNeg << "\n";
 
     // memorize the residual of thi sol, and update best residus
-    aSol.mScore =  RankWeigthedAverage(aVRes,1.0,false);
+    aSol.mScore =  RankWeightedAverage(aVRes,1.0,false);
     aSol.mNbPts3  = int(aVRes.size());
     UpdateMin(mBestScoreInit,aSol.mScore );
 }

@@ -57,7 +57,7 @@ template <class Type>  cInputOutputRSNL<Type>::cInputOutputRSNL(bool Fake,const 
 }
 
 
-template <class Type> Type cInputOutputRSNL<Type>::WeightOfKthResisual(int aK) const
+template <class Type> Type cInputOutputRSNL<Type>::WeightOfKthResidual(int aK) const
 {
    switch (mWeights.size())
    {
@@ -169,7 +169,7 @@ template <class Type> cSetIORSNL_SameTmp<Type>::cSetIORSNL_SameTmp
     }
 }
 
-template <class Type> int cSetIORSNL_SameTmp<Type>::NbRedundacy() const
+template <class Type> int cSetIORSNL_SameTmp<Type>::NbRedundancy() const
 {
    return mNbEq -mNbTmpUk;
 }

@@ -257,7 +257,7 @@ enum class eTyUEr
               eDirInDoesntExist,
               eUnExpectedEmptyData,
               eLVM_NoConstraint,       ///<  => warning if an unknown has no obs and LVM is active
-              eLVM_SchurrNoConstraint, ///<  => idem eLVM_NoConstraint bit in Schurr case
+              eLVM_SchurNoConstraint, ///<  => idem eLVM_NoConstraint bit in Schurr case
               eForceGauge,             ///<  =>  warnig if gauge is added and was not required
               eRemoveFile,
               eEmptyPattern,
@@ -286,7 +286,7 @@ enum class eTyUEr
               eBadDimForPt,
               eBadDimForBox,
               eBadSize4Vect,
-              eMultiplePostifx,
+              eMultiplePostfix,
               eBadPostfix,
               eNoAperture,
               eNoFocale,
@@ -504,7 +504,7 @@ enum class eModePaddingEpip
 enum class eModeSignSIFT
 {
    eMixed,    // All the points together
-   eSplited,  // Points are matched only with points of the same sign
+   eSplit,  // Points are matched only with points of the same sign
    eOnlyMax,  // Only the maxima
    eOnlyMin,  // Only the minima
    eNbVals
@@ -737,7 +737,7 @@ enum class eTyCodeTarget
     eCERN,          ///<  central circle, coding invariant (AICON, METASHAPE ...)
     eNbVals
 };
-bool IsCircularTarge(eTyCodeTarget);
+bool IsCircularTarget(eTyCodeTarget);
 
 
 

@@ -795,7 +795,7 @@ void cPhotogrammetricProject::SaveSensor(const cSensorImage & aSens) const
 void cPhotogrammetricProject::SaveCalibPC(const  cPerspCamIntrCalib & aCalib) const
 {
     std::string aNameCalib = mDPOrient.FullDirOut() + aCalib.Name() + "." + TaggedNameDefSerial();
-    aCalib.ToFileIfFirstime(aNameCalib);
+    aCalib.ToFileIfFirstTime(aNameCalib);
 }
 
 
@@ -1075,8 +1075,8 @@ cSetMesPtOf1Im* cPhotogrammetricProject::RemanentLoadMeasureIm(const std::string
 
 void cPhotogrammetricProject::SaveGCP3D(const cSetMesGnd3D & aMGCP3D, const std::string &aDefaultOutName, bool aDoAddCurSysCo, cMMVII_BundleAdj *aBA) const
 {
-    std::map<std::string, MMVII::cSetMesGnd3D> aSplittedGCP3D = aMGCP3D.SplitPerOutDir(aDefaultOutName);
-    for (auto& [aDirName, aSetMesGnd3D] : aSplittedGCP3D)
+    std::map<std::string, MMVII::cSetMesGnd3D> aSplitGCP3D = aMGCP3D.SplitPerOutDir(aDefaultOutName);
+    for (auto& [aDirName, aSetMesGnd3D] : aSplitGCP3D)
     {
         if (!aDirName.empty()) // outname="" means do not export
         {
@@ -1260,18 +1260,18 @@ cSet2D3D  cPhotogrammetricProject::LoadSet32(const std::string & aNameIm) const
 void cPhotogrammetricProject::SaveAndFilterAttrEll(const cSetMesPtOf1Im &  aSetM,const std::list<std::string> & ToRem) const
 {
 
-     std::string  aNameIn = cSaveExtrEllipe::NameFile(*this,aSetM,true);
+     std::string  aNameIn = cSaveExtrEllipse::NameFile(*this,aSetM,true);
      if (!ExistFile(aNameIn))
         return;
 
-     std::vector<cSaveExtrEllipe> aVSEEIn;
+     std::vector<cSaveExtrEllipse> aVSEEIn;
      ReadFromFile(aVSEEIn,aNameIn);
 
-     std::vector<cSaveExtrEllipe> aVSEEOut;
+     std::vector<cSaveExtrEllipse> aVSEEOut;
      for (const auto & aSEE : aVSEEIn)
          if (! BoolFind(ToRem,aSEE.mNameCode))
             aVSEEOut.push_back(aSEE);
-     SaveInFile(aVSEEOut,cSaveExtrEllipe::NameFile(*this,aSetM,false));
+     SaveInFile(aVSEEOut,cSaveExtrEllipse::NameFile(*this,aSetM,false));
 }
      // ============================   LINES ==============================================
 

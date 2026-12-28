@@ -129,7 +129,7 @@ class cPyr1ImLearnMatch : public cMemCheck
       public :
           typedef cGaussianPyramid<tREAL4>   tPyr;
           typedef std::shared_ptr<tPyr>      tSP_Pyr;
-          typedef cIm2D<tREAL4>              tImFiltred;
+          typedef cIm2D<tREAL4>              tImFiltered;
           typedef cDataIm2D<tREAL4>          tDataImF;
 
           cPyr1ImLearnMatch
@@ -155,7 +155,7 @@ class cPyr1ImLearnMatch : public cMemCheck
           const cAppliLearningMatch & mAppli;
           cGP_Params                  mGP;
           tSP_Pyr                     mPyr;
-          tImFiltred                  mImF;
+          tImFiltered                  mImF;
           cAimePCar                   mPC;
 };
 

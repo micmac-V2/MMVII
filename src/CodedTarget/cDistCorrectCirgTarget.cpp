@@ -22,7 +22,7 @@ namespace MMVII
 /*                                                              */
 /*  *********************************************************** */
 
-struct cSimulProjEllispe
+struct cSimulProjEllipse
 {
      public :
         cPt2dr                mProj3DC;
@@ -43,9 +43,9 @@ class cAppliCorrecDistCircTarget : public cMMVII_Appli
         int Exe() override;
 
         void EstimateRay();
-        tREAL8  EstimateOneRay(const cSaveExtrEllipe &);
+        tREAL8  EstimateOneRay(const cSaveExtrEllipse &);
 
-        cSimulProjEllispe  EstimateRealCenter(const cMes1Gnd3D &);
+        cSimulProjEllipse  EstimateRealCenter(const cMes1Gnd3D &);
         void               EstimateRealCenter();
 
         cCollecSpecArg2007 & ArgObl(cCollecSpecArg2007 & anArgObl) override ;
@@ -113,7 +113,7 @@ cCollecSpecArg2007 & cAppliCorrecDistCircTarget::ArgOpt(cCollecSpecArg2007 & anA
 }
 
 
-tREAL8  cAppliCorrecDistCircTarget::EstimateOneRay(const cSaveExtrEllipe & aSEE)
+tREAL8  cAppliCorrecDistCircTarget::EstimateOneRay(const cSaveExtrEllipse & aSEE)
 {
      const cMes1Gnd3D &  aGCP =   mMesImGCP.MesGCPOfName(aSEE.mNameCode);
      cPlane3D aPlaneT  = cPlane3D::FromPtAndNormal(aGCP.mPt,mNormal);  // plane of the 3D ground target
@@ -126,8 +126,8 @@ tREAL8  cAppliCorrecDistCircTarget::EstimateOneRay(const cSaveExtrEllipe & aSEE)
  */
 void cAppliCorrecDistCircTarget::EstimateRay()
 {
-   std::string  aNameE = cSaveExtrEllipe::NameFile(mPhProj,mMesImGCP.MesImInitOfName(mNameIm),true);
-   std::vector<cSaveExtrEllipe> aVSEE;
+   std::string  aNameE = cSaveExtrEllipse::NameFile(mPhProj,mMesImGCP.MesImInitOfName(mNameIm),true);
+   std::vector<cSaveExtrEllipse> aVSEE;
    ReadFromFile(aVSEE,aNameE);
 
    std::vector<tREAL8> aVRay;
@@ -142,9 +142,9 @@ void cAppliCorrecDistCircTarget::EstimateRay()
 }
 
 
-cSimulProjEllispe cAppliCorrecDistCircTarget::EstimateRealCenter(const cMes1Gnd3D & aGCP)
+cSimulProjEllipse cAppliCorrecDistCircTarget::EstimateRealCenter(const cMes1Gnd3D & aGCP)
 {
-    cSimulProjEllispe aRes;
+    cSimulProjEllipse aRes;
     const cPt3dr & aCenterTarget =  aGCP.mPt;
 
     //  The real projection center : projection of GCP on image
@@ -185,7 +185,7 @@ void cAppliCorrecDistCircTarget::EstimateRealCenter()
    {
         const cMes1Gnd3D &  aGCP = mMesImGCP.MesGCPOfName(aMesIm.mNamePt);
 
-        cSimulProjEllispe aSPE = EstimateRealCenter(aGCP);
+        cSimulProjEllipse aSPE = EstimateRealCenter(aGCP);
 
         aMesIm.mPt   = aSPE.CenterEllToProj(aMesIm.mPt);
         //  StdOut()  << "DD=" << aGCP.mNamePt << " " << aSPE.mCorrecC << std::endl;

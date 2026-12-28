@@ -493,7 +493,7 @@ cPatternTransfo::cPatternTransfo(const std::vector<std::string> & aVec) :
 {
     // JOE
     if ( (aVec.size()!=0) && (aVec.size() != 2))
-       MMVII_UnclasseUsEr("cPatternTransfo bad size");
+       MMVII_UnclassifiedUsEr("cPatternTransfo bad size");
 }
 
 
@@ -817,13 +817,13 @@ template <class Type> bool cExtSet<Type>::Equal(const  cExtSet<Type> & aSet) con
    return  IncludedIn(aSet) && aSet.IncludedIn(*this);
 }
 
-template <class Type>  void  cExtSet<Type>::Filter(const cSelector<Type> & aSel,const cTransformator<Type> & aTranfo)
+template <class Type>  void  cExtSet<Type>::Filter(const cSelector<Type> & aSel,const cTransformator<Type> & aTransfo)
 {
     std::vector<const Type *> aV;
     PutInVect(aV,false);
     for (const auto & ptr : aV)
     {
-        if (! aSel.Match(aTranfo.Transfo(*ptr)))
+        if (! aSel.Match(aTransfo.Transfo(*ptr)))
            Suppress(*ptr);
     }
 }

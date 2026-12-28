@@ -333,7 +333,7 @@ std::vector<tPtVBool> cAppli_ComputeParamIndexBinaire::IndexToVB(const std::vect
    return aRes;
 }
 
-double  cAppli_ComputeParamIndexBinaire::ScoreAPrioiri(const std::vector<int>& aSet) const
+double  cAppli_ComputeParamIndexBinaire::ScoreAPriori(const std::vector<int>& aSet) const
 {
     double aSom = 0;
     for (const auto & aI  : aSet)
@@ -349,7 +349,7 @@ std::vector<tPtVBool>
    for (int aKTest=0 ; aKTest<aNbTest ; aKTest++)
    {
       std::vector<int>  aTestSet = RandSet(aK,aNb);
-      double aScore = ScoreAPrioiri(aTestSet);
+      double aScore = ScoreAPriori(aTestSet);
       if (aScore > aBestSc)
       {
           aBestSc = aScore;
@@ -463,12 +463,12 @@ void cAppli_ComputeParamIndexBinaire::TestRandom()
         {
              int aNbIterLoc = 1 << (aNbC + (aKC%mNbMaxNeigh));
              std::vector<int>  aNewIndex = RandNeighSet(aNbC,mVVBool.size(),mBestIndex);
-             double aBestSc =  ScoreAPrioiri(aNewIndex);
+             double aBestSc =  ScoreAPriori(aNewIndex);
 
              for (int aKIter=0 ; aKIter<aNbIterLoc ; aKIter++)
              {
                   std::vector<int>  aTestIndex = RandNeighSet(aNbC,mVVBool.size(),mBestIndex);
-                  double aScore =  ScoreAPrioiri(aTestIndex);
+                  double aScore =  ScoreAPriori(aTestIndex);
                   if (aScore>aBestSc)
                   {
                      aBestSc = aScore;

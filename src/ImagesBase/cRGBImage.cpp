@@ -681,7 +681,7 @@ cAbcdFont::cAbcdFont(const std::string & aName) :
 {
     std::string aFullName = aName;
     if (!ExistFile(aFullName))
-       aFullName = cMMVII_Appli::DirRessourcesMMVII() + "Fonts" + StringDirSeparator() + aName;
+       aFullName = cMMVII_Appli::DirResourcesMMVII() + "Fonts" + StringDirSeparator() + aName;
     MMVII_INTERNAL_ASSERT_User(ExistFile(aFullName),eTyUEr::eUnClassedError,"Cannot find font image : " + aName);
 
     mIm = cIm2D<tU_INT1>::FromFile(aFullName);
@@ -729,7 +729,7 @@ cPt2di cRGBImage::SzCharABCD(const std::string & aNameABCD)
 
 std::vector<std::string> cRGBImage::ListABCD()
 {
-    std::string aDir = cMMVII_Appli::DirRessourcesMMVII() + "Fonts" + StringDirSeparator();
+    std::string aDir = cMMVII_Appli::DirResourcesMMVII() + "Fonts" + StringDirSeparator();
     if (!IsDirectory(aDir))
        return {};
     std::vector<std::string> aRes = GetFilesFromDir(aDir,AllocRegex(".*\\.png"));

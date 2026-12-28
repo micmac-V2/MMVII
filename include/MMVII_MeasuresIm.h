@@ -84,7 +84,7 @@ struct cSet2D3D : public cMemCheck
          std::vector<cPt3dr> VP3() const;
 
          /// subsract a pair to all
-         void Substract(const cPair2D3D&);
+         void Subtract(const cPair2D3D&);
      private :
         tCont2D3D  mPairs;
 };
@@ -372,7 +372,7 @@ class cIndexHomOnP1 : public cMemCheck
 
        cIndexHomOnP1(const cSetHomogCpleIm &,int aNbInCase=10);
        ~cIndexHomOnP1();
-       void GetIndexInNeighbourhhod(std::vector<size_t> &aRes,const cPt2dr &,tREAL8 aRay);
+       void GetIndexInNeighbourhood(std::vector<size_t> &aRes,const cPt2dr &,tREAL8 aRay);
    private :
        cIndexHomOnP1(const cIndexHomOnP1 &) = delete;
        tIndex * mIndex;

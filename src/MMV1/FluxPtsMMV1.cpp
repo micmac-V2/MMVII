@@ -655,7 +655,7 @@ void BenchCurveDigit(cParamExeBench & aParam)
 /*************************************************/
 
 #if (MMVII_KEEP_LIBRARY_MMV1)
-Neighbourhood DiscNeich(const tREAL8 & aRay)
+Neighbourhood DiscNeigh(const tREAL8 & aRay)
 {
     std::vector<Pt2di> aVPts;
     int aNb = round_up(aRay);
@@ -722,7 +722,7 @@ void  GetPts_Line(tResFlux & aRes,const cPt2dr & aP1,const cPt2dr &aP2,tREAL8 aD
 {
      Flux_Pts aFlux = line(ToMMV1(ToI(aP1)),ToMMV1(ToI(aP2)));
      if (aDil>0)
-        aFlux = dilate(aFlux,DiscNeich(aDil));
+        aFlux = dilate(aFlux,DiscNeigh(aDil));
      FluxToV2Points(aRes,aFlux);
 }
 

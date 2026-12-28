@@ -139,7 +139,7 @@ class  cNewReadFilesStruct
                  return BoolFind(mNameFields,aNameField);
          }
 
-         size_t  ArrityField(const std::string & aNameField) const
+         size_t  ArityField(const std::string & aNameField) const
          {
                  AssertInit();
                  return std::count(mNameFields.begin(),mNameFields.end(),aNameField);

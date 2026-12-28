@@ -84,7 +84,7 @@ template <class Type> void AddOptData(const cAuxAr2007 & anAux,const std::string
     if (anAux.Input())
     {
         // The archive knows if the object is present
-        if (anAux.NbNextOptionnal(*anAdrTag))
+        if (anAux.NbNextOptional(*anAdrTag))
         {
            // If yes read it and initialize optional value
            Type  aV;
@@ -162,7 +162,7 @@ template <class Type> void AddData(const cAuxAr2007 & anAux,const std::string & 
     if (anAux.Input())
     {
         // The archive knows if the object is present
-        if (anAux.NbNextOptionnal(*anAdrTag))
+        if (anAux.NbNextOptional(*anAdrTag))
         {
            // If yes read it and initialize optional value
            Type  aV;
@@ -572,9 +572,9 @@ template<class Type> void  ReadFromFileWithDef(Type & aVal,const std::string & a
 }
 
 ///  Save in file if it's the first times it occurs inside the process
-template<class Type> void  ToFileIfFirstime(const Type * anObj,const std::string & aNameFile,bool ForReset=false)
+template<class Type> void  ToFileIfFirstTime(const Type * anObj,const std::string & aNameFile,bool ForReset=false)
 {
-   ASSERT_NO_MUTI_THREAD();
+   ASSERT_NO_MULTI_THREAD();
 
    static std::set<std::string> aSetFilesAlreadySaved;
    if (ForReset)
@@ -589,9 +589,9 @@ template<class Type> void  ToFileIfFirstime(const Type * anObj,const std::string
         anObj->ToFile(aNameFile);
    }
 }
-template<class Type> void  ResetToFileIfFirstime()
+template<class Type> void  ResetToFileIfFirstTime()
 {
-    ToFileIfFirstime((Type*)nullptr,"",true);
+    ToFileIfFirstTime((Type*)nullptr,"",true);
 }
 
 ///  Most basic creation, create an object from file, object must be copiable and has default constructor
@@ -615,7 +615,7 @@ template<class Type,class TypeTmp> Type * NewObjectFromFile(const std::string & 
  */
 template<class Type,class TypeTmp> Type * RemanentNewObjectFromFile(const std::string & aName,bool * AlreadyExist=nullptr)
 {
-     ASSERT_NO_MUTI_THREAD();
+     ASSERT_NO_MULTI_THREAD();
 
      static std::map<std::string,Type *> TheMap;
      Type * & anExistingRes = TheMap[aName];
@@ -639,7 +639,7 @@ template<class Type,class TypeTmp> Type * RemanentNewObjectFromFile(const std::s
 
 template<class Type> Type * SimpleRemanentNewObjectFromFile(const std::string & aName,bool * AlreadyExist=nullptr)
 {
-     ASSERT_NO_MUTI_THREAD();
+     ASSERT_NO_MULTI_THREAD();
 
      static std::map<std::string,Type *> TheMap;
      Type * & anExistingRes = TheMap[aName];

@@ -173,7 +173,7 @@ size_t cAr2007::HashKey() const
 }
 
 /// This function must has been redefined by all the input Archives
-int cAr2007::NbNextOptionnal(const std::string &)
+int cAr2007::NbNextOptional(const std::string &)
 {
    MMVII_INTERNAL_ASSERT_always(!mInput,"Internal error, no cAr2007::NbNextOptionnal");
    return -1;
@@ -303,9 +303,9 @@ bool cAuxAr2007::Tagged()   const
 {
    return mAr.Tagged();
 }
-int  cAuxAr2007::NbNextOptionnal(const std::string & aTag)  const
+int  cAuxAr2007::NbNextOptional(const std::string & aTag)  const
 {
-   return mAr.NbNextOptionnal(aTag);
+   return mAr.NbNextOptional(aTag);
 }
 
 void cAuxAr2007::SetType(eTAAr aType) const
@@ -341,7 +341,7 @@ class cIBaseTxt_Ar2007 : public cAr2007,
            void RawAddDataTerm(std::string &    anI) override;
            void RawAddDataTerm(cRawData4Serial  &    aRDS) override;
            /// Read next tag, if its what expected return 1, restore state of file
-           int NbNextOptionnal(const std::string &) override;
+           int NbNextOptional(const std::string &) override;
            
           /// return string after skip whitespaces, comments .... accept "a b c" ,
           std::string  GetNextStdString();
@@ -388,7 +388,7 @@ void cIBaseTxt_Ar2007::RawAddDataTerm(cRawData4Serial  &    aRDS)
 
 
 
-int cIBaseTxt_Ar2007::NbNextOptionnal(const std::string &)
+int cIBaseTxt_Ar2007::NbNextOptional(const std::string &)
 {
     return cStrIO<int>::FromStr(GetNextStdString());
 }
@@ -422,7 +422,7 @@ class cStreamIXml_Ar2007 : public cIBaseTxt_Ar2007
              MMVII_INTERNAL_ASSERT_always(GotTag,"cStreamIXml_Ar2007 did not get closing tag=" +anOT.Name());
         }
 
-        int NbNextOptionnal(const std::string & aTag) override
+        int NbNextOptional(const std::string & aTag) override
         {
             std::streampos  aPos = Ifs().tellg();
             bool GotTag = GetTag(false,aTag);
@@ -700,7 +700,7 @@ class  cIBin_Ar2007 : public cAr2007
             mMMIs  (aName, eFileModeIn::Binary)
         {
         }
-        int NbNextOptionnal(const std::string &) override;
+        int NbNextOptional(const std::string &) override;
         void RawAddDataTerm(int &    anI)  override;
         void RawAddDataTerm(size_t &    anI) override;
         void RawAddDataTerm(double &    anI)  override;
@@ -718,7 +718,7 @@ void cIBin_Ar2007::RawAddDataTerm(int &    anI) { mMMIs.Read(anI); }
 void cIBin_Ar2007::RawAddDataTerm(double &    anI) { mMMIs.Read(anI); }
 void cIBin_Ar2007::RawAddDataTerm(std::string &    anI) { mMMIs.Read(anI); }
 
-int cIBin_Ar2007::NbNextOptionnal(const std::string &)
+int cIBin_Ar2007::NbNextOptional(const std::string &)
 {
    return mMMIs.TplRead<int>();
 }

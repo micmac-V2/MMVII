@@ -147,7 +147,7 @@ class cGeomSimDCT
 
        cBaseTE *       mResExtr;   ///< contains the potentiel detected target extracted
 
-       void AddCorrep(const tMap&,const cPt2dr & aPRef);
+       void AddCorresp(const tMap&,const cPt2dr & aPRef);
        std::vector<cPt2dr>   mCoordRef;  ///< coordinates of point in reference image
        std::vector<cPt2dr>   mCoordImSim;   ///< coordinates of points in simul image
 
@@ -291,7 +291,7 @@ class cParamCodedTarget : public cMemCheck
        void      FinishInitOfSpec(const cSpecBitEncoding & aSpec,bool createInit);
 
 
-       int NbCodeAvalaible() const;                           // Number of different code we can generate
+       int NbCodeAvailable() const;                           // Number of different code we can generate
        int BaseForNum() const;                                // Base used for converting integer to string
                                                               //
        std::string  NameOfBinCode(int aNum) const; // -1 if bad code
@@ -306,7 +306,7 @@ class cParamCodedTarget : public cMemCheck
        // cPt2di    mSzF;       // sz at end
        cPt2dr    mCornEl1;
        cPt2dr    mCornEl2;
-       cPt2dr    mMidle;  // Middle
+       cPt2dr    mMiddle;  // Middle
     // private :
 
        cPt2dr    Pix2Norm(const cPt2dr &) const;
@@ -439,8 +439,8 @@ class cFullSpecifTarget : public cMemCheck
                     //   geometry
          const std::vector<cPt2dr>& BitsCenters() const; /// Access to all bits centers
          const cPt2dr & Center() const; ///<  Center of bits
-         const cPt2dr & CornerlEl_BW() const; ///<  Corner of ellipse transition B->W ( trigonometric sense)
-         const cPt2dr & CornerlEl_WB() const; ///<  Corner of ellipse transition W->B ( trigonometric sense)
+         const cPt2dr & CornerEl_BW() const; ///<  Corner of ellipse transition B->W ( trigonometric sense)
+         const cPt2dr & CornerEl_WB() const; ///<  Corner of ellipse transition W->B ( trigonometric sense)
 
          const  cParamRenderingTarget &     Render()    const;
          const  cSpecBitEncoding &          Specs()     const;

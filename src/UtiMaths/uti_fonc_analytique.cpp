@@ -196,7 +196,7 @@ template <typename Type> Type sinH(const Type & aX) {return std::exp(aX)-std::ex
 template <typename Type> Type cosH(const Type & aX) {return std::exp(aX)+std::exp(-aX);}
 
 
-#define INSTATIATE_FUNC_ANALYTIQUE(TYPE)\
+#define INSTANTIATE_FUNC_ANALYTIQUE(TYPE)\
 template  TYPE SignedSqrt(const TYPE & aSin);\
 template  TYPE DerSqrt(const TYPE & aSin);\
 template  TYPE DerASin(const TYPE & aSin);\
@@ -219,9 +219,9 @@ template  TYPE DerB_DiffAngMod(const TYPE & A,const TYPE & B);\
 template  TYPE sinH(const TYPE & );\
 template  TYPE cosH(const TYPE & );
 
-INSTATIATE_FUNC_ANALYTIQUE(tREAL4)
-INSTATIATE_FUNC_ANALYTIQUE(tREAL8)
-INSTATIATE_FUNC_ANALYTIQUE(tREAL16)
+INSTANTIATE_FUNC_ANALYTIQUE(tREAL4)
+INSTANTIATE_FUNC_ANALYTIQUE(tREAL8)
+INSTANTIATE_FUNC_ANALYTIQUE(tREAL16)
 
 
 };

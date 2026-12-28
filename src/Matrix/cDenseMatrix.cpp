@@ -191,7 +191,7 @@ template <class Type> cResulSVDDecomp<Type>  cDenseMatrix<Type>::RandomSquareReg
     // For simplicity purpose, do SVD and not jacobi, even when sym
     if (IsSym)
     {
-       aMatRand.SelfSymetrize();
+       aMatRand.SelfSymmetrize();
     }
     cResulSVDDecomp<Type> aSVDD = aMatRand.SVD();
     cDenseVect<Type>  aVDiag = aSVDD.SingularValues();
@@ -295,7 +295,7 @@ template<class Type> cDenseMatrix<Type>
 template<class Type> cDenseMatrix<Type> cDenseMatrix<Type>::RandomOrthogMatrix(const int aSz)
 {
     tDM  aMat(aSz,eModeInitImage::eMIA_RandCenter);
-    aMat.SelfSymetrize();
+    aMat.SelfSymmetrize();
     cResulSymEigenValue<Type>   aSE = aMat.SymEigenValue();
     return aSE.EigenVectors();
 }
@@ -344,7 +344,7 @@ template<class Type> cDenseVect<Type> cDenseMatrix<Type>::EigenVect(const Type &
 template <class Type> cDenseMatrix<Type>  cDenseMatrix<Type>::Inverse(double Eps,int aNbIter) const
 {
    MMVII_INTERNAL_ASSERT_strong(false,"Inverse iterative not usefull");
-   bool DoPertubate = false;
+   bool DoPerturbate = false;
    //  A A' = I + E      A A-1 = I     A(A'-A-1)=E    A-1= A'- A-1 E
    //  A-1 ~ A'(I-E) = A' (2*I- AA')
 
@@ -358,7 +358,7 @@ template <class Type> cDenseMatrix<Type>  cDenseMatrix<Type>::Inverse(double Eps
 
    // Test that pertubate the inverse, it's only for bench purpose, to be sure that
    // iterative algoritm work.
-      if (DoPertubate)
+      if (DoPerturbate)
       {
           for (int aX=0 ; aX<aNb ; aX++)
           {

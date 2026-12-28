@@ -200,10 +200,10 @@ class cBaseNetCDPC
       the covariance has been formulated as sum of square linear
 */
 
-class cNetworConsDistProgCov : public  cBaseNetCDPC
+class cNetworkConsDistProgCov : public  cBaseNetCDPC
 {
       public :
-          cNetworConsDistProgCov(const cPt2di  & aSzN) :
+          cNetworkConsDistProgCov(const cPt2di  & aSzN) :
                 cBaseNetCDPC(MulCoord(aSzN))
           {
           }

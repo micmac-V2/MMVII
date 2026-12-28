@@ -437,8 +437,8 @@ void cMMVII_Appli::InitMMVIIDirs(const std::string& aMMVIIDir)
     mFullBin           = mDirBinMMVII + MMVIIBin2007;
     mDirMicMacv2       = mTopDirMMVII;
     mDirTestMMVII      = mDirMicMacv2 + MMVIITestDir;
-    mDirRessourcesMMVII      = mDirMicMacv2 + MMVIIRessourcesDir;
-    mDirHelpByCmd            = mDirRessourcesMMVII+ MMVIIHelpByCmdDir;
+    mDirResourcesMMVII      = mDirMicMacv2 + MMVIIResourcesDir;
+    mDirHelpByCmd            = mDirResourcesMMVII+ MMVIIHelpByCmdDir;
     mDirLocalParameters      = mDirMicMacv2 + MMVIILocalParametersDir;
     //  The temporary files of the benches are put outside the MMVII installation,
     //  which may well be read only : multi user install or a container
@@ -450,9 +450,9 @@ void cMMVII_Appli::InitMMVIIDirs(const std::string& aMMVIIDir)
 
 const std::vector<eSharedPO>    cMMVII_Appli::EmptyVSPO;  ///< Deafaut Vector  shared optional parameter
 bool cMMVII_Appli::mIsMultiThread = false;
-void cMMVII_Appli::SetMultiThread(bool isMuliThread)
+void cMMVII_Appli::SetMultiThread(bool isMultiThread)
 {
-   mIsMultiThread = isMuliThread;
+   mIsMultiThread = isMultiThread;
 }
 bool cMMVII_Appli::IsMultiThread() {return mIsMultiThread;}
 
@@ -671,7 +671,7 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
       <<  AOpt2007(mNumOutPut,GOP_NumVO,"Num version for output format (1 or 2)",{eTA2007::Global,{eTA2007::Range,"[1,2]"}})
       <<  AOpt2007(mSeedRand,GOP_SeedRand,"Seed for random,if <=0 init from time",aGlobHDV)
       <<  AOpt2007(mExtendPattern,"ExtPatFile","Do we extend patterns for files (or interpret them literally)",aGlobHDV)
-      <<  AOpt2007(mMapDevlopperSpecParam,"DevSpecParam","Key used by devloper for quick&dirty tuning",aGlobHDV)
+      <<  AOpt2007(mMapDeveloperSpecParam,"DevSpecParam","Key used by devloper for quick&dirty tuning",aGlobHDV)
       <<  AOpt2007(mShowUnusedDevKey,"ShowUnusedKeyDev","To konw which devloper's key are used in this command",aGlobHDV)
       <<  AOpt2007(msWithWarning,GOP_WW,"Do we print warnings",aGlobHDV)
       <<  AOpt2007(mNbProcAllowed,GOP_NbProc,"Number of process allowed in parallelisation",aGlobHDV)
@@ -1154,11 +1154,11 @@ void cMMVII_Appli::InitParam(cGenArgsSpecContext *aArgsSpecs)
 
 }
 
-std::string cMMVII_Appli::AppliDevloperSpecValue(const std::string & aKey,const std::string & aComment) const
+std::string cMMVII_Appli::AppliDeveloperSpecValue(const std::string & aKey,const std::string & aComment) const
 {
-    const auto & anIter = mMapDevlopperSpecParam.find(aKey);
+    const auto & anIter = mMapDeveloperSpecParam.find(aKey);
 
-    if (anIter == mMapDevlopperSpecParam.end())
+    if (anIter == mMapDeveloperSpecParam.end())
     {
         if (mShowUnusedDevKey && (! BoolFind(mUnusedKeyPrinted,aKey)))
         {
@@ -1174,21 +1174,21 @@ std::string cMMVII_Appli::AppliDevloperSpecValue(const std::string & aKey,const 
 }
 bool cMMVII_Appli::ShowUnusedDevKey() const {return mShowUnusedDevKey;}
 
-std::string AppliDevloperGetSpecValue(const std::string & aKey,const std::string & aComment)
+std::string AppliDeveloperGetSpecValue(const std::string & aKey,const std::string & aComment)
 {
-    return cMMVII_Appli::CurrentAppli().AppliDevloperSpecValue(aKey,aComment);
+    return cMMVII_Appli::CurrentAppli().AppliDeveloperSpecValue(aKey,aComment);
 }
 
 bool ShowUnusedDevKey() {return cMMVII_Appli::CurrentAppli().ShowUnusedDevKey(); }
 
-bool AppliDevloperHasSpecValue(const std::string & aKey)
+bool AppliDeveloperHasSpecValue(const std::string & aKey)
 {
-    return    AppliDevloperGetSpecValue(aKey) != MMVII_NONE;
+    return    AppliDeveloperGetSpecValue(aKey) != MMVII_NONE;
 }
 
-bool AppliDevloperGetBoolSpecValue(const std::string & aKey,const std::string & aComment)
+bool AppliDeveloperGetBoolSpecValue(const std::string & aKey,const std::string & aComment)
 {
-    std::string aVal = AppliDevloperGetSpecValue(aKey,aComment);
+    std::string aVal = AppliDeveloperGetSpecValue(aKey,aComment);
     if (aVal==MMVII_NONE)
         return false;
     return cStrIO<bool>::FromStr(aVal);
@@ -1653,7 +1653,7 @@ void cMMVII_Appli::GenerateArgsSpec(cGenArgsSpecContext *aArgsSpec)
 
     // ========== Help ============
 
-void cMMVII_Appli::PrintAdditionnalComments(tPtrArg2007 anArg)
+void cMMVII_Appli::PrintAdditionalComments(tPtrArg2007 anArg)
 {
    if (mDoGlobHelp)
    {
@@ -1735,7 +1735,7 @@ void cMMVII_Appli::GenerateHelp()
    {
        HelpOut() << "  * " << Arg->NameType() << Arg->Name4Help()  << " :: " << Color::descr << Arg->Com() << Color::end << "\n";
        PrintStructuredFieldsComment4Help(HelpOut(),Arg);
-       PrintAdditionnalComments(Arg);
+       PrintAdditionalComments(Arg);
    }
 
    tNameSelector  aSelName =  AllocRegex(mPatHelp);
@@ -1806,7 +1806,7 @@ void cMMVII_Appli::GenerateHelp()
 
           HelpOut()  << "\n";
           PrintStructuredFieldsComment4Help(HelpOut(),Arg);
-          PrintAdditionnalComments(Arg);
+          PrintAdditionalComments(Arg);
 
        }
    }
@@ -2035,7 +2035,7 @@ std::string cMMVII_Appli::mInputDirTestMMVII;
 std::string cMMVII_Appli::mTopDirMMVII;
 std::string cMMVII_Appli::mFullBin;
 std::string cMMVII_Appli::mDirTestMMVII;
-std::string cMMVII_Appli::mDirRessourcesMMVII;
+std::string cMMVII_Appli::mDirResourcesMMVII;
 std::string cMMVII_Appli::mDirHelpByCmd;
 std::string cMMVII_Appli::mDirLocalParameters;
 std::string cMMVII_Appli::mDirMicMacv2;
@@ -2064,7 +2064,7 @@ const std::string & cMMVII_Appli::DirTestMMVII()      {return mDirTestMMVII;}
 const std::string & cMMVII_Appli::MMV1Bin()           {return mMMV1Bin;}
 
 
-const std::string & cMMVII_Appli::DirRessourcesMMVII()      {return mDirRessourcesMMVII;}
+const std::string & cMMVII_Appli::DirResourcesMMVII()      {return mDirResourcesMMVII;}
 const std::string & cMMVII_Appli::DirLocalParameters()      {return mDirLocalParameters;}
 
               // Accessors

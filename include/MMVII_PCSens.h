@@ -200,7 +200,7 @@ void AddData(const cAuxAr2007 & anAux,cDataPerspCamIntrCalib & aPCIC);
 
 class cPerspCamIntrCalib : public cObj2DelAtEnd,
                            public cDataMapping<tREAL8,3,2>,
-                           public cObjWithUnkowns<tREAL8>,
+                           public cObjWithUnknowns<tREAL8>,
                public cDataPerspCamIntrCalib
 {
         public :
@@ -260,7 +260,7 @@ class cPerspCamIntrCalib : public cObj2DelAtEnd,
 
          void AddData(const cAuxAr2007 & anAux); ///< serialization for export
          void  ToFile(const std::string & ) const ; ///< export in xml/dmp ...
-         void  ToFileIfFirstime(const std::string & ) const ; ///< to avoid many write 4 same cam
+         void  ToFileIfFirstTime(const std::string & ) const ; ///< to avoid many write 4 same cam
          static cPerspCamIntrCalib * FromFile(const std::string &,bool Remanent=true); ///< create form xml/dmp ...
          /// Prefix used for calib per image
              static std::string  PrefixName() ;
@@ -339,7 +339,7 @@ class cPerspCamIntrCalib : public cObj2DelAtEnd,
 
     // ==================   use in bundle adjustment ===================
 
-             void PutUknowsInSetInterval() override ;///< describes its unknowns
+             void PutUnknownsInSetInterval() override ;///< describes its unknowns
              void OnUpdate() override;    ///< "reaction" after linear update, eventually update inversion
 
          /// return calculator adapted to model of camera (degree, projection)
@@ -467,7 +467,7 @@ void AddData(const cAuxAr2007 & anAux,cPerspCamIntrCalib &);
 /** Class for modelising a pose when it is used as unknwon in non linear system
  */
 
-class cRotWithUK  :  public cObjWithUnkowns<tREAL8>,
+class cRotWithUK  :  public cObjWithUnknowns<tREAL8>,
                      public cMemCheck
 {
    public :
@@ -490,21 +490,21 @@ class cRotWithUK  :  public cObjWithUnkowns<tREAL8>,
 
        void OnUpdate() override;                 // "reaction" after linear update
        void  FillGetAdrInfoParam(cGetAdrInfoParam<tREAL8> &) override;
-       void PutUknowsInSpecifiedSetInterval(cSetInterUK_MultipeObj<tREAL8> * aSetInterv) ;
+       void PutUnknownsInSpecifiedSetInterval(cSetInterUK_MultipleObj<tREAL8> * aSetInterv) ;
 
        // Val axiator should have to "equal" fix rot
        cPt3dr ValAxiatorFixRot(const tRotR & aRotFix) const;
 
-       void AddIdexesAndObs(std::vector<int> &, std::vector<double>&,bool TransMatr=false);
+       void AddIndexesAndObs(std::vector<int> &, std::vector<double>&,bool TransMatr=false);
 
-       void PutUknowsInSetInterval() override ;  // add the interval on udpate
+       void PutUnknownsInSetInterval() override ;  // add the interval on udpate
 private :
 
        tRotR      mRot;   ///< transformation Cam to Word
        cPt3dr     mOmega;  ///< vector for tiny rotation when used in unknown, mW  in code gene ...
 };
 
-class cPoseWithUK :  public cObjWithUnkowns<tREAL8>,
+class cPoseWithUK :  public cObjWithUnknowns<tREAL8>,
                      public cMemCheck
 {
      public :
@@ -519,7 +519,7 @@ class cPoseWithUK :  public cObjWithUnkowns<tREAL8>,
          void PushObs(std::vector<double> &,bool TransposeMatr);
 
          cPoseWithUK(const tPoseR & aPose);
-         void AddIdexesAndObs(std::vector<int> &, std::vector<double>&,bool TransMatr=false);
+         void AddIndexesAndObs(std::vector<int> &, std::vector<double>&,bool TransMatr=false);
 
 
      // different accessor to the pose
@@ -543,7 +543,7 @@ class cPoseWithUK :  public cObjWithUnkowns<tREAL8>,
         // tPoseR &   Pose()   ;
 
      /// The interval is specified as the object can be used as helperto to other classes
-         void PutUknowsInSpecifiedSetInterval(cSetInterUK_MultipeObj<tREAL8> * aSetInterv) ;
+         void PutUnknownsInSpecifiedSetInterval(cSetInterUK_MultipleObj<tREAL8> * aSetInterv) ;
          void OnUpdate() override;                 // "reaction" after linear update
          void  FillGetAdrInfoParam(cGetAdrInfoParam<tREAL8> &) override;
      // std::vector<tPtrOUK>  GetAllUK() override;
@@ -556,7 +556,7 @@ class cPoseWithUK :  public cObjWithUnkowns<tREAL8>,
 
      private :
          cPoseWithUK(const cPoseWithUK&) = delete;
-         void PutUknowsInSetInterval() override ;  // add the interval on udpate
+         void PutUnknownsInSetInterval() override ;  // add the interval on udpate
 
          cPt3dr     mTr;
          cRotWithUK mRUK;
@@ -568,7 +568,7 @@ class cPoseWithUK :  public cObjWithUnkowns<tREAL8>,
 void AddData(const  cAuxAr2007 & anAux,cPoseWithUK & aPUK);
 
 ///  class for modelizing a normaliezd 3D-Vect when used as unknown in non linear system
-class cP3dNormWithUK :  public cObjWithUnkowns<tREAL8>,
+class cP3dNormWithUK :  public cObjWithUnknowns<tREAL8>,
                         public cMemCheck
 {
    public :
@@ -589,11 +589,11 @@ class cP3dNormWithUK :  public cObjWithUnkowns<tREAL8>,
         const cPt3dr & V() const; ///< Acessor
 
 
-        void AddIdexesAndObs(std::vector<int> &, std::vector<double>&);
+        void AddIndexesAndObs(std::vector<int> &, std::vector<double>&);
    private :
         // normalize , compute U & V, set mDuDv to 0
       void Init();
-      void PutUknowsInSetInterval() override ;
+      void PutUnknownsInSetInterval() override ;
 
       cPt3dr  mPNorm;  // curent value of PNorm
       cPt3dr  mU;      // first vector Orthog to mPNorm
@@ -611,7 +611,7 @@ class cSensorCamPC : public cSensorImage
 {
      public :
 
-     typedef cObjWithUnkowns<tREAL8> * tPtrOUK;
+     typedef cObjWithUnknowns<tREAL8> * tPtrOUK;
          typedef cIsometry3D<tREAL8>  tPose;   /// transformation Cam to Word
 
          cSensorCamPC(const std::string & aNameImage,const tPose & aPose,cPerspCamIntrCalib * aCalib);
@@ -658,12 +658,12 @@ class cSensorCamPC : public cSensorImage
          std::vector<cPt2dr>  PtsSampledOnSensor(int aNbByDim,tREAL8 aEpsRel=0.0) const override;
 
          ///  residual of projection as angle between directions, work with any lenses
-         tREAL8  AngularProjResiudal(const cPair2D3D&,bool InPix=false) const;
+         tREAL8  AngularProjResidual(const cPair2D3D&,bool InPix=false) const;
          ///  average of AngularProjResiudal
-         tREAL8  AvgAngularProjResiudal(const cSet2D3D&,bool InPix=false) const;
+         tREAL8  AvgAngularProjResidual(const cSet2D3D&,bool InPix=false) const;
 
          /// Return all the residual, more for debug / inspection / reports
-         std::vector<tREAL8> ListAngularProjResiudal(const cSet2D3D&,bool InPix=false) const;
+         std::vector<tREAL8> ListAngularProjResidual(const cSet2D3D&,bool InPix=false) const;
 
      ///  real center
      cPt3dr  PseudoCenterOfProj() const override;
@@ -709,7 +709,7 @@ class cSensorCamPC : public cSensorImage
          cPt3dr &  Omega()  ;
 
          // interaction in unknowns
-         void PutUknowsInSetInterval() override ;  // add the interval on udpate
+         void PutUnknownsInSetInterval() override ;  // add the interval on udpate
          void OnUpdate() override;                 // "reaction" after linear update
 
          /// contain itself + internal calib
@@ -786,9 +786,9 @@ class cCamSimul : public cMemCheck
 
       ~cCamSimul();
       static void BenchPoseRel2Cam(cTimerSegm * aTS,bool PerfInter,bool SubVert,bool Planar);
-      static void BenchHierchBA(cTimerSegm * aTS,bool PerfInter,bool isSubVert);
-      static void BenchHierchBA_InitOnly(cTimerSegm * aTS,bool isSubVert);
-      static void BenchHierchBA_BAOnly(cTimerSegm * aTS,bool isSubVert);
+      static void BenchHierarchBA(cTimerSegm * aTS,bool PerfInter,bool isSubVert);
+      static void BenchHierarchBA_InitOnly(cTimerSegm * aTS,bool isSubVert);
+      static void BenchHierarchBA_BAOnly(cTimerSegm * aTS,bool isSubVert);
       void TestCam(cSensorCamPC * aCam) const;
 
       const std::vector<cSensorCamPC *> & ListCam() const;
@@ -877,7 +877,7 @@ class cEstimOrthoGraphicProj // :  public   cOptDiscScorer<cPt3dr>           // 
 
           void MakeVTri(std::vector<cPt3di> &,int aNb);
 
-          tREAL8  RanascQualityTri(const cPt3di &,bool Finish) const;
+          tREAL8  RansacQualityTri(const cPt3di &,bool Finish) const;
 
           cSet2D3D                    mSet32;  ///< A copy of the 3D Pair
           int                         mNb32;   ///< Number of pair
