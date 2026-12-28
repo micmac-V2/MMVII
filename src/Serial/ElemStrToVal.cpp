@@ -1192,7 +1192,7 @@ std::string FixDigToStr(double aSignedVal,int aNbDig)
 {
     std::string aFormat = "%."+ToS(aNbDig) + "f";
     char aBuf[100];
-    sprintf(aBuf,aFormat.c_str(),aSignedVal);
+    snprintf(aBuf,sizeof(aBuf),aFormat.c_str(),aSignedVal);
     return aBuf;
 }
 
@@ -1200,7 +1200,7 @@ std::string FixDigToStr(double aSignedVal,int aNbBef,int aNbAfter)
 {
     std::string aFormat = "%0" + ToS(aNbBef+aNbAfter+1) + "."+ToS(aNbAfter) + "f";
     char aBuf[100];
-    sprintf(aBuf,aFormat.c_str(),aSignedVal);
+    snprintf(aBuf,sizeof(aBuf),aFormat.c_str(),aSignedVal);
     return aBuf;
 }
 

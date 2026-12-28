@@ -650,6 +650,7 @@ void cAppli_MatchSIFT::GenerateMultTieP()
        cParamCallSys aParam(TheSpec_ToTiePMul,true);
        aParam.AddArgs(MMVII_NONE);  // key worfd to extract all name with TieP
        aParam.AddArgs(mPhProj.DPTieP().DirOut());
+       if (OutIsNone()) aParam.AddNoMsg();   // silent caller (bench): silent child too
        aParam.Execute(true);
     }
 }
