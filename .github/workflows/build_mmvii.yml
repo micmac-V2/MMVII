@@ -231,7 +231,7 @@ jobs:
          conda-remove-defaults: true
           
     - name: Install GDAL,PROJ with miniconda
-      run: conda install -c conda-forge -q -y proj gdal
+      run: conda install -c conda-forge -q -y proj gdal libgdal-jp2openjpeg
       if: steps.cache-conda-gdal.outputs.cache-hit != 'true'
 
     - name: Install Qt
@@ -341,7 +341,7 @@ jobs:
           
     - name: Install GDAL,PROJ with miniconda
       if: runner.os == 'Windows' #&& steps.cache-conda-gdal.outputs.cache-hit != 'true'
-      run: conda install -c conda-forge -q -y proj gdal pybind11 wheel setuptools pkg-config
+      run: conda install -c conda-forge -q -y proj gdal libgdal-jp2openjpeg pybind11 wheel setuptools pkg-config
 
     - name: Download linux build artifacts
       if: runner.os == 'Linux'
