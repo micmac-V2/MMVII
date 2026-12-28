@@ -108,7 +108,9 @@ def printCompletedValue(word, matches, hide_brackets=False, suffixes=None) -> bo
             print(completedValue(match))
         return False
 
-    common = os.path.commonprefix(matches)
+    # common prefix by characters (os.path.commonprefix is deprecated, commonpath works on path components)
+    first, last = min(matches, default=""), max(matches, default="")
+    common = first[:next((i for i, c in enumerate(first) if c != last[i]), len(first))]
     if not help_printed and len(common) > len(word):
         print(completion_prefix + common)
         return True
