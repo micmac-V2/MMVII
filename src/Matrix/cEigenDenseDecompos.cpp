@@ -109,7 +109,7 @@ template <class Type> Type  cDenseMatrix<Type>::SymCond(Type aDef) const
 }
 
 
-template <class Type>  void cDenseMatrix<Type>::SolveIn(tDM & aRes,const tDM & aMat,eTyEigenDec aTED) const
+template <class Type>  void cDenseMatrix<Type>::SolveIn(tDM & aRes,const tDM & aMat,eTyEigenDec aTED, bool aVerbose) const
 {
     tMat::CheckSquare(*this);
     tMat::CheckSizeMul(*this,aMat);
@@ -144,10 +144,17 @@ template <class Type>  void cDenseMatrix<Type>::SolveIn(tDM & aRes,const tDM & a
     {
        if (EigenDoTestSuccess())
        {
+          if (aVerbose)
+           {
+               std::cout<<"aWThis:\n"<<aWThis.EW()<<"\n";
+               std::cout<<"aWMat:\n"<<aWMat.EW()<<"\n";
+           }
           auto solver = aWThis.EW().ldlt();
           aWRes.EW() = solver.solve(aWMat.EW());
           if (solver.info()!=Eigen::Success)
           {
+              std::cout<<"aWThis:\n"<<aWThis.EW()<<"\n";
+              std::cout<<"aWMat:\n"<<aWMat.EW()<<"\n";
               ON_EIGEN_NO_SUCC("SolveIn(eTED_LLDT)");
           }
        }

@@ -48,7 +48,7 @@ template <class Type> const cDenseVect<Type> & cBufSchurSubst<Type>::tARhsSubst(
 }
 
 template <class Type>
-    void cBufSchurSubst<Type>::CompileSubst(const tSetEq & aSetSetEq,const Type anEpsilonLVM)
+    void cBufSchurSubst<Type>::CompileSubst(const tSetEq & aSetSetEq,const Type anEpsilonLVM, bool aVerbose)
 {
      aSetSetEq.AssertOk();
 
@@ -150,7 +150,7 @@ template <class Type>
       // compute tB*L-1 in  mtB_LInv
       mtB_LInv.Resize(cPt2di(mNbTmp,mNbUk));
       mLInv_B.Resize(cPt2di(mNbUk,mNbTmp));
-      mL.SolveIn(mLInv_B,mB,eTyEigenDec::eTED_LLDT);   // mLInv_B = L-1 B
+      mL.SolveIn(mLInv_B,mB,eTyEigenDec::eTED_LLDT,aVerbose);   // mLInv_B = L-1 B
       mLInv_B.TransposeIn(mtB_LInv);                   // mtB_LInv = tB L-1 as L=tL
   
 
@@ -233,11 +233,11 @@ template<class Type> void  cLeasSqtAA<Type>::SpecificReset()
    mtARhs.DIm().InitNull();
 }
 
-template<class Type> void  cLeasSqtAA<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM)
+template<class Type> void  cLeasSqtAA<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq, const Type aEpsLVM, bool aVerbose)
 {
     if (mBSC==nullptr)
          mBSC = new cBufSchurSubst<Type>(this->NbVar());
-    mBSC->CompileSubst(aSetSetEq,aEpsLVM);
+    mBSC->CompileSubst(aSetSetEq,aEpsLVM,aVerbose);
 
     const std::vector<size_t> &  aVI = mBSC->VIndexUsed();
     const cDenseMatrix<Type> & atAAS =  mBSC->tAASubst() ;
@@ -603,15 +603,15 @@ template<class Type> cLinearOverCstrSys<Type> * cLinearOverCstrSys<Type>::AllocS
      return nullptr;
 }
 
-template<class Type> void cLinearOverCstrSys<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type)
+template<class Type> void cLinearOverCstrSys<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type, bool aVerbose)
 {
         MMVII_INTERNAL_ERROR("Used AddObsWithTmpK unsupported");
 }
 
 template<class Type>
-    void cLinearOverCstrSys<Type>::PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM)
+    void cLinearOverCstrSys<Type>::PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM, bool aVerbose)
 {
-     SpecificAddObsWithTmpUK(aSetSetEq,aEpsLVM);
+     SpecificAddObsWithTmpUK(aSetSetEq,aEpsLVM, aVerbose);
      mSchurWasUsed = true;
 
      for (const auto & aSetEq : aSetSetEq.AllEq())

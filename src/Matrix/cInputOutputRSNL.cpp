@@ -99,8 +99,8 @@ template <class Type> void cInputOutputRSNL<Type>::Show() const
 {
     StdOut()  << "cInputOutputRSNL: ";
     StdOut()  << "mGlobVInd: "<<mGlobVInd<<" ";
-    //StdOut()  << "mVObs: "<<mVObs<<" ";
-    //StdOut()  << "mWeights: "<<mWeights<<"\n";
+    StdOut()  << "mVObs: "<<mVObs<<" ";
+    StdOut()  << "mWeights: "<<mWeights<<"\n";
     StdOut()  << "mVals: "<<mVals<<" ";
 
     StdOut()  << "mDers: ";

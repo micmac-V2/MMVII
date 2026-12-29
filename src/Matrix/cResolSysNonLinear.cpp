@@ -783,12 +783,22 @@ template <class Type> void cResolSysNonLinear<Type>::AddObs(const std::vector<tI
 template <class Type> void   cResolSysNonLinear<Type>::AddEq2Subst
                              (
                                   tSetIO_ST & aSetIO,tCalc * aCalc,const tVectInd & aVInd,
-                                  const tStdVect& aVObs,const tResidualW & aWeighter
+                                  const tStdVect& aVObs,const tResidualW & aWeighter, bool aVerbose
                              )
 {
     std::vector<tIO_RSNL> aVIO(1,tIO_RSNL(aVInd,aVObs));
     CalcVal(aCalc,aVIO,aSetIO.ValTmpUk(),true,aWeighter,false);
-
+    if (aVerbose)
+    {
+        tVectInd   mGlobVInd;    ///<  index of unknown in the system + TMP (with -1)   mVIndGlob
+        tStdVect   mVObs;     ///< Observation (i.e constants)
+        tStdVect                mWeights;  ///< Weights of eq, size can equal mVals or be 1 (cste) or 0 (all 1.0)
+        tStdVect                mVals;
+        std::cout<<"Vals: ";
+        for (auto &aV:aVIO)
+            aV.Show();
+        std::cout<<"\n";
+    }
     aSetIO.AddOneEq(aVIO.at(0));
 }
 
@@ -796,7 +806,7 @@ template <class Type> void   cResolSysNonLinear<Type>::AddEq2Subst
 template <class Type> void   cResolSysNonLinear<Type>::R_AddEq2Subst
                              (
                                   tR_Up::tSetIO_ST  & aSetIO,tCalc * aCalc,const tVectInd & aVInd,
-                                  const tR_Up::tStdVect& aR_VObs,const tR_Up::tResidualW & aWeighter
+                                  const tR_Up::tStdVect& aR_VObs,const tR_Up::tResidualW & aWeighter, bool aVerbose
                              )
 {
 
@@ -811,30 +821,31 @@ template <class Type> void   cResolSysNonLinear<Type>::R_AddEq2Subst
 template <> void   cResolSysNonLinear<tREAL8>::R_AddEq2Subst
                              (
                                   tR_Up::tSetIO_ST  & aSetIO,tCalc * aCalc,const tVectInd & aVInd,
-                                  const tR_Up::tStdVect& aVObs,const tR_Up::tResidualW & aWeighter
+                                  const tR_Up::tStdVect& aVObs,const tR_Up::tResidualW & aWeighter,
+                                  bool aVerbose
                              )
 {
-    AddEq2Subst(aSetIO,aCalc,aVInd,aVObs,aWeighter);
+    AddEq2Subst(aSetIO,aCalc,aVInd,aVObs,aWeighter,aVerbose);
 }
 
 
 
-template <class Type> void cResolSysNonLinear<Type>::AddObsWithTmpUK (const tSetIO_ST & aSetIO,const Type aEpsLVM)
+template <class Type> void cResolSysNonLinear<Type>::AddObsWithTmpUK (const tSetIO_ST & aSetIO,const Type aEpsLVM, bool aVerbose)
 {
     currNbObs += aSetIO.NbRedundancy();
-    mSysLinear->PublicAddObsWithTmpUK(aSetIO,aEpsLVM);
+    mSysLinear->PublicAddObsWithTmpUK(aSetIO,aEpsLVM, aVerbose);
 }
 
-template <class Type> void cResolSysNonLinear<Type>::R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aR_SetIO,const tREAL8 aEpsLVM)
+template <class Type> void cResolSysNonLinear<Type>::R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aR_SetIO,const tREAL8 aEpsLVM, bool aVerbose)
 {
     cSetIORSNL_SameTmp<Type> aSetIO(false,aR_SetIO);
-    AddObsWithTmpUK(aSetIO,(Type)aEpsLVM);
+    AddObsWithTmpUK(aSetIO,(Type)aEpsLVM, aVerbose);
     // mSysLinear->AddObsWithTmpUK(aSetIO);
 }
 
-template <> void cResolSysNonLinear<tREAL8>::R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aSetIO,const tREAL8 aEpsLVM)
+template <> void cResolSysNonLinear<tREAL8>::R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aSetIO,const tREAL8 aEpsLVM, bool aVerbose)
 {
-    AddObsWithTmpUK(aSetIO,aEpsLVM);
+    AddObsWithTmpUK(aSetIO,aEpsLVM, aVerbose);
 }
 
 

@@ -151,8 +151,8 @@ class cREAL8_RSNL
           virtual void   R_CalcAndAddObs(tCalc *,const tVectInd &,const tStdVect& aVObs,const tResidualW & = tResidualW()) = 0;
 
           virtual void  R_AddEq2Subst (tSetIO_ST & aSetIO,tCalc *,const tVectInd &,
-                                       const tStdVect& aVObs,const tResidualW & = tResidualW()) = 0;
-          virtual void  R_AddObsWithTmpUK (const tSetIO_ST & aSetIO,const tREAL8) =0;
+                                       const tStdVect& aVObs,const tResidualW & = tResidualW(), bool aVerbose=false) = 0;
+          virtual void  R_AddObsWithTmpUK (const tSetIO_ST & aSetIO,const tREAL8, bool aVerbose=false) =0;
 
            virtual void  R_SetFrozenVar(int aK,const  tREAL8 &) = 0;  ///< seti var var frozen /unfrozen
 
@@ -349,16 +349,16 @@ template <class Type> class cResolSysNonLinear : public cREAL8_RSNL
           /**  Add 1 equation in structure aSetIO ,  who will accumulate all equation of a given temporary set of unknowns
                relatively basic 4 now because don't use parallelism of tCalc
           */
-          void  AddEq2Subst (tSetIO_ST & aSetIO,tCalc *,const tVectInd &,
-                             const tStdVect& aVObs,const tResidualW & = tResidualW());
+          void  AddEq2Subst (tSetIO_ST & aSetIO, tCalc *, const tVectInd &,
+                           const tStdVect& aVObs, const tResidualW & = tResidualW(), bool aVerbose=false);
 
-          void  R_AddEq2Subst (tR_Up::tSetIO_ST  & aSetIO,tCalc *,const tVectInd &,
-                             const tR_Up::tStdVect& aVObs,const tR_Up::tResidualW &) override;
+          void  R_AddEq2Subst (tR_Up::tSetIO_ST  & aSetIO, tCalc *, const tVectInd &,
+                             const tR_Up::tStdVect& aVObs, const tR_Up::tResidualW &, bool aVerbose=false) override;
 
           /** Once "aSetIO" has been filled by multiple calls to  "AddEq2Subst",  do it using for exemple schur complement
            */
-          void  AddObsWithTmpUK (const tSetIO_ST & aSetIO,const Type);
-          void  R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aSetIO, const tREAL8 aEpsLVM) override;
+          void  AddObsWithTmpUK (const tSetIO_ST & aSetIO, const Type, bool aVerbose=false);
+          void  R_AddObsWithTmpUK (const tR_Up::tSetIO_ST & aSetIO, const tREAL8 aEpsLVM, bool aVerbose=false) override;
 
                //    frozen  checking
 
@@ -579,7 +579,7 @@ template <class Type> class cLinearOverCstrSys  : public cMemCheck
              - treat temporary as unknowns and increase the size of their unknowns
              - refuse to process =>default is error ...
         */
-       void PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aEpsLVM);
+       void PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&, const Type aEpsLVM, bool aVerbose);
 
        /// Do the common stuff to "Reset", before calling SpecificReset
        void PublicReset();
@@ -672,7 +672,7 @@ template <class Type> class cLinearOverCstrSys  : public cMemCheck
        ///  May contain a specialization for sparse system, default use generik, (unused at the time being ...)
        virtual cDenseVect<Type>  SpecificSparseSolve() ;
 
-       virtual void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,Type aLVMEps);
+       virtual void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&, Type aLVMEps, bool aVerbose);
 };
 
 template <class Type>  cLinearOverCstrSys<Type> *  AllocL1_Barrodale(size_t aNbVar);
@@ -741,7 +741,7 @@ template <class Type> class  cLeasSqtAA  :  public cLeasSq<Type>
        /// Use  sparse cholesky , usefull for "sparse dense" system ...
        cDenseVect<Type>  SpecificSparseSolve() override ;
 
-       void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aLVMEps) override;
+       void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aLVMEps, bool aVerbose) override;
 
        //  ================  Accessor used in Schur elim ========  :
        
@@ -793,7 +793,7 @@ template <class Type> class  cBufSchurSubst
           /// constructor , just alloc the vector to compute subset of unknosn
           cBufSchurSubst(size_t aNbVar);
           /// Make the computation from the set of equations
-          void CompileSubst(const tSetEq &,const Type aEpsilonLVM);
+          void CompileSubst(const tSetEq &, const Type aEpsilonLVM, bool aVerbose);
 
           //  ==== 3 accessors to the result
 

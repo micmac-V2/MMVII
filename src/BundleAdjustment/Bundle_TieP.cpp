@@ -123,9 +123,24 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
            // if at least 2 tie-point, we can add equation with schurr-complement
            if (aNbEqAdded>=2)
            {
+               cPt3dr aPtPb(33.2720,-87.1672,108.8381);
+               bool aVerbose = false;
+               if (Norm2(aPGr-aPtPb)<1e-3)
+               {
+                   volatile int a=5;
+                   std::cout<<"Pb..."<<a<<std::endl;
+                   aVerbose = true;
+               }
                if (mBA_TLS_PhotoTieP)
-                   mBA_TLS_PhotoTieP->AddObs(aStrSubst, aPGr, aAvgCamDir);
-               mSys->R_AddObsWithTmpUK(aStrSubst,mCurLVMParam);  // finally add obs accummulated
+               {
+                   //if (Norm2(aPGr-aPtPb)>1e-3)
+                    mBA_TLS_PhotoTieP->AddObs(aStrSubst, aPGr, aAvgCamDir,aVerbose);
+               }
+               mSys->R_AddObsWithTmpUK(aStrSubst,mCurLVMParam,aVerbose);  // finally add obs accummulated
+               if (Norm2(aPGr-aPtPb)<1e-3)
+               {
+                   std::cout<<"Pass!"<<std::endl;
+               }
            }
        }
 

@@ -341,7 +341,7 @@ template<class Type>  class cSparseLeasSqtAA : public cSparseLeasSq<Type>
 
 
 
-         void  SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM)  override;
+         void  SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq, const Type aEpsLVM, bool aVerbose)  override;
          /// Put bufferd line in matrixs, used at end or during filling to liberate memorry
          void PutBufferedEqInNormalMatrix() ;
 
@@ -726,12 +726,12 @@ template<class Type> void  cSparseLeasSqtAA<Type>::PutBufferedEqInNormalMatrix()
 
 
 template<class Type>
-    void  cSparseLeasSqtAA<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM)
+    void  cSparseLeasSqtAA<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM, bool aVerbose)
 {
 // StdOut() << "cSparseLeasSqtAA<Type>::AddObsWithTmpUK " << std::endl;
 
     //  1 - Compute the reduce schur matrix
-    mBufSchur.CompileSubst(aSetSetEq,aEpsLVM);
+    mBufSchur.CompileSubst(aSetSetEq,aEpsLVM, aVerbose);
     const std::vector<size_t> & aVInd = mBufSchur.VIndexUsed();
 
 
@@ -830,7 +830,7 @@ template<class Type>  class cSparseLeasSqGC : public cSparseLeasSq<Type>
 
 
          /// Here the temporay are in fact processed like standards equation, they decoded an memorized
-         void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aEpsLVM) override;
+         void SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>&,const Type aEpsLVM, bool aVerbose) override;
 
 
       private :
@@ -879,7 +879,7 @@ template<class Type>  cDenseVect<Type>  cSparseLeasSqGC<Type>::SpecificSolve()
 }
 
 template<class Type>
-   void  cSparseLeasSqGC<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq, const Type aEpsLVM)
+   void  cSparseLeasSqGC<Type>::SpecificAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq, const Type aEpsLVM, bool aVerbose)
 {
     aSetSetEq.AssertOk();
 
