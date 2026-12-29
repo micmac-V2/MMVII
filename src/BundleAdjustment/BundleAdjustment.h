@@ -668,7 +668,7 @@ protected :
     cDiffInterpolator1D *          mInterp;         ///< Interpolator, used to extract  Value & Grad of images
     cCalculator<double>  *         mEq;      ///< Calculator used for constrain the pose from image obs
     cWeightAv<tREAL8,tREAL8>       mLastResidual;   ///< Accumulate the radiometric residual
-    double                         mWFactor;          ///< weight for observations
+    double                         mSigmaFactor;          ///< sigma factor for observations
     size_t                         mNbUsedPoints;   ///< number of lidar used points
     size_t                         mNbUsedObs;      ///< number of lidar obs used
     size_t                         mNbUsableObs;      ///< number of lidar obs that could have been used (remove widely false)

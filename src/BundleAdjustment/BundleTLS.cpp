@@ -18,7 +18,7 @@ cBA_TLS_base::cBA_TLS_base(cPhotogrammetricProject * aPhProj,
     mParamInterpol (aInterp),
     mInterp     (cDiffInterpolator1D::AllocFromNames(mParamInterpol)),
     mEq         (nullptr),                             // equation of egalisation Lidar/Phgr
-    mWFactor      (1/Square(aSigma)),
+    mSigmaFactor (aSigma),
     mNbUsedPoints (0),
     mNbUsedObs (0),
     mNbUsableObs (0)
@@ -276,7 +276,7 @@ void cBA_TLS_photometry::UpdateWeightersMap()
         auto &aScanA = aScanDataA.mLidarRaster;
         tREAL8 aSigma = 1.; // TODO use image res for W? aScanA->Sigma() converted with incidence?
         mDistWeightersMap[aScanA->NameImage()].reset(
-            new cStdWeighterResidual(sqrt(mWFactor)*aSigma, mThreshold / 2., mThreshold, 1));
+            new cStdWeighterResidual(mSigmaFactor*aSigma, mThreshold / 2., mThreshold, 1));
     }
 }
 
@@ -929,7 +929,7 @@ void cBA_TLS_TLS::UpdateWeightersMap()
                 //);
 
             mDistWeightersMap[aScanA->NameImage()+"-"+aScanB->NameImage()].reset(
-                mWParamDist.MakeWeighter(mCurrDistThreshold, sqrt(mWFactor)*aSigmaAB)
+                mWParamDist.MakeWeighter(mCurrDistThreshold, mSigmaFactor*aSigmaAB)
             );
         }
     }
@@ -1361,7 +1361,7 @@ void cBA_TLS_PhotoTieP::UpdateWeightersMap()
     {
         auto &aScanB = aScanDataB.mLidarRaster;
         mDistWeightersMap[aScanB->NameImage()].reset(
-            mWParamDist.MakeWeighter(mCurrDistThreshold, sqrt(mWFactor)*aScanB->Sigma())
+            mWParamDist.MakeWeighter(mCurrDistThreshold, mSigmaFactor*aScanB->Sigma())
         );
     }
 }
