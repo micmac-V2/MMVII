@@ -126,9 +126,9 @@ struct cTLS_TLS_Param
     std::string PatScan;
     double Sigma;
     cPt2dr ThresholdDistInitFinal{1,0.01};
-    cPt2dr ThresholdAngInitFinal{15,15};
-    cWeighterParam ModeWeighterDist{eModeWeighter::eStd,{6,2}};
-    cWeighterParam ModeWeighterAngle{eModeWeighter::eStd,{3,1}};
+    cPt2dr ThresholdAngInitFinal{25,25};
+    cWeighterParam ModeWeighterDist{eModeWeighter::eStd,{4,1}};
+    cWeighterParam ModeWeighterAngle{eModeWeighter::eStd,{4,1}};
     std::vector<std::string> InterpD = {"Linear"};
     ARG2007_STRUCT_FIELDS (
         PatScan,FieldSem({eTA2007::AddCom,"Pattern of scan names to use"}),
@@ -146,7 +146,7 @@ struct cTLS_photoTieP_Param
     std::string PatScan;
     double Sigma;
     cPt2dr ThresholdDistInitFinal{1,0.01};
-    cWeighterParam ModeWeighterDist{eModeWeighter::eStd,{6,2}};
+    cWeighterParam ModeWeighterDist{eModeWeighter::eStd,{4,1}};
     std::vector<std::string> InterpD = {"Linear"};
     ARG2007_STRUCT_FIELDS (
         PatScan,FieldSem({eTA2007::AddCom,"Pattern of scan names to use"}),
