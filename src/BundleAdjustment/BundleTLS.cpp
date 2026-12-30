@@ -1365,7 +1365,7 @@ void cBA_TLS_PhotoTieP::UpdateWeightersMap()
         );
     }
 
-    std::cout<<"CurrDistThreshold="<<mCurrDistThreshold<<"\n";
+    //std::cout<<"CurrDistThreshold="<<mCurrDistThreshold<<"\n";
 
 #ifdef SCANTIEPSHOWPATCHES
     if (mBA.Iter()==mBA.NbMaxIter()-1)
@@ -1510,7 +1510,7 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 if (aVerbose)
                 {
                     std::cout<<"PtGnd: "<<aTiePGround<<"  Scan: "<<aScanB->Center()
-                              <<"  Dist: "<<aVGr.first<<"  Grad: "<<aVGr.second
+                              <<"  Dist: "<<aVGr.first<<"  Grad: "<<aGr
                               <<"  aNormalGndB: "<<aNormalGndB<<"  aAvgCamDir: "<<aAvgCamDir
                               <<"  Scal(aNormalGndB, aAvgCamDir)="<<Scal(aNormalGndB, aAvgCamDir)
                               <<"  Res: "<<aResidual<<"  Weight: "<<aWeight<<"\n";

@@ -794,7 +794,7 @@ protected :
 #endif
 };
 
-#define SCANTIEPSHOWPATCHES 4
+//#define SCANTIEPSHOWPATCHES 4
 /**
  * Class for adjustment of raster-based TLS and photo tie points
  */
