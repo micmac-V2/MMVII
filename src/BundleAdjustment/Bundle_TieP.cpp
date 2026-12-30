@@ -71,11 +71,12 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
        size_t aNbIm = aConfig.size();
        size_t aNbPts = aVals.mVPGround.size();
 
-       cPt3dr aAvgCamDir(0,0,0); // to check if avg cam z vect is opposite to scan normal vector
 
        //  parse all the multiple tie points of a given config
        for (size_t aKPts=0; aKPts<aNbPts ; aKPts++)
        {
+           cPt3dr aAvgCamDir(0,0,0); // to check if avg cam z vect is opposite to scan normal vector
+
            const cPt3dr & aPGr = aVals.mVPGround.at(aKPts);
            cSetIORSNL_SameTmp<tREAL8>  aStrSubst(aPGr.ToStdVector());
            //StdOut() << aPGr.x() << " " << aPGr.y() << " " << aPGr.z() << std::endl;
@@ -113,7 +114,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                        aWeightedRes.Add(aWeightImage,aN2Res);
                        mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeightImage);
                        aNbEqAdded++;
-                       aAvgCamDir+=aSens->Image2Bundle(ToR(aSens->PixelDomain().Sz())/2.).V12();
+                       aAvgCamDir+= aPGr-*aSens->CenterOfPC();
                        aVSensTieP.push_back(aSens);
                    }
                    aUnWeightedRed.Add(1.0,aN2Res);
@@ -122,7 +123,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                }
            }
 
-           // if at least 2 tie-point, we can add equation with schurr-complement
+           // if at least 2 tie-points, we can add equation with schurr-complement
            if (aNbEqAdded>=2)
            {
                cPt3dr aPtPb(32.8235,-83.5472,102.0129);
