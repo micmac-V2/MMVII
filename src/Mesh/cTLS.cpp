@@ -800,14 +800,20 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
     // normal.P + d0 = 0  =>  normal.d.u + d0 = 0  (u=unitary direction vector, d=distance)
     // =>  d = -d0/(normal.u)
 
-    // returns : distance to plan, sigma dist to plan, plan normal gnd, plan d0, plan gradient in col, row, test if valid!
+    // returns : distance to plan, sigma dist to plan, plan normal gnd, plan gradient in col-row, test if valid!
 
     //static std::pair<cPlane3D,tREAL8> LSQEstimate(const std::vector<cPt3dr> & aP0,const std::vector<tREAL8>* =nullptr);
+
+    cPt3dr aCenterTPD = Image2ThetaPhiDist(aCenter);
+    double aXfactor = 1./cos(aCenterTPD.y());
+
+
     std::vector<cPt3dr> aVPtCam;
-    for (const auto & aPt : aPixBox)
+    for (auto & aPt : aPixBox)
     {
-        if (IsValidPoint(aPt))
-            aVPtCam.push_back(Image2Camera3D(aPt));
+        cPt2di aPtFix(aCenter.x()+(aPt.x()-aCenter.x())*aXfactor,aPt.y());
+        if (IsValidPoint(aPtFix))
+            aVPtCam.push_back(Image2Camera3D(aPtFix));
     }
     double aDistPlan = NAN;
     double aDistSigma = NAN;
@@ -873,9 +879,9 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
     cPt2dr aPtD = cPt2dr::Dummy();
     for (int diff=1; diff<5; ++diff)
     {
-        if ((!aPtL.IsValid()) && IsValidPoint(aCenter - cPt2dr(diff,0)))
+        if ((!aPtL.IsValid()) && IsValidPoint(aCenter - cPt2dr(diff*aXfactor,0)))
             aPtL = aCenter - cPt2dr(diff,0);
-        if ((!aPtR.IsValid()) && IsValidPoint(aCenter + cPt2dr(diff,0)))
+        if ((!aPtR.IsValid()) && IsValidPoint(aCenter + cPt2dr(diff*aXfactor,0)))
             aPtR = aCenter + cPt2dr(diff,0);
         if ((!aPtU.IsValid()) && IsValidPoint(aCenter - cPt2dr(0,diff)))
             aPtU = aCenter - cPt2dr(0,diff);
