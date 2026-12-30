@@ -80,7 +80,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
            cSetIORSNL_SameTmp<tREAL8>  aStrSubst(aPGr.ToStdVector());
            //StdOut() << aPGr.x() << " " << aPGr.y() << " " << aPGr.z() << std::endl;
 
-           std::vector<size_t> aVKImUsed;
+           std::vector<cSensorImage *> aVSensTieP;
            size_t aNbEqAdded = 0;
            for (size_t aKIm=0 ; aKIm<aNbIm ; aKIm++)
            {
@@ -114,7 +114,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                        mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeightImage);
                        aNbEqAdded++;
                        aAvgCamDir+=aSens->Image2Bundle(ToR(aSens->PixelDomain().Sz())/2.).V12();
-                       aVKImUsed.push_back(aKIm);
+                       aVSensTieP.push_back(aSens);
                    }
                    aUnWeightedRed.Add(1.0,aN2Res);
                    if (doStatRes)
@@ -133,14 +133,14 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                    std::cout<<"Pb..."<<a<<std::endl;
                    aVerbose = true;
                    std::cout<<"Photos: ";
-                   for (auto &aK:aVKImUsed)
-                       std::cout<<aVS.at(aK)->NameImage()<<" ";
+                   for (auto &aS:aVSensTieP)
+                       std::cout<<aS->NameImage()<<" ";
                    std::cout<<"\n";
                }
                if (mBA_TLS_PhotoTieP)
                {
                    //if (Norm2(aPGr-aPtPb)>1e-3)
-                    mBA_TLS_PhotoTieP->AddObs(aStrSubst, aPGr, aAvgCamDir,aVerbose);
+                    mBA_TLS_PhotoTieP->AddObs(aStrSubst, aPGr, aAvgCamDir,aVSensTieP,aVerbose);
                }
                mSys->R_AddObsWithTmpUK(aStrSubst,mCurLVMParam,aVerbose);  // finally add obs accummulated
                if (Norm2(aPGr-aPtPb)<1e-3)

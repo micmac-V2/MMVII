@@ -790,10 +790,11 @@ protected :
     double mCurrAngThreshold;
 
 #ifdef SCANSCANSHOWPATCHES
-    std::map<std::string,cIm2D<tREAL4>> mMapPatchesRasters; ///< indexed by "nameA>nameB"
+    std::map<std::string,cIm2D<tREAL4>> mMapPatchesRasters; ///< indexed by "nameA_to_nameB"
 #endif
 };
 
+#define SCANTIEPSHOWPATCHES 4
 /**
  * Class for adjustment of raster-based TLS and photo tie points
  */
@@ -808,7 +809,7 @@ public:
     void UpdateWeightersMap() override; // create or update map, on each iteration
 
     /// add observation for one TieP
-    void AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const MMVII::cPt3dr &aAvgCamDir, bool aVerbose);
+    void AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const MMVII::cPt3dr &aAvgCamDir, const std::vector<cSensorImage *> &aVSensTieP, bool aVerbose);
     void ShowStats(); // display stats and reset them
 protected:
     void SetVUkVObs
@@ -822,6 +823,11 @@ protected:
     double mCurrDistThreshold;
     cWeightAv<tREAL8> mWeightedRes;
     cWeighterParam mWParamDist;
+
+#ifdef SCANTIEPSHOWPATCHES
+    std::map<std::string,cIm2D<tREAL4>> mMapPatchesRasters; ///< indexed by "nameIm_to_nameScan"
+    std::map<std::string,bool> mMapPatchesRastersUsed;      ///< indexed by "nameIm_to_nameScan", true if some points are present
+#endif
 };
 
 //---------------------------------------------------------------------------------

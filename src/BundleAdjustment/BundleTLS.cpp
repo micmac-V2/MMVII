@@ -1364,6 +1364,39 @@ void cBA_TLS_PhotoTieP::UpdateWeightersMap()
             mWParamDist.MakeWeighter(mCurrDistThreshold, mSigmaFactor*aScanB->Sigma())
         );
     }
+
+    std::cout<<"CurrDistThreshold="<<mCurrDistThreshold<<"\n";
+
+#ifdef SCANTIEPSHOWPATCHES
+    if (mBA.Iter()==mBA.NbMaxIter()-1)
+    {
+        for (const auto& aCam : mBA.VSCPC())
+        {
+            if (dynamic_cast<cTLS*>(aCam))
+                continue; // do not project to other TLS
+            for (const auto& aScanB : mVScans)
+            {
+                mMapPatchesRasters.try_emplace(aCam->NameImage()+"_to_"+aScanB.mLidarRaster->NameImage(),
+                                               aScanB.mLidarRaster->InternalCalib()->SzPix()/SCANTIEPSHOWPATCHES + cPt2di(1,1),
+                                               nullptr,eModeInitImage::eMIA_Null);
+                auto & aPatchRaster = mMapPatchesRasters.at(aCam->NameImage()+"_to_"+aScanB.mLidarRaster->NameImage()).DIm();
+                for (int y=0; y<aPatchRaster.SzY();++y)
+                    for (int x=0; x<aPatchRaster.SzX();++x)
+                        aPatchRaster.SetV({x,y}, 999);
+                mMapPatchesRastersUsed[aScanB.mLidarRaster->NameImage()+"_to_"+aCam->NameImage()] = false;
+
+                mMapPatchesRasters.try_emplace(aScanB.mLidarRaster->NameImage()+"_to_"+aCam->NameImage(),
+                                               aCam->InternalCalib()->SzPix()/SCANTIEPSHOWPATCHES + cPt2di(1,1),
+                                               nullptr,eModeInitImage::eMIA_Null);
+                auto & aPatchRaster2 = mMapPatchesRasters.at(aScanB.mLidarRaster->NameImage()+"_to_"+aCam->NameImage()).DIm();
+                for (int y=0; y<aPatchRaster2.SzY();++y)
+                    for (int x=0; x<aPatchRaster2.SzX();++x)
+                        aPatchRaster2.SetV({x,y}, 999);
+                mMapPatchesRastersUsed[aScanB.mLidarRaster->NameImage()+"_to_"+aCam->NameImage()] = false;
+            }
+        }
+    }
+#endif
 }
 
 
@@ -1376,12 +1409,30 @@ void cBA_TLS_PhotoTieP::ShowStats()
              << "\n";
         ;
 
+#ifdef SCANTIEPSHOWPATCHES
+    if (mBA.Iter()==mBA.NbMaxIter()-1)
+    {
+        for (const auto& [aCpl, aIm] : mMapPatchesRasters)
+        {
+            std::string aPath = mPhProj->DirVisuAppli() + "Patches_iter_" + ToStr(mBA.Iter()) + "_" + aCpl + ".tif";
+            if (mMapPatchesRastersUsed[aCpl])
+            {
+                cIm2D<tREAL4> aZoomed = aIm.EnlargeInt(SCANTIEPSHOWPATCHES);
+                aZoomed.DIm().ToFile(aPath, {"COMPRESS=DEFLATE"});
+                std::cout<<aPath<<" "<<aZoomed.DIm().Sz();
+            } else {
+                RemoveFile(aPath,SVP::Yes);
+            }
+        }
+    }
+#endif
+
     mWeightedRes.Reset();
     mNbUsableObs=0;
 }
 
 //#define SCANTIEPBUG
-void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const cPt3dr & aAvgCamDir, bool aVerbose)
+void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3dr & aTiePGround, const cPt3dr & aAvgCamDir, const std::vector<cSensorImage *>& aVSensTieP, bool aVerbose)
 {
     // read the solver now, because was not initialized at creation
     cResolSysNonLinear<tREAL8> *  aSys = mBA.Sys();
@@ -1452,6 +1503,9 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                     std::cout<<"Grad from plan: "<<aPIm<<"   box="<<aBBox<<"\n";
                 }
                 auto [aD,aS,aNormalGndB,aGr] = aScanB->getDistSigmaNormalPlanGrad(aPIm,aBBox,aVerbose);
+
+                if (Norm2(aGr)>1)//debug
+                    aVerbose = true;
                 //std::cout<<"grad: "<<aVGr.second<<" "<<aVGrFlou.second<<" "<<aGr<<"\n";
                 if (aVerbose)
                 {
@@ -1475,7 +1529,25 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
         #endif
                     continue;
                 }
+#ifdef SCANTIEPSHOWPATCHES
+                if (mBA.Iter()==mBA.NbMaxIter()-1)
 
+                    for (auto &aSens:aVSensTieP)
+                    {
+                        std::string aCpl = aSens->NameImage()+"_to_"+aScanB->NameImage();
+                        std::cout<<aCpl<<" "<<aPIm<<" "<<aResidual<<"\n";
+                        mMapPatchesRasters.at(aCpl).DIm().SetV(
+                            ToI(aPIm/(double)SCANTIEPSHOWPATCHES), aResidual); // accepted, give residual
+                        mMapPatchesRastersUsed[aCpl] = true;
+
+                        aCpl = aScanB->NameImage()+"_to_"+aSens->NameImage();
+                        auto aPIm2 = aSens->Ground2Image(aTiePGround);
+                        std::cout<<aCpl<<" "<<aPIm2<<"\n";
+                        mMapPatchesRasters.at(aCpl).DIm().SetV(
+                            ToI(aPIm2/(double)SCANTIEPSHOWPATCHES), aResidual); // accepted, give residual
+                        mMapPatchesRastersUsed[aCpl] = true;
+                    }
+#endif
 #ifdef SCANTIEPBUG
                 std::cout<<" used\n";
 #endif
