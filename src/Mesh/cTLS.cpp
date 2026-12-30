@@ -815,6 +815,32 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
         if (IsValidPoint(aPtFix))
             aVPtCam.push_back(Image2Camera3D(aPtFix));
     }
+    if (aVerbose)
+    {
+        std::cout<<"aXfactor="<<aXfactor<<"\n";
+        std::cout<<"aVPtCam.size(): "<<aVPtCam.size()<<"\n";
+        double aXmin=aVPtCam.front().x();
+        double aXmax=aVPtCam.front().x();
+        double aYmin=aVPtCam.front().y();
+        double aYmax=aVPtCam.front().y();
+        double aZmin=aVPtCam.front().z();
+        double aZmax=aVPtCam.front().z();
+        for (auto &aP:aVPtCam)
+        {
+            //std::cout<<" "<<aP;
+            if (aXmin>aP.x()) aXmin=aP.x();
+            if (aXmax<aP.x()) aXmax=aP.x();
+            if (aYmin>aP.y()) aYmin=aP.y();
+            if (aYmax<aP.y()) aYmax=aP.y();
+            if (aZmin>aP.z()) aZmin=aP.z();
+            if (aZmax<aP.z()) aZmax=aP.z();
+        }
+        std::cout<<"MinMax: "<<aXmin<<" "<<aXmax<<"   "<<aYmin<<" "<<aYmax<<"   "<<aZmin<<" "<<aZmax<<"\n";
+        //std::cout<<"\n";
+        volatile int a=5;
+        std::cout<<a;
+    }
+
     double aDistPlan = NAN;
     double aDistSigma = NAN;
     cPt3dr aNinstr = cPt3dr::Dummy();
