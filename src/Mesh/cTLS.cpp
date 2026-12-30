@@ -793,7 +793,7 @@ bool cTLS::DoAddCalibToUk() const
     return false; // F and PP fixed on lidar for now
 }
 
-std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2dr aCenter, const cPixBox<2> & aPixBox) const
+std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2dr aCenter, const cPixBox<2> & aPixBox, bool aVerbose) const
 {
     // plan equation in instr coords: normal.P + d0 = 0
     // d0 distance to origin
@@ -835,6 +835,12 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
         //auto anInter = aPlane3D.Inter({0,0,0}, Image2Camera3D(aCenter));
         //aDist = Norm2(anInter);
         aNinstr = aPlane3D.AxeK();
+        if (aVerbose)
+        {
+            std::cout<<"aPlane3D: "<<aPlane3D.AxeI()<<" "<<aPlane3D.AxeJ()<<" "<<aPlane3D.AxeK()<<" "<<aPlane3D.P0()<<"\n";
+            std::cout<<"aNinstr: "<<aNinstr<<"\n";
+            std::cout<<"Plan res: "<<aRes<<"\n";
+        }
         MMVII_INTERNAL_ASSERT_tiny(Norm2(aNinstr)-1<1e-5 ,"Norm norm");
         if (Scal(aNinstr,Image2Camera3D(aCenter))>0) // the plan normal may be in inverse dir from instr
             aNinstr = -aNinstr; //TODO il faut changer autre chose ?
@@ -885,6 +891,14 @@ std::tuple<double, double, cPt3dr, cPt2dr> cTLS::getDistSigmaNormalPlanGrad(cPt2
     aGradDist_cr.x() = (DistPlanAt(aPtR) - DistPlanAt(aPtL)) / (aPtR.x()-aPtL.x());
     aGradDist_cr.y() = (DistPlanAt(aPtD) - DistPlanAt(aPtU)) / (aPtD.y()-aPtU.y());
 
+    if (aVerbose)
+    {
+        std::cout<<"D: "<<aPtD<<" "<<DistPlanAt(aPtD)<<"  U: "<<aPtU<<" "<<DistPlanAt(aPtU)<<"\n";
+        auto aQ = Image2Camera3D(aPtU);
+        cPt3dr u = aQ / Norm2(aQ);
+        std::cout<<"u="<<u<<" aNinstr="<<aNinstr<<"  Scal(aNinstr, u)="<<Scal(aNinstr, u)
+                  <<"  -aD0 / Scal(aNinstr, u)="<<-aD0 / Scal(aNinstr, u)<<"\n";
+    }
     //std::cout<<aPtL<<" "<<aPtR<<" "<<aPtU<<" "<<aPtD<<" "<<(aPtR.x()-aPtL.x())<<" "<<(aPtD.y()-aPtU.y())<<" "<<aGradDist_cr<<"\n";
 
     aNormalGnd = Pose().Rot().Value(aNinstr);

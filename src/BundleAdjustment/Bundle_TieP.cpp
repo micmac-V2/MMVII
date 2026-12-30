@@ -80,6 +80,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
            cSetIORSNL_SameTmp<tREAL8>  aStrSubst(aPGr.ToStdVector());
            //StdOut() << aPGr.x() << " " << aPGr.y() << " " << aPGr.z() << std::endl;
 
+           std::vector<size_t> aVKImUsed;
            size_t aNbEqAdded = 0;
            for (size_t aKIm=0 ; aKIm<aNbIm ; aKIm++)
            {
@@ -113,6 +114,7 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
                        mSys->R_AddEq2Subst(aStrSubst,anEqColin,aVIndGlob,aVObs,aWeightImage);
                        aNbEqAdded++;
                        aAvgCamDir+=aSens->Image2Bundle(ToR(aSens->PixelDomain().Sz())/2.).V12();
+                       aVKImUsed.push_back(aKIm);
                    }
                    aUnWeightedRed.Add(1.0,aN2Res);
                    if (doStatRes)
@@ -123,13 +125,17 @@ void cMMVII_BundleAdj::OneItere_TieP(const cBA_TieP& aBA_TieP)
            // if at least 2 tie-point, we can add equation with schurr-complement
            if (aNbEqAdded>=2)
            {
-               cPt3dr aPtPb(33.2720,-87.1672,108.8381);
+               cPt3dr aPtPb(32.8235,-83.5472,102.0129);
                bool aVerbose = false;
                if (Norm2(aPGr-aPtPb)<1e-3)
                {
                    volatile int a=5;
                    std::cout<<"Pb..."<<a<<std::endl;
                    aVerbose = true;
+                   std::cout<<"Photos: ";
+                   for (auto &aK:aVKImUsed)
+                       std::cout<<aVS.at(aK)->NameImage()<<" ";
+                   std::cout<<"\n";
                }
                if (mBA_TLS_PhotoTieP)
                {

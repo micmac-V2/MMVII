@@ -1446,8 +1446,21 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 const auto [aSz,aInterpN] = aScanB->getNormalInterpolator(aPIm);
                 //auto aVGrFlou = aGenDImDist.GetValueAndGradInterpol(*aInterpN,aPIm);
                 auto aBBox = cPixBox<2>::BoxWindow(ToI(aPIm), aSz/2);
-                auto [aD,aS,aNormalGndB,aGr] = aScanB->getDistSigmaNormalPlanGrad(aPIm,aBBox);
+                if (aVerbose)
+                {
+                    std::cout<<"On scan B "<<aScanB->NameImage()<<": ";
+                    std::cout<<"Grad from plan: "<<aPIm<<"   box="<<aBBox<<"\n";
+                }
+                auto [aD,aS,aNormalGndB,aGr] = aScanB->getDistSigmaNormalPlanGrad(aPIm,aBBox,aVerbose);
                 //std::cout<<"grad: "<<aVGr.second<<" "<<aVGrFlou.second<<" "<<aGr<<"\n";
+                if (aVerbose)
+                {
+                    std::cout<<"PtGnd: "<<aTiePGround<<"  Scan: "<<aScanB->Center()
+                              <<"  Dist: "<<aVGr.first<<"  Grad: "<<aVGr.second
+                              <<"  aNormalGndB: "<<aNormalGndB<<"  aAvgCamDir: "<<aAvgCamDir
+                              <<"  Scal(aNormalGndB, aAvgCamDir)="<<Scal(aNormalGndB, aAvgCamDir)
+                              <<"  Res: "<<aResidual<<"  Weight: "<<aWeight<<"\n";
+                }
                 if (!aGr.IsValid()) //test all results
                     continue;
                 if (!aNormalGndB.IsValid()) //test all results
@@ -1471,12 +1484,7 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
                 std::vector<tREAL8>    aVObs;
                 SetVUkVObs (aTiePGround,aScanB,&aVIndUk,aVObs,aVGr.first, aVGr.second);
 
-                if (aVerbose)
-                {
-                    std::cout<<"PtGnd: "<<aTiePGround<<"  Scan: "<<aScanB->Center()
-                             <<"  Dist: "<<aVGr.first<<"  Grad: "<<aVGr.second
-                             <<"  Res: "<<aResidual<<"  Weight: "<<aWeight<<"\n";
-                }
+
 
                 aSys->R_AddEq2Subst(aStrSubst,mEq,aVIndUk,aVObs,aWeight,aVerbose);
             }
