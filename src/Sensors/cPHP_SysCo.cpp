@@ -93,7 +93,7 @@ std::string  cPhotogrammetricProject::FullNameSysCo(const std::string &aName,boo
         return aNameGlob;
 
      //  try the name
-     aNameGlob = cMMVII_Appli::DirRessourcesMMVII() + "SysCo/" + aName + "." + GlobTaggedNameDefSerial();
+     aNameGlob = cMMVII_Appli::DirResourcesMMVII() + "SysCo/" + aName + "." + GlobTaggedNameDefSerial();
      if (ExistFile(aNameGlob))
         return aNameGlob;
 
@@ -170,7 +170,7 @@ tPtrSysCo  cPhotogrammetricProject::CurSysCo(const cDirsPhProj & aDP,bool SVP, b
     if (! ExistFile(aPath))
     {
        if (! SVP)
-           MMVII_UnclasseUsEr("CurSysCo does not exist : " + aPath);
+           MMVII_UnclassifiedUsEr("CurSysCo does not exist : " + aPath);
        return tPtrSysCo(nullptr);
     }
 

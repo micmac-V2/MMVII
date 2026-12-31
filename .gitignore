@@ -31,3 +31,4 @@ src/GeneratedCodes/
 !/build/NoCompile.sh
 /.cache
 /MMVII-RessourceDir/HelpByCmd/*.pdf
+.qtcreator/

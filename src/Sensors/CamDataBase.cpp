@@ -96,7 +96,7 @@ const cElemCamDataBase *  cPhotogrammetricProject::GetCamFromNameCam(const std::
     {
         if (! SVP)
         {
-            MMVII_UnclasseUsEr("Cannot get camera in data base for " + aNameCam);
+            MMVII_UnclassifiedUsEr("Cannot get camera in data base for " + aNameCam);
         }
         return nullptr;
     }
@@ -130,7 +130,7 @@ std::string cPhotogrammetricProject::DirCamDataBase(eTypeDBCam aType)
            return cMMVII_Appli::DirLocalParameters() ;
 
        case eTypeDBCam::eGlobalMMVII :
-            return   cMMVII_Appli::DirRessourcesMMVII() ;
+            return   cMMVII_Appli::DirResourcesMMVII() ;
 
         default :
              MMVII_INTERNAL_ERROR("Value not handled in DirCamDataBase");
@@ -188,7 +188,7 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         {
             // else try to get the number of pixel from the camera
             if (aNbPixCam.x() <=0)
-                MMVII_UnclasseUsEr("Cannot compute number of pixel for " + aNameIm);
+                MMVII_UnclassifiedUsEr("Cannot compute number of pixel for " + aNameIm);
              aNbPix = aNbPixCam;
         }
     }
@@ -210,10 +210,10 @@ cPerspCamIntrCalib * cPhotogrammetricProject::GetCalibInit
         else
         {
            if ((aCam==nullptr) || (aCam->mSzPixel_Micron.x()<=0))
-              MMVII_UnclasseUsEr("Cannot compute focal in pixel for : " + aNameIm);
+              MMVII_UnclassifiedUsEr("Cannot compute focal in pixel for : " + aNameIm);
            cPt2dr aSzPMicron = aCam->mSzPixel_Micron;
            if (aSzPMicron.x() != aSzPMicron.y())
-              MMVII_UnclasseUsEr("Non squared pixel non handled for now");
+              MMVII_UnclassifiedUsEr("Non squared pixel non handled for now");
     
            aFocPix = (aMTD.FocalMM() / (aDownScaleIm*aSzPMicron.x())) * 1000.0;
         }
@@ -479,7 +479,7 @@ int cAppli_AddCamInDataBase::Exe()
     {
         if (!IsInit(&mParamCam))
         {
-             MMVII_UnclasseUsEr("ParamCam must be initialized in write modes");
+             MMVII_UnclassifiedUsEr("ParamCam must be initialized in write modes");
         }
         aNewElem.mName = mNameCamera;
         aNewElem.mSzPixel_Micron = cPt2dr(mParamCam.at(0),mParamCam.at(1));

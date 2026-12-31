@@ -188,6 +188,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpecMatchTieP);
         TheVecAll.push_back(&TheSpec_TiePConv);
         TheVecAll.push_back(&TheSpec_ToTiePMul);
+        TheVecAll.push_back(&TheSpec_TiePAPrioriAnalysis);
         TheVecAll.push_back(&TheSpec_PseudoIntersect);
         TheVecAll.push_back(&TheSpecEpipGenDenseMatch);
         TheVecAll.push_back(&TheSpecEpipDenseMatchEval);
@@ -273,6 +274,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_PoseCmpReport);
         TheVecAll.push_back(&TheSpec_Ecartometry);
         TheVecAll.push_back(&TheSpec_EcartometrySimul);
+        TheVecAll.push_back(&TheSpec_ImageAddLegend);
         TheVecAll.push_back(&TheSpec_BlockPoseEstim);
         TheVecAll.push_back(&TheSpec_CmpCalib_Local);
 
@@ -281,7 +283,7 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpec_GCPReport);
         TheVecAll.push_back(&TheSpec_CompareGCP);
         TheVecAll.push_back(&TheSpec_MesImReport);
-        TheVecAll.push_back(&TheSpec_TiePReport);
+        TheVecAll.push_back(&TheSpec_TiePOriReport);
         TheVecAll.push_back(&TheSpec_SegImReport);
         // TheVecAll.push_back(&TheSpec_BlockCamInit);  // RIGIDBLOC    RB_0_0
         TheVecAll.push_back(&TheSpec_BlocReport);
@@ -342,6 +344,10 @@ std::vector<cSpecMMVII_Appli *> & cSpecMMVII_Appli::InternVecAll()
         TheVecAll.push_back(&TheSpecAppliTestElemBundle);
 
         TheVecAll.push_back(&TheSpec_FontTest);
+        TheVecAll.push_back(&TheSpecSIFT);
+        TheVecAll.push_back(&TheSpecMatchSIFT);
+        TheVecAll.push_back(&TheSpecMatchSIFTOneIm);
+        TheVecAll.push_back(&TheSpecMatchSIFTSet);
 
         std::sort(TheVecAll.begin(),TheVecAll.end(),CmpCmd);
    }

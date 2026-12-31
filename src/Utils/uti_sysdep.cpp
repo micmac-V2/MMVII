@@ -142,8 +142,8 @@ private:
           if (! Silence)
           {
               std::lock_guard<std::mutex> lock(mMutex_cout);
-              std::cout << aCom << "\n";
-              std::cout.flush();
+              StdOut() << aCom << "\n";   // not std::cout: StdOut=NONE (and the Bench) must silence it
+              StdOut().flush();
           }
           int aResult = system(aCom.c_str());
           if (aResult!= EXIT_SUCCESS)

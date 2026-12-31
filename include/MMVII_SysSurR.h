@@ -20,8 +20,8 @@ template <class Type> class  cBufSchurSubst;
 template <class Type> class  cSetIORSNL_SameTmp;
 template <class Type> class cBasicWeighter;
 // template <class Type> class cObjOfMultipleObjUk;
-template <class Type> class cObjWithUnkowns;
-template <class Type> class cSetInterUK_MultipeObj;
+template <class Type> class cObjWithUnknowns;
+template <class Type> class cSetInterUK_MultipleObj;
 template <class Type>  class  cSetLinearConstraint; // defined in "src/Matrix"
 template <class Type>  class  cResolSysNonLinear; //  The implementation
 
@@ -127,7 +127,7 @@ class cREAL8_RSNL
           typedef cBasicWeighter<tREAL8>                          tResidualW;
           typedef NS_SymbolicDerivative::cCalculator<tREAL8>      tCalc;
           typedef cSetIORSNL_SameTmp<tREAL8>                      tSetIO_ST;
-          typedef cObjWithUnkowns<tREAL8>                         tObjWUk;
+          typedef cObjWithUnknowns<tREAL8>                         tObjWUk;
 
           virtual  ~cREAL8_RSNL();
          /// basic allocator, using a mode of matrix + a solution  init
@@ -285,7 +285,7 @@ template <class Type> class cResolSysNonLinear : public cREAL8_RSNL
           typedef std::vector<int>                              tVectInd;
           typedef cResolSysNonLinear<Type>                      tRSNL;
           typedef cBasicWeighter<Type>                          tResidualW;
-          typedef cObjWithUnkowns<Type>                         tObjWUk;
+          typedef cObjWithUnknowns<Type>                         tObjWUk;
 
            /// basic constructor, using a mode of matrix + a solution  init
           cResolSysNonLinear(eModeSSR,const tDVect & aInitSol);
@@ -388,7 +388,7 @@ template <class Type> class cResolSysNonLinear : public cREAL8_RSNL
           Type GetCond() const;      ///< get system condition number
 
           void  AddConstr(const tSVect & aVect,const Type & aCste,bool OnlyIfFirstIter=true);
-          void SupressAllConstr();
+          void SuppressAllConstr();
           int GetNbLinearConstraints() const;
 
           Type  VarLastSol() const;  ///< Call equiv method of SysLinear
@@ -444,7 +444,7 @@ template <class Type> class cInputOutputRSNL
           // cInputOutputRSNL(const tVectInd&,const tStdVect &aVTmp,const tStdVect & aVObs);
 
           /// Give the weight, handle case where mWeights is empty (1.0) or size 1 (considered constant)
-          Type WeightOfKthResisual(int aK) const;
+          Type WeightOfKthResidual(int aK) const;
           /// Check all the size are coherent
           bool IsOk() const;
           ///  Real unknowns + Temporary
@@ -522,7 +522,7 @@ template <class Type> class cSetIORSNL_SameTmp
 
             cSetIORSNL_SameTmp(bool Fake,const cSetIORSNL_SameTmp<tREAL8> &) ;
 
-            int  NbRedundacy() const;
+            int  NbRedundancy() const;
 
             const cDenseVect<Type> &  LVMW() const;
         private :
@@ -656,7 +656,7 @@ template <class Type> class cLinearOverCstrSys  : public cMemCheck
        Type              mLastSumWRHS2;     ///< memorize mSumWRHS2 before reset (see discusion & pb with Schurr)
        bool              mLastResComp;      ///< Has last residual been computed ?
        Type              mLastResidual;     ///< Value of last residual (set when PublicSolve is called)
-       bool              mSchurrWasUsed;    ///< Was Schurr complement used ?
+       bool              mSchurWasUsed;    ///< Was Schurr complement used ?
 
 
        /// Add  aPds (  aCoeff .X = aRHS)
@@ -838,10 +838,10 @@ template <class Type> class  cBufSchurSubst
      *
      * =================================================================================================== */
 
-template <class Type> class cOneInteralvUnkown;
+template <class Type> class cOneIntervalUnknown;
 template <class Type> class cSetIntervUK_OneObj;
-template <class Type> class cSetInterUK_MultipeObj;
-template <class Type> class cObjWithUnkowns;
+template <class Type> class cSetInterUK_MultipleObj;
+template <class Type> class cObjWithUnknowns;
 
 /* cObjWithUnkowns::TypicalScenario
  
@@ -887,39 +887,39 @@ template <class Type> class cObjWithUnkowns;
 
 
 ///  represent one interval of consecutive unkown
-template <class Type> class cOneInteralvUnkown
+template <class Type> class cOneIntervalUnknown
 {
      public :
         Type * mVUk;
         size_t mNb;
-        cOneInteralvUnkown(Type * aVUk,size_t aNb)  : mVUk (aVUk) , mNb (aNb) {}
+        cOneIntervalUnknown(Type * aVUk,size_t aNb)  : mVUk (aVUk) , mNb (aNb) {}
 };
 
 ///  represent all the unkown interval of one object
 template <class Type> class cSetIntervUK_OneObj
 {
      public :
-         cSetIntervUK_OneObj(cObjWithUnkowns<Type>   *anObj) : mObj (anObj) {}
+         cSetIntervUK_OneObj(cObjWithUnknowns<Type>   *anObj) : mObj (anObj) {}
 
-         cObjWithUnkowns<Type>   *         mObj;
-         std::vector<cOneInteralvUnkown<Type>>   mVInterv;
+         cObjWithUnknowns<Type>   *         mObj;
+         std::vector<cOneIntervalUnknown<Type>>   mVInterv;
 
 };
 
 ///  represent all the object with unknown of a given system of equation
 
-template <class Type> class cSetInterUK_MultipeObj
+template <class Type> class cSetInterUK_MultipleObj
 {
         public :
-           friend class cObjWithUnkowns<Type>;
+           friend class cObjWithUnknowns<Type>;
 
-           cSetInterUK_MultipeObj(); /// constructor, init mNbUk
-           ~cSetInterUK_MultipeObj();  /// indicate to all object that they are no longer active
+           cSetInterUK_MultipleObj(); /// constructor, init mNbUk
+           ~cSetInterUK_MultipleObj();  /// indicate to all object that they are no longer active
 
            /// This method is used to add the unknowns of one object
-           void  AddOneObj(cObjWithUnkowns<Type> *);
+           void  AddOneObj(cObjWithUnknowns<Type> *);
            /// Test if object already added to avoid error
-           void  AddOneObjIfRequired(cObjWithUnkowns<Type> *);
+           void  AddOneObjIfRequired(cObjWithUnknowns<Type> *);
 
            ///  return a DenseVect filled with all unknowns  as expected to create a cResolSysNonLinear
            cDenseVect<Type>  GetVUnKnowns() const;
@@ -927,8 +927,8 @@ template <class Type> class cSetInterUK_MultipeObj
            ///  Nunmber of object
            size_t  NumberObject() const;
            ///  Access to kth object
-           const cObjWithUnkowns<Type> & KthObj(size_t) const;
-           cObjWithUnkowns<Type> & KthObj(size_t) ;
+           const cObjWithUnknowns<Type> & KthObj(size_t) const;
+           cObjWithUnknowns<Type> & KthObj(size_t) ;
 
            ///  fills all unknown of object with a vector as created by cResolSysNonLinear::SolveUpdateReset()
            void  SetVUnKnowns(const cDenseVect<Type> &);
@@ -944,9 +944,9 @@ template <class Type> class cSetInterUK_MultipeObj
            void SIUK_Reset();  /// Maybe private later, now used for tricky destruction order
         private :
 
-           size_t IndOfVal(const cObjWithUnkowns<Type>&,const Type *) const;
+           size_t IndOfVal(const cObjWithUnknowns<Type>&,const Type *) const;
 
-           cSetInterUK_MultipeObj(const cSetInterUK_MultipeObj<Type> &) = delete;
+           cSetInterUK_MultipleObj(const cSetInterUK_MultipleObj<Type> &) = delete;
 
            void IO_UnKnowns(cDenseVect<Type> & aV,bool isSetUK);
 
@@ -969,7 +969,7 @@ template <class Type> class cObjOfMultipleObjUk
 template <class Type> class cGetAdrInfoParam
 {
     public :
-        typedef cObjWithUnkowns<Type> tObjWUK;
+        typedef cObjWithUnknowns<Type> tObjWUK;
 
         //  cGetAdrInfoParam(const std::string & aPattern);
         cGetAdrInfoParam(const std::string & aPattern,tObjWUK & aObj,bool Recurs);
@@ -1000,23 +1000,23 @@ template <class Type> class cGetAdrInfoParam
         std::string                mIdObj;
 };
 
-template <class Type> class cObjWithUnkowns //  : public cObjOfMultipleObjUk<Type>
+template <class Type> class cObjWithUnknowns //  : public cObjOfMultipleObjUk<Type>
 {
        public :
-          friend class cSetInterUK_MultipeObj<Type>;
-          typedef cObjWithUnkowns<Type> * tPtrOUK;
+          friend class cSetInterUK_MultipleObj<Type>;
+          typedef cObjWithUnknowns<Type> * tPtrOUK;
 
           /// Un object may contain other object, defautl behavior return the vector containing itself
           virtual std::vector<tPtrOUK>  GetAllUK() ;
           /// Rare case where there is a chain
           std::vector<tPtrOUK>  RecursGetAllUK() ;
           /// defautl constructor, put non init in all vars
-          cObjWithUnkowns();
+          cObjWithUnknowns();
           ///  check that object is no longer referenced when destroyd
-          virtual ~cObjWithUnkowns();
+          virtual ~cObjWithUnknowns();
           
           /// Fundamental methos :  the object put it sets on unknowns intervals  in the glob struct
-          virtual void PutUknowsInSetInterval() = 0;
+          virtual void PutUnknownsInSetInterval() = 0;
 
           ///  Default generate error 4 now
           virtual  void  FillGetAdrInfoParam(cGetAdrInfoParam<Type> &);
@@ -1048,11 +1048,11 @@ template <class Type> class cObjWithUnkowns //  : public cObjOfMultipleObjUk<Typ
        protected :
           /// defautl constructor, put non init in all vars
           void OUK_Reset();
-          cObjWithUnkowns(const cObjWithUnkowns<Type> &) = delete;
-          void operator = (const cObjWithUnkowns<Type> &) = delete;
+          cObjWithUnknowns(const cObjWithUnknowns<Type> &) = delete;
+          void operator = (const cObjWithUnknowns<Type> &) = delete;
 
 
-          cSetInterUK_MultipeObj<Type> *  mSetInterv;
+          cSetInterUK_MultipleObj<Type> *  mSetInterv;
           int   mNumObj;
           int   mIndUk0;
           int   mIndUk1;
@@ -1072,7 +1072,7 @@ template <class T1,class T2> void ConvertVWD(cInputOutputRSNL<T1> & aIO1 , const
  *      -  it add (potentially many)  unknowns and then  it take more place in  memory & time
  */
 
-template <const int Dim>  class cPtxdr_UK :  public cObjWithUnkowns<tREAL8>,
+template <const int Dim>  class cPtxdr_UK :  public cObjWithUnknowns<tREAL8>,
                                              public cMemCheck
 {
    public :
@@ -1080,7 +1080,7 @@ template <const int Dim>  class cPtxdr_UK :  public cObjWithUnkowns<tREAL8>,
 
       cPtxdr_UK(const tPt &,const std::string& aName);
       ~cPtxdr_UK();
-      void PutUknowsInSetInterval() override;
+      void PutUnknownsInSetInterval() override;
       const tPt & Pt() const ;
       tPt & Pt() ;
 
@@ -1095,7 +1095,7 @@ template <const int Dim>  class cPtxdr_UK :  public cObjWithUnkowns<tREAL8>,
 typedef cPtxdr_UK<2> cPt2dr_UK ;
 typedef cPtxdr_UK<3> cPt3dr_UK ;
 
-class cVectorUK :  public cObjWithUnkowns<tREAL8>,
+class cVectorUK :  public cObjWithUnknowns<tREAL8>,
                    public cMemCheck
 {
    public :
@@ -1103,7 +1103,7 @@ class cVectorUK :  public cObjWithUnkowns<tREAL8>,
 
       cVectorUK(const tVect & aVect,const std::string& aName);
       ~cVectorUK();
-      void PutUknowsInSetInterval() override;
+      void PutUnknownsInSetInterval() override;
       const tVect & Vect() const ; ///< Accessor
       tVect & Vect()  ; ///< Accessor
       void  FillGetAdrInfoParam(cGetAdrInfoParam<tREAL8> &) override;

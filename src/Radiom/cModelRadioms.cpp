@@ -17,9 +17,9 @@ cCalibRadiomSensor::cCalibRadiomSensor()
 }
 
 
-void  cCalibRadiomSensor::ToFileIfFirstime(const std::string & aNameFile) const
+void  cCalibRadiomSensor::ToFileIfFirstTime(const std::string & aNameFile) const
 {
-    MMVII::ToFileIfFirstime(this,aNameFile);
+    MMVII::ToFileIfFirstTime(this,aNameFile);
 }
 
 cCalibRadiomSensor * cCalibRadiomSensor::FromFile(const std::string & aNameFile)
@@ -177,7 +177,7 @@ cPt2dr  cRadialCRS::AddMul_CC(const cPt2dr & aPt) const
       return cPt2dr(aVR.at(0),aVR.at(1));
 }
 
-void cRadialCRS::PutUknowsInSetInterval()
+void cRadialCRS::PutUnknownsInSetInterval()
 {
    if (mWithAddCste)
       mSetInterv->AddOneInterv(mCste2Add);
@@ -339,7 +339,7 @@ cCalRadIm_Pol * cCalRadIm_Pol::FromFile(const std::string & aName)
 
 cCalibRadiomSensor &  cCalRadIm_Pol::CalibSens() {return *mCalibSens;}
 
-void cCalRadIm_Pol::PutUknowsInSetInterval()
+void cCalRadIm_Pol::PutUnknownsInSetInterval()
 {
    mSetInterv->AddOneInterv(mCoeffPol);
 }
@@ -359,7 +359,7 @@ void  cCalRadIm_Pol::ToFile(const std::string & aNameFile) const
 {
     SaveInFile(*this,aNameFile);
     std::string aNameCalib = DirOfPath(aNameFile) + mNameCalib + "." + GlobTaggedNameDefSerial();
-    mCalibSens->ToFileIfFirstime(aNameCalib);
+    mCalibSens->ToFileIfFirstTime(aNameCalib);
 }
 
 NS_SymbolicDerivative::cCalculator<double> * cCalRadIm_Pol::ImaEqual()

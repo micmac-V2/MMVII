@@ -72,7 +72,7 @@ public:
     bool HasRowCol() const {return mHasRowCol;}
     bool NoMiss() const {return mNoMiss;}
     bool AllPointsReturn() const {return mAllPointsReturn;}
-    bool IsStructured() const {return mIsStrucured;}
+    bool IsStructured() const {return mIsStructured;}
     int NbCol() const {return mNbCol;}
     int NbLine() const {return mNbLine;}
     tREAL8 ThetaStart() const {return mThetaStart;}
@@ -89,7 +89,7 @@ public:
     float LineToLocalPhiApprox(float aLine) const;
     float LocalThetaToColApprox(float aTheta) const;
     float LocalPhiToLineApprox(float aPhi) const;
-    void ComputeAgregatedAngles();
+    void ComputeAggregatedAngles();
     float LocalPhiToLinePrecise(float aPhi) const;
     float LocalThetaToColPrecise(float aTheta) const;
     cPt2dr Cam3DtoRasterAngle(const cPt3dr & aPt3DInput) const;
@@ -117,6 +117,7 @@ public:
 
 protected:
     // data
+    std::string mLastFileRead;
     bool mHasCartesian; //< in original read data
     bool mHasIntensity; //< in original read data
     bool mHasSpherical; //< in original read data
@@ -124,7 +125,7 @@ protected:
 
     bool mNoMiss; // seems to be full (even if some points are (0,0,0)
     bool mAllPointsReturn; // some points are (0,0,0) => no angle!
-    bool mIsStrucured;
+    bool mIsStructured;
     std::optional<tPoseR> mReadPose;
     tREAL8 mDistMinToExist;
 

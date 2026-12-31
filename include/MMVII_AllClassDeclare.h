@@ -362,6 +362,9 @@ typedef std::shared_ptr<cSysCo>       tPtrSysCo;
 
 class cTabulateGrad;
 
+// SIFT
+struct cSiftCmdInfo;
+
 };
 
 #endif  //  _MMVII_AllClassDeclare_H_

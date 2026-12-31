@@ -225,7 +225,7 @@ class cAppliGenerateEncoding : public cMMVII_Appli
         cSpecBitEncoding      mSpec;
         int                   mP2;
         size_t                mPerCircPerm;
-        bool                  mMiror;
+        bool                  mMirror;
         bool                  mOkSelfSym;
         bool                  mShowSelfSym;
         bool                  mUseAiconCode;
@@ -238,7 +238,7 @@ class cAppliGenerateEncoding : public cMMVII_Appli
 
 cPrioCC * cAppliGenerateEncoding::GetBest()
 {
-   return WhitchMaxVect(mPrioCC,[](const auto & aPC){return aPC.Score();});
+   return WhichMaxVect(mPrioCC,[](const auto & aPC){return aPC.Score();});
 }
 
 
@@ -249,7 +249,7 @@ cAppliGenerateEncoding::cAppliGenerateEncoding
 ) :
    cMMVII_Appli   (aVArgs,aSpec),
    mPhProj        (*this),
-   mMiror         (false),
+   mMirror         (false),
    mOkSelfSym     (false),
    mShowSelfSym   (true),
    mCEC           (nullptr)
@@ -279,7 +279,7 @@ cCollecSpecArg2007 & cAppliGenerateEncoding::ArgOpt(cCollecSpecArg2007 & anArgOp
                << AOpt2007(mSpec.mNbDigit,"NbDig","Number of digit for name (default depend of max num & base)")
                << AOpt2007(mSpec.mUseHammingCode,"UHC","Use Hamming code")
                << AOpt2007(mSpec.mPrefix,"Prefix","Prefix for output files")
-               << AOpt2007(mMiror,"Mir","Unify mirro codes")
+               << AOpt2007(mMirror,"Mir","Unify mirro codes")
                << AOpt2007(mOkSelfSym,"OkSelfSym","Accept code with self symetry on period",{eTA2007::HDV})
                << AOpt2007(mShowSelfSym,"ShowSelfSym","Show code wiht symetry on period",{eTA2007::HDV})
                << AOpt2007(mNameOut,"Out","Name for output file")
@@ -370,10 +370,10 @@ int  cAppliGenerateEncoding::Exe()
         Num000 = 1;
    }
 
-   cHamingCoder aHC(1);
+   cHammingCoder aHC(1);
    if (mSpec.mUseHammingCode) // if we use hamming code, not all numbers of bits are possible
    {
-      aHC = cHamingCoder::HCOfBitTot(mSpec.mNbBits,true); // true : at the end we  want even number of bit (?)
+      aHC = cHammingCoder::HCOfBitTot(mSpec.mNbBits,true); // true : at the end we  want even number of bit (?)
       mSpec.mNbBits = aHC.NbBitsOut();
    }
 
@@ -412,7 +412,7 @@ int  cAppliGenerateEncoding::Exe()
    mP2 = (1<<mSpec.mNbBits);
 
    //  [1] =============   read initial value of cells
-   mCEC = cCompEquiCodes::Alloc(mSpec.mNbBits,mPerCircPerm,mMiror,mOkSelfSym);
+   mCEC = cCompEquiCodes::Alloc(mSpec.mNbBits,mPerCircPerm,mMirror,mOkSelfSym);
 
 
    if (mShowSelfSym)
@@ -518,8 +518,8 @@ int  cAppliGenerateEncoding::Exe()
              mVOC,
              [&](auto aPC)
              {
-               bool toSupress =   ((NbBits(aPC->mLowCode) %2==1)  ^  (mSpec.mParity == 1)) ;
-                return  toSupress;
+               bool toSuppress =   ((NbBits(aPC->mLowCode) %2==1)  ^  (mSpec.mParity == 1)) ;
+                return  toSuppress;
              }
        );
        StdOut() <<  "Size after parity filter " << mVOC.size()  <<  " PARITY=" << mSpec.mParity << std::endl;

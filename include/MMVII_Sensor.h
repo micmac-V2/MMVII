@@ -95,7 +95,7 @@ class tProjImAndGrad
 
 /*  base-class  4 all image sensor */
 class cSensorImage  :   public cObj2DelAtEnd,
-                        public cObjWithUnkowns<tREAL8>
+                        public cObjWithUnknowns<tREAL8>
 {
      public :
           cSensorImage(const std::string & aNameImage);
@@ -270,7 +270,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
          /// Return the calculator, adapted to the type, for computing colinearity equation, def=error
          virtual cCalculator<double> * CreateEqColinearity(bool WithDerives,int aSzBuf,bool ReUse);
          ///  cObjWithUnkowns , default error
-         void PutUknowsInSetInterval() override;
+         void PutUnknownsInSetInterval() override;
          /// If the camera has its own "obs/cste" (like curent rot for PC-Cam) that's the place to say it
          virtual  void PushOwnObsColinearity(std::vector<double> &,const cPt3dr & aPGround) ;
          
@@ -285,7 +285,7 @@ class cSensorImage  :   public cObj2DelAtEnd,
          const  std::string & GetCoordinateSystem() const ; ///< Get it if exist (and error else ...)
          void SetCoordinateSystem(const std::string&) ; ///< Fix the coordinate system
          std::optional<std::string> &  OptCoordinateSystem() ; ///< redondant with 3 above, but usefull for serialization
-         void TransferateCoordSys(const cSensorImage & aSI); ///< Transferat coordinate sys  aSI if it has any
+         void TransferCoordSys(const cSensorImage & aSI); ///< Transferat coordinate sys  aSI if it has any
          static const std::string TagCoordSys;
                                                            
          //  Cast to possible heriting class
@@ -612,6 +612,7 @@ class cPhotogrammetricProject : public cIPhProj
           cDirsPhProj &   DPMetaData();    ///<  Accessor
           cDirsPhProj &   DPTieP();    ///<  Accessor
           cDirsPhProj &   DPMulTieP();    ///<  Accessor
+          cDirsPhProj &   DPSiftKey();    ///<  Accessor
           cDirsPhProj &   DPBlockInstr();    ///<  Accessor  // RIGIDBLOC
         //  cDirsPhProj &   DPRigBloc();    ///<  Accessor  // RIGIDBLOC
         //  cDirsPhProj &   DPClinoMeters();    ///<  Accessor  // RIGIDBLOC
@@ -632,6 +633,7 @@ class cPhotogrammetricProject : public cIPhProj
           const cDirsPhProj &   DPMetaData() const;    ///<  Accessor
           const cDirsPhProj &   DPTieP() const;    ///<  Accessor
           const cDirsPhProj &   DPMulTieP() const;    ///<  Accessor
+          const cDirsPhProj &   DPSiftKey() const;    ///<  Accessor
           const cDirsPhProj &   DPBlockInstr()const;    ///<  Accessor
          //  const cDirsPhProj &   DPRigBloc() const;    ///<  Accessor
           // const cDirsPhProj &   DPClinoMeters() const;    ///<  Accessor
@@ -668,6 +670,7 @@ class cPhotogrammetricProject : public cIPhProj
           /// To fix the "cur" sys co, its In,Out, or InOut, if both and diff use ArgChSys
           tPtrArg2007           ArgSysCo();
 
+          std::string NameCmdFile(const cDirsPhProj &,bool IsIn,const std::string & aNameIm) const;
 
           //===================================================================
           //==================   ORIENTATION      =============================
@@ -900,6 +903,11 @@ class cPhotogrammetricProject : public cIPhProj
 
          std::string NameTiePIn(const std::string & aNameIm1,const std::string & aNameIm2,const std::string & aDir="") const;
 
+         /// For a given Dir of TieP (def current DirIn) return the list of images
+         std::vector<std::string> ReadImagesHavingTiep(const std::string & aDir="") const;
+         /// For a given Dir of TieP (def current DirIn) return the pair  of images having TieP (potentially empty)
+         std::vector<t2S> ReadPairImageHavingTiep(const std::string & aDir="") const;
+
      ///  Read Homol from multiple source : DPTieP, DPGndPt2D, DPMulTieP
      void ReadHomolMultiSrce(int & aNbInit,cSetHomogCpleIm &,const std::string & aNI1,const std::string & aNI2) const;
 
@@ -914,12 +922,41 @@ class cPhotogrammetricProject : public cIPhProj
          std::string NameConfigMTPOut(const std::string &  anExt ="dmp") const;
 
          std::string NameMultipleTieP(const std::string &) const;
+
+         //===================================================================
+         //==================   SIFT key points  =============================
+         //===================================================================
+
+         /// File containing the command having generate the key file
+         std::string NameCmdKeySift(bool IsIn,const std::string & aNameIm) const;
+         /// Extract the cmd
+         cSiftCmdInfo CmdKeySift(const std::string & aNameIm) const;
+
+         /// Short name of the SIFT file of an image
+         static std::string NameSiftKey(const std::string & aNameIm);
+         /// Full name of the SIFT file of an image in the output folder of DPSiftKey
+         std::string NameSiftKeyOut(const std::string & aNameIm) const;
+         /// Full name of the SIFT file of an image in the input folder of DPSiftKey
+         std::string NameSiftKeyIn(const std::string & aNameIm) const;
+         /// Sorted names of the images having a SIFT file in the input folder of DPSiftKey
+         std::vector<std::string> NamesImWithSiftKeyIn() const;
+
          void  SaveMultipleTieP(const cVecTiePMul&,const std::string &) const;
          void  ReadMultipleTieP(cVecTiePMul&,const std::string &aNameIm,bool SVP =false ) const;
          ///  When dont read from the standard input
          void  ReadMultipleTiePFromFolder(const std::string & aFolder,cVecTiePMul&,const std::string &,bool SVP =false ) const override;
          std::string  MulTiePDirIn() const override;  ///< Returns DPMulTieP().DirIn()
          bool HasNbMinMultiTiePoints(const std::string & aNameIm,size_t aNbMin,bool AcceptNoDirIn =false) const;
+
+
+        // WithSensor = Maybe  -> read if exist, null ptr else
+         cComputeMergeMulTieP * AllocStdFromMTP(const std::vector<std::string> &aVNames,
+                                     bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                               );
+         cComputeMergeMulTieP * AllocStdFromMTPFromFolder(const std::string& aFolder,const std::vector<std::string> &aVNames,
+                                     bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                               );
+
 
          //===================================================================
          //==================    Coord Sys           =========================
@@ -1064,6 +1101,7 @@ class cPhotogrammetricProject : public cIPhProj
           cDirsPhProj     mDPGndPt2D;         ///<  For ground point, measures/coords in ground frame
           cDirsPhProj     mDPTieP;            ///<  For Homologous point
           cDirsPhProj     mDPMulTieP;         ///<  For multiple Homologous point
+          cDirsPhProj     mDPSiftKey;         ///<  For SIFT key points
           cDirsPhProj     mDPMetaData;
           cDirsPhProj     mDPBlockInstr;       // RIGIDBLOC
         // cDirsPhProj     mDPRigBloc;         // RIGIDBLOC

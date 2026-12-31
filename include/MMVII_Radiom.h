@@ -141,7 +141,7 @@ class cFusionIRDSEt
 /**  Base class for radiometric calibration of a sensor */
 class cCalibRadiomSensor :
                              public cMemCheck,
-                             public cObjWithUnkowns<tREAL8>
+                             public cObjWithUnknowns<tREAL8>
 {
        public :
            /// constructor, just share the name / identifier
@@ -154,7 +154,7 @@ class cCalibRadiomSensor :
            virtual void ToFile(const std::string & aNameFile) const = 0;
 
            /// Save only is first time (in the same process) for this name
-           void ToFileIfFirstime(const std::string & aNameFile) const;
+           void ToFileIfFirstTime(const std::string & aNameFile) const;
 
            /// Function to divide radiometry for normalisation
            // virtual tREAL8  CorrectRadiom(const tREAL8&,const cPt2dr &) const =  0;
@@ -236,7 +236,7 @@ class cRadialCRS : public cCalibRadiomSensor,
         tREAL8 & Cste2Add() override;
     private :
         cRadialCRS (const cRadialCRS&) = delete;
-        void PutUknowsInSetInterval() override ;
+        void PutUnknownsInSetInterval() override ;
 
         mutable std::vector<tREAL8>                  mVObs; ///< Vector of obs use in normalization 4 computation
         NS_SymbolicDerivative::cCalculator<double> * mCalcFF;
@@ -250,7 +250,7 @@ class cRadialCRS : public cCalibRadiomSensor,
 
 /**  Base-class for calibration of radiometry of each individual image */
 class cCalibRadiomIma : public cMemCheck,
-                        public cObjWithUnkowns<tREAL8>
+                        public cObjWithUnknowns<tREAL8>
 {
         public :
             virtual tREAL8  ImageCorrec(tREAL8 aGray,const cPt2dr &) const  =0;
@@ -310,7 +310,7 @@ class cCalRadIm_Pol : public  cCalibRadiomIma
             tREAL8  ImageOwnDivisor(const cPt2dr &) const  ;
 
             cCalRadIm_Pol (const cCalRadIm_Pol&) = delete;
-            void PutUknowsInSetInterval() override ;
+            void PutUnknownsInSetInterval() override ;
             void PostInit();
 
             cCalibRadiomSensor *                         mCalibSens;

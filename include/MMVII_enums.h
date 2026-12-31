@@ -20,6 +20,21 @@ namespace MMVII
 /// Defined in MMVII_sys.h
 enum class eSYS;
 
+///  Basic "fuzzy bool",  maybe ;-) will add operator on it later
+enum class eTriBool
+           {
+                True,
+                False,
+                Maybe
+           };
+
+eTriBool  FromStdBool(bool);
+bool IsFalse(eTriBool);
+bool IsTrue(eTriBool);
+bool MayBeFalse(eTriBool);
+bool MayBeTrue(eTriBool);
+bool ToStdBool(eTriBool); //  Error if Maybe
+
 
 /// Type for Semantic of Arg 2007
 enum class eTA2007
@@ -51,6 +66,7 @@ enum class eTA2007
                 ObjMesInstr,       ///< 2D Measure/coords of ground points
                 TieP,          ///< Tie Points
                 MulTieP,       ///< Multiple Tie Points
+                SiftKey,       ///< Key points and descriptors of SIFT
                 InstrBlock,    ///< Block of instrument, will replace RigBlock, Clino ...
                 RigBlock,      ///< Rigid bloc    // RIGIDBLOC  => soon deprecated
                 Clino,         ///< Clinometer
@@ -241,7 +257,7 @@ enum class eTyUEr
               eDirInDoesntExist,
               eUnExpectedEmptyData,
               eLVM_NoConstraint,       ///<  => warning if an unknown has no obs and LVM is active
-              eLVM_SchurrNoConstraint, ///<  => idem eLVM_NoConstraint bit in Schurr case
+              eLVM_SchurNoConstraint, ///<  => idem eLVM_NoConstraint bit in Schurr case
               eForceGauge,             ///<  =>  warnig if gauge is added and was not required
               eRemoveFile,
               eEmptyPattern,
@@ -270,7 +286,7 @@ enum class eTyUEr
               eBadDimForPt,
               eBadDimForBox,
               eBadSize4Vect,
-              eMultiplePostifx,
+              eMultiplePostfix,
               eBadPostfix,
               eNoAperture,
               eNoFocale,
@@ -481,6 +497,28 @@ enum class eModePaddingEpip
    eMPE_PxPos,  // Padding force positive paralax
    eMPE_PxNeg,  // Padding force negative paralax
    eMPE_SzEq,  //  Centered padding, size equal
+   eNbVals
+};
+
+/** Use of the sign of the DoG extrema in SIFT matching */
+enum class eModeSignSIFT
+{
+   eMixed,    // All the points together
+   eSplit,  // Points are matched only with points of the same sign
+   eOnlyMax,  // Only the maxima
+   eOnlyMin,  // Only the minima
+   eNbVals
+};
+
+/** Type of elementary 2D mapping (cTrans2D, cHomot2D ...) */
+enum class eTypeMap2D
+{
+   eTrans,
+   eHomot,
+   eRot,
+   eSim,
+   eAffine,
+   eHomogr,
    eNbVals
 };
 
@@ -699,7 +737,7 @@ enum class eTyCodeTarget
     eCERN,          ///<  central circle, coding invariant (AICON, METASHAPE ...)
     eNbVals
 };
-bool IsCircularTarge(eTyCodeTarget);
+bool IsCircularTarget(eTyCodeTarget);
 
 
 
@@ -794,6 +832,7 @@ const std::string & E2Str(const eTyPyrTieP &);
 const std::string & E2Str(const eModeEpipMatch &);
 const std::string & E2Str(const eModeTestPropCov &);
 const std::string & E2Str(const eModePaddingEpip &);
+const std::string & E2Str(const eModeSignSIFT &);
 const std::string & E2Str(const eModeCaracMatch &);
 const std::string & E2Str(const eModeSSR &);
 const std::string & E2Str(const eModResBund &);

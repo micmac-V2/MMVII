@@ -71,7 +71,7 @@ endif()
 # PROJ
 find_package(PROJ QUIET)
 if (NOT  PROJ_FOUND)
-  # needed on Ubuntu
+# needed on Ubuntu
   find_package(PkgConfig)
   pkg_search_module(PROJ REQUIRED proj)
 endif()

@@ -58,6 +58,25 @@ public:
 namespace MMVII
 {
 
+
+eTriBool  FromStdBool(bool isTrue)
+{
+    return isTrue ? eTriBool::True : eTriBool::False;
+}
+
+bool IsFalse(eTriBool a3B) {return  (a3B== eTriBool::False); }
+bool IsTrue(eTriBool a3B) {return  (a3B== eTriBool::True); }
+
+bool MayBeFalse(eTriBool a3B) {return  ! IsTrue(a3B);}
+bool MayBeTrue(eTriBool a3B) {return  ! IsFalse(a3B);}
+
+
+bool ToStdBool(eTriBool a3B)
+{
+    MMVII_INTERNAL_ASSERT_always(a3B!=eTriBool::Maybe,"Cannot convert Maybe to bool");
+    return  IsTrue(a3B);
+}
+
 static bool TheCmp4Op=false;
 
 template <class Type> const Type & cUnOrderedPair<Type>::Min4OP(const Type & aV1,const Type & aV2)
@@ -474,7 +493,7 @@ cPatternTransfo::cPatternTransfo(const std::vector<std::string> & aVec) :
 {
     // JOE
     if ( (aVec.size()!=0) && (aVec.size() != 2))
-       MMVII_UnclasseUsEr("cPatternTransfo bad size");
+       MMVII_UnclassifiedUsEr("cPatternTransfo bad size");
 }
 
 
@@ -798,13 +817,13 @@ template <class Type> bool cExtSet<Type>::Equal(const  cExtSet<Type> & aSet) con
    return  IncludedIn(aSet) && aSet.IncludedIn(*this);
 }
 
-template <class Type>  void  cExtSet<Type>::Filter(const cSelector<Type> & aSel,const cTransformator<Type> & aTranfo)
+template <class Type>  void  cExtSet<Type>::Filter(const cSelector<Type> & aSel,const cTransformator<Type> & aTransfo)
 {
     std::vector<const Type *> aV;
     PutInVect(aV,false);
     for (const auto & ptr : aV)
     {
-        if (! aSel.Match(aTranfo.Transfo(*ptr)))
+        if (! aSel.Match(aTransfo.Transfo(*ptr)))
            Suppress(*ptr);
     }
 }

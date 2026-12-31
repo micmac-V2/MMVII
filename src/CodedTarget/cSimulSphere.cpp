@@ -35,7 +35,7 @@ template <class Type>
        cPt2dr aPixIn = aMap.Inverse(MMVII::ToR(aPixOut+aP0));
        if (this->Inside(MMVII::ToI(aPixIn)))
        {
-          aDRes.SetVTrunc(aPixOut,ClipedGetValueInterpol(anInterpol,aPixIn));
+          aDRes.SetVTrunc(aPixOut,ClippedGetValueInterpol(anInterpol,aPixIn));
        }
        else
           aDRes.SetV(aPixOut,aDefValOut);
@@ -47,28 +47,28 @@ template <class Type>
 template class cIm2D<tU_INT1>;
 
 
-class cMapRessampleCam : public cDataInvertibleMapping<tREAL8,2>
+class cMapResampleCam : public cDataInvertibleMapping<tREAL8,2>
 {
     public :
        cPt2dr Value(const cPt2dr & aPt) const ;
        cPt2dr Inverse(const cPt2dr & ) const ;
-       cMapRessampleCam(cPerspCamIntrCalib * aCalibIn, cPerspCamIntrCalib * aCalibOut);
+       cMapResampleCam(cPerspCamIntrCalib * aCalibIn, cPerspCamIntrCalib * aCalibOut);
     private :
         cPerspCamIntrCalib *       mCalibIn;
         cPerspCamIntrCalib *       mCalibOut;
 };
 
-cPt2dr cMapRessampleCam::Value(const cPt2dr & aPt) const
+cPt2dr cMapResampleCam::Value(const cPt2dr & aPt) const
 {
    return mCalibOut->Value(mCalibIn->DirBundle(aPt));
 }
 
-cPt2dr cMapRessampleCam::Inverse(const cPt2dr & aPt) const
+cPt2dr cMapResampleCam::Inverse(const cPt2dr & aPt) const
 {
    return mCalibIn->Value(mCalibOut->DirBundle(aPt));
 }
 
-cMapRessampleCam::cMapRessampleCam(cPerspCamIntrCalib * aCalibIn, cPerspCamIntrCalib * aCalibOut) :
+cMapResampleCam::cMapResampleCam(cPerspCamIntrCalib * aCalibIn, cPerspCamIntrCalib * aCalibOut) :
    mCalibIn   (aCalibIn) ,
    mCalibOut  (aCalibOut)
 {
@@ -367,7 +367,7 @@ int  cAppliSimulSphere::Exe()
    // cTabulatedInterpolator aTabI(cSinCApodInterpolator(5.0,5.0),1000,true);
    cTabulatedInterpolator aTabI(cCubicInterpolator(-0.5),1000,true);
 
-   cMapRessampleCam  aMap(mCalib,aCalSter);
+   cMapResampleCam  aMap(mCalib,aCalSter);
 
    auto [aPt, aImRes]  =  aDImIn.ReSample(aTabI,aMap,128);
 

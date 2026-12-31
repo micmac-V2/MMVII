@@ -91,7 +91,7 @@ std::string LastPrefix(const std::string & aStr,char aSep='.'); ///< No error:  
 std::string Postfix(const std::string & aStr,char aSep='.',bool SVP=false,bool PrivPref=true);
 std::string LastPostfix(const std::string & aStr,char aSep='.'); ///< No error:  a=> ""  a.b.c => "c"
 
-bool starts_with(const std::string & aFullStr,const std::string & aBegining); /// as c++20  std::string.starts_with
+bool starts_with(const std::string & aFullStr,const std::string & aBeginning); /// as c++20  std::string.starts_with
 bool ends_with(const std::string & aFullStr,const std::string & aEnding); /// as c++20  std::string.ends_with
 bool contains(const std::string & aFullStr,const std::string & aEnding); /// as c++23  std::string.contains TO IMPLEMENT
 bool contains(const std::string & aFullStr,char); /// does the string contain the char (use find)
@@ -100,10 +100,10 @@ bool contains(const std::string & aFullStr,char); /// does the string contain th
 void MakeNameDir(std::string & aDir); ///< Add a '/', or equiv, to make a name of directory
 bool ExistFile(const std::string & aName);
 uintmax_t SizeFile(const std::string & aName);
-bool SplitDirAndFile(std::string & aDir,std::string & aFile,const std::string & aDirAndFile,bool ErroNonExist=true);
+bool SplitDirAndFile(std::string & aDir,std::string & aFile,const std::string & aDirAndFile,bool ErrorNonExist=true);
 std::string DirCur(); // as "./" on Unix
-std::string DirOfPath(const std::string & aPath,bool ErroNonExist=true);
-std::string FileOfPath(const std::string & aPath,bool ErroNonExist=true);
+std::string DirOfPath(const std::string & aPath,bool ErrorNonExist=true);
+std::string FileOfPath(const std::string & aPath,bool ErrorNonExist=true);
 std::string UpDir(const std::string & aDir);
 bool IsNameFileImage(const std::string & aNameFile); ///< Has it the postfix known as image extention
 bool IsFileImage(const std::string & aNameFile); ///< File existe, and its name is file image extension
@@ -134,7 +134,7 @@ void CreateLink(const std::filesystem::path & aFileTarget,const std::filesystem:
 
 std::string AddBefore(const std::string & aPath,const std::string & ToAdd); // A/B/C.tif,@  =>  A/B/@C.tif
 std::string AddAfter(const std::string & aPath,const std::string & ToAdd); // A/B/C.tif,@  =>  A/B/@C.tif
-std::string ChgPostix(const std::string & aPath,const std::string & aPost); // A/B/C.png,tif  =>  A/B/C.tif
+std::string ChgPostfix(const std::string & aPath,const std::string & aPost); // A/B/C.png,tif  =>  A/B/C.tif
 std::string AddAfterAndChgPost(const std::string & aPath,const std::string & ToAdd,const std::string & aPost); // A/B/C.tif,@  =>  A/B/@C.tif
 
 const std::string & StrWDef(const std::string & aValue,const std::string & aDef); ///< Return value if !="", else default
@@ -482,7 +482,11 @@ class cParamRansac
         int  NbTestOfErrAdm(int aNbSample) const;
         /// constructor pretty basic
         cParamRansac(double  aProba1Err,double anErrAdm);
+        /// Some time we just fix the number of test basically
+        cParamRansac(int aNbTest);
+
     private :
+        int    mNbTest;
         double mProba1Err;  //< probability of error of each samples, assumed to be globally independant
         double mErrAdm;      //< admissible global error
 };

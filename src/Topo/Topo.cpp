@@ -257,7 +257,7 @@ std::vector<cTopoObs*> cBA_Topo::GetObsPoint(std::string aPtName) const
     return aVectObs;
 }
 
-void cBA_Topo::AddToSys(cSetInterUK_MultipeObj<tREAL8> & aSetInterUK)
+void cBA_Topo::AddToSys(cSetInterUK_MultipleObj<tREAL8> & aSetInterUK)
 {
     MMVII_INTERNAL_ASSERT_strong(mIsReady,"cBA_Topo is not ready");
     for (auto& anObsSet: mAllObsSets)

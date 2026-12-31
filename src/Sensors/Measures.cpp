@@ -283,7 +283,7 @@ cIndexHomOnP1::~cIndexHomOnP1()
     delete mIndex;
 }
 
-void cIndexHomOnP1::GetIndexInNeighbourhhod(std::vector<size_t> &aRes,const cPt2dr &aC,tREAL8 aRay)
+void cIndexHomOnP1::GetIndexInNeighbourhood(std::vector<size_t> &aRes,const cPt2dr &aC,tREAL8 aRay)
 {
     std::list<cCpleHomIndex *> aRawRes = mIndex->GetObjAtDist(aC,aRay);
     aRes.clear();
@@ -526,7 +526,7 @@ void cSetMesGndPt::ExtractMes1Im(cSet2D3D&  aS23,const std::string &aNameIm,bool
 void cSetMesGndPt::AsserGCPFinished() const
 {
   if (! mPhaseGCPFinished)
-     MMVII_UnclasseUsEr("cSetMesImGCP : use with no image file");
+     MMVII_UnclassifiedUsEr("cSetMesImGCP : use with no image file");
 }
 
 int cSetMesGndPt::GetNbImMesForPoint(const std::string & aGCPName, bool SVP) const
@@ -691,7 +691,7 @@ void cSetMesPtOf1Im::AddMeasureIfNew(const cMesIm1Pt & aNewM,tREAL8 aTolDupl)
             else
             {
                 StdOut() << "PTS=" << aM.mPt << " " << aNewM.mPt << "\n";
-                MMVII_UnclasseUsEr("Duplicate measure added for point : " + aM.mNamePt + " in Image " +mNameIm);
+                MMVII_UnclassifiedUsEr("Duplicate measure added for point : " + aM.mNamePt + " in Image " +mNameIm);
             }
          }
     }
@@ -725,7 +725,7 @@ void cSetMesPtOf1Im::AddSetMeasure(const cSetMesPtOf1Im & aSet,bool SuprNone,boo
 
 cMesIm1Pt *  cSetMesPtOf1Im::NearestMeasure(const cPt2dr & aPt)
 {
-   return WhitchMinVect
+   return WhichMinVect
           (
                mMeasures,
                [aPt](const auto & aMes) {return SqN2(aPt-aMes.mPt);}
@@ -1094,7 +1094,7 @@ cWeightedPair2D3D  cSet2D3D::Centroid() const
     return cWeightedPair2D3D(aSP2/aSW,aSP3/aSW,aSW);
 }
 
-void cSet2D3D::Substract(const cPair2D3D& aSub)
+void cSet2D3D::Subtract(const cPair2D3D& aSub)
 {
     for (auto  & aPair : mPairs)
     {

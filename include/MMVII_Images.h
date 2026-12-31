@@ -96,7 +96,7 @@ template <const int Dim>  class cPixBox : public cTplBox<int,Dim>
              MMVII_INTERNAL_ASSERT_tiny(InsideBL(aP),"Outside image in bilinear mode");
         }
         // Call SignalAtFrequence with linear index
-        bool SignalAtFrequence(const tPt & anIndex,double aFreq) const;
+        bool SignalAtFrequency(const tPt & anIndex,double aFreq) const;
     private:
         cPtxd<int,Dim> CalPEnd(const cPtxd<int,Dim> & aP0,const cPtxd<int,Dim> & aP1) const
         {
@@ -246,7 +246,7 @@ template <const int Dim>  class cParseBoxInOut
         // -------- creators ----------
         static tThis  CreateFromSize(const tBox &, const tPt & aSz); ///< Give the size of boxes
         static tThis  CreateFromSizeCste(const tBox&, int aSz);  ///< Give a constant size
-        static tThis  CreateFromSzMem(const tBox&, double AvalaibleMem); ///< Allocate  approximate mem by tiles
+        static tThis  CreateFromSzMem(const tBox&, double AvailableMem); ///< Allocate  approximate mem by tiles
 
         // -------- Manipulation ----------
 
@@ -360,7 +360,7 @@ template <const int Dim> class cDataGenUnTypedIm : public cPixBox<Dim>,
             const cDataInvertibleMapping<tREAL8, Dim> &aMap,
             double aDefVal = 0) const;
         /// Interpolated value, using a generic interpolator
-        virtual double ClipedGetValueInterpol(const cInterpolator1D &,const cPtxd<double,Dim> & aP,double  aDefVal=0,bool * Ok=nullptr) const;
+        virtual double ClippedGetValueInterpol(const cInterpolator1D &,const cPtxd<double,Dim> & aP,double  aDefVal=0,bool * Ok=nullptr) const;
         /// Interpolated value+derivative, using a generic diffentiable interpolator
         virtual std::pair<tREAL8,cPtxd<double,Dim>> GetValueAndGradInterpol(const cDiffInterpolator1D &,const cPtxd<double,Dim> & aP) const;
 
@@ -609,13 +609,13 @@ template <class Type>  class cDataIm1D  : public cDataTypedIm<Type,1>
         cPt2dr  GetVAndGradCircBL(const tREAL8 & aX)
         {
             int aX0 = round_down(aX);  ///<  "Left" limit of  pixel
-            double aWeigthX1 = aX - aX0;
-            double aWeightX0 = 1-aWeigthX1;
+            double aWeightX1 = aX - aX0;
+            double aWeightX0 = 1-aWeightX1;
 
             double aV0 = GetVCirc(aX0);
             double aV1 = GetVCirc(aX0+1);
 
-            return   cPt2dr(aWeightX0*aV0  + aWeigthX1*aV1,aV1-aV0);
+            return   cPt2dr(aWeightX0*aV0  + aWeightX1*aV1,aV1-aV0);
         }
 
 
@@ -659,11 +659,11 @@ template <class Type>  class cDataIm1D  : public cDataTypedIm<Type,1>
         double  ValueBL(const double & aX)  const
         {
             int aX0 = round_down(aX);  ///<  "Left" limit of  pixel
-            double aWeigthX1 = aX - aX0;
-            double aWeightX0 = 1-aWeigthX1;
+            double aWeightX1 = aX - aX0;
+            double aWeightX0 = 1-aWeightX1;
             const Type  * aL = mRawData1D + aX0;
 
-            return   (aWeightX0*aL[0]  + aWeigthX1*aL[1]);
+            return   (aWeightX0*aL[0]  + aWeightX1*aL[1]);
         }
 
           /** Bilinear interpolation */
@@ -671,13 +671,13 @@ template <class Type>  class cDataIm1D  : public cDataTypedIm<Type,1>
         {
             int aX0 = round_down(aX);  ///<  "Left" limit of  pixel
 
-            double aWeigthX1 = aX - aX0;
-            double aWeightX0 = 1-aWeigthX1;
+            double aWeightX1 = aX - aX0;
+            double aWeightX0 = 1-aWeightX1;
 
             Type  * aL = mRawData1D  + aX0;
 
             aL[0] +=  aWeightX0 *  aVal;
-            aL[1] +=  aWeigthX1 *  aVal;
+            aL[1] +=  aWeightX1 *  aVal;
         }
 
         Type * mRawData1D;  ///< Offset vs DataLin
@@ -797,8 +797,8 @@ template <class TypeH,class TypeCumul>  class cHistoCumul
 
           //  Different stats on the distribution of errors
           double  PercBads(double aThr) const;     // Classical % of  bads value over a threshold
-          double  AvergBounded(double aThr,bool Apod=false) const; // Average of value bounded by a threshold  Min(T,X)
-          double  ApodAverg(double aThr) const; //  Appodised bounded  T - T^2/(T+x)
+          double  AverageBounded(double aThr,bool Apod=false) const; // Average of value bounded by a threshold  Min(T,X)
+          double  ApodAverage(double aThr) const; //  Appodised bounded  T - T^2/(T+x)
           double  QuantilValue(double aThr) const; //  Value Over given quantille
 
           int IndexeLowerProp(const double  aProp) const;

@@ -102,7 +102,7 @@ template <class Type>
                      
               }
 
-              mSysRed.PublicAddObservation(aSetEq.WeightOfKthResisual(aKEq),mSV,-aSetEq.mVals.at(aKEq));
+              mSysRed.PublicAddObservation(aSetEq.WeightOfKthResidual(aKEq),mSV,-aSetEq.mVals.at(aKEq));
          }
       }
 
@@ -120,7 +120,7 @@ template <class Type>
                {
                   MMVII_USER_TYPED_WARNING
                   (
-                      eTyUEr::eLVM_SchurrNoConstraint,
+                      eTyUEr::eLVM_SchurNoConstraint,
                       "In schurr, LVM : freezing an unsused unknown"
                   );
                   aLVMCoeff = 1.0;
@@ -134,7 +134,7 @@ template <class Type>
      //  extract normal matrix, vector, symetrise
       cDenseMatrix<Type> & atAA    =  mSysRed.tAA();
       cDenseVect<Type> & atARhs  =  mSysRed.tARhs();
-      atAA.SelfSymetrizeBottom();
+      atAA.SelfSymmetrizeBottom();
       cPt2di aSzTmp(mNbTmp,mNbTmp);
 
       //  Extract 4 bloc matrices and 2 bloc vectors
@@ -257,7 +257,7 @@ template<class Type> void  cLeasSqtAA<Type>::SpecificAddObsWithTmpUK(const cSetI
 
 template<class Type> cDenseVect<Type> cLeasSqtAA<Type>::SpecificSolve()
 {
-   mtAA.SelfSymetrizeBottom();
+   mtAA.SelfSymmetrizeBottom();
    return mtAA.SolveColumn(mtARhs,eTyEigenDec::eTED_LLDT);
 }
 
@@ -289,7 +289,7 @@ template<class Type> cDenseVect<Type> cLeasSqtAA<Type>::SpecificSparseSolve()
 template<class Type> cDenseMatrix<Type> cLeasSqtAA<Type>::V_tAA() const
 {
      cDenseMatrix<Type> aRes = mtAA.Dup();
-     aRes.SelfSymetrizeBottom();
+     aRes.SelfSymmetrizeBottom();
      return aRes;
 }
 
@@ -320,7 +320,7 @@ template<class Type> void cLeasSqtAA<Type>::AddCov
 template<class Type> cDenseMatrix<Type> cLeasSqtAA<Type>::tAA_Solve(const cDenseMatrix<Type> & aMat) const
 {
     cDenseMatrix<Type> & atAA = const_cast<cLeasSqtAA<Type>* >(this) ->mtAA;
-    atAA.SelfSymetrizeBottom();
+    atAA.SelfSymmetrizeBottom();
     return mtAA.Solve(aMat);
 }
 
@@ -390,7 +390,7 @@ template<class Type> cLinearOverCstrSys<Type>::cLinearOverCstrSys(int aNbVar) :
    mLastSumWRHS2    (0.0),
    mLastResComp     (false),
    mLastResidual    (0.0),
-   mSchurrWasUsed   (false)
+   mSchurWasUsed   (false)
 {
 }
 
@@ -410,7 +410,7 @@ template<class Type> void cLinearOverCstrSys<Type>::PublicReset()
      mSumWCoeffRHS.DIm().InitNull();
      mSumWRHS2 = 0 ;
      mSumW     = 0 ;
-     mSchurrWasUsed = false;
+     mSchurWasUsed = false;
 }
 
 template<class Type> cDenseVect<Type> cLinearOverCstrSys<Type>::PublicSolve()
@@ -612,7 +612,7 @@ template<class Type>
     void cLinearOverCstrSys<Type>::PublicAddObsWithTmpUK(const cSetIORSNL_SameTmp<Type>& aSetSetEq,const Type aEpsLVM)
 {
      SpecificAddObsWithTmpUK(aSetSetEq,aEpsLVM);
-     mSchurrWasUsed = true;
+     mSchurWasUsed = true;
 
      for (const auto & aSetEq : aSetSetEq.AllEq())
      {
@@ -620,7 +620,7 @@ template<class Type>
          for (size_t aKEq=0 ; aKEq<aSetEq.mVals.size() ; aKEq++)
          {
                  const std::vector<Type> & aVDer = aSetEq.mDers.at(aKEq);
-                 Type aWeight = aSetEq.WeightOfKthResisual(aKEq);
+                 Type aWeight = aSetEq.WeightOfKthResidual(aKEq);
 
                  Type aVal = aSetEq.mVals.at(aKEq);
                  AddWRHS(aWeight,aVal);

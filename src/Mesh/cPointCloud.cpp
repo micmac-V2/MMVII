@@ -364,11 +364,11 @@ cBox3dr  cPointCloud::Box() const
 /**  A basic application for clipping 3d data ,  almost all the job is done in
  * libraries so it essentially interface to command line */
 
-class cAppli_MMVII_CloudSimpulSin : public cMMVII_Appli
+class cAppli_MMVII_CloudSimplifSin : public cMMVII_Appli
 {
      public :
 
-        cAppli_MMVII_CloudSimpulSin(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
+        cAppli_MMVII_CloudSimplifSin(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec);
 
      private :
         int Exe() override;
@@ -382,7 +382,7 @@ class cAppli_MMVII_CloudSimpulSin : public cMMVII_Appli
 
 };
 
-cAppli_MMVII_CloudSimpulSin::cAppli_MMVII_CloudSimpulSin
+cAppli_MMVII_CloudSimplifSin::cAppli_MMVII_CloudSimplifSin
 (
      const std::vector<std::string> & aVArgs,
      const cSpecMMVII_Appli & aSpec
@@ -391,7 +391,7 @@ cAppli_MMVII_CloudSimpulSin::cAppli_MMVII_CloudSimpulSin
 {
 }
 
-cCollecSpecArg2007 & cAppli_MMVII_CloudSimpulSin::ArgObl(cCollecSpecArg2007 & anArgObl)
+cCollecSpecArg2007 & cAppli_MMVII_CloudSimplifSin::ArgObl(cCollecSpecArg2007 & anArgObl)
 {
  return anArgObl
       <<   Arg2007(mNameCloudIn,"Name of input cloud/mesh", {eTA2007::FileDirProj,eTA2007::FileDmp})
@@ -399,14 +399,14 @@ cCollecSpecArg2007 & cAppli_MMVII_CloudSimpulSin::ArgObl(cCollecSpecArg2007 & an
 }
 
 
-cCollecSpecArg2007 & cAppli_MMVII_CloudSimpulSin::ArgOpt(cCollecSpecArg2007 & anArgOpt)
+cCollecSpecArg2007 & cAppli_MMVII_CloudSimplifSin::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 {
    return anArgOpt
           << AOpt2007(mNameCloudOut,CurOP_Out,"Name of output file, def=Clip_+InPut")
    ;
 }
 
-int  cAppli_MMVII_CloudSimpulSin::Exe()
+int  cAppli_MMVII_CloudSimplifSin::Exe()
 {
    if (! IsInit(&mNameCloudOut))
       mNameCloudOut = LastPrefix(mNameCloudIn) + ".ply";
@@ -426,7 +426,7 @@ int  cAppli_MMVII_CloudSimpulSin::Exe()
 
 tMMVII_UnikPApli Alloc_MMVII_CloudSimulSin(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec)
 {
-   return tMMVII_UnikPApli(new cAppli_MMVII_CloudSimpulSin(aVArgs,aSpec));
+   return tMMVII_UnikPApli(new cAppli_MMVII_CloudSimplifSin(aVArgs,aSpec));
 }
 
 cSpecMMVII_Appli  TheSpec_MMVII_CloudSimulSin

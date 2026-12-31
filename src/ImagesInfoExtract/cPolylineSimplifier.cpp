@@ -45,7 +45,7 @@ cApproxPoly::cApproxPoly(const std::vector<cPt2dr> & aVInit) :
 
 
 
-namespace ClaudeAppoxPoly {
+namespace ClaudeApproxPoly {
 
 
 /**
@@ -246,7 +246,7 @@ inline std::vector<int> cPolylineSimplifier::Simplify(double aPenalty,int aNMax,
 
 }; // namespace ClaudeAppoxPoly
 
-using namespace ClaudeAppoxPoly;
+using namespace ClaudeApproxPoly;
 
 
 std::vector<int> PolynSimplify(const std::vector<cPt2dr> & aVPts, double aPenalty,int aNMax,tREAL8 aWNmin,tREAL8 aNMin)
@@ -265,7 +265,7 @@ std::vector<int> PolynSimplify(const std::vector<cPt2di> & aVPtsI, double aPenal
    return PolynSimplify(aVPtsR,aPenalty,aNMax,aWNmin,aNMin);
 }
 
-template <class Type,const int Dim> int IndexNearesPoint
+template <class Type,const int Dim> int IndexNearestPoint
     (const std::vector<cPtxd<Type,Dim>> & aVPts,const cPtxd<Type,Dim>& aPt,int aDefInd0=-1,int aDefIndMax=-1)
 {
     size_t anInd0 = aDefInd0>=0 ? aDefInd0 : 0;
@@ -280,7 +280,7 @@ template <class Type,const int Dim> int IndexNearesPoint
 }
 
 #define INSTANTIATE_NEAREST_POINT(TYPE,DIM)\
-template  int IndexNearesPoint(const std::vector<cPtxd<TYPE,DIM>> &,const cPtxd<TYPE,DIM>&,int,int);
+template  int IndexNearestPoint(const std::vector<cPtxd<TYPE,DIM>> &,const cPtxd<TYPE,DIM>&,int,int);
 
 INSTANTIATE_NEAREST_POINT(tREAL8,2)
 INSTANTIATE_NEAREST_POINT(tINT4,2)

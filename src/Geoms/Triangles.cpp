@@ -124,6 +124,12 @@ template <class Type,const int Dim> const cPtxd<Type,Dim>& cTriangle<Type,Dim>::
      return mPts[aK];
 }
 
+template <class Type,const int Dim> const cPtxd<Type,Dim>* cTriangle<Type,Dim>::RawPt() const
+{
+        return mPts;
+}
+
+
 template <class Type,const int Dim> const cPtxd<Type,Dim>& cTriangle<Type,Dim>::PtCirc(int aK) const
 {
      return mPts[mod(aK,3)];
@@ -169,7 +175,7 @@ template <class Type,const int Dim> Type cTriangle<Type,Dim>::Regularity() const
     tPt aV12 = mPts[2]-mPts[1];
     Type aSomSqN2 = SqN2(aV01) + SqN2(aV02) + SqN2(aV12);
     if (aSomSqN2==0) return 0;
-    return AbsSurfParalogram(aV01,aV02) / aSomSqN2;
+    return AbsSurfParallelogram(aV01,aV02) / aSomSqN2;
 }
 
 template <class Type,const int Dim> Type cTriangle<Type,Dim>::MinDist() const
@@ -197,7 +203,7 @@ template <class Type,const int Dim> Type cTriangle<Type,4>::Area() const
 
 template <class Type,const int Dim> Type cTriangle<Type,Dim>::Area() const
 {
-    return AbsSurfParalogram(mPts[1]-mPts[0],mPts[2]-mPts[0]) / 2.0;
+    return AbsSurfParallelogram(mPts[1]-mPts[0],mPts[2]-mPts[0]) / 2.0;
 }
 
 
@@ -276,6 +282,102 @@ template<class Type> cPtxd<Type,3> Normal(const cTriangle<Type,3> & aTri)
         return aTri.KVect(0) ^ aTri.KVect(1);
 }
 
+tREAL8 DetTri2(const tTri2dr & aTri2)
+{
+    return (aTri2.Pt(1)-aTri2.Pt(0)) ^ (aTri2.Pt(2)-aTri2.Pt(0));
+}
+
+std::pair<tRotR,tTri2dr> ProjSimilarSameOrient(const tTri3dr & aTri3,const tTri2dr & aTri2)
+{
+    std::pair<tRotR,tTri2dr> aRes (tRotR::Identity(),aTri2);
+
+    int isDir = DetTri2(aTri2)>0;
+    int aNbSol = 0;
+    std::vector<tPt3dr> aVDir = DirProjSimilar(aTri3,aTri2);
+
+    for (const auto & aDirTest : aVDir)
+    {
+        auto aPair = OrthogProjTri(aTri3,aDirTest);
+        if ((DetTri2(aPair.second)>0) == isDir)
+        {
+            aRes =  aPair;
+            aNbSol++;
+        }
+    }
+    MMVII_INTERNAL_ASSERT_always(aNbSol==1,"TriSimProj");
+    return aRes;
+}
+
+std::pair<tRotR,tTri2dr> OrthogProjTri(const tTri3dr & aTri,const tPt3dr & aDirP )
+{
+  std::array<cPt2dr,3>   aV3;
+  tRotR   aRot = tRotR::CompleteRON(aDirP,2);
+  cPt3dr aU = aRot.AxeI();
+  cPt3dr aV = aRot.AxeJ();
+  for (int aK=0 ; aK<3 ; aK++)
+  {
+      aV3.at(aK) = cPt2dr( Scal(aU,aTri.Pt(aK)), Scal(aV,aTri.Pt(aK)) );
+  }
+  return std::pair<tRotR,tTri2dr>(aRot,tTri2dr(aV3.at(0),aV3.at(1),aV3.at(2)));
+}
+
+//tSim2R  FastSim(const s)
+
+std::vector<tPt3dr> DirProjSimilar(const tTri3dr & aTri3,const tTri2dr & aTri2)
+{
+    // orthonormal frame (E1,E2,N) of the plane of the 3D triangle
+    cPt3dr aV01 = aTri3.KVect(0);
+    cPt3dr aV02 = aTri3.Pt(2) - aTri3.Pt(0);
+    cPt3dr aE1  = VUnit(aV01);
+    cPt3dr aN   = NormalUnit(aTri3);
+    cPt3dr aE2  = aN ^ aE1;
+
+    // plane coordinates of B (P1,0) and C (Q1,Q2)
+    tREAL8 aP1 = Norm2(aV01);
+    tREAL8 aQ1 = Scal(aV02,aE1);
+    tREAL8 aQ2 = Scal(aV02,aE2);
+    MMVII_INTERNAL_ASSERT_tiny((aP1>0) && (aQ2!=0),"Degenerate triangle in DirProjSimilar");
+
+    // affine map M : plane coordinates -> 2D triangle, M(0,P1)=S, M(Q1,Q2)=T
+    cPt2dr aS = aTri2.KVect(0);
+    cPt2dr aT = aTri2.Pt(2) - aTri2.Pt(0);
+    cPt2dr aM0 = aS / aP1;                            // first column
+    cPt2dr aM1 = (aT * aP1 - aS * aQ1) / (aP1*aQ2);   // second column
+
+    // M^t M = (G11 G12 ; G12 G22), eigen vector of the smallest eigen value is the direction of tilt
+    tREAL8 aG11 = SqN2(aM0);
+    tREAL8 aG22 = SqN2(aM1);
+    tREAL8 aG12 = Scal(aM0,aM1);
+    tREAL8 aTeta = 0.5 * atan2(2*aG12,aG11-aG22);       // angle of the largest eigen vector
+    cPt2dr aV2(-sin(aTeta),cos(aTeta));
+
+    tREAL8 aDelta = std::sqrt(Square(aG11-aG22) + 4*Square(aG12));
+    tREAL8 aL1 = (aG11+aG22+aDelta) / 2.0;
+    tREAL8 aL2 = (aG11+aG22-aDelta) / 2.0;
+    MMVII_INTERNAL_ASSERT_tiny(aL2>0,"Degenerate 2D triangle in DirProjSimilar");
+
+    tREAL8 aR2 = aL2 / aL1;     // (cos of angle between D and N) ^2
+    tREAL8 aR  = std::sqrt(aR2);
+    tREAL8 aSinTilt = std::sqrt(std::max(0.0,1.0-aR2));
+
+    cPt3dr aDirPlane = (aE1*aV2.x() + aE2*aV2.y()) * aSinTilt;
+   // return aDirPlane + aN*aR;
+
+    std::vector<cPt3dr> aRes {aDirPlane + aN*aR};
+    if (aSinTilt > 1e-7)  // else similar triangles, D = N is the only solution
+       aRes.push_back(aDirPlane - aN*aR);
+
+    return aRes;
+}
+
+
+
+
+
+
+       // tTri2dr OrthogProjTri(const tTri3dr & aTri,const tPt3dr & aDirP )
+
+
 template <class Type,const int Dim>
          cTriangle<Type,Dim>  cTriangle<Type,Dim>::RandomTri(const Type & aSz,const Type & aRegulMin )
 {
@@ -288,6 +390,9 @@ template <class Type,const int Dim>
 
         return RandomTri(aSz,aRegulMin);
 }
+
+
+
 
 template <class T>   cTriangle<T,2> Proj  (const cTriangle<T,3> & aTri)
 {
@@ -516,7 +621,7 @@ template <class Type,const int Dim> cTplBox<Type,Dim>
     return aBox;
 }
 
-template <class Type,const int Dim> Type HeuristikDistTri (const cTriangle<Type,Dim> & aT1,const cTriangle<Type,Dim> & aT2)
+template <class Type,const int Dim> Type HeuristicDistTri (const cTriangle<Type,Dim> & aT1,const cTriangle<Type,Dim> & aT2)
 {
     Type aDMin = 1e20;
 
@@ -533,7 +638,7 @@ template <class Type,const int Dim> Type HeuristikDistTri (const cTriangle<Type,
 
 
 template <class Type,const int Dim>
-         bool cTriangulation<Type,Dim>::HeuristikAlmostInclude
+         bool cTriangulation<Type,Dim>::HeuristicAlmostInclude
                (const cTriangulation<Type,Dim> &aT2,Type aTolP,Type aTolF)  const
 {
      for (const auto & aP1 : mVPts)
@@ -554,7 +659,7 @@ template <class Type,const int Dim>
              Type aDMin =aTolF+1000;
              for (int aK2=0 ; (aK2<int(aT2.mVFaces.size())) && (aDMin>aTolF) ; aK2++)
              {
-                 UpdateMin(aDMin,HeuristikDistTri(KthTri(aK1),aT2.KthTri(aK2)));
+                 UpdateMin(aDMin,HeuristicDistTri(KthTri(aK1),aT2.KthTri(aK2)));
              }
              if (aDMin>aTolF)
              {
@@ -567,7 +672,7 @@ template <class Type,const int Dim>
 }
 
 template <class Type,const int Dim>
-         bool cTriangulation<Type,Dim>::HeuristikAlmostEqual
+         bool cTriangulation<Type,Dim>::HeuristicAlmostEqual
               (const cTriangulation<Type,Dim> &aT2,Type aTolP,Type aTolF)  const
 {
     if  (mVPts.size() != aT2.mVPts.size())
@@ -576,12 +681,12 @@ template <class Type,const int Dim>
     if  (mVFaces.size() != aT2.mVFaces.size())
         return false;
 
-    return HeuristikAlmostInclude (aT2,aTolP,aTolF) && aT2.HeuristikAlmostInclude(*this,aTolP,aTolF);
+    return HeuristicAlmostInclude (aT2,aTolP,aTolF) && aT2.HeuristicAlmostInclude(*this,aTolP,aTolF);
 }
 
 template <class Type,const int Dim>
     void cTriangulation<Type,Dim>::Filter
-                        (const cDataBoundedSet<tREAL8,Dim> & aSet,int aNbVertixThres)
+                        (const cDataBoundedSet<tREAL8,Dim> & aSet,int aNbVertexThres)
 {
     std::vector<tFace> aVFaces;
     std::vector<tPt>   aVPts;
@@ -599,7 +704,7 @@ template <class Type,const int Dim>
     for (const auto & aFace : mVFaces)
     {
         int aNbIn = aVPtsInSet.at(aFace.x()) + aVPtsInSet.at(aFace.y()) + aVPtsInSet.at(aFace.z());
-        if (aNbIn>=aNbVertixThres)
+        if (aNbIn>=aNbVertexThres)
         {
              aVFaces.push_back(aFace);
              for (int aK=0 ; aK<3 ; aK++)  // if we maintain face, maintain all vertices

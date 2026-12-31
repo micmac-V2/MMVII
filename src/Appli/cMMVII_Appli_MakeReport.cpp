@@ -10,7 +10,7 @@ std::string  cMMVII_Appli::DirReport()
 {
      std::string aRes =    DirProject() + MMVII_DirPhp
                         + "Reports" + StringDirSeparator()
-                        + mSpecs.Name() + StringDirSeparator()
+                        + (mReportCmdName.empty() ? mSpecs.Name() : mReportCmdName) + StringDirSeparator()
                   ;
 
      if (mReportSubDir!="")
@@ -25,6 +25,16 @@ void cMMVII_Appli::SetReportSubDir(const std::string & aSubDir)
    mReportSubDir = aSubDir;
 }
 
+void cMMVII_Appli::SetReportCmdName(const std::string & aName)
+{
+   mReportCmdName = aName;
+}
+
+void cMMVII_Appli::SetNbCallReport(size_t aNb)
+{
+   mNbCallReport = aNb;
+}
+
 void  cMMVII_Appli::SetReportRedir(const std::string &anId,const std::string & aNewDir)
 {
     CreateDirectories(aNewDir);
@@ -35,6 +45,11 @@ void  cMMVII_Appli::SetReportRedir(const std::string &anId,const std::string & a
 std::string  cMMVII_Appli::DirSubPReport(const std::string &anId)
 {
       return DirReport() + "Tmp-" + anId + StringDirSeparator();
+}
+
+std::string  cMMVII_Appli::NameSubPReport(const std::string &anId,int aKthCall,const std::string &aPost)
+{
+      return DirSubPReport(anId) + "Call-" + ToStr(aKthCall) + "." + aPost;
 }
 
 std::string  cMMVII_Appli::NameParamPostFixReport() { return "ReportPostF"; }
@@ -64,7 +79,7 @@ void  cMMVII_Appli::InitReportCSV
     }
     else if (LevelCall()==1)
     {
-        anAttr.mFile = DirSubPReport(anId) + FileOfPath(UniqueStr(0),false)  +"." + aPost;
+        anAttr.mFile = NameSubPReport(anId,KthCall(),aPost);
     }
     else
         return;
@@ -197,11 +212,9 @@ void  cMMVII_Appli::DoMergeReport()
              {
                  cMMVII_Ofs aFileGlob(anAttr.mFile, eFileModeOut::AppendText);
 
-                 if (mRMSWasUsed)
+                 for (size_t aKCall=0 ; aKCall<mNbCallReport ; aKCall++)
                  {
-                    for (const auto & aNameIm : VectMainSet(0))
-                    {
-                        std::string aNameIn = DirSubPReport(anId) + FileOfPath(aNameIm,false) + "." + anAttr.mPost;
+                        std::string aNameIn = NameSubPReport(anId,aKCall,anAttr.mPost);
                         cMMVII_Ifs aIn(aNameIn, eFileModeIn::Text);
 
                         std::string aLine;
@@ -210,7 +223,6 @@ void  cMMVII_Appli::DoMergeReport()
                              aFileGlob.Ofs() << aLine<< "\n";
                              aNbLines++;
                         }
-                     }
                  }
                  RemoveRecurs(DirSubPReport(anId),false);
 

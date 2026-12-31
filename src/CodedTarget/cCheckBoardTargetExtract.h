@@ -133,8 +133,8 @@ class cCdEllipse : public cCdRadiom
            cCdEllipse(const cCdRadiom &,cDataIm2D<tU_INT1> & aMarq,int aNbMax,bool isCircle,std::vector<cPt2dr>& aEllFr);
            bool IsOk() const;
            const cEllipse & Ell() const;
-           const cPt2dr &   CornerlEl_WB() const;
-           const cPt2dr &   CornerlEl_BW() const;
+           const cPt2dr &   CornerEl_WB() const;
+           const cPt2dr &   CornerEl_BW() const;
            cPt2dr  M2I(const cPt2dr & aPMod) const;
            cPt2dr  I2M(const cPt2dr & aPIM) const;
            bool  IsCircle() const;
@@ -170,7 +170,7 @@ class cCdEllipse : public cCdRadiom
 
            /**  once compute ellipse, use line to compute  affinity image <-> ref target, at first call
             *   the geometry will be used to decode, at second code we will solve the ambiguity one equivalent codes */
-           void EstimateAffinity(bool seconCall);
+           void EstimateAffinity(bool secondCall);
         private :
 
            /// Most basic method, return minimal of all lenght
@@ -184,8 +184,8 @@ class cCdEllipse : public cCdRadiom
 
            const cFullSpecifTarget *  mSpec;
            cEllipse             mEll;
-           cPt2dr               mCornerlEl_WB;
-           cPt2dr               mCornerlEl_BW;
+           cPt2dr               mCornerEl_WB;
+           cPt2dr               mCornerEl_BW;
            tAff2Dr              mAffImCompToMod; // Afiinity for image of computation
            tAff2Dr              mAffImZ1ToMod;    // Affinity for image
 
@@ -201,7 +201,7 @@ class cCdMerged : public  cCdEllipse
 {
         public :
             cCdMerged(const cDataIm2D<tREAL4> *,const cCdEllipse & aCDE) ;
-            void  HeuristikOptimizePosition(const cDiffInterpolator1D &,tREAL8 aStepEnd);
+            void  HeuristicOptimizePosition(const cDiffInterpolator1D &,tREAL8 aStepEnd);
             void  GradOptimizePosition(const cDiffInterpolator1D &,tREAL8 aStepEnd);
 
             cPt2dr mC0;  // center at initial image scale
@@ -299,13 +299,13 @@ class cAppliCheckBoardTargetExtract : public cMMVII_Appli
         void DoOneImageAndScale(tREAL8,const  tIm & anIm ) ;
         
             ///  Read Image from files, init Label Image, init eventually masq 4 debug, compute blurred version of input image
-           void ReadImagesAndBlurr();
+           void ReadImagesAndBlur();
            /// compute points that are "topologicall" : memorized in  label image as  label "eTopoTmpCC"
            void ComputeTopoSadles();
            /// start from topo point, compute the "saddle" criterion, and use it for filtering on relative  max
-           void SaddleCritFiler() ;
+           void SaddleCritFilter() ;
            /// start from saddle point, optimize position on symetry criterion then filter on sym thresholds
-           void SymetryFiler() ;
+           void SymmetryFilter() ;
 
         void MakeImageLabels(const std::string & aName,const tDIm &,const cDataIm2D<tU_INT1> & aDMasq) const;
 
@@ -328,7 +328,7 @@ class cAppliCheckBoardTargetExtract : public cMMVII_Appli
 
         tREAL8            mLInitTeta;      ///<  = 05.0;
         tREAL8            mLInitProl;      ///<  = 03.0;
-        tREAL8            mLengtProlong;    ///<  = 20.0;
+        tREAL8            mLengthProlong;    ///<  = 20.0;
         tREAL8            mStepSeg;         ///<  = 0.5;
         tREAL8            mMaxCostCorrIm;   ///<  = 0.1;
         int               mNbMaxBlackCB;    ///< Number max of point in black component of checkboard
@@ -363,7 +363,7 @@ class cAppliCheckBoardTargetExtract : public cMMVII_Appli
         int                   mNbMinPtEllipse;
         bool                  mTryC;
 
-        tREAL8                mStepHeuristikRefinePos;
+        tREAL8                mStepHeuristicRefinePos;
         tREAL8                mStepGradRefinePos;
         // bool                  mDoGradRefine;
 

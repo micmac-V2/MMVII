@@ -306,7 +306,7 @@ int cAppli_OriRelEstimFocale::Exe()
             break;
 
             default :
-                 MMVII_UnclasseUsEr("Unhandled type of projection");
+                 MMVII_UnclassifiedUsEr("Unhandled type of projection");
             break;
         }
 
@@ -336,7 +336,7 @@ int cAppli_OriRelEstimFocale::Exe()
         if (mSzIm!= aSzIm)
         {
             StdOut() << Color::error <<  " Sizes got " << Color::end << mSzIm << " "  << aSzIm << "\n";
-            MMVII_UnclasseUsEr
+            MMVII_UnclassifiedUsEr
             (
                   "Different image size for : " +  aVNamesIm.at(0) + " " + aNameIm1
             );
@@ -345,7 +345,7 @@ int cAppli_OriRelEstimFocale::Exe()
         {
             StdOut() << Color::error <<  " Names got " << Color::end << mNameCalib << " "  << aNameCalib << "\n";
 
-            MMVII_UnclasseUsEr
+            MMVII_UnclassifiedUsEr
             (
                   "Different calib name for : " +  aVNamesIm.at(0) + " " + aNameIm1
             );

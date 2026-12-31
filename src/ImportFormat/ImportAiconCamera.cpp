@@ -42,7 +42,7 @@ class cAiconCamera
 
          cPt2dr  PLoc2PIm(const cPt3dr & aPLoc) const;
          cPt3dr  PIm2DirB(const cPt2dr & aPIm) const;
-         cPt2dr  Distord(const cPt2dr & aPLoc) const;
+         cPt2dr  Distort(const cPt2dr & aPLoc) const;
          cPt2dr  InvDist(const cPt2dr & aPLoc) const;
 
           // Sz Capt pix
@@ -55,7 +55,7 @@ class cAiconCamera
           tREAL8  SzY_mm() const   {return mParams.at(12);}
           cPt2dr  Sz_mm() const    {return cPt2dr(SzX_mm(),SzY_mm());}
      private :
-          tREAL8 WeigthOk(tREAL8 aW) {return std::max(theWBorder,std::min(aW,1-theWBorder));}
+          tREAL8 WeightOk(tREAL8 aW) {return std::max(theWBorder,std::min(aW,1-theWBorder));}
           // tREAL8 aX = (aKX*SzX_pix()) / aNbXY ;
 
 
@@ -110,7 +110,7 @@ cAiconCamera::cAiconCamera(const std::vector<tREAL8> & aVParams) :
 }
 
 
-cPt2dr cAiconCamera::Distord(const cPt2dr & aP) const
+cPt2dr cAiconCamera::Distort(const cPt2dr & aP) const
 {
     tREAL8 aR2 = SqN2(aP);
     tREAL8 aR0_2 = Square(R0());
@@ -134,7 +134,7 @@ cPt2dr  cAiconCamera::PLoc2PIm(const cPt3dr & aPLoc) const
 
     cPt2dr  aPCmm = aPPhgr * Focal() ;
 
-    aPCmm = Distord(aPCmm) + PP() ;
+    aPCmm = Distort(aPCmm) + PP() ;
 
     return (aPCmm + Sz_mm()/2.0) / mPixInMM;
 }
@@ -156,7 +156,7 @@ class cAiconCamera_DistInv : public cDataNxNMapping<tREAL8,2>
 {
     public :
        cAiconCamera_DistInv(const cAiconCamera & anAC) : mAC (anAC) {}
-       cPt2dr Value(const cPt2dr & aPt) const override {return mAC.Distord(aPt);}
+       cPt2dr Value(const cPt2dr & aPt) const override {return mAC.Distort(aPt);}
     private :
         const cAiconCamera & mAC;
 };
@@ -188,10 +188,10 @@ tResAiconConv cAiconCamera::GenMMVIICam(int aNbXY,int aNbZ,const std::string & a
     cSet2D3D aSet23;
     for (int aKX=0 ; aKX<=aNbXY ; aKX++)
     {
-        tREAL8 aX = WeigthOk (aKX/tREAL8(aNbXY)) *SzX_pix() ;
+        tREAL8 aX = WeightOk (aKX/tREAL8(aNbXY)) *SzX_pix() ;
         for (int aKY=0 ; aKY<=aNbXY ; aKY++)
         {
-            tREAL8 aY = WeigthOk (aKY/tREAL8(aNbXY)) *SzY_pix() ;
+            tREAL8 aY = WeightOk (aKY/tREAL8(aNbXY)) *SzY_pix() ;
             cPt2dr aPIm(aX,aY);
             cPt3dr aDirB = PIm2DirB(aPIm);
 
@@ -276,7 +276,7 @@ void BenchAiconCamera()
             cPt2dr aP0  =  MulCByC(aAiconCam.Sz_mm(),aPW - cPt2dr(0.5,0.5));
             
             cPt2dr aP1 = aAiconCam.InvDist(aP0);
-            cPt2dr aP2 = aAiconCam.Distord(aP1);
+            cPt2dr aP2 = aAiconCam.Distort(aP1);
  
             tREAL8 aDist = Norm2(aP0-aP2);
             MMVII_INTERNAL_ASSERT_bench(aDist<1e-8,"Aicon Dist/DistInv");

@@ -140,7 +140,7 @@ cPt3dr  BundleInters(const std::vector<tSeg3dr> & aVSeg,const std::vector<tREAL8
      }
      MMVII_INTERNAL_ASSERT_bench(aNbWNN>=2,"Not enough segs in BundleInters");
 
-     aDM.SelfSymetrizeBottom();
+     aDM.SelfSymmetrizeBottom();
      return SolveCol(aDM,aRHS);
 }
 
@@ -781,7 +781,7 @@ template<class Type>  cTriangle<Type,3> RandomTetraTriangRegul(Type aRegulMin,Ty
 //template cPtxd<int,3>  operator ^ (const cPtxd<int,3> & aP1,const cPtxd<int,3> & aP2);
 //template cPtxd<TYPE,3>  operator ^ (const cPtxd<TYPE,3> & aP1,const cPtxd<TYPE,3> & aP2);
 
-#define MACRO_INSTATIATE_PTXD(TYPE)\
+#define MACRO_INSTANTIATE_PTXD(TYPE)\
 template  cTriangle<TYPE,3> RandomTriang(TYPE aRegulMin);\
 template  cTriangle<TYPE,3> RandomTriangRegul(TYPE aRegulMin,TYPE aAmpl);\
 template  cTriangle<TYPE,3> RandomTetraTriangRegul(TYPE aRegulMin,TYPE aAmpl);\
@@ -795,9 +795,9 @@ template cPtxd<TYPE,3>  PFromNumAxe(int aNum);\
 template cPtxd<TYPE,3>  VOrthog(const cPtxd<TYPE,3> & aP);
 
 
-MACRO_INSTATIATE_PTXD(tREAL4)
-MACRO_INSTATIATE_PTXD(tREAL8)
-MACRO_INSTATIATE_PTXD(tREAL16)
+MACRO_INSTANTIATE_PTXD(tREAL4)
+MACRO_INSTANTIATE_PTXD(tREAL8)
+MACRO_INSTANTIATE_PTXD(tREAL16)
 
 
 

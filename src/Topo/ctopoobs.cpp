@@ -154,8 +154,8 @@ std::vector<int> cTopoObs::getIndices() const
             MMVII_INTERNAL_ERROR("error set type")
             return {}; //just to please the compiler
         }
-        cObjWithUnkowns<tREAL8>* fromUk = mBA_Topo->getPoint(mPtsNames[0]).getUK();
-        cObjWithUnkowns<tREAL8>* toUk = mBA_Topo->getPoint(mPtsNames[1]).getUK();
+        cObjWithUnknowns<tREAL8>* fromUk = mBA_Topo->getPoint(mPtsNames[0]).getUK();
+        cObjWithUnknowns<tREAL8>* toUk = mBA_Topo->getPoint(mPtsNames[1]).getUK();
         fromUk->PushIndexes(indices);
         indices.resize(3); // keep only the point part for cSensorImage UK // TODO: improve
         toUk->PushIndexes(indices);
@@ -179,7 +179,7 @@ std::vector<int> cTopoObs::getIndices() const
         indices.resize(3); // keep only the point part for cSensorImage UK // TODO: improve, how to get only the point part of UK?
         set->PushIndexes(indices, set->mParams.data(), 3);
 
-        cObjWithUnkowns<tREAL8>* toUk = mBA_Topo->getPoint(mPtsNames[1]).getUK();
+        cObjWithUnknowns<tREAL8>* toUk = mBA_Topo->getPoint(mPtsNames[1]).getUK();
         int nbIndBefore = indices.size();
         toUk->PushIndexes(indices);
         indices.resize(nbIndBefore+3); // keep only the point part for cSensorImage UK // TODO: improve
@@ -215,9 +215,9 @@ std::vector<tREAL8> cTopoObs::getVals() const
         {
             auto aSysCo = mBA_Topo->getSysCo();
             // RTL to GeoC transfo, as matrix + translation
-            const tPoseR* aTranfo2GeoC = aSysCo->getTranfo2GeoC();
-            aTranfo2GeoC->Rot().Mat().PushByLine(vals); // TODO: why by line?
-            aTranfo2GeoC->Tr().PushInStdVector(vals);
+            const tPoseR* aTransfo2GeoC = aSysCo->getTransfo2GeoC();
+            aTransfo2GeoC->Rot().Mat().PushByLine(vals); // TODO: why by line?
+            aTransfo2GeoC->Tr().PushInStdVector(vals);
             // a
             vals.push_back(aSysCo->getEllipsoid_a());
             // e2

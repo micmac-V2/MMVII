@@ -1,6 +1,7 @@
 #include "MMVII_Geom2D.h"
 #include "MMVII_Geom3D.h"
 #include "MMVII_SysSurR.h"
+#include "MMVII_Mappings.h"
 
 namespace MMVII
 {
@@ -251,6 +252,42 @@ template <class Type>  cSimilitud3D<Type> cSim2D<Type>::Ext3D() const
             );
 
 }
+
+tSim2dR AppLSQSim(const cPt2dr * In , const cPt2dr * Out,int aNb)
+{
+    cPt2dr aAvgIn(0,0);
+    cPt2dr aAvgOut(0,0);
+    for (int aK=0 ; aK<aNb ; aK++)
+    {
+        aAvgIn += In[aK];
+        aAvgOut += Out [aK];
+    }
+    aAvgIn  /= tREAL8(aNb);
+    aAvgOut /= tREAL8(aNb);
+
+    cPt2dr aScale(0,0);
+    for (int aK=0 ; aK<aNb ; aK++)
+    {
+        aScale += (Out[aK]-aAvgOut) / (In[aK]-aAvgIn);
+    }
+    aScale /= tREAL8(aNb);
+    return tSim2dR
+            (
+                aAvgOut -aAvgIn*aScale,
+                aScale
+            );
+}
+
+tSim2dR AppLSQSim(const std::vector<cPt2dr> & aVIn,const std::vector<cPt2dr> &aVOut)
+{
+    MMVII_INTERNAL_ASSERT_always(aVIn.size()==aVOut.size(),"AppLSQSim");
+    return AppLSQSim(aVIn.data(),aVOut.data(),aVIn.size());
+}
+tSim2dR AppLSQSim(const tTri2dr& aTriIn,const tTri2dr & aTriOut)
+{
+    return AppLSQSim(aTriIn.RawPt(),aTriOut.RawPt(),3);
+}
+
 
 static constexpr int SimIndTrx = 0;
 static constexpr int SimIndTry = 1;
@@ -1070,9 +1107,49 @@ INSTANTIATE_DerivFromParam_1TYPE(tREAL8)
 INSTANTIATE_DerivFromParam_1TYPE(tREAL4)
 
 
+/* ========================== */
+/*      AllocMap2DFromPairs   */
+/* ========================== */
+
+/// Ransac estimation of one type of elementary map, returned as an invertible mapping
+template <class tMap>
+   static cInvertMappingFromElem<tMap> * AllocRansacMap
+          (const std::vector<cPt2dr> & aVIn,const std::vector<cPt2dr> & aVOut,const cParamCtrlOpt & aParam)
+{
+    MMVII_INTERNAL_ASSERT_tiny(aVIn.size()==aVOut.size(),"AllocMap2DFromPairs : different sizes of In/Out");
+    MMVII_INTERNAL_ASSERT_tiny((int)aVIn.size()>=tMap::NbPtsMin,"AllocMap2DFromPairs : not enough points");
+
+    const int aNbTest = aParam.ParamRS().NbTestOfErrAdm(tMap::NbPtsMin);
+    return new cInvertMappingFromElem<tMap>(tMap::RansacL1Estimate(aVIn,aVOut,aNbTest));
+}
+
+cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
+      (
+           eTypeMap2D                  aType,
+           const std::vector<cPt2dr> & aVIn,
+           const std::vector<cPt2dr> & aVOut,
+           const cParamCtrlOpt &       aParam
+      )
+{
+    switch (aType)
+    {
+        case eTypeMap2D::eTrans  : return AllocRansacMap<cTrans2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eHomot  : return AllocRansacMap<cHomot2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eRot    : return AllocRansacMap<cRot2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eSim    : return AllocRansacMap<cSim2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eAffine : return AllocRansacMap<cAffin2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eHomogr : return AllocRansacMap<cHomogr2D<tREAL8>>(aVIn,aVOut,aParam);
+        case eTypeMap2D::eNbVals : break;
+    }
+    MMVII_INTERNAL_ERROR("AllocMap2DFromPairs : bad type of map");
+    return nullptr;
+}
 
 
-#define MACRO_INSTATIATE_ALL_MAP_GEOM2D_OF_TYPE(TYPE) \
+
+
+
+#define MACRO_INSTANTIATE_ALL_MAP_GEOM2D_OF_TYPE(TYPE) \
 template class cTrans2D<TYPE>;\
 template class cRot2D<TYPE>;\
 template class cHomogr2D<TYPE>;\
@@ -1081,9 +1158,9 @@ template class cSim2D<TYPE>;\
 template class cHomot2D<TYPE>;
 
 
-MACRO_INSTATIATE_ALL_MAP_GEOM2D_OF_TYPE(tREAL4);
-MACRO_INSTATIATE_ALL_MAP_GEOM2D_OF_TYPE(tREAL8);
-MACRO_INSTATIATE_ALL_MAP_GEOM2D_OF_TYPE(tREAL16);
+MACRO_INSTANTIATE_ALL_MAP_GEOM2D_OF_TYPE(tREAL4);
+MACRO_INSTANTIATE_ALL_MAP_GEOM2D_OF_TYPE(tREAL8);
+MACRO_INSTANTIATE_ALL_MAP_GEOM2D_OF_TYPE(tREAL16);
 
 
 

@@ -92,7 +92,7 @@ namespace MMVII
 template <class Type> class cHomog2D3D; // class for homography 3D->2D as in [EqHom]
 template <class Type,const int Dim> class cAffineForm;  // H3D2 are made of 3 Affine forms
                                                 
-template <class Type>  class cUncalibSpaceRessection; // class for computing the uncalibrated space resection
+template <class Type>  class cUncalibSpaceResection; // class for computing the uncalibrated space resection
 
 
 
@@ -163,12 +163,12 @@ template <class Type> class cHomog2D3D
  *
  * Class for solving the "11 parameter" equation, AKA uncalibrated resection
  */
-template <class Type>  class cUncalibSpaceRessection
+template <class Type>  class cUncalibSpaceResection
 {
       public :
            static constexpr int TheNbVar = 12;
 
-           cUncalibSpaceRessection
+           cUncalibSpaceResection
            (
                const cPt2di & aSz,           // sz of the camera to generate at end
                const cSet2D3D & aSetProj,    // set of corresponsdance used for estimation
@@ -291,7 +291,7 @@ template <class Type>   const cAffineForm<Type,3> &  cHomog2D3D<Type>::Fz() cons
 
 
 template <class Type>
-    cUncalibSpaceRessection<Type>::cUncalibSpaceRessection(const cPt2di& aSz,const cSet2D3D & aSet,const cSensorCamPC * aGTCam) :
+    cUncalibSpaceResection<Type>::cUncalibSpaceResection(const cPt2di& aSz,const cSet2D3D & aSet,const cSensorCamPC * aGTCam) :
         mSz   (aSz),
         mSet  (aSet),
         mGTCam (aGTCam),
@@ -302,7 +302,7 @@ template <class Type>
         mVecW (TheNbVar, eModeInitImage::eMIA_Null)
 {
     // substract centroid to make more stable system with "big" coords
-    mSet.Substract(mCentroid);
+    mSet.Subtract(mCentroid);
 
     //  LSQ W/o  any constraint
     CalcLeastSquare_WOConstr();
@@ -320,7 +320,7 @@ template <class Type>
 //     (v0 x + v1 y + v2 z + v3)  =>   Ind=0, Mul =1
 //    - J *  (v8 x + v9 y + v10 z + v11)  => Ind=8  Mul=-J
 template <class Type>
-    void cUncalibSpaceRessection<Type>::SetOneAffineForm
+    void cUncalibSpaceResection<Type>::SetOneAffineForm
          (
             cDenseVect<Type> & aV,
             int aInd,
@@ -336,7 +336,7 @@ template <class Type>
 
 
 
-template <class Type>  void  cUncalibSpaceRessection<Type>::AddOneEquation(const cWeightedPair2D3D & aPair)
+template <class Type>  void  cUncalibSpaceResection<Type>::AddOneEquation(const cWeightedPair2D3D & aPair)
 {
     // IsX=true => XEqL   , IsX=false => YEqL
     for (const auto & IsX : {true,false})
@@ -357,7 +357,7 @@ template <class Type>  void  cUncalibSpaceRessection<Type>::AddOneEquation(const
            mVecW(aK) += aW * Square(aVect(aK));
     }
 }
-template <class Type>  void    cUncalibSpaceRessection<Type>::CalcLeastSquare_WOConstr()
+template <class Type>  void    cUncalibSpaceResection<Type>::CalcLeastSquare_WOConstr()
 {
     // Just add equations for all pairs
     for (const auto & aPair : mSet.Pairs())
@@ -369,7 +369,7 @@ template <class Type>  void    cUncalibSpaceRessection<Type>::CalcLeastSquare_WO
  *   Methods for computing sols of homographie
  *   ======================================== */
 
-template <class Type>  void cUncalibSpaceRessection<Type>::CalcSolOneVarFixed(int aKV)
+template <class Type>  void cUncalibSpaceResection<Type>::CalcSolOneVarFixed(int aKV)
 {
      cLeasSqtAA<Type>  aSys = mSys0.Dup(); // Make a duplication of the system without constraints
 
@@ -384,7 +384,7 @@ template <class Type>  void cUncalibSpaceRessection<Type>::CalcSolOneVarFixed(in
      mBestH.Add(aHom, aScore);  // update with a possibly better solution
 }
 
-template <class Type>  void    cUncalibSpaceRessection<Type>::Test_WithAllConstr()
+template <class Type>  void    cUncalibSpaceResection<Type>::Test_WithAllConstr()
 {
     // Test the contsrained solution with all possible variable
     for (int aKV=0 ; aKV<TheNbVar ; aKV++)
@@ -410,7 +410,7 @@ template <class Type>  void    cUncalibSpaceRessection<Type>::Test_WithAllConstr
  *   =================================================== */
 
 template <class Type>
-   cSensorCamPC *    cUncalibSpaceRessection<Type>::ComputeParameters(const std::string & aNameIm)
+   cSensorCamPC *    cUncalibSpaceResection<Type>::ComputeParameters(const std::string & aNameIm)
 {
     cDenseMatrix<Type> aMat = mBestH.IndexExtre().Mat(); // Matrix
     cPtxd<Type,3>      aTr  = mBestH.IndexExtre().Tr();  // Translation
@@ -509,12 +509,12 @@ cSensorCamPC *
    cSensorCamPC * aCamCalc = nullptr;
    if (Real16)
    {
-       cUncalibSpaceRessection<tREAL16>  aResec(aSzCam,aSetCorresp);
+       cUncalibSpaceResection<tREAL16>  aResec(aSzCam,aSetCorresp);
        aCamCalc = aResec.ComputeParameters(aNameIm);
    }
    else
    {
-       cUncalibSpaceRessection<tREAL8>  aResec(aSzCam,aSetCorresp);
+       cUncalibSpaceResection<tREAL8>  aResec(aSzCam,aSetCorresp);
        aCamCalc = aResec.ComputeParameters(aNameIm);
    }
 
@@ -587,7 +587,7 @@ void OneBenchUnCalibResection(int aKTest)
           std::vector<double> aVDepts({1,2});
           cSet2D3D  aSetCorresp  =  aCam.SyntheticsCorresp3D2D(10,aVDepts,true) ;
 
-          cUncalibSpaceRessection<tREAL8>  aResec8(aSz,aSetCorresp,&aCam);
+          cUncalibSpaceResection<tREAL8>  aResec8(aSz,aSetCorresp,&aCam);
           cSensorCamPC * aCamCalc = aResec8.ComputeParameters("NoIm_UCSR");
           delete aCamCalc;
       }

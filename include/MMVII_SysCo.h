@@ -92,7 +92,7 @@ public :
 
     virtual tREAL8 getRadiusApprox(const tPt &in) const; //< approximate earth total curvature radius at a point
     virtual tREAL8 getDistHzApprox(const tPt & aPtA, const tPt & aPtB) const; //< approximate horizontal distance (along ellipsoid) from one point to an other
-    virtual const tPoseR *getTranfo2GeoC() const;
+    virtual const tPoseR *getTransfo2GeoC() const;
 
     static tPtrSysCo MakeSysCo
            (
@@ -107,7 +107,7 @@ public :
     cSysCoData toSysCoData();
 
     eSysCo getType() const { return mType; }
-    bool isEuclidian() const;
+    bool isEuclidean() const;
 
     tREAL8 getEllipsoid_a() const {return semi_axis;}
     tREAL8 getEllipsoid_e2() const {return e2;}

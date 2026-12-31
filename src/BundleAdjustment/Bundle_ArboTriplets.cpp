@@ -45,7 +45,7 @@ class cThreadCreateSim
 
 Barrier aBar(5);
 
-void MThreadForcConcurenceLock()
+void MThreadForcConcurrenceLock()
 {
   if (!UserIsMPD()) return;
  // static int aCpt=0;
@@ -219,7 +219,7 @@ void cBA_ArboTriplets::OneIteration(int aIter)
     std::vector<size_t>            aNbVisCam(mVCams.size(),0);   // rejected by DegreeVisibility
     std::vector<size_t>            aNbWCam  (mVCams.size(),0);   // rejected by weight==0
     std::vector<cWeightAv<tREAL8>> aResCam  (mVCams.size());     // weighted residual per camera
-    cWeightAv<tREAL8> aWeigthedRes;
+    cWeightAv<tREAL8> aWeightedRes;
 
     int aConfigNum=0; //track id of current config
 
@@ -313,7 +313,7 @@ void cBA_ArboTriplets::OneIteration(int aIter)
 
                     if (aWeight>0)
                     {
-                        aWeigthedRes.Add(aWeight,aResNorm);//
+                        aWeightedRes.Add(aWeight,aResNorm);//
                         aResCam.at(aKImSorted).Add(aWeight,aResNorm);     // <--
                         aNbObsCam.at(aKImSorted)++;                       // <--
                         mSys->R_AddEq2Subst(aStrSubst,aEqCol,aVIndGlob,aVObs,aWeight);//
@@ -354,7 +354,7 @@ void cBA_ArboTriplets::OneIteration(int aIter)
                  << NbCams() << "/" << mPMAT->GOP().AllVertices().size() << std::endl;
 
         StdOut() << "  # End Iter" << aIter+1
-                 << " : Weighted Residual=" << aWeigthedRes.Average()
+                 << " : Weighted Residual=" << aWeightedRes.Average()
                  << ", #tie-points=" << aNumTPts << " #eliminated="
                  << " " << (100.0*(aNumAllTiePts-aNumTPts)/std::max(1,aNumAllTiePts)) << "%"
                  << " [DegVis<=0: " << aNumElimDegVis << ", Weight==0: " << aNumElimWeight << "]"

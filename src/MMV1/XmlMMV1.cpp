@@ -28,36 +28,36 @@ namespace MMVII
     This class is an interface to use in MMV2, the 3d masq produce by SaisieMasqQT of MMV1,
     using the MMV1 library
 */
-class cMasq_MMV1asBoundeSet : public cDataBoundedSet<tREAL8,3>
+class cMasq_MMV1asBoundedSet : public cDataBoundedSet<tREAL8,3>
 {
     public :
-        cMasq_MMV1asBoundeSet(const cBox3dr &,const std::string & aNameFile);
+        cMasq_MMV1asBoundedSet(const cBox3dr &,const std::string & aNameFile);
          tREAL8 Insideness(const tPt &) const override;
-         ~cMasq_MMV1asBoundeSet();
+         ~cMasq_MMV1asBoundedSet();
      private :
          cMasqBin3D * mV1Masq3D;
 
 };
 
-cMasq_MMV1asBoundeSet::cMasq_MMV1asBoundeSet(const cBox3dr & aBox,const std::string & aNameFile) :
+cMasq_MMV1asBoundedSet::cMasq_MMV1asBoundedSet(const cBox3dr & aBox,const std::string & aNameFile) :
     cDataBoundedSet<tREAL8,3>(aBox),
     mV1Masq3D    (cMasqBin3D::FromSaisieMasq3d(aNameFile))
 {
 }
 
-cMasq_MMV1asBoundeSet::~cMasq_MMV1asBoundeSet()
+cMasq_MMV1asBoundedSet::~cMasq_MMV1asBoundedSet()
 {
     delete mV1Masq3D;
 }
 
-tREAL8 cMasq_MMV1asBoundeSet::Insideness(const tPt & aPt) const
+tREAL8 cMasq_MMV1asBoundedSet::Insideness(const tPt & aPt) const
 {
         return mV1Masq3D->IsInMasq(ToMMV1(aPt)) ? 1 : -1.0;
 }
 
 cDataBoundedSet<tREAL8,3> *  MMV1_Masq(const cBox3dr &aBox,const std::string & aNameFile)
 {
-    return new cMasq_MMV1asBoundeSet(aBox,aNameFile);
+    return new cMasq_MMV1asBoundedSet(aBox,aNameFile);
 }
 #else // MMVII_KEEP_LIBRARY_MMV1
 cDataBoundedSet<tREAL8,3> *  MMV1_Masq(const cBox3dr &aBox,const std::string & aNameFile)

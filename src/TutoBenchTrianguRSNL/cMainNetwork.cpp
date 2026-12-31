@@ -346,13 +346,13 @@ template <class Type> void cMainNetwork<Type>::AddGaugeConstraint(Type aWeightFi
      }
 }
 
-template <class Type> Type cMainNetwork<Type>::DoOneIterationCompensation(double aWeigthGauge,bool WithCalcReset,bool CanMangleCstr)
+template <class Type> Type cMainNetwork<Type>::DoOneIterationCompensation(double aWeightGauge,bool WithCalcReset,bool CanMangleCstr)
 
 {
      Type   aResidual = CalcResidual() ;
      // if we are computing covariance we want it in a free network (the gauge constraint
      // in the local network have no meaning in the coordinate of the global network)
-     AddGaugeConstraint(aWeigthGauge,CanMangleCstr);
+     AddGaugeConstraint(aWeightGauge,CanMangleCstr);
      
      
      //  Add observation on distances

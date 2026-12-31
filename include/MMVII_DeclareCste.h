@@ -60,7 +60,7 @@ extern const std::string TmpMMVIIDirPrefix;
 extern const std::string TmpMMVIIDirGlob;
 extern const std::string TmpMMVIIDirPCar;
 extern const std::string MMVIITestDir;
-extern const std::string MMVIIRessourcesDir;
+extern const std::string MMVIIResourcesDir;
 extern const std::string MMVIIHelpByCmdDir;
 
 extern const std::string MMVIILocalParametersDir;
@@ -76,7 +76,7 @@ extern const std::vector<std::string> EMPTY_VSTR;  // just std::string(" ") to a
 
 //  Files
 extern const std::string MMVII_LogFile;
-extern const char CharProctected;  // => '\' on Gnu/Linux, will see on others
+extern const char CharProtected;  // => '\' on Gnu/Linux, will see on others
 
 // MicMac-v1  compatiblity
 extern const std::string  MMv1XmlTag_SetName;

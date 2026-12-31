@@ -84,7 +84,7 @@ template <class Type>  class cICSVFile :  public  cCSVFile<Type>,
                       StdOut() << "Header got      -> " << mBufLine << std::endl;
                       StdOut() << "Header Expected -> "<< this->mHeader << std::endl;
 
-                      MMVII_UnclasseUsEr("CSV FILE, header does not much what's excpected for type");
+                      MMVII_UnclassifiedUsEr("CSV FILE, header does not much what's excpected for type");
                   }
               }
           }

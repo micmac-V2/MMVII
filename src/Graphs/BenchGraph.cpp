@@ -247,10 +247,10 @@ cBGG_Graph::cBGG_Graph (cPt2di aSzGrid) :
                    (aPix.y()%2) ? (mSzGrid.x()-aPix.x()-1) : aPix.x(),
                    aPix.y()
                  );
-          tREAL8 anAbsicsa = mBox.IndexeLinear(aPix4Num);
+          tREAL8 anAbscissa = mBox.IndexeLinear(aPix4Num);
 
           // create a vertex and put it on the grid
-          VertOfPt(aPix) = NewVertex(cBGG_AttrVert(aPix,anAbsicsa));
+          VertOfPt(aPix) = NewVertex(cBGG_AttrVert(aPix,anAbscissa));
       }
 
       //  ----------- [1]  Create the edges ------------------------
@@ -726,7 +726,7 @@ void cBGG_Graph::Bench_MinSpanTree(tVertex * aSeed)
         aPtrAttrSym-> mRanCost = RandUnif_C();
 
     // [1]  compute global minimal spaning tree
-    tSetTreeEdges aSetPair = mAlgoSP.MinimumSpanninTree(*this,*aSeed,cWRanCost()).Edges();
+    tSetTreeEdges aSetPair = mAlgoSP.MinimumSpanningTree(*this,*aSeed,cWRanCost()).Edges();
 
     {
         cVG_Tree<tGraph> aTree(aSetPair);
@@ -986,7 +986,7 @@ cBGG_Graph::tPSzH
      {
          cCheckCycle  aCheckCycle(*this,aMode);  // object for call back
          cAlgoEnumCycle<cBGG_Graph>  aAlgoEnum(*this,aCheckCycle,aSubGr,aMaxSzCycle);  // class for enumerating cycles
-         aAlgoEnum.ExplorateCyclesOneEdge(aE); // explorate the cycles going through an edge
+         aAlgoEnum.ExploreCyclesOneEdge(aE); // explorate the cycles going through an edge
 
          if (aMode==1)
             aRes = tPSzH(aE.AttrSym().mCptPath1,aE.AttrSym().mHCode1);  // mode 1, result computed, store it
@@ -1038,7 +1038,7 @@ void cBGG_Graph::Bench_EnumCycle(bool Is4Cnx)
 
     cCheckCycle  aCheckCycle(*this,0);  //  object for call back, mode 0 => modif  mCptPath0 / mHCode0
     cAlgoEnumCycle<cBGG_Graph>  aAlgoEnum(*this,aCheckCycle,aSubGr,aSizeC); // class for enumerating cycles
-    aAlgoEnum.ExplorateAllCycles();  // exlporate all the cycles of length <= aSizeC
+    aAlgoEnum.ExploreAllCycles();  // exlporate all the cycles of length <= aSizeC
 
     // parses all edges to compare local & global computation
     for (const auto & aPtrE : this->AllEdges_DirInit())

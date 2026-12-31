@@ -292,9 +292,9 @@ void  cPerspCamIntrCalib::ToFile(const std::string & aNameFile ) const
     SaveInFile(static_cast<const cDataPerspCamIntrCalib&>(*this),aNameFile);
 }
 
-void  cPerspCamIntrCalib::ToFileIfFirstime(const std::string & aNameFile ) const
+void  cPerspCamIntrCalib::ToFileIfFirstTime(const std::string & aNameFile ) const
 {
-     MMVII::ToFileIfFirstime(this,aNameFile);
+     MMVII::ToFileIfFirstTime(this,aNameFile);
 }
 
 
@@ -311,7 +311,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::FromFile(const std::string & aName,bool
     {
         StdOut() << "File:" << aNameWithFile << " Tag:" << aCalib->Name() << "\n";
         StdOut() << "Fullname:" << aName << "\n";
-        MMVII_UnclasseUsEr("Name of calib differs between file and tags");
+        MMVII_UnclassifiedUsEr("Name of calib differs between file and tags");
     }
 
     return aCalib;
@@ -676,7 +676,7 @@ void cPerspCamIntrCalib::OnUpdate()
     UpdateLSQDistInv  ();
 }
 
-void cPerspCamIntrCalib::PutUknowsInSetInterval()
+void cPerspCamIntrCalib::PutUnknownsInSetInterval()
 {
     // Unknown have escpaped and will probably be modified
     mInvIsUpToDate = false;
@@ -750,7 +750,7 @@ int cPerspCamIntrCalib::IndParamDistFromName(const std::string& aName,bool SVP) 
                 return aK;
     if (! SVP)
     {
-        MMVII_UnclasseUsEr("Invalid  distorsion param :"+aName);
+        MMVII_UnclassifiedUsEr("Invalid  distorsion param :"+aName);
     }
     return -1;
 }
@@ -833,7 +833,7 @@ void cPerspCamIntrCalib::CheckBeforeInverse(const tPtOut & aPOut ) const
         std::string aMesg = "Suspicious point for inversion, Pt=" + ToStr(aPOut) + " SzIma=" + ToStr(SzPix()) ;
         if (aOutness<aThreshLow)
         {
-           MMVII_UnclasseUsEr(aMesg);
+           MMVII_UnclassifiedUsEr(aMesg);
         }
         else
         {
@@ -1009,7 +1009,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
     tREAL8 aS2 = aDiag*(1+RandUnif_0_1());
     cPt2di aSz (aS1,aS2);
 
-    cPt2dr aMidle = ToR(aSz)/2.0;
+    cPt2dr aMiddle = ToR(aSz)/2.0;
 
     auto genPPcoord = [](tREAL8 aCoord) -> tREAL8 {
         return aCoord * (0.5 + 0.1 * RandUnif_C());
@@ -1027,7 +1027,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
         aPP.x() = genPPcoord(aSz.x());
     }
 
-    UpdateMax(aFoc,2* Norm2(aPP-aMidle));
+    UpdateMax(aFoc,2* Norm2(aPP-aMiddle));
 
     std::vector<cPt3di>  aDegDir{{0,0,0},{2,0,0},{3,1,1},{0,0,1}};
     std::vector<cPt3di>  aDegInv{{0,0,0},{5,1,1},{7,2,5},{0,0,1}};
@@ -1050,7 +1050,7 @@ cPerspCamIntrCalib * cPerspCamIntrCalib::RandomCalib(eProjPC aTypeProj,int aKDeg
        aCam->SetThresholdPhgrAccInv(1e-9);
 
        if (BUGCAL)
-           StdOut() << "RrrrAtio="  << Norm2(aPP-aMidle) / aFoc << " TTTt=" << E2Str(aTypeProj)  << std::endl;
+           StdOut() << "RrrrAtio="  << Norm2(aPP-aMiddle) / aFoc << " TTTt=" << E2Str(aTypeProj)  << std::endl;
 
        aCam->InitRandom(anAmpl);
 

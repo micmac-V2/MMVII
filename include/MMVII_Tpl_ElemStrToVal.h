@@ -73,7 +73,7 @@ template <class TypeEnum> class cE2Str
          return aRes + ']';
      }
 
-     static std::vector<TypeEnum> VecOfPat(const std::string & aPat,bool AcceptEmpy)
+     static std::vector<TypeEnum> VecOfPat(const std::string & aPat,bool AcceptEmpty)
      {
           std::vector<TypeEnum> aRes;
           tNameSelector  aSel =  AllocRegex(aPat);
@@ -84,7 +84,7 @@ template <class TypeEnum> class cE2Str
                  aRes.push_back(it.first);
               }
           }
-          if ((!AcceptEmpy) && aRes.empty())
+          if ((!AcceptEmpty) && aRes.empty())
           {
              MMVII_UserError
              (
@@ -99,9 +99,9 @@ template <class TypeEnum> class cE2Str
 
      static std::vector<TypeEnum> AllVals() { return VecOfPat(".*",true); }
 
-     static std::vector<bool> VecBoolOfPat(const std::string & aPat,bool AcceptEmpy)
+     static std::vector<bool> VecBoolOfPat(const std::string & aPat,bool AcceptEmpty)
      {
-         std::vector<TypeEnum>  aVEnum = VecOfPat(aPat,AcceptEmpy);
+         std::vector<TypeEnum>  aVEnum = VecOfPat(aPat,AcceptEmpty);
          std::vector<bool> aResult(size_t(TypeEnum::eNbVals)+1,false);
 
          for (const auto & aLab : aVEnum)

@@ -219,9 +219,9 @@ NS_SymbolicDerivative::cCalculator<double> * EqTopoDH(bool WithDerive,int aSzBuf
            // .............   Equation implying 2D distance conservation .............
            
 /// Equation used to optimize homothetic transform between model and image (used as a tutorial for deformable model)
-NS_SymbolicDerivative::cCalculator<double> * EqDeformImHomotethy(bool WithDerive,int aSzBuf);
+NS_SymbolicDerivative::cCalculator<double> * EqDeformImHomothety(bool WithDerive,int aSzBuf);
 /// Variant of "EqDeformImHomotethy", case where we use linear approximation
-NS_SymbolicDerivative::cCalculator<double> * EqDeformImLinearGradHomotethy(bool WithDerive,int aSzBuf);
+NS_SymbolicDerivative::cCalculator<double> * EqDeformImLinearGradHomothety(bool WithDerive,int aSzBuf);
 
            // .............   Covariance propagation  .............
 

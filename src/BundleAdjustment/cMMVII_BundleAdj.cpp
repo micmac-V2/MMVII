@@ -195,7 +195,7 @@ void cMMVII_BundleAdj::ShowLVMFrozenVar()
 
     for (size_t aKObj=0 ; aKObj<  mSetIntervUK.NumberObject() ; aKObj++)
     {
-        cObjWithUnkowns<tREAL8> & anObj = mSetIntervUK.KthObj(aKObj);
+        cObjWithUnknowns<tREAL8> & anObj = mSetIntervUK.KthObj(aKObj);
         cGetAdrInfoParam<tREAL8> aGIP (".*",anObj,false); // extract information
         size_t aNbVLoc = aGIP.VNames().size();
 
@@ -360,7 +360,7 @@ void cMMVII_BundleAdj::InitIteration()
        // Parse all "object"
        for (size_t aKObj=0 ; aKObj<  mSetIntervUK.NumberObject() ; aKObj++)
        {
-           cObjWithUnkowns<tREAL8> & anObj = mSetIntervUK.KthObj(aKObj);
+           cObjWithUnknowns<tREAL8> & anObj = mSetIntervUK.KthObj(aKObj);
 
            cGetAdrInfoParam<tREAL8> aGIP (".*",anObj,false); // extract information
            cBundleBlocNamedVar aBBNV;
@@ -514,7 +514,7 @@ void cMMVII_BundleAdj::OneIteration(bool isFirstIter, tREAL8 aLVM, bool doShowCo
     AddPoseViscosity();
 
     // Add constriant betweenn reference and pose
-    AddConstrainteRefPose();
+    AddConstraintRefPose();
 
 
     // ================================================
@@ -663,7 +663,7 @@ cResolSysNonLinear<tREAL8> *  cMMVII_BundleAdj::Sys() {return mR8_Sys;}
 cPhotogrammetricProject  & cMMVII_BundleAdj::PhProj() {return *mPhProj;}
 
 
-cSetInterUK_MultipeObj<tREAL8> &   cMMVII_BundleAdj::SetIntervUK() {return mSetIntervUK;}
+cSetInterUK_MultipleObj<tREAL8> &   cMMVII_BundleAdj::SetIntervUK() {return mSetIntervUK;}
 int cMMVII_BundleAdj::NbCamPC() const {return mNbCamPC;}
 
     /* ---------------------------------------- */
@@ -723,7 +723,7 @@ void cMMVII_BundleAdj::CompileSharedIntrinsicParams(bool ForAvg)
                 {
                     tREAL8 * aAdr                 = aGIP.VAdrs().at(aKParam);
                     const std::string & aNameP    = aGIP.VNames().at(aKParam);
-                    cObjWithUnkowns<tREAL8>* aObj = aGIP.VObjs().at(aKParam);
+                    cObjWithUnknowns<tREAL8>* aObj = aGIP.VObjs().at(aKParam);
 
                     size_t  aNum = aObj->IndOfVal(aAdr);
                     aMapSharedIndexes[aNameP].push_back(aNum);
@@ -818,7 +818,14 @@ void cMMVII_BundleAdj::ShareTLSPoses()
         {
             cTLS* aScan_b= aVScans[j];
             if (aScan_a->StationName()==aScan_b->StationName())
+            {
+                MMVII_INTERNAL_ASSERT_always(
+                    (aScan_a->Pose().Tr()-aScan_b->Pose().Tr()==cPt3dr(0.,0.,0.))
+                    &&(aScan_a->Pose().Rot().ToWPK()-aScan_b->Pose().Rot().ToWPK()==cPt3dr(0.,0.,0.)),
+                    "Error: different poses for same station: "
+                    +aScan_a->NameImage()+" and "+aScan_b->NameImage());
                 aScan_b->PushIndexes(aVAllIndUk);
+            }
         }
         if (aVAllIndUk.size()>6)
         {
@@ -987,7 +994,7 @@ void cMMVII_BundleAdj::SetViscosity(const tREAL8& aViscTr,const tREAL8& aViscAng
     /*             Reference Pose               */
     /* ---------------------------------------- */
 
-void cMMVII_BundleAdj::AddConstrainteRefPose()
+void cMMVII_BundleAdj::AddConstraintRefPose()
 {
    if (!mDirRefCam)
       return;
@@ -997,11 +1004,11 @@ void cMMVII_BundleAdj::AddConstrainteRefPose()
         cSensorCamPC * aCam = mVSCPC[aKC];
         cSensorCamPC * aCamRef =  mVCamRefPoses[aKC];
         if ((aCam!=nullptr) && (aCamRef!=nullptr))
-           AddConstrainteRefPose(*aCam,*aCamRef);
+           AddConstraintRefPose(*aCam,*aCamRef);
    }
 }
 
-void cMMVII_BundleAdj::AddConstrainteRefPose(cSensorCamPC & aCam,cSensorCamPC & aCamRef)
+void cMMVII_BundleAdj::AddConstraintRefPose(cSensorCamPC & aCam,cSensorCamPC & aCamRef)
 {
      if (! MatchRegex(aCam.NameImage(),mPatternRef))
         return;
@@ -1029,9 +1036,9 @@ void cMMVII_BundleAdj::AddConstrainteRefPose(cSensorCamPC & aCam,cSensorCamPC & 
 /* ---------------------------------------- */
 
 void cMMVII_BundleAdj::Add1AdjLidarPhotogra(eImatchCrit aMode, const std::string & aPlyFile, double aSigma,
-                                            const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch)
+                                            const std::vector<std::string> & aInterp, bool aPerturbate, int aNbPtsPerPatch)
 {
-    mVBA_Lidar.push_back(new cBA_LidarPhotograTri(mPhProj, *this, aMode, aPlyFile, aSigma, aInterp, aPertubate, aNbPtsPerPatch));
+    mVBA_Lidar.push_back(new cBA_LidarPhotograTri(mPhProj, *this, aMode, aPlyFile, aSigma, aInterp, aPerturbate, aNbPtsPerPatch));
 }
 
 void cMMVII_BundleAdj::Add1AdjTLSPhoto(eImatchCrit aMode, const std::string & aPatScan, double aSigma,

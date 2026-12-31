@@ -335,7 +335,7 @@ template <class Type> class  cGaussianPyramid : public cMemCheck
         tGPIm * ImHomOri(tGPIm *) ;  ///< return the homologue image in Original Pyramid
 
         void ComputGaussianPyram();  ///< Generate gauss in image of octave
-        void SaveInFile(int aPowSPr,bool ForInstpect) const;  ///< Save images
+        void SaveInFile(int aPowSPr,bool ForInspect) const;  ///< Save images
       // Accessors
         const cGP_Params & Params() const;  ///< Parameters of pyramid
         const double & MulScale() const;    ///< Multiplier sigm conseq
@@ -458,7 +458,7 @@ template <class Type> class cSetIm4SparseDist
      void GenFiles(const std::string& aDir,const std::string & Pref,bool WithLayer);
 
      ///  Gen file + MakeDense + GenFile again
-     void SaveDenseSave(const std::string& aDir,const std::string & Pref,bool WithLayebefore=false,bool WithLayerAfter=true);
+     void SaveDenseSave(const std::string& aDir,const std::string & Pref,bool WithLayerbefore=false,bool WithLayerAfter=true);
 
 
    private :

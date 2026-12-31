@@ -18,7 +18,7 @@ namespace NS_FrangesDetect
  *   the formula is :
  *                    Sum (  (Teta(y)+Teta(-y))^2 )  / Sum( Teta(y)^2 +Teta(-y)^2)
  */
-tREAL8 cAppliNewFrange::QualityCenterAntiSymetry(bool First,int aY0,int aSzWindow,const std::vector<cPt2dr>&aVDir,const std::vector<tREAL8>& aVW)
+tREAL8 cAppliNewFrange::QualityCenterAntiSymmetry(bool First,int aY0,int aSzWindow,const std::vector<cPt2dr>&aVDir,const std::vector<tREAL8>& aVW)
 {
 
     cWeightAv<tREAL8,tREAL8> aAvgSign;
@@ -71,7 +71,7 @@ int cAppliNewFrange::ComputeCenterByAntiSym(bool First,const std::vector<cPt2dr>
     int aEndY =  mDImTeta->Sz()-(aSzY+1);
 
     for (int aY0=aSzY ; aY0 <aEndY ; aY0++)
-        aMinSym.Add(aY0,QualityCenterAntiSymetry(First,aY0,aSzY,aVDir,aVW));
+        aMinSym.Add(aY0,QualityCenterAntiSymmetry(First,aY0,aSzY,aVDir,aVW));
 
     return aMinSym.IndexExtre();
 }

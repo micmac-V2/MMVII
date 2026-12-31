@@ -49,14 +49,14 @@ void cP3dNormWithUK::OnUpdate()
     Init();
 }
 
-void cP3dNormWithUK::PutUknowsInSetInterval()
+void cP3dNormWithUK::PutUnknownsInSetInterval()
 {
    mSetInterv->AddOneInterv(mDuDv);
 }
 
 cPt2dr & cP3dNormWithUK::DuDv(){return mDuDv;}
 
-void cP3dNormWithUK::AddIdexesAndObs(std::vector<int> & aVecIndexe, std::vector<double>& aVecObs)
+void cP3dNormWithUK::AddIndexesAndObs(std::vector<int> & aVecIndexe, std::vector<double>& aVecObs)
 {
     PushIndexes(aVecIndexe);
     AppendIn(aVecObs,mPNorm.ToStdVector());
@@ -176,7 +176,7 @@ void  cRotWithUK::FillGetAdrInfoParam(cGetAdrInfoParam<tREAL8> & aGAIP)
 }
 
 
-void cRotWithUK::AddIdexesAndObs(std::vector<int> & aVIndexes, std::vector<double>& aVObs,bool TranspMatr)
+void cRotWithUK::AddIndexesAndObs(std::vector<int> & aVIndexes, std::vector<double>& aVObs,bool TranspMatr)
 {
   //   StdOut() << "IIIIIIInnd " << IndUk0() << " " << IndUk1() << "\n";
    PushIndexes(aVIndexes);
@@ -190,16 +190,16 @@ AppendIn(aVecObs,mV.ToStdVector());
 */
 
 
-void cRotWithUK::PutUknowsInSpecifiedSetInterval(cSetInterUK_MultipeObj<tREAL8> * aSetInterv)
+void cRotWithUK::PutUnknownsInSpecifiedSetInterval(cSetInterUK_MultipleObj<tREAL8> * aSetInterv)
 {
  //StdOut() << "cRotWithUK::PutUknowsInSpecifiedSetIntervacRotWithUK::PutUknowsInSpecifiedSetIntervacRotWithUK::PutUknowsInSpecifiedSetInte\n";
     aSetInterv->AddOneInterv(mOmega);
 
  // StdOut() << "RRrrrr_IIIIIIInnd " << IndUk0() << " " << IndUk1() << "\n";
 }
-void cRotWithUK::PutUknowsInSetInterval()
+void cRotWithUK::PutUnknownsInSetInterval()
 {
-    PutUknowsInSpecifiedSetInterval(mSetInterv);
+    PutUnknownsInSpecifiedSetInterval(mSetInterv);
 }
 
 
@@ -331,19 +331,19 @@ void  cPoseWithUK::FillGetAdrInfoParam(cGetAdrInfoParam<tREAL8> & aGAIP)
    SetNameTypeId(aGAIP);
 }
 
-void cPoseWithUK::PutUknowsInSpecifiedSetInterval(cSetInterUK_MultipeObj<tREAL8> * aSetInterv)
+void cPoseWithUK::PutUnknownsInSpecifiedSetInterval(cSetInterUK_MultipleObj<tREAL8> * aSetInterv)
 {
     aSetInterv->AddOneInterv(mTr);
-    mRUK.PutUknowsInSpecifiedSetInterval(aSetInterv);
+    mRUK.PutUnknownsInSpecifiedSetInterval(aSetInterv);
 
    // StdOut() << "PPPPrrrr_IIIIIIInnd " << IndUk0() << " " << IndUk1() << "\n";
 
 }
 
-void cPoseWithUK::PutUknowsInSetInterval()
+void cPoseWithUK::PutUnknownsInSetInterval()
 {
 //StdOut() << "PoseWithUK::PutUknowsInSetInterval " << __LINE__ << "\n";
-    PutUknowsInSpecifiedSetInterval(mSetInterv);
+    PutUnknownsInSpecifiedSetInterval(mSetInterv);
 //StdOut() << "PoseWithUK::PutUknowsInSetInterval " << __LINE__ << "\n";
  //   mRUK.PutUknowsInSetInterval();
 //StdOut() << "PoseWithUK::PutUknowsInSetInterval " << __LINE__ << "\n";
@@ -381,7 +381,7 @@ void cPoseWithUK::PushObs(std::vector<double> & aVObs,bool TransposeMatr)
         */
 }
 
-void cPoseWithUK::AddIdexesAndObs(std::vector<int> & aVIndexes, std::vector<double>& aVObs,bool TranspMatr)
+void cPoseWithUK::AddIndexesAndObs(std::vector<int> & aVIndexes, std::vector<double>& aVObs,bool TranspMatr)
 {
     PushIndexes(aVIndexes);
     PushObs(aVObs,TranspMatr);
@@ -419,32 +419,32 @@ void cSensorCamPC::SetCenter(const cPt3dr & aC)
      SetPose(tPose(aC,Orient()));
 }
 
-std::vector<cObjWithUnkowns<tREAL8> *>  cSensorCamPC::GetAllUKPose()
+std::vector<cObjWithUnknowns<tREAL8> *>  cSensorCamPC::GetAllUKPose()
 {
-    return std::vector<cObjWithUnkowns<tREAL8> *> {this};
+    return std::vector<cObjWithUnknowns<tREAL8> *> {this};
 }
 
 #if (1)
-std::vector<cObjWithUnkowns<tREAL8> *>  cSensorCamPC::GetAllUK()
+std::vector<cObjWithUnknowns<tREAL8> *>  cSensorCamPC::GetAllUK()
 {
     // Dont work because unknown are added twice
     // return std::vector<cObjWithUnkowns<tREAL8> *> {this,mInternalCalib,&mPose_WU};
     
     if (mInternalCalib)
-       return std::vector<cObjWithUnkowns<tREAL8> *> {this,mInternalCalib};
-   return std::vector<cObjWithUnkowns<tREAL8> *> {this};
+       return std::vector<cObjWithUnknowns<tREAL8> *> {this,mInternalCalib};
+   return std::vector<cObjWithUnknowns<tREAL8> *> {this};
 }
-void cSensorCamPC::PutUknowsInSetInterval()
+void cSensorCamPC::PutUnknownsInSetInterval()
 {
-    mPose_WU.PutUknowsInSpecifiedSetInterval(mSetInterv);
+    mPose_WU.PutUnknownsInSpecifiedSetInterval(mSetInterv);
 }
 #else
-std::vector<cObjWithUnkowns<tREAL8> *>  cSensorCamPC::GetAllUK()
+std::vector<cObjWithUnknowns<tREAL8> *>  cSensorCamPC::GetAllUK()
 {
     mInternalCalib ?
-    return std::vector<cObjWithUnkowns<tREAL8> *> {this,mInternalCalib,&mPose_WU};
+    return std::vector<cObjWithUnknowns<tREAL8> *> {this,mInternalCalib,&mPose_WU};
 }
-void cSensorCamPC::PutUknowsInSetInterval()
+void cSensorCamPC::PutUnknownsInSetInterval()
 {
     // Dont work because IndOfVal cannot be found
     // mPose_WU.PutUknowsInSetInterval(mSetInterv);
@@ -781,7 +781,7 @@ cSensorImage * cSensorCamPC::SensorChangSys(const std::string &, cChangeSysCo &a
 
 
 //
-tREAL8 cSensorCamPC::AngularProjResiudal(const cPair2D3D& aPair,bool InPix) const
+tREAL8 cSensorCamPC::AngularProjResidual(const cPair2D3D& aPair,bool InPix) const
 {
     cPt2dr aPIm =  aPair.mP2;
     cPt3dr aDirBundleIm = ImageAndDepth2Ground(cPt3dr(aPIm.x(),aPIm.y(),1.0)) - Center();
@@ -794,12 +794,12 @@ tREAL8 cSensorCamPC::AngularProjResiudal(const cPair2D3D& aPair,bool InPix) cons
     return aRes;
 }
 
-std::vector<tREAL8> cSensorCamPC::ListAngularProjResiudal(const cSet2D3D& aSet,bool InPix) const
+std::vector<tREAL8> cSensorCamPC::ListAngularProjResidual(const cSet2D3D& aSet,bool InPix) const
 {
     std::vector<tREAL8> aRes;
     for (const auto & aPair : aSet.Pairs())
     {
-        aRes.push_back(AngularProjResiudal(aPair,InPix));
+        aRes.push_back(AngularProjResidual(aPair,InPix));
     }
 
     return aRes;
@@ -807,13 +807,13 @@ std::vector<tREAL8> cSensorCamPC::ListAngularProjResiudal(const cSet2D3D& aSet,b
 
 
 
-tREAL8  cSensorCamPC::AvgAngularProjResiudal(const cSet2D3D& aSet,bool InPix) const
+tREAL8  cSensorCamPC::AvgAngularProjResidual(const cSet2D3D& aSet,bool InPix) const
 {
    cWeightAv<tREAL8> aWA;
 
    for (const auto & aPair : aSet.Pairs())
    {
-       aWA.Add(1.0,AngularProjResiudal(aPair,InPix));
+       aWA.Add(1.0,AngularProjResidual(aPair,InPix));
    }
 
    return aWA.Average();
@@ -866,13 +866,13 @@ void cSensorCamPC::ToFile(const std::string & aNameFile) const
     if (mInternalCalib)
     {
         std::string aNameCalib = DirOfPath(aNameFile) + mInternalCalib->Name() + "." + GlobTaggedNameDefSerial();
-        mInternalCalib->ToFileIfFirstime(aNameCalib);
+        mInternalCalib->ToFileIfFirstTime(aNameCalib);
     }
 }
 
 cSensorCamPC * cSensorCamPC::FromFile(const std::string & aFile,bool Remanent)
 {
-   ASSERT_NO_MUTI_THREAD();
+   ASSERT_NO_MULTI_THREAD();
 
    // Cannot use RemanentObjectFromFile because construction is not standard
    static std::map<std::string,cSensorCamPC*> TheMapRes;
@@ -956,7 +956,7 @@ void cSensorCamPC::Bench()
 static int aCptCam=0; aCptCam++;
   //  (int aNbByDim,int aNbDepts,double aD0,double aD1,bool IsDepthOrZ,tREAL8 aEpsMarginRel)
    cSet2D3D  aSet32 =  SyntheticsCorresp3D2D(20,3,1.0,10.0,true) ;
-   tREAL8 aRes = AvgAngularProjResiudal(aSet32);
+   tREAL8 aRes = AvgAngularProjResidual(aSet32);
 
    for (const auto & aPair : aSet32.Pairs())
    {

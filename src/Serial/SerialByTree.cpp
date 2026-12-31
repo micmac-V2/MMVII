@@ -122,14 +122,14 @@ cSerialFileParser *  cSerialFileParser::Alloc(const std::string & aName,eTypeSer
          default : {}
     }
 
-    MMVII_UnclasseUsEr("Bad enum for cSerialFileParser::Alloc");
+    MMVII_UnclassifiedUsEr("Bad enum for cSerialFileParser::Alloc");
     return nullptr;
 }
 
 tTestFileSerial  cSerialFileParser::TestFirstTag(const std::string & aNameFile)
 {
     std::string aPost = LastPostfix(aNameFile);
-    std::string aNameModel = cMMVII_Appli::CurrentAppli().DirRessourcesMMVII()+"Model."+aPost;
+    std::string aNameModel = cMMVII_Appli::CurrentAppli().DirResourcesMMVII()+"Model."+aPost;
 
      tTestFileSerial aResult(false,"");
 
@@ -185,7 +185,7 @@ void cSerialFileParser::Error(const std::string & aMesLoc)
     std::string aMesGlob =   aMesLoc + "\n"
                            + "while processing file=" +  mMMIs.Name() + " at char " + ToS(int(Ifs().tellg()));
 
-    MMVII_UnclasseUsEr(aMesGlob);
+    MMVII_UnclassifiedUsEr(aMesGlob);
 }
 
 int cSerialFileParser::GetNotEOF()
@@ -285,7 +285,7 @@ std::string  cSerialFileParser::GetQuotedString()
 bool  cSerialFileParser::BeginPonctuation(char aC) const {return false;}
 cResLex cSerialFileParser::AnalysePonctuation(char aC)
 {
-    MMVII_UnclasseUsEr("No cSerialFileParser::AnalysePonctuation");
+    MMVII_UnclassifiedUsEr("No cSerialFileParser::AnalysePonctuation");
     return cResLex("",eLexP::eEnd,eTAAr::eUndef);
 }
 
@@ -655,7 +655,7 @@ cSerialTree::cSerialTree(cSerialGenerator & aGenerator,const std::string & aValu
 // if (DEBUG) StdOut() << "cSerialTree::cSerialTree " << __LINE__ << std::endl;
             if (aDepth!=0)
             {
-               MMVII_UnclasseUsEr("cSerialTree unexpected EOF");
+               MMVII_UnclassifiedUsEr("cSerialTree unexpected EOF");
             }
             return;
         }
@@ -1012,7 +1012,7 @@ class cIMakeTreeAr : public cAr2007,
         void RawBeginName(const cAuxAr2007& anOT)  override; ///< Put opening tag
         void RawEndName(const cAuxAr2007& anOT)  override;  ///< Put closing tag
                                                             //
-        int NbNextOptionnal(const std::string & aTag) override;
+        int NbNextOptional(const std::string & aTag) override;
         void AddDataSizeCont(int & aNb,const cAuxAr2007 & anAux) override;
 
         void RawAddDataTerm(int &    anI)  override;  ///< write int in text
@@ -1138,7 +1138,7 @@ void cIMakeTreeAr::AddDataSizeCont(int & aNb,const cAuxAr2007 & anAux)
    aNb = cStrIO<int>::FromStr(aRL.mVal);
 }
 
-int cIMakeTreeAr::NbNextOptionnal(const std::string & aTag)
+int cIMakeTreeAr::NbNextOptional(const std::string & aTag)
 {
     if (mError) return 0;
     tIterCTk    aCurIt =  mItLR;

@@ -34,19 +34,19 @@ const std::string TagSetOfCpleName = "SetCpleOfName";
 // const std::string TheMMVII_SysName => voir Utils/uti_sysdep.cpp
  
 // Name of standard directories
-const std::string MMVII_ComonPrefix      =  "MMVII";
+const std::string MMVII_CommonPrefix      =  "MMVII";
 
-const std::string MMVII_DirPhp = MMVII_ComonPrefix + "-PhgrProj" + StringDirSeparator();
+const std::string MMVII_DirPhp = MMVII_CommonPrefix + "-PhgrProj" + StringDirSeparator();
 
 
-const std::string TmpMMVIIDirPrefix      =  MMVII_ComonPrefix +"-Tmp-Dir";
+const std::string TmpMMVIIDirPrefix      =  MMVII_CommonPrefix +"-Tmp-Dir";
 const std::string TmpMMVIIDirGlob        =  TmpMMVIIDirPrefix + "-Glob" + StringDirSeparator();
 const std::string TmpMMVIIDirPCar        =  TmpMMVIIDirPrefix + "-PCar" + StringDirSeparator();
 
 
 const std::string MMVIITestDir       = "MMVII-TestDir" +StringDirSeparator();
 const std::string TmpMMVIIProcSubDir = "Process" + StringDirSeparator();
-const std::string MMVIIRessourcesDir       = "MMVII-RessourceDir" +StringDirSeparator();
+const std::string MMVIIResourcesDir       = "MMVII-RessourceDir" +StringDirSeparator();
 const std::string MMVIILocalParametersDir       = "MMVII-LocalParameters" +StringDirSeparator();
 const std::string MMVIIHelpByCmdDir = "HelpByCmd" +StringDirSeparator();
 
@@ -82,7 +82,7 @@ const std::string GIP_PatternGMA = "PatternInit_GMA";
 
 
 #if (THE_MACRO_MMVII_SYS == MMVII_SYS_L)
-const char CharProctected = '\\';
+const char CharProtected = '\\';
 #endif
 
 // Name of executable

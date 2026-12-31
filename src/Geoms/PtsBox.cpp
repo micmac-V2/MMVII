@@ -60,7 +60,7 @@ template <class tContPts>  typename cComputeCentroids<tContPts>::tPts  cComputeC
 
 template <class tContPts>
    typename cComputeCentroids<tContPts>::tPts
-                cComputeCentroids<tContPts>::LinearWeigtedCentroids
+                cComputeCentroids<tContPts>::LinearWeightedCentroids
                 (
                      const tContPts & aContPts,
                      const std::vector<tEl>   * aVW
@@ -81,7 +81,7 @@ template <class tContPts>
 
 template <class tContPts>
    typename cComputeCentroids<tContPts>::tPts
-                cComputeCentroids<tContPts>::LinearWeigtedCentroids
+                cComputeCentroids<tContPts>::LinearWeightedCentroids
                 (
                      const tContPts & aContPts,
                      const tPts & aP0,
@@ -101,7 +101,7 @@ template <class tContPts>
         aVW.push_back(aW);
     }
 
-    return  LinearWeigtedCentroids(aContPts,&aVW);
+    return  LinearWeightedCentroids(aContPts,&aVW);
     /*
  //StdOut() << "-----------------------------cComputeCentroids<tContPts>::LinearWeigtedCentroids---\n";
      tPts aRes = tPts::PCste(tEl(0));
@@ -147,7 +147,7 @@ template <class tContPts>
      for (int aK=0 ; aK<aNbIter ; aK++)
      {
           tREAL8 aSigma = SigmaDist(aContPts,aRes,aProp);
-      aRes = LinearWeigtedCentroids(aContPts,aRes,aSigma);
+      aRes = LinearWeightedCentroids(aContPts,aRes,aSigma);
      }
 
      return aRes;
@@ -156,6 +156,24 @@ template <class tContPts>
 template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::MedianSigma(const tContPts & aContPts)
 {
    return SigmaDist(aContPts,MedianCentroids(aContPts),0.5);
+}
+
+template <class tContPts>  tREAL8 cComputeCentroids<tContPts>::StdDev(const tContPts & aVPt,const tREAL8&aDef)
+{
+    size_t aNb = aVPt.size();
+    if (aNb<2)
+        return aDef;
+
+    cPtxd<tREAL8,tPts::TheDim>  aC = Centroid(aVPt);
+    tREAL8 aSomD2=0.0;
+    for (const auto & aPt :  aVPt)
+    {
+        aSomD2+= SqN2(aC-ToR(aPt));
+    }
+
+    aSomD2 /= tREAL8(aNb-1.0);
+    return std::sqrt(aSomD2);
+
 }
 
 
@@ -312,6 +330,16 @@ template <const int Dim> cPtxd<int,Dim> CalPEnd(const cPtxd<int,Dim> & aP0,const
     return aRes;
 }
 
+template <class Type,const int Dim> bool LexicoCmp(const cPtxd<Type,Dim>&  aP1,const cPtxd<Type,Dim>&  aP2)
+{
+    return  std::lexicographical_compare
+            (
+                aP1.PtRawData(),
+                aP1.PtRawData() + Dim,
+                aP2.PtRawData(),
+                aP2.PtRawData() + Dim
+            );
+}
 
 /* ========================== */
 /*   cBorderPixBoxIterator    */
@@ -352,35 +380,35 @@ template <const int Dim>
 /*          cPtxd             */
 /* ========================== */
 
-template <class Type> double  SpecAbsSurfParalogram(const cPtxd<Type,1> & aP1,const cPtxd<Type,1> & aP2)
+template <class Type> double  SpecAbsSurfParallelogram(const cPtxd<Type,1> & aP1,const cPtxd<Type,1> & aP2)
 {
     MMVII_INTERNAL_ERROR("SpecAbsSurfParalogram for dim 1");
     return 0.0;
 }
-template <class Type> double  SpecAbsSurfParalogram(const cPtxd<Type,4> & aP1,const cPtxd<Type,4> & aP2)
+template <class Type> double  SpecAbsSurfParallelogram(const cPtxd<Type,4> & aP1,const cPtxd<Type,4> & aP2)
 {
     MMVII_INTERNAL_ERROR("SpecAbsSurfParalogram for dim 1");
     return 0.0;
 }
-template <class Type> double  SpecAbsSurfParalogram(const cPtxd<Type,5> & aP1,const cPtxd<Type,5> & aP2)
+template <class Type> double  SpecAbsSurfParallelogram(const cPtxd<Type,5> & aP1,const cPtxd<Type,5> & aP2)
 {
     MMVII_INTERNAL_ERROR("SpecAbsSurfParalogram for dim 1");
     return 0.0;
 }
 
 
-template <class Type> double  SpecAbsSurfParalogram(const cPtxd<Type,2> & aP1,const cPtxd<Type,2> & aP2)
+template <class Type> double  SpecAbsSurfParallelogram(const cPtxd<Type,2> & aP1,const cPtxd<Type,2> & aP2)
 {
     return std::abs(aP1 ^ aP2) ;
 }
-template <class Type>  double SpecAbsSurfParalogram(const  cPtxd<Type,3> & aP1,const  cPtxd<Type,3> & aP2)
+template <class Type>  double SpecAbsSurfParallelogram(const  cPtxd<Type,3> & aP1,const  cPtxd<Type,3> & aP2)
 {
     return Norm2(aP1 ^ aP2);
 }
 
-template <class Type,const int Dim>  Type AbsSurfParalogram(const cPtxd<Type,Dim>& aP1,const cPtxd<Type,Dim>& aP2)
+template <class Type,const int Dim>  Type AbsSurfParallelogram(const cPtxd<Type,Dim>& aP1,const cPtxd<Type,Dim>& aP2)
 {
-    return SpecAbsSurfParalogram(aP1,aP2);
+    return SpecAbsSurfParallelogram(aP1,aP2);
 }
 
 template <class T>   cPtxd<T,3> TP3z0  (const cPtxd<T,2> & aPt)
@@ -725,7 +753,7 @@ template <class Type,const int DimOut,const int DimIn> cPtxd<Type,DimOut> CastDi
 
 
 
-template <const int Dim>  class cAllocNeighourhood
+template <const int Dim>  class cAllocNeighbourhood
 {
 
    public :
@@ -778,13 +806,13 @@ template <const int Dim>  class cAllocNeighourhood
 
 template <const int Dim>  const std::vector<cPtxd<int,Dim>> & AllocNeighbourhood(int aNbVois)
 {
-   return  cAllocNeighourhood<Dim>::Alloc(aNbVois);
+   return  cAllocNeighbourhood<Dim>::Alloc(aNbVois);
 }
 
 
 template <const int Dim>  const std::vector<std::vector<cPtxd<int,Dim>>> & TabGrowNeigh(int aDistMax)
 {
-   return  cAllocNeighourhood<Dim>::AllocTabGrowNeigh(aDistMax);
+   return  cAllocNeighbourhood<Dim>::AllocTabGrowNeigh(aDistMax);
 }
 
 
@@ -886,9 +914,9 @@ template <const int Dim> tINT8  cPixBox<Dim>::IndexeUnorderedPair(const tPt&aP1,
 }
 
 
-template <const int Dim> bool  cPixBox<Dim>::SignalAtFrequence(const tPt & anIndex,double aFreq) const
+template <const int Dim> bool  cPixBox<Dim>::SignalAtFrequency(const tPt & anIndex,double aFreq) const
 {
-   return MMVII::SignalAtFrequence(IndexeLinear(anIndex),aFreq,this->mNbElem-1);
+   return MMVII::SignalAtFrequency(IndexeLinear(anIndex),aFreq,this->mNbElem-1);
 }
 
 
@@ -1515,9 +1543,9 @@ template   cTplBox<int,3> ToI(const  cTplBox<tREAL8,3> & aBox);
 template  cPtxd<TYPE,3> TP3z0  (const cPtxd<TYPE,2> & aPt);\
 template  cPtxd<TYPE,3> TP3z  (const cPtxd<TYPE,2> & aPt,const TYPE &);\
 template  cPtxd<TYPE,2> Proj  (const cPtxd<TYPE,3> & aPt);\
-template  TYPE AbsSurfParalogram(const cPtxd<TYPE,1>& aP1,const cPtxd<TYPE,1>& aP2);\
-template  TYPE AbsSurfParalogram(const cPtxd<TYPE,2>& aP1,const cPtxd<TYPE,2>& aP2);\
-template  TYPE AbsSurfParalogram(const cPtxd<TYPE,3>& aP1,const cPtxd<TYPE,3>& aP2);
+template  TYPE AbsSurfParallelogram(const cPtxd<TYPE,1>& aP1,const cPtxd<TYPE,1>& aP2);\
+template  TYPE AbsSurfParallelogram(const cPtxd<TYPE,2>& aP1,const cPtxd<TYPE,2>& aP2);\
+template  TYPE AbsSurfParallelogram(const cPtxd<TYPE,3>& aP1,const cPtxd<TYPE,3>& aP2);
 
 
 
@@ -1545,15 +1573,15 @@ template void CornersTrigo(typename cTplBox<tINT4,2>::tCorner & aRes,const  cTpl
 template  bool WindInside4BL(const cBox2di & aBox,const cPtxd<tINT4,2> & aPt,const  cPt2di & aSzW);
 template  bool WindInside4BL(const cBox2di & aBox,const cPtxd<tREAL8,2> & aPt,const  cPt2di & aSzW);
 
-#define MACRO_INSTATIATE_PTXD_2DIM(TYPE,DIMIN,DIMOUT)\
+#define MACRO_INSTANTIATE_PTXD_2DIM(TYPE,DIMIN,DIMOUT)\
 template  cPtxd<TYPE,DIMOUT> CastDim<TYPE,DIMOUT,DIMIN>(const cPtxd<TYPE,DIMIN> & aPt);
 
 
-#define MACRO_INSTATIATE_PTXD(TYPE,DIM)\
-MACRO_INSTATIATE_PTXD_2DIM(TYPE,DIM,1);\
-MACRO_INSTATIATE_PTXD_2DIM(TYPE,DIM,2);\
-MACRO_INSTATIATE_PTXD_2DIM(TYPE,DIM,3);\
-MACRO_INSTATIATE_PTXD_2DIM(TYPE,DIM,4);\
+#define MACRO_INSTANTIATE_PTXD(TYPE,DIM)\
+MACRO_INSTANTIATE_PTXD_2DIM(TYPE,DIM,1);\
+MACRO_INSTANTIATE_PTXD_2DIM(TYPE,DIM,2);\
+MACRO_INSTANTIATE_PTXD_2DIM(TYPE,DIM,3);\
+MACRO_INSTANTIATE_PTXD_2DIM(TYPE,DIM,4);\
 template  cPtxd<tREAL8,DIM> Centroid(const std::vector<cPtxd<TYPE,DIM> > & aVPts);\
 template  cPtxd<tREAL8,DIM> Centroid(const std::vector<cPtxd<TYPE,DIM> > & ,const std::vector<TYPE>& );\
 template  cPtxd<TYPE,DIM> Centroid(TYPE aW0,const cPtxd<TYPE,DIM> & aP0,TYPE aW1,const cPtxd<TYPE,DIM> & aP1);\
@@ -1588,7 +1616,9 @@ template  cPtxd<TYPE,DIM>  VUnit(const cPtxd<TYPE,DIM> & aP);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::FromPtInt(const cPtxd<int,DIM> & aPInt);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::FromPtR(const cPtxd<tREAL8,DIM> & aPInt);\
 template  cPtxd<TYPE,DIM>  cPtxd<TYPE,DIM>::OrientInSameDir(const cPtxd<TYPE,DIM> & aPInt)const;\
-template std::pair<cPtxd<TYPE,DIM>,cPtxd<TYPE,DIM>>  OrthogonalizePair(const cPtxd<TYPE,DIM> & aP1,const cPtxd<TYPE,DIM> & aP2);
+template std::pair<cPtxd<TYPE,DIM>,cPtxd<TYPE,DIM>>  OrthogonalizePair(const cPtxd<TYPE,DIM> & aP1,const cPtxd<TYPE,DIM> & aP2);\
+template  bool LexicoCmp(const cPtxd<TYPE,DIM>&  aP1,const cPtxd<TYPE,DIM>&  aP2);
+
 
 
 //template tREAL8  DistSegSeg(const cSegmentCompiled<tREAL8,2>& aS1, const cSegmentCompiled<tREAL8,2>& aS2);
@@ -1601,28 +1631,28 @@ template std::pair<cPtxd<TYPE,DIM>,cPtxd<TYPE,DIM>>  OrthogonalizePair(const cPt
 // template  cPtxd<TYPE,DIM>  PCste(const DIM & aVal);
 // template  cPtxd<TYPE,DIM> cPtxd<TYPE,DIM>::PCste(const TYPE&);
 
-#define MACRO_INSTATIATE_POINT(DIM)\
-MACRO_INSTATIATE_PTXD(tINT4,DIM)\
-MACRO_INSTATIATE_PTXD(tREAL4,DIM)\
-MACRO_INSTATIATE_PTXD(tREAL8,DIM)\
-MACRO_INSTATIATE_PTXD(tREAL16,DIM)
+#define MACRO_INSTANTIATE_POINT(DIM)\
+MACRO_INSTANTIATE_PTXD(tINT4,DIM)\
+MACRO_INSTANTIATE_PTXD(tREAL4,DIM)\
+MACRO_INSTANTIATE_PTXD(tREAL8,DIM)\
+MACRO_INSTANTIATE_PTXD(tREAL16,DIM)
 
 
-#define MACRO_INSTATIATE_ROUNDPT(TYPE,DIM)\
+#define MACRO_INSTANTIATE_ROUNDPT(TYPE,DIM)\
 template cPtxd<int,DIM> Pt_round_down(const cPtxd<TYPE,DIM>&  aP);\
 template cPtxd<int,DIM> Pt_round_up(const cPtxd<TYPE,DIM>&  aP);\
 template cPtxd<int,DIM> Pt_round_ni(const cPtxd<TYPE,DIM>&  aP);\
 
 
-#define MACRO_INSTATIATE_PRECT_DIM(DIM)\
-MACRO_INSTATIATE_POINT(DIM)\
+#define MACRO_INSTANTIATE_PRECT_DIM(DIM)\
+MACRO_INSTANTIATE_POINT(DIM)\
 template class cAffineSpace<DIM>;\
 template const std::vector<std::vector<cPtxd<int,DIM>>> & TabGrowNeigh(int);\
 template const std::vector<cPtxd<int,DIM>> & AllocNeighbourhood(int);\
-MACRO_INSTATIATE_ROUNDPT(tINT4,DIM)\
-MACRO_INSTATIATE_ROUNDPT(tREAL4,DIM)\
-MACRO_INSTATIATE_ROUNDPT(tREAL8,DIM)\
-MACRO_INSTATIATE_ROUNDPT(tREAL16,DIM)\
+MACRO_INSTANTIATE_ROUNDPT(tINT4,DIM)\
+MACRO_INSTANTIATE_ROUNDPT(tREAL4,DIM)\
+MACRO_INSTANTIATE_ROUNDPT(tREAL8,DIM)\
+MACRO_INSTANTIATE_ROUNDPT(tREAL16,DIM)\
 template class cBorderPixBoxIterator<DIM>;\
 template class cBorderPixBox<DIM>;\
 template class cTplBox<tINT4,DIM>;\
@@ -1671,16 +1701,16 @@ void F()
 }
 */
 
-MACRO_INSTATIATE_PRECT_DIM(1)
-MACRO_INSTATIATE_PRECT_DIM(2)
-MACRO_INSTATIATE_PRECT_DIM(3)
-MACRO_INSTATIATE_PRECT_DIM(4)
-MACRO_INSTATIATE_PRECT_DIM(5)
+MACRO_INSTANTIATE_PRECT_DIM(1)
+MACRO_INSTANTIATE_PRECT_DIM(2)
+MACRO_INSTANTIATE_PRECT_DIM(3)
+MACRO_INSTANTIATE_PRECT_DIM(4)
+MACRO_INSTANTIATE_PRECT_DIM(5)
 //MACRO_INSTATIATE_POINT(4)
 // MACRO_INSTATIATE_POINT(5)
 
-template  tREAL8 AbsSurfParalogram(const cPtxd<tREAL8,4>& aP1,const cPtxd<tREAL8,4>& aP2);
-template  tREAL8 AbsSurfParalogram(const cPtxd<tREAL8,5>& aP1,const cPtxd<tREAL8,5>& aP2);
+template  tREAL8 AbsSurfParallelogram(const cPtxd<tREAL8,4>& aP1,const cPtxd<tREAL8,4>& aP2);
+template  tREAL8 AbsSurfParallelogram(const cPtxd<tREAL8,5>& aP1,const cPtxd<tREAL8,5>& aP2);
 
 template class cDataGenUnTypedIm<2>;
 

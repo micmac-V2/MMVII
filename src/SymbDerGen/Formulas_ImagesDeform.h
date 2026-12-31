@@ -28,11 +28,11 @@ namespace MMVII
          _I_ ( GTr + GS(x,y)) = RadTr +  RadSc * _M_ (x,y)
 */
 
-class cDeformImHomotethy
+class cDeformImHomothety
 {
   public :
     // temporay def value for backward compat
-    cDeformImHomotethy(bool isLinearGrad=false)  :
+    cDeformImHomothety(bool isLinearGrad=false)  :
           mLinearGrad  (isLinearGrad)
     {
     }

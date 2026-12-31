@@ -21,7 +21,7 @@ template <class Type> cGetAdrInfoParam<Type>::cGetAdrInfoParam(const std::string
 }
 */
 
-template <class Type> cGetAdrInfoParam<Type>::cGetAdrInfoParam(const std::string & aPattern,cObjWithUnkowns<Type> & aObj,bool isRecurs) :
+template <class Type> cGetAdrInfoParam<Type>::cGetAdrInfoParam(const std::string & aPattern,cObjWithUnknowns<Type> & aObj,bool isRecurs) :
       // cGetAdrInfoParam<Type>(aPattern)
         mPattern  (AllocRegex(aPattern)),
         mNameType ("???"),
@@ -29,7 +29,7 @@ template <class Type> cGetAdrInfoParam<Type>::cGetAdrInfoParam(const std::string
 {
     if (isRecurs)
     {
-        std::vector<cObjWithUnkowns<Type> *>  aVObj = aObj.RecursGetAllUK() ;
+        std::vector<cObjWithUnknowns<Type> *>  aVObj = aObj.RecursGetAllUK() ;
 
         for (auto  aPtr : aVObj)
         {
@@ -73,9 +73,9 @@ template <class Type> void cGetAdrInfoParam<Type>::TestParam(tObjWUK * anObj,Typ
 
 template <class Type> const std::vector<std::string>  &   cGetAdrInfoParam<Type>::VNames() const { return mVNames; }
 template <class Type> const std::vector<Type*> &        cGetAdrInfoParam<Type>::VAdrs() const {return mVAdrs;}
-template <class Type> const std::vector<cObjWithUnkowns<Type>*>& cGetAdrInfoParam<Type>::VObjs()  const {return mVObjs;}
+template <class Type> const std::vector<cObjWithUnknowns<Type>*>& cGetAdrInfoParam<Type>::VObjs()  const {return mVObjs;}
 
-template <class Type> void cGetAdrInfoParam<Type>::ShowAllParam(cObjWithUnkowns<Type> & anObj)
+template <class Type> void cGetAdrInfoParam<Type>::ShowAllParam(cObjWithUnknowns<Type> & anObj)
 {
     cGetAdrInfoParam<Type> aGAIP(".*",anObj,true);
 
@@ -98,28 +98,28 @@ template <class Type> void cGetAdrInfoParam<Type>::PatternSetToVal(const std::st
 /* ******************************** */
 
 //  put all value to "bull shit"
-template <class Type> cObjWithUnkowns<Type>::cObjWithUnkowns() :
+template <class Type> cObjWithUnknowns<Type>::cObjWithUnknowns() :
     mOUK_NameType  (NamesTypeId_NonInit()),
     mOUK_IdObj     (NamesTypeId_NonInit())
 {
    OUK_Reset();
 }
 
-template <class Type> std::string cObjWithUnkowns<Type>::NamesTypeId_NonInit()
+template <class Type> std::string cObjWithUnknowns<Type>::NamesTypeId_NonInit()
 {
    return MMVII_NONE;
 }
-template <class Type> void cObjWithUnkowns<Type>::SetNameType(const std::string & aName)
+template <class Type> void cObjWithUnknowns<Type>::SetNameType(const std::string & aName)
 {
    mOUK_NameType = aName;
 }
 
-template <class Type> void cObjWithUnkowns<Type>::SetNameIdObj(const std::string & aName)
+template <class Type> void cObjWithUnknowns<Type>::SetNameIdObj(const std::string & aName)
 {
    mOUK_IdObj = aName;
 }
 
-template <class Type> void cObjWithUnkowns<Type>::SetNameTypeId(cGetAdrInfoParam<tREAL8> & aGAIP) const
+template <class Type> void cObjWithUnknowns<Type>::SetNameTypeId(cGetAdrInfoParam<tREAL8> & aGAIP) const
 {
     if (mOUK_NameType != NamesTypeId_NonInit())
        aGAIP.SetNameType(mOUK_NameType);
@@ -131,20 +131,20 @@ template <class Type> void cObjWithUnkowns<Type>::SetNameTypeId(cGetAdrInfoParam
 
 
 template <class Type>
-     std::vector<cObjWithUnkowns<Type> *> cObjWithUnkowns<Type>::GetAllUK()
+     std::vector<cObjWithUnknowns<Type> *> cObjWithUnknowns<Type>::GetAllUK()
 {
   return std::vector<tPtrOUK> {this};
 }
 
 template <class Type>
-     std::vector<cObjWithUnkowns<Type> *> cObjWithUnkowns<Type>::RecursGetAllUK()
+     std::vector<cObjWithUnknowns<Type> *> cObjWithUnknowns<Type>::RecursGetAllUK()
 {
-   std::vector<cObjWithUnkowns<Type> *>  aRes = {this};
+   std::vector<cObjWithUnknowns<Type> *>  aRes = {this};
 
    for (size_t aK0 = 0;  aK0<aRes.size() ; aK0++)
    {
-       cObjWithUnkowns<Type> * aCur = aRes[aK0];
-       std::vector<cObjWithUnkowns<Type> *> aVecNew = aCur->GetAllUK();
+       cObjWithUnknowns<Type> * aCur = aRes[aK0];
+       std::vector<cObjWithUnknowns<Type> *> aVecNew = aCur->GetAllUK();
        for (const auto & aPtr : aVecNew)
        {
            if (aPtr != aCur)
@@ -155,13 +155,13 @@ template <class Type>
    return aRes;
 }
 
-template <class Type> cObjWithUnkowns<Type>::~cObjWithUnkowns()
+template <class Type> cObjWithUnknowns<Type>::~cObjWithUnknowns()
 {
     // MMVII_WARGNING("cObjWithUnkowns mSetInterv==nullptr to reactivate");
      MMVII_INTERNAL_ASSERT_tiny(mSetInterv==nullptr,"Unfreed object in cObjWithUnkowns");
 }
 
-template <class Type> void cObjWithUnkowns<Type>::OUK_Reset()
+template <class Type> void cObjWithUnknowns<Type>::OUK_Reset()
 {
    mSetInterv = nullptr;
    mNumObj    = -1;
@@ -170,35 +170,35 @@ template <class Type> void cObjWithUnkowns<Type>::OUK_Reset()
 }
 
 // default, dont need update
-template <class Type> void cObjWithUnkowns<Type>::OnUpdate()
+template <class Type> void cObjWithUnknowns<Type>::OnUpdate()
 {
 }
 
-template <class Type> bool cObjWithUnkowns<Type>::UkIsInit()  const
+template <class Type> bool cObjWithUnknowns<Type>::UkIsInit()  const
 {
    return mSetInterv != nullptr;
 }
 
 // add indexes  of unknown in a vect, note that indexes are consecutives even if unknown are no in object
-template <class Type> void cObjWithUnkowns<Type>::PushIndexes(std::vector<int> & aVect) const
+template <class Type> void cObjWithUnknowns<Type>::PushIndexes(std::vector<int> & aVect) const
 {
      for (int aInd=mIndUk0; aInd<mIndUk1 ; aInd++)
          aVect.push_back(aInd);
 }
 
-template <class Type> void cObjWithUnkowns<Type>::PushIndexes(std::vector<int> & aVInd,const Type * aAdrV0,size_t aNbVal) const
+template <class Type> void cObjWithUnknowns<Type>::PushIndexes(std::vector<int> & aVInd,const Type * aAdrV0,size_t aNbVal) const
 {
    size_t aInd0 = IndOfVal(aAdrV0);
    for (size_t aK=0 ; aK<aNbVal ; aK++)
        aVInd.push_back(aInd0+aK);
 }
 
-template <class Type>  void cObjWithUnkowns<Type>::PushIndexes(std::vector<int> & aVInd,const Type & aVal) const
+template <class Type>  void cObjWithUnknowns<Type>::PushIndexes(std::vector<int> & aVInd,const Type & aVal) const
 {
          PushIndexes(aVInd,&aVal,1);
 }
 
-template <class Type>  void cObjWithUnkowns<Type>::PushIndexes(std::vector<int> & aVInd,const cPtxd<Type,3> & aPt) const
+template <class Type>  void cObjWithUnknowns<Type>::PushIndexes(std::vector<int> & aVInd,const cPtxd<Type,3> & aPt) const
 {
     PushIndexes(aVInd,aPt.PtRawData(),3);
 }
@@ -206,40 +206,40 @@ template <class Type>  void cObjWithUnkowns<Type>::PushIndexes(std::vector<int> 
 
 
 
-template <class Type> size_t cObjWithUnkowns<Type>::IndOfVal(const Type * aVal) const
+template <class Type> size_t cObjWithUnknowns<Type>::IndOfVal(const Type * aVal) const
 {
     return mSetInterv->IndOfVal(*this,aVal);
 }
 
 template <class Type>
-    void  cObjWithUnkowns<Type>::FillGetAdrInfoParam(cGetAdrInfoParam<Type> &)
+    void  cObjWithUnknowns<Type>::FillGetAdrInfoParam(cGetAdrInfoParam<Type> &)
 {
     MMVII_INTERNAL_ERROR("No default AdrParamFromPattern");
 }
 
 
-template <class Type> int cObjWithUnkowns<Type>::IndUk0() const {return mIndUk0;}
-template <class Type> int cObjWithUnkowns<Type>::IndUk1() const {return mIndUk1;}
+template <class Type> int cObjWithUnknowns<Type>::IndUk0() const {return mIndUk0;}
+template <class Type> int cObjWithUnknowns<Type>::IndUk1() const {return mIndUk1;}
 
 /* ******************************** */
 /*       cSetInterUK_MultipeObj     */
 /* ******************************** */
 
-template <class Type> cSetInterUK_MultipeObj<Type>::cSetInterUK_MultipeObj() :
+template <class Type> cSetInterUK_MultipleObj<Type>::cSetInterUK_MultipleObj() :
     mNbUk (0)
 {
 }
 
-template <class Type> size_t cSetInterUK_MultipeObj<Type>::NumberObject() const
+template <class Type> size_t cSetInterUK_MultipleObj<Type>::NumberObject() const
 {
         return mVVInterv.size();
 }
 
-template <class Type>  const cObjWithUnkowns<Type> &  cSetInterUK_MultipeObj<Type>::KthObj(size_t aKth) const
+template <class Type>  const cObjWithUnknowns<Type> &  cSetInterUK_MultipleObj<Type>::KthObj(size_t aKth) const
 {
         return *(mVVInterv.at(aKth).mObj);
 }
-template <class Type>  cObjWithUnkowns<Type> &  cSetInterUK_MultipeObj<Type>::KthObj(size_t aKth)
+template <class Type>  cObjWithUnknowns<Type> &  cSetInterUK_MultipleObj<Type>::KthObj(size_t aKth)
 {
         return *(mVVInterv.at(aKth).mObj);
 }
@@ -247,7 +247,7 @@ template <class Type>  cObjWithUnkowns<Type> &  cSetInterUK_MultipeObj<Type>::Kt
 
 
 
-template <class Type> void  cSetInterUK_MultipeObj<Type>::SIUK_Reset()
+template <class Type> void  cSetInterUK_MultipleObj<Type>::SIUK_Reset()
 {
     for (auto &   aVinterv : mVVInterv) // parse object to reset them
     {
@@ -257,12 +257,12 @@ template <class Type> void  cSetInterUK_MultipeObj<Type>::SIUK_Reset()
     mNbUk = 0;
 }
 
-template <class Type> cSetInterUK_MultipeObj<Type>::~cSetInterUK_MultipeObj()
+template <class Type> cSetInterUK_MultipleObj<Type>::~cSetInterUK_MultipleObj()
 {
    SIUK_Reset();
 }
 
-template <class Type> void  cSetInterUK_MultipeObj<Type>::AddOneObj(cObjWithUnkowns<Type> * anObj)
+template <class Type> void  cSetInterUK_MultipleObj<Type>::AddOneObj(cObjWithUnknowns<Type> * anObj)
 {
      // 4 now adopt a rather restrictive/cautious policy,  dont allow simultaneous use of same object
      // in different optimizer.  BTW, if it was happening to be needed, a probably easy solution would
@@ -278,12 +278,12 @@ template <class Type> void  cSetInterUK_MultipeObj<Type>::AddOneObj(cObjWithUnko
      anObj->mSetInterv = this;
 
      mVVInterv.push_back(cSetIntervUK_OneObj<Type>(anObj)); // add the object in it stack
-     anObj->PutUknowsInSetInterval(); // call the object for it to communicate its intervall
+     anObj->PutUnknownsInSetInterval(); // call the object for it to communicate its intervall
 
      anObj->mIndUk1 = mNbUk ; // initialise  en of interval
 }
 
-template <class Type> void  cSetInterUK_MultipeObj<Type>::AddOneObjIfRequired(cObjWithUnkowns<Type> * anObj)
+template <class Type> void  cSetInterUK_MultipleObj<Type>::AddOneObjIfRequired(cObjWithUnknowns<Type> * anObj)
 {
       if (anObj->mSetInterv!=nullptr)
          return;
@@ -292,28 +292,28 @@ template <class Type> void  cSetInterUK_MultipeObj<Type>::AddOneObjIfRequired(cO
 
         //  ================= method for adding interval of unknowns ======================
 
-template <class Type> void cSetInterUK_MultipeObj<Type>::AddOneInterv(Type * anAdr,size_t aSz)
+template <class Type> void cSetInterUK_MultipleObj<Type>::AddOneInterv(Type * anAdr,size_t aSz)
 {
     mNbUk += aSz;
-    mVVInterv.back().mVInterv.push_back(cOneInteralvUnkown<Type>(anAdr,aSz));
+    mVVInterv.back().mVInterv.push_back(cOneIntervalUnknown<Type>(anAdr,aSz));
 }
 
-template <class Type> void cSetInterUK_MultipeObj<Type>::AddOneInterv(Type & aVal)
+template <class Type> void cSetInterUK_MultipleObj<Type>::AddOneInterv(Type & aVal)
 {
     AddOneInterv(&aVal,1);
 }
 
-template <class Type> void cSetInterUK_MultipeObj<Type>::AddOneInterv(std::vector<Type> & aV)
+template <class Type> void cSetInterUK_MultipleObj<Type>::AddOneInterv(std::vector<Type> & aV)
 {
     AddOneInterv(aV.data(),aV.size());
 }
 
-template <class Type> void cSetInterUK_MultipeObj<Type>::AddOneInterv(cPtxd<Type,3> & aPt)
+template <class Type> void cSetInterUK_MultipleObj<Type>::AddOneInterv(cPtxd<Type,3> & aPt)
 {
     AddOneInterv(aPt.PtRawData(),3);
 }
 
-template <class Type> void cSetInterUK_MultipeObj<Type>::AddOneInterv(cPtxd<Type,2> & aPt)
+template <class Type> void cSetInterUK_MultipleObj<Type>::AddOneInterv(cPtxd<Type,2> & aPt)
 {
     AddOneInterv(aPt.PtRawData(),2);
 }
@@ -322,7 +322,7 @@ template <class Type> void cSetInterUK_MultipeObj<Type>::AddOneInterv(cPtxd<Type
         
    /*  internal method, used by  GetVUnKnowns and SetVUnKnowns */
 
-template <class Type> void cSetInterUK_MultipeObj<Type>::IO_UnKnowns(cDenseVect<Type> & aVect,bool isSetUK)
+template <class Type> void cSetInterUK_MultipleObj<Type>::IO_UnKnowns(cDenseVect<Type> & aVect,bool isSetUK)
 {
     // for now we offer the possibility to maintain dynamically the old behaviour
     bool OLDBehave = false; //  AppliSpecValue("OldOnUpdate") != MMVII_NONE;
@@ -367,20 +367,20 @@ template <class Type> void cSetInterUK_MultipeObj<Type>::IO_UnKnowns(cDenseVect<
     }
 }
 
-template <class Type> cDenseVect<Type>  cSetInterUK_MultipeObj<Type>::GetVUnKnowns() const
+template <class Type> cDenseVect<Type>  cSetInterUK_MultipleObj<Type>::GetVUnKnowns() const
 {
     cDenseVect<Type> aRes(mNbUk);
-    const_cast<cSetInterUK_MultipeObj<Type>*>(this)->IO_UnKnowns(aRes,false);
+    const_cast<cSetInterUK_MultipleObj<Type>*>(this)->IO_UnKnowns(aRes,false);
 
     return aRes;
 }
 
-template <class Type> void  cSetInterUK_MultipeObj<Type>::SetVUnKnowns(const cDenseVect<Type> & aVect)
+template <class Type> void  cSetInterUK_MultipleObj<Type>::SetVUnKnowns(const cDenseVect<Type> & aVect)
 {
      IO_UnKnowns(const_cast<cDenseVect<Type> &>(aVect),true);
 }
 
-template <class Type> size_t  cSetInterUK_MultipeObj<Type>::IndOfVal(const cObjWithUnkowns<Type>& anObj,const Type * aVal) const
+template <class Type> size_t  cSetInterUK_MultipleObj<Type>::IndOfVal(const cObjWithUnknowns<Type>& anObj,const Type * aVal) const
 {
     const cSetIntervUK_OneObj<Type> & aSI = mVVInterv.at(anObj.mNumObj);
     MMVII_INTERNAL_ASSERT_tiny(aSI.mObj==&anObj,"Incoherence in cSetInterUK_MultipeObj::InOfVal");
@@ -403,12 +403,12 @@ template class cGetAdrInfoParam<tREAL4>;
 template class cGetAdrInfoParam<tREAL8>;
 template class cGetAdrInfoParam<tREAL16>;
 
-template class cObjWithUnkowns<tREAL4>;
-template class cSetInterUK_MultipeObj<tREAL4>;
-template class cObjWithUnkowns<tREAL8>;
-template class cSetInterUK_MultipeObj<tREAL8>;
-template class cObjWithUnkowns<tREAL16>;
-template class cSetInterUK_MultipeObj<tREAL16>;
+template class cObjWithUnknowns<tREAL4>;
+template class cSetInterUK_MultipleObj<tREAL4>;
+template class cObjWithUnknowns<tREAL8>;
+template class cSetInterUK_MultipleObj<tREAL8>;
+template class cObjWithUnknowns<tREAL16>;
+template class cSetInterUK_MultipleObj<tREAL16>;
 
 /* ******************************** */
 /*       cVectorUK                  */
@@ -426,7 +426,7 @@ cVectorUK::~cVectorUK()
 const std::vector<tREAL8> & cVectorUK::Vect() const {return mVect;}
  std::vector<tREAL8> & cVectorUK::Vect()  {return mVect;}
 
-void cVectorUK::PutUknowsInSetInterval()
+void cVectorUK::PutUnknownsInSetInterval()
 {
     mSetInterv->AddOneInterv(mVect);
 }

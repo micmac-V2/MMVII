@@ -134,8 +134,8 @@ It is parametrized by:
 
 \begin{itemize}
   \item $\sigma$: the classical variance
-  \item $\sigma_{att}$: an attenuation parameter
-  \item $Exp$: an other attenuation parameter
+  \item $\sigma_{att}$: an attenuation parameter, when $r = \sigma_{att}$, weight factor is 0.7
+  \item $Exp$: an other attenuation parameter, should be kept at 1
   \item $Thrs$: the threshold above which the observation is cancelled
 \end{itemize}
 
@@ -145,7 +145,7 @@ $$ w(r) =
 \left\{
     \begin{array}{ll}
         0 & \mbox{if } |r|>Thrs \\
-        \frac{1}{\sigma^2} \cdot \frac{1}{1+ \left(\frac{r^2}{\sigma_{att}^2}\right)^{\frac{Exp}{2}}}  & \mbox{else}
+        \frac{1}{\sigma^2} \cdot \frac{1}{\sqrt{1+ \left(\frac{r^2}{\sigma_{att}^2}\right)^{Exp}}}  & \mbox{else}
     \end{array}
 \right.
 $$
@@ -169,14 +169,14 @@ sigma = 1
 Thrs = 10
 set samples 1000
 set yrange [-0.1 : 1.1]
-w(r, sigma, sigma_att, Exp) = (abs(r) > Thrs) ? 0 : (1 / sigma**2) * (1 / (1 + (r**2 / sigma_att**2)**(Exp/2)))
+w(r, sigma, sigma_att, Exp) = (abs(r) > Thrs) ? 0 : (1 / sigma**2) * (1 / sqrt(1 + (r**2 / sigma_att**2)**Exp))
 set xlabel "r"
 set ylabel "w(r)"
 plot [-Thrs-1:Thrs+1] \
     (1 / sigma**2) with lines title "sigma=1, sigma_{att}=-1, Exp=1, Thrs=-1", \
     w(x, 1, 1, 1.) with lines title "sigma=1, sigma_{att}=1, Exp=1, Thrs=10", \
     w(x, 1, 2, 1.) with lines title "sigma=1, sigma_{att}=2, Exp=1, Thrs=10", \
-    w(x, 1, 2, 2.) with lines title "sigma=2, sigma_{att}=2, Exp=2, Thrs=10"
+    w(x, 1, 5, 1.) with lines title "sigma=2, sigma_{att}=5, Exp=1, Thrs=10"
 \end{comment}
 
 

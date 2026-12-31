@@ -218,7 +218,7 @@ template <class Type>  void  TplInterpol_FuncLowFreq(const cPt2di & aSz)
      // const cDiffInterpolator1D& aDifInt = aI3;
      TplInterpol_FuncLowFreq<Type>(aSz,aI3);
 
-     cMMVII2Inperpol aMMVII;
+     cMMVII2Interpol aMMVII;
      TplInterpol_FuncLowFreq<Type>(aSz,aMMVII);
 }
 
@@ -228,7 +228,7 @@ template <class Type>  void  TplInterpol_FuncLowFreq(const cPt2di & aSz)
  */
 
 
-void BenchIntrinsiqOneInterpol
+void BenchIntrinsicOneInterpol
      (
           const cInterpolator1D & anInt,
           bool  IsPartUnit,   // Partition of unity
@@ -261,21 +261,21 @@ void BenchIntrinsiqOneInterpol
 }
 
 // variant with Ptr for deleting object
-void PtrBenchIntrinsiqOneInterpol ( const cInterpolator1D * anInt, bool  IsPartUnit,bool  IsSym)
+void PtrBenchIntrinsicOneInterpol ( const cInterpolator1D * anInt, bool  IsPartUnit,bool  IsSym)
 {
-    BenchIntrinsiqOneInterpol(*anInt,IsPartUnit,IsSym);
+    BenchIntrinsicOneInterpol(*anInt,IsPartUnit,IsSym);
     delete anInt;
 }
 
 
-void BenchIntrinsiqOneDiffInterpol
+void BenchIntrinsicOneDiffInterpol
      (
           const cDiffInterpolator1D & anInt,
           bool  IsPartUnit,   // Partition of unity
           bool  IsSym         // Is it symetric
      )
 {
-     BenchIntrinsiqOneInterpol(anInt,IsPartUnit,IsSym);
+     BenchIntrinsicOneInterpol(anInt,IsPartUnit,IsSym);
 }
 
 
@@ -284,10 +284,10 @@ void BenchIntrinsiqOneDiffInterpol
  *   be the 3 weights.
  */
 
-void BenchIntrinsiqMMVIIInterpol(const cInterpolator1D & anInt,tREAL8 anExp)
+void BenchIntrinsicMMVIIInterpol(const cInterpolator1D & anInt,tREAL8 anExp)
 {
      // first it must be an interpolator
-     BenchIntrinsiqOneInterpol(anInt,true,true);
+     BenchIntrinsicOneInterpol(anInt,true,true);
 
      int aNb=100; // number of phase to sample regularly [0,0.5]
      for (int aK=0 ; aK<=aNb ; aK++)
@@ -382,7 +382,7 @@ template <class Type> static void TplBench_ResampleConstantIm(int aVal)
          for (int aK=0 ; aK<100 ; aK++)
          {
              cPt2dr aP(RandInInterval(20.0,40.0),RandInInterval(20.0,40.0));
-             aMaxDif = std::max(aMaxDif,std::abs(anIm.DIm().ClipedGetValueInterpol(*anInterp,aP,0.0,nullptr)-aVal));
+             aMaxDif = std::max(aMaxDif,std::abs(anIm.DIm().ClippedGetValueInterpol(*anInterp,aP,0.0,nullptr)-aVal));
          }
          MMVII_INTERNAL_ASSERT_bench(aMaxDif<1e-6,"Resample constant im : interpolated value not constant, " + aName + " dev=" + ToStr(aMaxDif));
 
@@ -419,45 +419,45 @@ void  BenchInterpol(cParamExeBench & aParam)
      // as there was some problem initially with tabulation of SinC, we make test with various params
      for (const auto & aNbTabul : {1000,1001,1002,1003})
      {
-          PtrBenchIntrinsiqOneInterpol(cDiffInterpolator1D::TabulatedInterp(cSinCApodInterpolator(5,5),aNbTabul),true,true);
-          PtrBenchIntrinsiqOneInterpol(cDiffInterpolator1D::TabulatedInterp(cSinCApodInterpolator(5.5,5),aNbTabul),true,true);
-          PtrBenchIntrinsiqOneInterpol(cDiffInterpolator1D::TabulatedInterp(cSinCApodInterpolator(4.5,5),aNbTabul),true,true);
+          PtrBenchIntrinsicOneInterpol(cDiffInterpolator1D::TabulatedInterp(cSinCApodInterpolator(5,5),aNbTabul),true,true);
+          PtrBenchIntrinsicOneInterpol(cDiffInterpolator1D::TabulatedInterp(cSinCApodInterpolator(5.5,5),aNbTabul),true,true);
+          PtrBenchIntrinsicOneInterpol(cDiffInterpolator1D::TabulatedInterp(cSinCApodInterpolator(4.5,5),aNbTabul),true,true);
      }
 
      // bench different analytical or tabulated interolator
-     PtrBenchIntrinsiqOneInterpol(new cLinearInterpolator(),true,true);
-     BenchIntrinsiqOneDiffInterpol(cMMVII2Inperpol(),true,true);
+     PtrBenchIntrinsicOneInterpol(new cLinearInterpolator(),true,true);
+     BenchIntrinsicOneDiffInterpol(cMMVII2Interpol(),true,true);
 
 
-     cDiffInterpolator1D * aTabMMVII= cDiffInterpolator1D::TabulatedInterp(cMMVII2Inperpol(),1000);
-     BenchIntrinsiqOneDiffInterpol(*aTabMMVII,true,true);
+     cDiffInterpolator1D * aTabMMVII= cDiffInterpolator1D::TabulatedInterp(cMMVII2Interpol(),1000);
+     BenchIntrinsicOneDiffInterpol(*aTabMMVII,true,true);
      delete aTabMMVII;
 
      //  also make the test of creation by name
-     PtrBenchIntrinsiqOneInterpol(cDiffInterpolator1D::AllocFromNames({"Tabul","1000","MMVII"}),true,true);
+     PtrBenchIntrinsicOneInterpol(cDiffInterpolator1D::AllocFromNames({"Tabul","1000","MMVII"}),true,true);
 
 
      // bench specific to MMVII interpol
-     BenchIntrinsiqMMVIIInterpol(cMMVII2Inperpol(),2.0); // test with analytical cMMVII2Inperpol
+     BenchIntrinsicMMVIIInterpol(cMMVII2Interpol(),2.0); // test with analytical cMMVII2Inperpol
      for (const auto & anExp : {1.0,2.0,3.0})
      {
         // test with analytical  cMMVIIKInterpol (very slow)
-        BenchIntrinsiqMMVIIInterpol(cMMVIIKInterpol(anExp),anExp);
+        BenchIntrinsicMMVIIInterpol(cMMVIIKInterpol(anExp),anExp);
         // test with tabulated  cMMVIIKInterpol
         auto aPtrTabInt = cDiffInterpolator1D::TabulatedInterp(cMMVIIKInterpol(anExp),1000);
-        BenchIntrinsiqMMVIIInterpol(*aPtrTabInt,anExp);
+        BenchIntrinsicMMVIIInterpol(*aPtrTabInt,anExp);
         delete aPtrTabInt;
 
         // test with tabulated  cMMVIIKInterpol  allocated from names
         auto aPtrTabInt2 = cDiffInterpolator1D::AllocFromNames({"Tabul","1000","MMVIIK",ToStr(anExp)});
-        BenchIntrinsiqMMVIIInterpol(*aPtrTabInt2,anExp);
+        BenchIntrinsicMMVIIInterpol(*aPtrTabInt2,anExp);
         delete aPtrTabInt2;
 
      }
      // test that the two definition of cMMVII2Inperpol coincide (the spcialized with analyticall formula
      // and the general, with paraméter 2, that solve a system (and test also with tab version)
      {
-         cMMVII2Inperpol aM2;   //  version analytical formula
+         cMMVII2Interpol aM2;   //  version analytical formula
          cMMVIIKInterpol aMK2(2.0);  // version solve system
          cTabulatedInterpolator  aMKT2(cMMVIIKInterpol(2.0),1000,true); // tabulated
          for (tREAL8 aPh=-2.0 ; aPh<2.0 ; aPh+=0.1245)
@@ -475,7 +475,7 @@ void  BenchInterpol(cParamExeBench & aParam)
      {
          cCubicInterpolator  anI3(aP);
 
-         BenchIntrinsiqOneDiffInterpol(anI3,true,true);
+         BenchIntrinsicOneDiffInterpol(anI3,true,true);
 
          MMVII_INTERNAL_ASSERT_bench(std::abs(1-anI3.Weight(0))<1e-8,"Interpol ");   // F(0)=1
          MMVII_INTERNAL_ASSERT_bench(std::abs(anI3.Weight(1))<1e-8,"Interpol ");     // F(1)=0
@@ -578,13 +578,13 @@ void  BenchInterpol(cParamExeBench & aParam)
 
                  // compare for dirac
                  bool isOk;
-                 tREAL8 aVIm =  aImDirac.DIm().ClipedGetValueInterpol(*aIScale,aPt,1e5,&isOk);
+                 tREAL8 aVIm =  aImDirac.DIm().ClippedGetValueInterpol(*aIScale,aPt,1e5,&isOk);
 
                  MMVII_INTERNAL_ASSERT_bench(isOk ,"ClipInterpol  OK");
                  MMVII_INTERNAL_ASSERT_bench(std::abs(aDiracVTh-aVIm)<1e-6 ,"ClipInterpol  OK");
 
                  // compare for constant
-                 aVIm =  aImCste.DIm().ClipedGetValueInterpol(*aIScale,aPt,1e5,&isOk);
+                 aVIm =  aImCste.DIm().ClippedGetValueInterpol(*aIScale,aPt,1e5,&isOk);
                  MMVII_INTERNAL_ASSERT_bench(isOk ,"ClipInterpol  OK");
 
                  tREAL8 aDif = std::abs(aVIm - aVCste) / (1+std::abs(aVCste)) ;
@@ -630,7 +630,7 @@ tREAL8 CubAppGaussVal(const tREAL8& aV)
  */
 
 // cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const cAff2D_r & aMapO2I, double aSzK)
- cRessampleWeigth::cRessampleWeigth(const cPt2dr & aCenterOut, const cDataInvertibleMapping<tREAL8,2> &  aMapO2IGen, double aSzK)
+ cResampleWeight::cResampleWeight(const cPt2dr & aCenterOut, const cDataInvertibleMapping<tREAL8,2> &  aMapO2IGen, double aSzK)
 {
 
      // [1] compute the box in input image space
@@ -669,13 +669,13 @@ tREAL8 CubAppGaussVal(const tREAL8& aV)
      }
 }
 
-cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const tAff2Dr & aMapO2I, double aSzK)
+cResampleWeight  cResampleWeight::GaussBiCub(const cPt2dr & aCenterOut,const tAff2Dr & aMapO2I, double aSzK)
 {
-    return  cRessampleWeigth(aCenterOut,cInvertMappingFromElem<tAff2Dr>(aMapO2I),aSzK);
+    return  cResampleWeight(aCenterOut,cInvertMappingFromElem<tAff2Dr>(aMapO2I),aSzK);
 }
-cRessampleWeigth  cRessampleWeigth::GaussBiCub(const cPt2dr & aCenterOut,const tHom2Dr & aMapO2I, double aSzK)
+cResampleWeight  cResampleWeight::GaussBiCub(const cPt2dr & aCenterOut,const tHom2Dr & aMapO2I, double aSzK)
 {
-    return  cRessampleWeigth(aCenterOut,cInvertMappingFromElem<tHom2Dr>(aMapO2I),aSzK);
+    return  cResampleWeight(aCenterOut,cInvertMappingFromElem<tHom2Dr>(aMapO2I),aSzK);
 }
 
 /*

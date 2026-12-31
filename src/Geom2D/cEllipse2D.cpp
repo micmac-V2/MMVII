@@ -420,7 +420,7 @@ cPixBox<2> cEllipse::GetBoundingBox(const cPt2dr& aScale) const
 
           // ===================   BENCH ============================
          
-void cEllipse::BenchEllispe()
+void cEllipse::BenchEllipse()
 {
      for (int aK=0 ; aK<50 ; aK++)
      {
@@ -429,8 +429,8 @@ void cEllipse::BenchEllispe()
          bool Bug=aCpt==-474; // No bug 4 now
 
          bool  IsCircle = (aK%5)==2;
-         bool  IsAllmostCircle = (aK%5)==3;
-         bool  IsAllmostCircle2 = (aK%5)==4;
+         bool  IsAlmostCircle = (aK%5)==3;
+         bool  IsAlmostCircle2 = (aK%5)==4;
 
          cPt2dr aC =  cPt2dr::PRandC() * 20.0;
          tREAL8 aTeta = RandInInterval(-M_PI,M_PI);
@@ -438,8 +438,8 @@ void cEllipse::BenchEllispe()
          tREAL8 aLGa  = RandInInterval(0.25,4.0);  // Random value >0
          tREAL8 aLSa  = aLGa * RandInInterval(0.2,0.9);  // Random value, smaller enough (for stability of axe direction)
          if (IsCircle) aLSa = aLGa;
-         if (IsAllmostCircle) aLSa =  aLGa * RandInInterval(0.9,0.95);
-         if (IsAllmostCircle2) aLSa =  aLGa * RandInInterval(0.999,0.9999);
+         if (IsAlmostCircle) aLSa =  aLGa * RandInInterval(0.9,0.95);
+         if (IsAlmostCircle2) aLSa =  aLGa * RandInInterval(0.999,0.9999);
 
          cEllipse  anEl(aC,aTeta,aLGa,aLSa);
 
@@ -707,19 +707,19 @@ void cExtract_BW_Ellipse::AnalyseAllConnectedComponents(const std::string & aNam
     }
 }
 
-class cRadialBlurrCompute
+class cRadialBlurCompute
 {
         public :
            typedef cIm1D<tREAL8>     tHist;
            typedef cDataIm1D<tREAL8> tDHist;
 
-           cRadialBlurrCompute
+           cRadialBlurCompute
            (
                 const cSeedBWTarget & aSeed,
                 tREAL8 aDMax,
                 size_t aNbInit
            );
-           cRadialBlurrCompute
+           cRadialBlurCompute
            (
                 tREAL8 aBlack,
                 tREAL8 aWhite,
@@ -733,7 +733,7 @@ class cRadialBlurrCompute
            void Add(tREAL8 aDist,tREAL8 aGray);
            void Compute();
 
-           cRadialBlurrCompute MakeNormalized(tREAL8 aNbSigma,size_t aNbInit);
+           cRadialBlurCompute MakeNormalized(tREAL8 aNbSigma,size_t aNbInit);
            void Show();
 
         private :
@@ -760,11 +760,11 @@ class cRadialBlurrCompute
            std::vector<cPt2dr>  mVDG;  ///<  vector  Dist/Gray
 };
 
-tREAL8 cRadialBlurrCompute::Dist2RIndex(tREAL8 aDist)   const  {return (aDist + mDMax) * mNbInit;}
-tREAL8 cRadialBlurrCompute::RIndex2Dist(tREAL8 aInd)    const {return aInd / mNbInit  -mDMax ;}
-tREAL8 cRadialBlurrCompute::GradIndex2Dist(tREAL8 aInd) const {return RIndex2Dist(aInd+0.5);}
+tREAL8 cRadialBlurCompute::Dist2RIndex(tREAL8 aDist)   const  {return (aDist + mDMax) * mNbInit;}
+tREAL8 cRadialBlurCompute::RIndex2Dist(tREAL8 aInd)    const {return aInd / mNbInit  -mDMax ;}
+tREAL8 cRadialBlurCompute::GradIndex2Dist(tREAL8 aInd) const {return RIndex2Dist(aInd+0.5);}
 
-cRadialBlurrCompute::cRadialBlurrCompute
+cRadialBlurCompute::cRadialBlurCompute
 (
      tREAL8 aBlack,
      tREAL8 aWhite,
@@ -793,17 +793,17 @@ cRadialBlurrCompute::cRadialBlurrCompute
 //  2   1  => 0.606591
 
 
-cRadialBlurrCompute::cRadialBlurrCompute
+cRadialBlurCompute::cRadialBlurCompute
 (
      const cSeedBWTarget & aSeed,
      tREAL8 aDMax,
      size_t aNbInit
 )  :
-   cRadialBlurrCompute(aSeed.mBlack,aSeed.mWhite,aDMax,aNbInit)
+   cRadialBlurCompute(aSeed.mBlack,aSeed.mWhite,aDMax,aNbInit)
 {
 }
 
-void cRadialBlurrCompute::Add(tREAL8 aDist,tREAL8 aGray)
+void cRadialBlurCompute::Add(tREAL8 aDist,tREAL8 aGray)
 {
     aDist = (aDist-mAvg) / mStdDev;
     tREAL8 anInd = Dist2RIndex(aDist);
@@ -815,7 +815,7 @@ void cRadialBlurrCompute::Add(tREAL8 aDist,tREAL8 aGray)
     }
 }
 
-void cRadialBlurrCompute::Compute()
+void cRadialBlurCompute::Compute()
 {
    ExpFilterOfStdDev(mDGrayOfD,3,mSigmaFNN*mNbInit);
    ExpFilterOfStdDev(mDPopOfD ,3,mSigmaFNN*mNbInit);
@@ -851,10 +851,10 @@ void cRadialBlurrCompute::Compute()
 
 }
 
-cRadialBlurrCompute cRadialBlurrCompute::MakeNormalized(tREAL8 aNbSigma,size_t aNbInit)
+cRadialBlurCompute cRadialBlurCompute::MakeNormalized(tREAL8 aNbSigma,size_t aNbInit)
 {
 
-   cRadialBlurrCompute aRes(mBlack,mWhite,aNbSigma,aNbInit);
+   cRadialBlurCompute aRes(mBlack,mWhite,aNbSigma,aNbInit);
 
    aRes.mAvg = mAvg;
    aRes.mStdDev = mStdDev;
@@ -994,7 +994,7 @@ if (true)
 
     tREAL8   aDMax = 4.0;
     size_t   aNbDig = 5;
-    cRadialBlurrCompute aRBC(aSeed,aDMax,aNbDig);
+    cRadialBlurCompute aRBC(aSeed,aDMax,aNbDig);
 
    cPt2di  aPMargin(10,10);
    cBox2di aBox(aSeed.mPInf-aPMargin,aSeed.mPSup+aPMargin);
@@ -1088,16 +1088,16 @@ if (true)
    for (int aDInt=0 ; aDInt<aNbInCurv-1 ; aDInt++)
    {
        tREAL8 aD = (aDInt+0.5)/aNbDig - aDMax;
-       tREAL8  aGausW = aGL->NormalizedValue(aD);
-       aStdGauss.Add(aGausW,aD);
+       tREAL8  aGaussW = aGL->NormalizedValue(aD);
+       aStdGauss.Add(aGaussW,aD);
    }
    tREAL8 aSomGauss = aStdGauss.SomW();
    tREAL8 aSomDif = 0.0;
    for (int aDInt=0 ; aDInt<aNbInCurv-1 ; aDInt++)
    {
        tREAL8 aGrad = aDGradGray.GetV(aDInt);
-       tREAL8  aGausW = aGL->NormalizedValue((aDInt+0.5)/aNbDig - aDMax);
-       aSomDif += std::abs(aGausW/aSomGauss - aGrad/aSomGrad);
+       tREAL8  aGaussW = aGL->NormalizedValue((aDInt+0.5)/aNbDig - aDMax);
+       aSomDif += std::abs(aGaussW/aSomGauss - aGrad/aSomGrad);
    }
 
    aStdGauss = aStdGauss.Normalize(1e-5);

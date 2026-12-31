@@ -272,7 +272,7 @@ std::vector<int> PolynSimplify(const std::vector<cPt2dr> & aVPts, double aPenalt
 std::vector<int> PolynSimplify(const std::vector<cPt2di> & aVPts, double aPenalty,int aNMax,tREAL8 aWNmin=0.0,tREAL8 aNMin=3.0);
 
 ///
-template <class Type,const int Dim> int IndexNearesPoint
+template <class Type,const int Dim> int IndexNearestPoint
     (const std::vector<cPtxd<Type,Dim>> & aVPts,const cPtxd<Type,Dim>&,int aInd0=-1,int aIndMax=-1);
 
 };

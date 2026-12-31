@@ -289,7 +289,7 @@ class cTimeSequencer
          bool ItsTime2Execute();
     public :
          double mPeriod;
-         double mLastime;
+         double mLastTime;
 };
 
 /**
@@ -583,7 +583,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         void  ShowAllParams() ;
 
         /// Access to mMapAppliSpecParam
-        std::string AppliDevloperSpecValue(const std::string &,const std::string & aComment="") const;
+        std::string AppliDeveloperSpecValue(const std::string &,const std::string & aComment="") const;
 
 
         template <typename T> inline T ValWithDef(const T & aVar,const T & aDefVal)
@@ -642,7 +642,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
 
         static void InitMMVIIDirs(const std::string& aMMVIIDir);
 
-        static const std::string & DirRessourcesMMVII();       ///< Location of all ressources
+        static const std::string & DirResourcesMMVII();       ///< Location of all ressources
         static  const std::string & DirLocalParameters() ;
         static const std::string & ProfileName();
         static const std::string & DirUserProfile();
@@ -664,6 +664,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         
         std::string  DirReport();
         std::string  DirSubPReport(const std::string &anId);
+        std::string  NameSubPReport(const std::string &anId,int aKthCall,const std::string &aPost); ///< Temporary report of one sub-process
         std::string  NameTmpReport(const std::string &anId,const std::string &anImg);
         //  To standardize the name
         static std::string  NameParamPostFixReport() ;
@@ -672,6 +673,11 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
 
         /// If we want to create a subdir inside the report, to have multiple reports
         void SetReportSubDir(const std::string &);
+        /** Name of the command used for the report directory, by default it's the name of the command
+            but we need to change that if the main command, calls secondary command with different names */
+        void SetReportCmdName(const std::string &);
+        /// Number of sub-process whose reports are merged, to call when ExeComParal is used directly (RunMultiSet does it)
+        void SetNbCallReport(size_t);
         /// Redirect the file in NewDir, typically when mecanism is used for exporting in csv, and not for report
         void  SetReportRedir(const std::string &anId,const std::string & aNewDir);
 
@@ -709,6 +715,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         const cCollecSpecArg2007 &                ArgFac() const;        ///< Optional/Facultative args
 
 
+        static std::string RemoveInternalArgs(const std::string & aCommand) ; ///< Command without the args added by the master process
 
 
     private:
@@ -756,7 +763,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         cParamCallSys  StrCallMMVII (  int   aKthCall, // sometime when called in // it's necessary to know the order
                                       const cSpecMMVII_Appli & aCom, const cColStrAObl&, const cColStrAOpt&,
                                       const cColStrAOpt &  aLSubst  = cColStrAOpt::Empty,
-                                      const std::string &  aPaternInit =""// if not "" initial value of the pattern that was expanded
+                                      const std::string &  aPatternInit =""// if not "" initial value of the pattern that was expanded
                                      ); ///< MMVII call itself
         std::list<cParamCallSys>  ListStrCallMMVII
                                 (const cSpecMMVII_Appli & aCom, const cColStrAObl&, const cColStrAOpt&,
@@ -772,7 +779,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
 
         void                                      GenerateHelp(); ///< In Help mode print the help
         void SectionHelp(const std::string & aNameSec);
-        void PrintAdditionnalComments(tPtrArg2007 anArg); ///< Print the optional comm in mode glob help
+        void PrintAdditionalComments(tPtrArg2007 anArg); ///< Print the optional comm in mode glob help
 
         void                                      InitProject();  ///< Create Dir (an other ressources) that may be used by all processe
         void                                      LogCommandIn(const std::string&,bool Main);  ///< Log command begin
@@ -821,6 +828,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         std::vector<tNameSet>                     mVMainSets;  ///< For a many commands probably
         int                                       mResulMultiS;///< Save Result of Mutlti Set Recall in //
         bool                                      mRMSWasUsed; ///< Indicate if MultiCall was used
+        size_t                                    mNbCallReport; ///< Number of sub-process whose reports are to be merged
 
         std::string                               mIntervFilterMS[NbMaxMainSets];  ///< Filterings interval
         std::vector<std::string>                  mTransfoFFI[NbMaxMainSets];  ///< Pattern of transformation for FFI
@@ -839,7 +847,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         cMultipleOfs                              mStdCerr;     ///< Error Ouput, console and, if any, same file as mStdCout
         std::string                               mParamStdOut; ///< Users value
         int                                       mSeedRand;    ///< Seed for random generator
-        std::map<std::string,std::string>         mMapDevlopperSpecParam; ///< Mat created from mVecAppliSpecParam
+        std::map<std::string,std::string>         mMapDeveloperSpecParam; ///< Mat created from mVecAppliSpecParam
         bool                                      mShowUnusedDevKey; ///< Print a key if called by prog and not init by user
         mutable std::set<std::string>             mUnusedKeyPrinted; ///< Memo Unused key already printed, to print once
      //   std::string                               mAppliSpecParam;
@@ -865,7 +873,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         static std::string                        mDirTestMMVII;  ///< Directory for read/write bench files
         static std::string                        mTmpDirTestMMVII;  ///< Tmp files (not versionned)
         static std::string                        mInputDirTestMMVII;  ///< Input files (versionned on git)
-        static std::string                        mDirRessourcesMMVII;  ///< Directory for read/write bench files
+        static std::string                        mDirResourcesMMVII;  ///< Directory for read/write bench files
         static std::string                        mDirHelpByCmd; ///< Directory where the help of commands can be found
         static std::string                        mDirLocalParameters;  ///< Directory for parameters local to an install
         static std::string                        mProfileName;         ///< Name selected in MMVII-Current-Profile.xml
@@ -909,6 +917,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         /// If finally, we want to store finall result is another Dir (when report is used for generating data in csv as export)
         // std::map<std::string,std::string>  mMapIdRedirect;
         // std::set<std::string>              mReport2Merge;  ///< Memorize all the report identifier that must be merged
+        std::string                        mReportCmdName; ///< If not empty, replace the command name in report directory, see SetReportCmdName
         std::string                        mReportSubDir;  ///< In case we want to write in separate subdir (like with GCP)
 
         std::string                        mPatternInitGMA;
@@ -916,7 +925,7 @@ class cMMVII_Appli : public cMMVII_Ap_NameManip,
         bool                               mArgGlobHasBegun; /// To make once separation with arg glob
 };
 
-#define ASSERT_NO_MUTI_THREAD() \
+#define ASSERT_NO_MULTI_THREAD() \
 {\
    if (cMMVII_Appli::IsMultiThread())\
         MMVII_INTERNAL_ERROR("Code cannot work in mode multi thread");\
@@ -932,11 +941,11 @@ const std::string & GlobTaggedNameDefSerial() ; ///< of current appli
 std::vector<std::string> GlobProfileNames(); ///< Names of user profiles, sorted
 
 /// Access to AppliDevloperSpecValue of cMMVII_Appli::CurrentAppli(), return NONE if false
-std::string AppliDevloperGetSpecValue(const std::string & ,const std::string & aComment="");
+std::string AppliDeveloperGetSpecValue(const std::string & ,const std::string & aComment="");
 ///  Is there a key for AppliDevloperGetSpecValue
-bool AppliDevloperHasSpecValue(const std::string & );
+bool AppliDeveloperHasSpecValue(const std::string & );
 /// return conv to boolean , NoKey -> false, Bad Value -> error (not catcthed)
-bool AppliDevloperGetBoolSpecValue(const std::string &,const std::string & aComment="" );
+bool AppliDeveloperGetBoolSpecValue(const std::string &,const std::string & aComment="" );
 
 /// return ShowUnusedDevKey of cMMVII_Appli::CurrentAppli()
 bool ShowUnusedDevKey();

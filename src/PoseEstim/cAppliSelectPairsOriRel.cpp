@@ -349,7 +349,7 @@ int cAppli_SelectPairOriRel::Exe()
 
             if (aNbInit==0)
             {
-                MMVII_UnclasseUsEr("No homologous source indicated");
+                MMVII_UnclassifiedUsEr("No homologous source indicated");
             }
 
             if ((int) anAS.mCpleH.NbH()  >= mNbMinHom)
@@ -407,7 +407,7 @@ int cAppli_SelectPairOriRel::Exe()
 
     // -------------------- Cycle --------------------------
     cAlgoEnumCycle<tGrASPO> aAEnumC(mGr,*this,mSubGrAll,3);
-    aAEnumC.ExplorateAllCycles();
+    aAEnumC.ExploreAllCycles();
     for (const auto & aPtrE : mVedgeCompC)
     {
         aPtrE->AttrSym().mNbSel++;

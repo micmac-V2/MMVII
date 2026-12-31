@@ -161,9 +161,9 @@ class cMemCountable
              mCpt = TheCptObj;
              TheCptObj++;
 #if (The_MMVII_DebugLevel >= The_MMVII_DebugLevel_InternalError_micro)
-             MMVII_INTERNAL_ASSERT_tiny((size_t)mCpt==TheVectFreeed.size(),"Internal check in cMemCountable::TheVectFreeed");
+             MMVII_INTERNAL_ASSERT_tiny((size_t)mCpt==TheVectFreed.size(),"Internal check in cMemCountable::TheVectFreeed");
              MMVII_INTERNAL_ASSERT_tiny((size_t)mCpt==TheVectObjects.size(),"Internal check in cMemCountable::TheVectObjects");
-             TheVectFreeed.push_back(false);
+             TheVectFreed.push_back(false);
              TheVectObjects.push_back(this);
              if (mCpt==TheNumObjTagged)
              {
@@ -184,7 +184,7 @@ class cMemCountable
 #endif
          {
 #if (The_MMVII_DebugLevel >= The_MMVII_DebugLevel_InternalError_micro)
-            TheVectFreeed.at(mCpt) = true;
+            TheVectFreed.at(mCpt) = true;
             TheVectObjects.at(mCpt) = nullptr;
 #endif
             if (mActiveNbObj)
@@ -196,7 +196,7 @@ class cMemCountable
          int  mCpt;
 #endif
          static int    NbObjLive();
-         static const std::vector<bool> *                  AdrTheVectFreeed();
+         static const std::vector<bool> *                  AdrTheVectFreed();
          static const std::vector<const cMemCountable*> *  AdrTheVectObjects();
          static void  SetTaggedObjectAtCreation(int aNum);
       private :
@@ -205,7 +205,7 @@ class cMemCountable
          static int    TheNumObjTagged;
 
 #if (The_MMVII_DebugLevel >= The_MMVII_DebugLevel_InternalError_micro)
-         static std::vector<bool>                  TheVectFreeed;
+         static std::vector<bool>                  TheVectFreed;
          static std::vector<const cMemCountable*>  TheVectObjects;
          /// This method will allow dynamic typing
          virtual void Method4DynamicTyping() const {}

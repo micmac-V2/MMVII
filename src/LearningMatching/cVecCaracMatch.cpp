@@ -75,21 +75,21 @@ tREAL4  cComputecVecCaracMatch::Min2StdDev(const cMatIner2Var<tREAL4> & aM) cons
           );
 }
 
-tREAL4 AjdustStdCost(const tREAL4 aCost)
+tREAL4 AdjustStdCost(const tREAL4 aCost)
 {
      return   std::max(tREAL4(0.0),std::min(tREAL4(1.0),aCost));
 }
 
 tREAL4 MakeStdCostOfCorrel(tREAL4 aCorrel)
 {
-   return AjdustStdCost((1-aCorrel)/2.0);
+   return AdjustStdCost((1-aCorrel)/2.0);
 }
 
 tREAL4 MakeStdCostOfCorrelNotC(tREAL4 aCorrel)
 {
    double aCost = (1-aCorrel)/2.0;
    aCost = pow(std::max(0.0,aCost),1/2.0);
-   return AjdustStdCost(aCost*10.0);
+   return AdjustStdCost(aCost*10.0);
 }
 
 cComputecVecCaracMatch::cComputecVecCaracMatch
@@ -463,7 +463,7 @@ void cVecCaracMatch::SetValue(eModeCaracMatch aCarac,const float & aVal)
        MMVII_INTERNAL_ASSERT_always (false,"Value out interval [0,1]");
     }
 
-    mVecCarac[int(aCarac)] = std::min(TheDyn4Save-1,round_down(TheDyn4Save * AjdustStdCost(aVal)));
+    mVecCarac[int(aCarac)] = std::min(TheDyn4Save-1,round_down(TheDyn4Save * AdjustStdCost(aVal)));
 }
 
 cVecCaracMatch::cVecCaracMatch

@@ -59,7 +59,7 @@ private:
     std::string               mPatImIn;
     double                    mErrProjMax;
     double                    mCamScale;
-    cEstimLengthPyrCam        mEstimmLengthPyrCam;
+    cEstimLengthPyrCam        mEstimLengthPyrCam;
     int                       mTLSCloudDezoom; //  0 for no point clouds
     std::string               mOutfile;
     bool                      mBinary;

@@ -21,7 +21,7 @@ template <class TGraph>  class cSubGraphOfEdges_Only ; // idem but NO restrictio
 template <class TGraph>  class cAlgo_SubGrCostOver ;  // sub-graph of vertices having cost over given value
 
 /*  class for creating cAlgo_ParamVG specialization with function/lambda */
-template <class TGraph,class TFunc>  class cTpl_WeithingSubGr ;
+template <class TGraph,class TFunc>  class cTpl_WeightingSubGr ;
 template <class TGraph,class TFunc_V,class TFunc_E,class TFunc_W>  class cTpl_InsideAndWSubGr ;
 
 /*  class for realization boolean operation on set of edges, vertices or "mixte  */
@@ -217,18 +217,18 @@ template <class TGraph>  class cAlgo_SubGrCostOver : public cAlgo_ParamVG<TGraph
 
 /** Class & function for using func or lambda to weight edges */
 
-template <class TGraph,class TFunc>  class cTpl_WeithingSubGr : public cAlgo_ParamVG<TGraph>
+template <class TGraph,class TFunc>  class cTpl_WeightingSubGr : public cAlgo_ParamVG<TGraph>
 {
       public :
           typedef typename TGraph::tEdge tEdge;
-          cTpl_WeithingSubGr(const TFunc & aFunc) : mFunc (aFunc) {}
+          cTpl_WeightingSubGr(const TFunc & aFunc) : mFunc (aFunc) {}
           tREAL8 WeightEdge(const    tEdge & anEdge) const override {return mFunc(anEdge);}
 
           TFunc  mFunc;
 };
-template <class TGraph,class TFunc> cTpl_WeithingSubGr<TGraph,TFunc> Tpl_WeithingSubGr(const TGraph *,const TFunc & aFunct)
+template <class TGraph,class TFunc> cTpl_WeightingSubGr<TGraph,TFunc> Tpl_WeightingSubGr(const TGraph *,const TFunc & aFunct)
 {
-   return cTpl_WeithingSubGr<TGraph,TFunc>(aFunct);
+   return cTpl_WeightingSubGr<TGraph,TFunc>(aFunct);
 }
 
 /** Class & function for using func or lambda to define insideness of vertices & edges */

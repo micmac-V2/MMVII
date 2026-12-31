@@ -175,11 +175,11 @@ namespace MMVII
 
     int cAppli_SimulDispl::Exe()
     {
-        const bool aIsBillinearInterp = (mInterpName == "Bilinear");
+        const bool aIsBilinearInterp = (mInterpName == "Bilinear");
         //  "Bilinear" selects the DefGetVBL/InsideBL path and allocates no interpolator ; it is not
         //  a name InitUserInterpolator can resolve, so it must not be called in that case.
         std::unique_ptr<cDiffInterpolator1D> anInterp = nullptr;
-        if (! aIsBillinearInterp)
+        if (! aIsBilinearInterp)
            anInterp = std::unique_ptr<cDiffInterpolator1D>(InitUserInterpolator());
 
         mImIn = tImDispl::FromFile(mNameImage);
@@ -234,11 +234,11 @@ namespace MMVII
             const tREAL8 aDy = aDImDispy->GetV(aPix);
             const tPt2dr aPixR = ToR(aPix) + tPt2dr(aDx, aDy);
 
-            const bool aPixIn = (aIsBillinearInterp) ? mDImIn->InsideBL(aPixR) : mDImIn->InsideInterpolator(*anInterp, aPixR, 0);
+            const bool aPixIn = (aIsBilinearInterp) ? mDImIn->InsideBL(aPixR) : mDImIn->InsideInterpolator(*anInterp, aPixR, 0);
 
             if (aPixIn)
             {
-                const tREAL4 aValNew = (aIsBillinearInterp) ? mDImIn->DefGetVBL(aPixR, 0) : mDImIn->GetValueInterpol(*anInterp, aPixR);
+                const tREAL4 aValNew = (aIsBilinearInterp) ? mDImIn->DefGetVBL(aPixR, 0) : mDImIn->GetValueInterpol(*anInterp, aPixR);
                 mDImOut->SetV(aPix, aValNew);
             }
         }

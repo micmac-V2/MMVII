@@ -588,6 +588,16 @@ void BenchIm1D()
     }
 }
 
+// JPEG2000 is a separate GDAL driver (a plugin in some distributions): read a versioned lossless 16 bits file
+static void BenchReadJpeg2000()
+{
+    const std::string aName = cMMVII_Appli::CurrentAppli().InputDirTestMMVII() + "Files" + StringDirSeparator() + "Jpeg2000-U16.jp2";
+    cIm2D<tU_INT2> aIm = cIm2D<tU_INT2>::FromFile(aName);
+    MMVII_INTERNAL_ASSERT_bench(aIm.DIm().Sz()==cPt2di(64,48),"Bad size of JPEG2000 image");
+    for (const auto & aP : aIm.DIm())
+        MMVII_INTERNAL_ASSERT_bench(aIm.DIm().GetV(aP)==(aP.x()*1009+aP.y()*97)%4096,"Bad value in JPEG2000 image");
+}
+
 /* ========================== */
 /*          BenchGlobImage    */
 /* ========================== */
@@ -608,6 +618,7 @@ void BenchGlobImage(cParamExeBench & aParam)
  
     BenchIm1D();
     BenchFileImage();
+    BenchReadJpeg2000();
     BenchRectObj();
     BenchBaseImage();
     BenchGlobImage2d();

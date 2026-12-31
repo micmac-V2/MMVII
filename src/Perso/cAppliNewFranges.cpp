@@ -36,8 +36,8 @@ cAppliNewFrange::cAppliNewFrange(const std::vector<std::string> & aVArgs,const c
     mDImRed           (nullptr),
     mImRedBlur        (cPt2di(1,1)),
     mDImRedBlur       (nullptr),
-    mImFullBlurr      (cPt2di(1,1)),
-    mDImFullBlurr      (nullptr),
+    mImFullBlur      (cPt2di(1,1)),
+    mDImFullBlur      (nullptr),
     mImGrad           (cPt2di(1,1)),
     mImTens           (cPt2di(1,1)),
     mImFlagLabel      (cPt2di(1,1)),
@@ -109,7 +109,7 @@ cCollecSpecArg2007 & cAppliNewFrange::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
 
               << AOpt2007(mSigTensors ,"SigTens","Sigmas on tensors")
-              << AOpt2007(mSigBlurrInit ,"Sig0","Sigmas init on image at resol 1")
+              << AOpt2007(mSigBlurInit ,"Sig0","Sigmas init on image at resol 1")
 
 
             //  << AOpt2007(aV1,"TestV1","Test vector int in once")
@@ -272,13 +272,13 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
     if (mDoSimul)
         MakeImSimul();
 
-    mImFullBlurr = mImZ1.Dup();
-    mDImFullBlurr = & (mImFullBlurr.DIm());
-    ExpFilterOfStdDev(*mDImFullBlurr,5,mSigBlurrInit.mSigmaR1X,mSigBlurrInit.mSigmaR1Y);
+    mImFullBlur = mImZ1.Dup();
+    mDImFullBlur = & (mImFullBlur.DIm());
+    ExpFilterOfStdDev(*mDImFullBlur,5,mSigBlurInit.mSigmaR1X,mSigBlurInit.mSigmaR1Y);
 
     mImRedBlur = mImRed.Dup();
     mDImRedBlur = & (mImRedBlur.DIm());
-    ExpFilterOfStdDev(*mDImRedBlur,5,mSigBlurrInit.mSigmaR1X/mZoomRed,mSigBlurrInit.mSigmaR1Y/mZoomRed);
+    ExpFilterOfStdDev(*mDImRedBlur,5,mSigBlurInit.mSigmaR1X/mZoomRed,mSigBlurInit.mSigmaR1Y/mZoomRed);
 
 
 
@@ -300,7 +300,7 @@ void  cAppliNewFrange::DoOneImage(const std::string & aNameIm)
 
     if (1)
     {
-        aDIm = mDImFullBlurr;
+        aDIm = mDImFullBlur;
         aZoom = mZoomRed ;
     }
 

@@ -33,10 +33,11 @@ The following csv files are generated :
 \begin{itemize}
   \item \FileSty{ByCam.csv}  : residual of projection in pixel, agregated by camera, usable to analyse internal calibration quality
   \item \FileSty{ByGCP.csv}  : residual of projection in pixel, agregated by 3D point, usable to analyse ground coordinates quality
-  \item \FileSty{ByGCP3D.csv}  : difference in ground coordinate between 3D coordinate and budle intesection
-  \item \FileSty{ByGCP3D\_Stat.csv}  : statistique on value of  \FileSty{ByGCP3D.csv} (average ...)
+  \item \FileSty{ByGCP\_3D.csv}  : difference in ground coordinate between 3D coordinate and budle intesection
+  \item \FileSty{ByGCP\_3D\_Stat.csv}  : statistique on value of  \FileSty{ByGCP\_3D.csv} (average ...)
   \item \FileSty{ByImage.csv} : residual of projection in pixel, agregated by images, usable to analyse pose estimation quality
   \item \FileSty{Detail.csv} : residual of projection in pixel for each point/image, usable to analyse outliers
+  \item \FileSty{MissedPoint.csv} : points not observable, not detected, too close to the border or projected outside the image
 \end{itemize}
 
 
@@ -48,9 +49,9 @@ For each camera  \ParamCam, the following low resolution images are generated to
 the bias of reprojection :
 
 \begin{itemize}
-   \item \FileSty{W\_RawResidual\_}\ParamCam  : raw distribution of point on the sensor plane (generally sparse )
-   \item \FileSty{W\_FiltResidual\_}\ParamCam \; : gaussian filtered distribution of point on the sensor plane to make it continuous
-   \item  \FileSty{X\_Residual\_}\ParamCam \; and  \FileSty{Y\_Residual\_}\ParamCam\;   images of reprojection error, gaussian filtered,
+   \item \FileSty{Weight\_Raw\_}\ParamCam  : raw distribution of point on the sensor plane (generally sparse )
+   \item \FileSty{Weight\_Filtered\_}\ParamCam \; : gaussian filtered distribution of point on the sensor plane to make it continuous
+   \item  \FileSty{x\_Filtered\_}\ParamCam \; and  \FileSty{y\_Filtered\_}\ParamCam\;   images of reprojection error, gaussian filtered,
             usable to detect spatial bias in intrinsic parameters.
 \end{itemize}
 
@@ -61,7 +62,7 @@ it shows for each GCP if it is
 detected and, if it is,  shows the vector between detection and projection .
 
 \begin{itemize}
-   \item let note \FileSty{GFV}= $[M,W,\rho,Z?=2,Jpg?=1]$ the vector of size $3$ to $5$;
+   \item the drawing is controlled by the optional parameter \FileSty{ParamFV}= $[M,W?,\rho?,Z?,Jpg?]$, a vector of size $1$ to $5$ (def $[100,1,4,1,1]$);
    \item  for each \emph{detected} GCP, a vector between its localisation and its projection  is drawn with an amplification of $M$ and a witdh $W$
    \item for each \emph{undected} GGP, a circle of ray $\rho$ is drawn centereed on projection  of the GCP
    \item $Z$ is the reduction factor and $Jpg$ is used a boolean indicating if  \FileSty{Jpeg/Tiff } is to be used.

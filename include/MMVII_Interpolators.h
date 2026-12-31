@@ -15,7 +15,7 @@ class cSinCApodInterpolator ;
 class cEpsDiffFctr ;
 class cTabulatedInterpolator ;
 class cTabulatedDiffInterpolator ;
-class cMMVII2Inperpol;
+class cMMVII2Interpol;
 
 /*  ********************************* */
 /*       Kernels                      */
@@ -41,15 +41,15 @@ tREAL8 IntegrLinear(tREAL8 aX);
 /** Class for doing "very fine" ressampling , high cost because compute a kernel for each pixel
  * typically for simulation with scale change, used for target simulation*/
 
-class cRessampleWeigth
+class cResampleWeight
 {
     public :
         // aSzK = 1 correspond to a "perfect sensor"
-         cRessampleWeigth(const cPt2dr & aPtsIn,const   cDataInvertibleMapping<tREAL8,2> & aMapIn, double aSzK);
+         cResampleWeight(const cPt2dr & aPtsIn,const   cDataInvertibleMapping<tREAL8,2> & aMapIn, double aSzK);
 
 
-         static cRessampleWeigth  GaussBiCub(const cPt2dr & aPtsIn,const tAff2Dr & aMapIn, double aSzK);
-         static cRessampleWeigth  GaussBiCub(const cPt2dr & aPtsIn,const cHomogr2D<tREAL8>  & aMapIn, double aSzK);
+         static cResampleWeight  GaussBiCub(const cPt2dr & aPtsIn,const tAff2Dr & aMapIn, double aSzK);
+         static cResampleWeight  GaussBiCub(const cPt2dr & aPtsIn,const cHomogr2D<tREAL8>  & aMapIn, double aSzK);
 
          //static cRessampleWeigth  GaussBiCub(const cPt2dr & aPtsIn,const   cDataInvertibleMapping<tREAL8,2> & aMapIn, double aSzK);
 
@@ -265,23 +265,23 @@ class cSinCApodInterpolator : public cDiffInterpolator1D
 {
        public :
             static const std::string TheNameInterpol;
-            cSinCApodInterpolator(tREAL8 aSzSinC,tREAL8 aSzAppod);
+            cSinCApodInterpolator(tREAL8 aSzSinC,tREAL8 aSzApod);
             tREAL8  Weight(tREAL8  anX) const override ;
             tREAL8  DiffWeight(tREAL8  anX) const override ;
        public :
             tREAL8 mSzSinC;
-            tREAL8 mSzAppod;
+            tREAL8 mSzApod;
 };
 
 /** See in the code (grep "cMMVII2Inperpol::cMMVII2Inperpol") the definition of this
  * interpolator */
 
-class cMMVII2Inperpol : public cDiffInterpolator1D
+class cMMVII2Interpol : public cDiffInterpolator1D
 {
         public :
              static const std::string TheNameInterpol;
              /// Contructor with value of derivate in 1
-             cMMVII2Inperpol();
+             cMMVII2Interpol();
              /// Classical cubic weighting
              tREAL8  Weight(tREAL8  anX) const override ;
              /// Analyticall differential of weight

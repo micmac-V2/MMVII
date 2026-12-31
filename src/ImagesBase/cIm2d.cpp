@@ -356,7 +356,7 @@ template <class Type>  cIm2D<Type>  cIm2D<Type>::BiCubicDeZoom(tREAL8 aFact,doub
     for (const auto & aPix : aImRes.DIm())
     {
         bool isOk;
-        tREAL8 aVal = DIm().ClipedGetValueInterpol(*anInterp,ToR(aPix)*aFact,0.0,&isOk);
+        tREAL8 aVal = DIm().ClippedGetValueInterpol(*anInterp,ToR(aPix)*aFact,0.0,&isOk);
         aImRes.DIm().SetVTrunc(aPix,aVal);
     }
 

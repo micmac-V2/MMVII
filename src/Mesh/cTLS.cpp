@@ -92,7 +92,7 @@ template class cLazyRaster<tU_INT1>;
 
 
 cTLSImporter::cTLSImporter() :
-    mHasRowCol(false), mNoMiss(false), mAllPointsReturn(false), mIsStrucured(false),
+    mHasRowCol(false), mNoMiss(false), mAllPointsReturn(false), mIsStructured(false),
     mReadPose(), mDistMinToExist(1e-5),
     mNbCol            (0),
     mNbLine           (0),
@@ -276,8 +276,16 @@ void cTLSImporter::readE57Points(std::string aE57FileName, int aScanNumber, bool
         cRotation3D<tREAL8> aRot = cRotation3D(Quat2MatrRot<tREAL8>({data3DHeader.pose.rotation.w,data3DHeader.pose.rotation.x,
                                                  data3DHeader.pose.rotation.y,data3DHeader.pose.rotation.z}).Transpose(), false);
 
+        auto aPreviousPose = mReadPose;
+
         mReadPose.emplace(cPt3dr(data3DHeader.pose.translation.x,data3DHeader.pose.translation.y,data3DHeader.pose.translation.z),
                           (aRotTLS2MM*aRot).MapInverse());
+
+        if ((mLastFileRead==aE57FileName) && aPreviousPose)
+            MMVII_INTERNAL_ASSERT_always(
+                (aPreviousPose->Tr()-mReadPose->Tr()==cPt3dr(0.,0.,0.))
+                    &&(aPreviousPose->Rot().ToWPK()-mReadPose->Rot().ToWPK()==cPt3dr(0.,0.,0.)),
+                "Error: different poses for scans in this file!");
     }
     catch (const std::runtime_error &e)
     {
@@ -307,7 +315,7 @@ void cTLSImporter::readPtxPoints(std::string aPtxFileName, bool aForceGreenAsInt
         mHasIntensity = true; // to check
         mHasSpherical = false;
         mHasRowCol = true; // directly computed
-        mIsStrucured = true;
+        mIsStructured = true;
         mNoMiss = false;
         mAllPointsReturn = false;
 
@@ -387,12 +395,12 @@ bool cTLSImporter::read(const std::string & aName, int aScanNum, bool OkNone,
     {
         if (! OkNone)
         {
-           MMVII_UnclasseUsEr("Cannot read cloud for " + aName);
+           MMVII_UnclassifiedUsEr("Cannot read cloud for " + aName);
         }
         return false;
     }
     if (aForceStructured)
-        mIsStrucured = true;
+        mIsStructured = true;
 
     StdOut() << "Read data: ";
     if (HasCartesian())
@@ -419,7 +427,7 @@ bool cTLSImporter::read(const std::string & aName, int aScanNum, bool OkNone,
         convertToXYZ();
     }
 
-
+    mLastFileRead = aName;
     return true;
 }
 
@@ -439,7 +447,7 @@ void cTLSImporter::convertToThetaPhiDist()
             aNbPtsNul++;
     }
     StdOut() << aNbPtsNul << " null points\n";
-    mNoMiss = mIsStrucured || (aNbPtsNul>0);
+    mNoMiss = mIsStructured || (aNbPtsNul>0);
     mAllPointsReturn = (aNbPtsNul==0);
 }
 
@@ -458,7 +466,7 @@ void cTLSImporter::convertToXYZ()
             aNbPtsNul++;
     }
     StdOut() << aNbPtsNul << " null points\n";
-    mNoMiss = mIsStrucured || (aNbPtsNul>0);
+    mNoMiss = mIsStructured || (aNbPtsNul>0);
     mAllPointsReturn = (aNbPtsNul==0);
 }
 
@@ -572,7 +580,7 @@ void cTLSImporter::decimXY(const cPt2di & aDecimXY)
 }
 
 
-void cTLSImporter::ComputeAgregatedAngles()
+void cTLSImporter::ComputeAggregatedAngles()
 {
     mVectPhisCol.resize(mNbLine, 0.);
     mVectThetasLine.resize(mNbCol, 0.);

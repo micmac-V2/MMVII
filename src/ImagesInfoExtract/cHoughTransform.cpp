@@ -14,7 +14,7 @@ namespace MMVII
 /* ************************************************************************ */
 
 cParalLine::cParalLine(const cHoughPS & aH1,const cHoughPS & aH2) :
-    mMidleSeg   (aH1.Seg()),
+    mMiddleSeg   (aH1.Seg()),
     mRankMatch  (-1),
     mRadHom     (1e30)
 {
@@ -24,7 +24,7 @@ cParalLine::cParalLine(const cHoughPS & aH1,const cHoughPS & aH2) :
     cPt2dr aP0 =   (aH1.Seg().Middle() +aH2.Seg().Middle() ) / 2.0;
     cPt2dr aTgt =  (aH1.Seg().Tgt() - aH2.Seg().Tgt() ) / 2.0;
 
-    mMidleSeg =  tSeg2dr(aP0-aTgt,aP0+aTgt);
+    mMiddleSeg =  tSeg2dr(aP0-aTgt,aP0+aTgt);
     mScoreMatch = std::min(aH1.Cumul(),aH2.Cumul());
 
     mAngleDif  = aH1.DistAnglAntiPar(aH2) * aH1.HT()->RhoMax() ;
@@ -36,7 +36,7 @@ cOneLineAntiParal cParalLine::GetLAP(const cPerspCamIntrCalib & aCalib) const
 {
    cOneLineAntiParal  aOLAP;
 
-   aOLAP.mSeg  = aCalib.ExtenSegUndistIncluded(true,mMidleSeg);
+   aOLAP.mSeg  = aCalib.ExtenSegUndistIncluded(true,mMiddleSeg);
    aOLAP.mAngDif = mAngleDif;
    aOLAP.mRadHom = mRadHom;
    aOLAP.mWidth  = mWidth;
@@ -60,7 +60,7 @@ const std::vector<cHoughPS> &   cParalLine::VHS() const {return mVHS;}
 
 tREAL8 cParalLine::DistGt(const tSeg2dr & aSeg) const
 {
-        return std::max(mMidleSeg.Dist(aSeg.P1()),mMidleSeg.Dist(aSeg.P2()));
+        return std::max(mMiddleSeg.Dist(aSeg.P1()),mMiddleSeg.Dist(aSeg.P2()));
 }
 
 
@@ -163,7 +163,7 @@ void  cParalLine::ComputeRadiomHomog(const cDataGenUnTypedIm<2> & anIm,cPerspCam
 {
 // StdOut() << "aNameFileaNameFileaNameFileaNameFile " << aNameFile << "\n";
 
-    cSegment2DCompiled<tREAL8>  aSegFull = aCalib->ExtenSegUndistIncluded(false,mMidleSeg,0.05,1.0,5.0);
+    cSegment2DCompiled<tREAL8>  aSegFull = aCalib->ExtenSegUndistIncluded(false,mMiddleSeg,0.05,1.0,5.0);
 
     // [1]   Compute a 1D  image of radiometry along line
     tREAL8 aN2 = aSegFull.N2();

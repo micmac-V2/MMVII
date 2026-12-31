@@ -26,7 +26,7 @@ class cExtracVerticalLoc : public cOptDiscScorer<cPt3dr>
          }
 
      private :
-         tREAL8 Score(const cPt3dr& aVert) const override
+         tREAL8 Score(const cPt3dr& aVert,int) const override
          {
              return  mTimeS.ScoreVerticalLoc(aVert,mWeightSigma);
          }
@@ -143,7 +143,7 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
 
         // =============  Methods for individual clino ====================
 
-        tREAL8 Score(const cPt3dr&) const override;
+        tREAL8 Score(const cPt3dr&,int) const override;
 
            /// Calibrate a single clino independantly of others
         void Process1ClinoIndep(int aK);
@@ -159,13 +159,13 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
         /*  If we have 2 clino, forced to be orthogonal, we modelize them with
          *  a rotation R such axe I and J of the rotation are the axes of clino 1 and 2
          */
-        tREAL8 Score(const tRotR&) const override;
+        tREAL8 Score(const tRotR&,int) const override;
 
         /// Calibrate a pair of clino forced to be orthog
         void Process2OrthogClino(const cPt2di &);
 
         /// Score of pair of orthog clino coded as a rotation
-          tREAL8 Score2OthogClino(const tRotR& aR) const;
+          tREAL8 Score2OrthogClino(const tRotR& aR) const;
         /// Score of an WPK, with signature for cDataMapping
        ///  cPt1dr  Value(const cPt3dr&) const override ;
 
@@ -175,13 +175,13 @@ class cAppli_BlockInstrInitClino : public   cMMVII_Appli,
 
           // =============  Methods for 1 clino + Vertical ====================
 
-          tREAL8 Score(const tPairPt3dr&) const override;
+          tREAL8 Score(const tPairPt3dr&,int) const override;
           void ProcessVerticalAnd1Clino(int  aKClino);
 
 
         // =============  Methods for 2 orthogonal clino + Vertical ====================
 
-          tREAL8 Score(const tPoseAsPair&) const override;
+          tREAL8 Score(const tPoseAsPair&,int) const override;
           void ProcessVerticalAnd2ClinoOrthog(const cPt2di & aK1K2);
 
 
@@ -316,10 +316,10 @@ cRes_ClinoInit & cAppli_BlockInstrInitClino::Result(const std::string& aName)
     //=====================================================================
 
 
-tREAL8  cAppli_BlockInstrInitClino::Score(const tPoseAsPair& aPair) const
+tREAL8  cAppli_BlockInstrInitClino::Score(const tPoseAsPair& aPair,int) const
 {
     mBlock->SetVerticalCste(VUnit(aPair.first));
-    return Score2OthogClino(aPair.second);
+    return Score2OrthogClino(aPair.second);
 
 }
 
@@ -353,7 +353,7 @@ void cAppli_BlockInstrInitClino::ProcessVerticalAnd2ClinoOrthog(const cPt2di & a
     //=====================================================================
 
 
-tREAL8  cAppli_BlockInstrInitClino::Score(const tPairPt3dr& aPair) const
+tREAL8  cAppli_BlockInstrInitClino::Score(const tPairPt3dr& aPair,int) const
 {
     mBlock->SetVerticalCste(VUnit(aPair.first));
     return Score1Clino(aPair.second,mKCurClino);
@@ -380,7 +380,7 @@ void cAppli_BlockInstrInitClino::ProcessVerticalAnd1Clino(int  aKClino)
      // ========================  3D optimisation ==========================
      //=====================================================================
 
-tREAL8 cAppli_BlockInstrInitClino::Score2OthogClino(const tRotR& aR) const
+tREAL8 cAppli_BlockInstrInitClino::Score2OrthogClino(const tRotR& aR) const
 {
         tREAL8 aRes1 = Score1Clino(aR.AxeI(),mK1CurC);
         tREAL8 aRes2 = Score1Clino(aR.AxeJ(),mK2CurC);
@@ -388,9 +388,9 @@ tREAL8 cAppli_BlockInstrInitClino::Score2OthogClino(const tRotR& aR) const
         return (aRes1+aRes2)/2.0;
 }
 
-tREAL8 cAppli_BlockInstrInitClino::Score(const tRotR& aR) const
+tREAL8 cAppli_BlockInstrInitClino::Score(const tRotR& aR,int) const
 {
-        return Score2OthogClino(aR);
+        return Score2OrthogClino(aR);
 }
 
 
@@ -421,7 +421,7 @@ tREAL8 cAppli_BlockInstrInitClino::Score1Clino(const cPt3dr& aDir,size_t aKClino
         return mBlock->ScoreDirClino(aDir,aKClino);
 }
 
-tREAL8 cAppli_BlockInstrInitClino::Score(const cPt3dr& aDir) const
+tREAL8 cAppli_BlockInstrInitClino::Score(const cPt3dr& aDir,int) const
 {
     return Score1Clino(aDir,mKCurClino);
 }
@@ -468,7 +468,7 @@ int cAppli_BlockInstrInitClino::Exe()
         else if (aDOF==5)  AddResult(N_Vert2O,5,true,true);
         else
         {
-            MMVII_UnclasseUsEr("Bad value in degree of freedom");
+            MMVII_UnclassifiedUsEr("Bad value in degree of freedom");
         }
     }
 

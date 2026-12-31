@@ -231,7 +231,7 @@ class cBA_BlocRig
         void    AddCam(cSensorCamPC * aCam);
 
         // The system must be aware of all the unknowns
-        void  AddToSys(cSetInterUK_MultipeObj<tREAL8> &);
+        void  AddToSys(cSetInterUK_MultipleObj<tREAL8> &);
 
         // fix the variable that are frozen
         void SetFrozenVar(cResolSysNonLinear<tREAL8> &)  ;
@@ -300,7 +300,7 @@ class cClinoMes1Cam : public cMemCheck
 };
 
 
-class cClinoWithUK :  public cObjWithUnkowns<tREAL8>, public cMemCheck
+class cClinoWithUK :  public cObjWithUnknowns<tREAL8>, public cMemCheck
 {
      
      // Object to compute orientation of clinometer in a camera repere
@@ -319,7 +319,7 @@ class cClinoWithUK :  public cObjWithUnkowns<tREAL8>, public cMemCheck
           );
 
           // Fundamental methos :  the object put it sets on unknowns intervals  in the glob struct
-          void PutUknowsInSetInterval() override;
+          void PutUnknownsInSetInterval() override;
 
           // update mRot with mOmega
           void OnUpdate() override;
@@ -366,7 +366,7 @@ class cBA_Clino : public cMemCheck
           void addEquations(cResolSysNonLinear<tREAL8> & aSys);
 
           // Add all clino with unknowns to the system
-          void AddToSys(cSetInterUK_MultipeObj<tREAL8> & aSet);
+          void AddToSys(cSetInterUK_MultipleObj<tREAL8> & aSet);
 
           // Froze boresight matrix of clinos described by aPatFrozenClino
           void SetFrozenVar(cResolSysNonLinear<tREAL8> & aSys, const std::string aPatFrozenClino);
@@ -561,7 +561,7 @@ class cBA_LidarPhotogra: public cBA_LidarBase
     public :
        /// constructor, take the global bundle struct + typed lidar/photogra parameters
        cBA_LidarPhotogra(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, eImatchCrit aMode, double aSigma,
-                         const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch);
+                         const std::vector<std::string> & aInterp, bool aPerturbate, int aNbPtsPerPatch);
        /// destuctor, free interopaltor, calculator ....
        virtual ~cBA_LidarPhotogra();
 
@@ -601,7 +601,7 @@ public :
     /// constructor, take the global bundle struct + typed lidar/photogra parameters
     cBA_LidarPhotograTri(cPhotogrammetricProject *aPhProj, cMMVII_BundleAdj&, eImatchCrit aMode,
                          const std::string & aPlyFile, double aSigma, const std::vector<std::string> & aInterp,
-                         bool aPertubate, int aNbPtsPerPatch);
+                         bool aPerturbate, int aNbPtsPerPatch);
     /// destuctor, free interopaltor, calculator ....
     virtual ~cBA_LidarPhotograTri();
 
@@ -820,7 +820,7 @@ protected:
 
     cVarThreshold mDistThreshold;
     double mCurrDistThreshold;
-    cWeightAv<tREAL8> mWeigthedRes;
+    cWeightAv<tREAL8> mWeightedRes;
     cWeighterParam mWParamDist;
 };
 
@@ -894,7 +894,7 @@ class cBA_ArboTriplets
         std::vector<tREAL8>                                mSigARange;  ///< [start, end] dynamic threshold
         std::vector<tREAL8>                                mThrRange;   ///< [start, end] dynamic threshold
 
-        cSetInterUK_MultipeObj<tREAL8>                     mSetIntervUK;
+        cSetInterUK_MultipleObj<tREAL8>                     mSetIntervUK;
         std::vector<cSensorCamPC*>                         mVCams;
         std::vector<cSensorImage*>                         mVSens;
         std::map<const cPerspCamIntrCalib*,cPerspCamIntrCalib*> mMapCalibs;  ///< private copies of the calibrations (one per shared calibration), owned
@@ -940,7 +940,7 @@ class cMMVII_BundleAdj
           ///  ============  Add Lidar/Photogra ===============
           bool AddTLS(cTLS* aTLS);
           void Add1AdjLidarPhotogra(eImatchCrit aMode, const std::string & aPlyFile, double aSigma,
-                                    const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch);
+                                    const std::vector<std::string> & aInterp, bool aPerturbate, int aNbPtsPerPatch);
           void Add1AdjTLSPhoto(eImatchCrit aMode, const std::string & aPatScan, double aSigma,
                                  const std::vector<std::string> & aInterp, double aScaleInit, double aScaleFinal,
                                  double aThreshold, int aNbPtsPerPatch);
@@ -976,8 +976,8 @@ class cMMVII_BundleAdj
          // void SetGaugeRelPause(int aKPoseMain,int aKposeSec,int aKCoord);
 
           void AddPoseViscosity();
-          void AddConstrainteRefPose();
-          void AddConstrainteRefPose(cSensorCamPC & aCam,cSensorCamPC & aCamRef);
+          void AddConstraintRefPose();
+          void AddConstraintRefPose(cSensorCamPC & aCam,cSensorCamPC & aCamRef);
 
           //  ----------------  Line adjustment -------------------------------------
           void AddLineAdjust(const std::string & aFolder, tREAL8 aSigmaIm, int aNbPtsSampl);
@@ -986,7 +986,7 @@ class cMMVII_BundleAdj
 
           //  ----------------  Block of instrument (new version) -------------------------------------
           void AddBlockInstr(const cParamBOI &);
-          void AddClinoBlokcInstr(const cParamClinoBOI &);
+          void AddClinoBlocInstr(const cParamClinoBOI &);
 
           void SetHardGaugeBlockInstr(); //< if "hard" gauge must be done outside equation
           void IterOneBlockInstr();
@@ -1011,7 +1011,7 @@ class cMMVII_BundleAdj
           
           cResolSysNonLinear<tREAL8> *  Sys();  /// Real object, will disapear when fully interfaced for mSys
 
-          cSetInterUK_MultipeObj<tREAL8> &   SetIntervUK();
+          cSetInterUK_MultipleObj<tREAL8> &   SetIntervUK();
 
           cPhotogrammetricProject  &PhProj();
 
@@ -1065,7 +1065,7 @@ class cMMVII_BundleAdj
           std::unordered_map<std::string, cTLS*>  mMapTLS;      ///< map of static lidar scans data for BA_TLS, indexed by scan name
           //  std::vector<cCalculator<double> *> mVEqCol;     ///< vector of co-linearity equation -> replace by direct access
 
-          cSetInterUK_MultipeObj<tREAL8>    mSetIntervUK;
+          cSetInterUK_MultipleObj<tREAL8>    mSetIntervUK;
 
           // ================= Frozen/UnFrozen
 

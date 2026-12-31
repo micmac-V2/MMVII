@@ -51,7 +51,7 @@ void DbgMemoMergeSols(const std::string& aName, const std::vector<cSolLocNode>& 
 /// function that does the writing to disk (call in monothread)
 void DbgFlushMergeSol(cMakeArboTriplet& aPMAT)
 {
-    ASSERT_NO_MUTI_THREAD();
+    ASSERT_NO_MULTI_THREAD();
 
     /// read photogrammetric project from memory
     cPhotogrammetricProject* aPhP = dynamic_cast<cPhotogrammetricProject*>(&(aPMAT.PhProj()));
@@ -273,7 +273,7 @@ void cNodeArborTriplets::ShowPose(const std::string & aPrefix)
     StdOut() <<  aVPose << "\n";
 }
 
-void cNodeArborTriplets::ComputeResursiveSolution()
+void cNodeArborTriplets::ComputeRecursiveSolution()
 {
    MMVII_INTERNAL_ASSERT_tiny((mChildren.at(0) == nullptr) == (mChildren.at(1) == nullptr),"ComputeResursiveSolution, assert on desc");
 
@@ -297,7 +297,7 @@ void cNodeArborTriplets::ComputeResursiveSolution()
     {
        // recursive call to compute
        for (auto & aChild :mChildren)
-           aChild->ComputeResursiveSolution();
+           aChild->ComputeRecursiveSolution();
        // to the computation for the sol of 2 children
        MergeChildrenSol();
     }
@@ -1776,7 +1776,7 @@ cMakeArboTriplet::cMakeArboTriplet(std::vector<cDataSolOriTriplet> & aSet3,bool 
    mGPoses      (), // false=> not 4 simul
    mDoRand      (false),
    mLevelRand   {0.0,0.0},
-   mWeigthEdge3 {0.75,0.25,0.1},
+   mWeightEdge3 {0.75,0.25,0.1},
    mPerfectData (false),
    mPerfectOri  (false),
    mArbor       (nullptr),
@@ -1884,7 +1884,7 @@ void cMakeArboTriplet::ConvertTPtsToBundles()
 
 void cMakeArboTriplet::InitTPtsStruct(const std::string& aFolder, std::vector<std::string>& aVNames)
 {
-    mTPtsStruct = AllocStdFromMTPFromFolder(aFolder,aVNames,mPhProj,true,false,true);
+    mTPtsStruct = AllocStdFromMTPFromFolder(aFolder,aVNames,mPhProj,true,eTriBool::False,true);
     if (mCfg.mVerbose) StdOut() << "Nb tie points=" << mTPtsStruct->Pts().size() << std::endl;
     ConvertTPtsToBundles();
 }
@@ -2201,7 +2201,7 @@ void cMakeArboTriplet::MakeWeightingGraphTriplet()
             tREAL8 aW2 = aSucc->Succ().Attr().mCostIntr;
             OrderMinMax(aW1,aW2);
             // some "magic" formula
-            tREAL8 aCost = aW1*mWeigthEdge3.at(1) + aW2*mWeigthEdge3.at(0) + aSucc->AttrSym().mCostInit2Ori*mWeigthEdge3.at(2);
+            tREAL8 aCost = aW1*mWeightEdge3.at(1) + aW2*mWeightEdge3.at(0) + aSucc->AttrSym().mCostInit2Ori*mWeightEdge3.at(2);
             aSucc->AttrSym().mCostTree = aCost;
         }
     }
@@ -2248,7 +2248,7 @@ void cMakeArboTriplet::ComputeArbor()
    // ==============    [3]  Compute the minimal spaning forest of graph of triplet   ====================
    // Create a subgraph of template type cTpl_WeithingSubGr, with a lambda expression
    //   mCos2Tri has been inialize in constructor
-   auto aWeighting = Tpl_WeithingSubGr(&mGTriC,[](const t3G3_Edge & anE) {return anE.AttrSym().mCostTree;});
+   auto aWeighting = Tpl_WeightingSubGr(&mGTriC,[](const t3G3_Edge & anE) {return anE.AttrSym().mCostTree;});
    // auto aWeighting = Tpl_WeithingSubGr(&mGTriC,[](const auto & anE) {return anE.AttrSym().mCost2Tri;});
 
    cAlgoSP<t3G3_Graph>::tForest  aForest(mGTriC);
@@ -2362,7 +2362,7 @@ cCollecSpecArg2007 & cAppli_ArboTriplets::ArgOpt(cCollecSpecArg2007 & anArgOpt)
           << AOpt2007(mNbMaxClust,"NbMaxClust","Number max of rot in 1 cluster",{eTA2007::HDV})
           << AOpt2007(mDistClust,"DistClust","Distance in clustering",{eTA2007::HDV})
           << AOpt2007(mLevelRand,"LevelRand","Level of random if simulation [Trans,Rot]", {{eTA2007::ISizeV,"[2,2]"}})
-          << AOpt2007(mWeigthEdge3,"WE3","Edge Weigthing from Vertices/InitialEdge [WMax,WMin,WEdge]", {{eTA2007::ISizeV,"[3,3]"}})
+          << AOpt2007(mWeightEdge3,"WE3","Edge Weigthing from Vertices/InitialEdge [WMax,WMin,WEdge]", {{eTA2007::ISizeV,"[3,3]"}})
           << AOpt2007(mDoCheck,"DoCheck","do some checking on result",{eTA2007::HDV,eTA2007::Tuning})
           << AOpt2007(mWBalance,"WBalance","Weight for balancing trees, 0 NONE, 1 Max",{eTA2007::HDV})
           << AOpt2007(mPerfectData,"PerfectData","Evaluate coherency of triplets with simulated poses",{eTA2007::HDV})
@@ -2386,8 +2386,8 @@ int cAppli_ArboTriplets::Exe()
      cMakeArboTriplet  aMk3(a3Set,mDoCheck,mWBalance,mPhProj,*this);
      if (IsInit(&mLevelRand))
         aMk3.SetRand(mLevelRand);
-     if (IsInit(&mWeigthEdge3))
-        aMk3.WeigthEdge3() = mWeigthEdge3;
+     if (IsInit(&mWeightEdge3))
+        aMk3.WeightEdge3() = mWeightEdge3;
      if (IsInit(&mPerfectData))
         aMk3.PerfectData() = true;
      if (IsInit(&mPerfectData))

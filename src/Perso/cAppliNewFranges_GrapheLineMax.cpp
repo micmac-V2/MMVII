@@ -122,10 +122,10 @@ static constexpr tREAL8 mMarginTouchBordVert = 20.0;
 
 
 
-class  cWeigtGrReg : public cAlgo_ParamVG<tGraphReg>
+class  cWeightGrReg : public cAlgo_ParamVG<tGraphReg>
 {
    public :
-       cWeigtGrReg (bool isModeGeom) :
+       cWeightGrReg (bool isModeGeom) :
            mIsModeGeom (isModeGeom)
        {
 
@@ -234,7 +234,7 @@ tREAL8 cAppliNewFrange::CostGeomP1P2(const cAVertReg *anAttr1, const cAVertReg *
 */
 
 
-void cAppliNewFrange::ComputeArribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aDIm)
+void cAppliNewFrange::ComputeAttribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aDIm)
 {
     if ( ! anAttr.IsStd())
         return;
@@ -410,7 +410,7 @@ void cAppliNewFrange::MakeImageRegion()
         cIm2D<tU_INT1>  aImMarq(mSzRed,nullptr,eModeInitImage::eMIA_Null);
         for (const auto & aVert : mGrReg.AllVertices())
         {
-            ComputeArribute(aVert->Attr(),aImMarq.DIm());
+            ComputeAttribute(aVert->Attr(),aImMarq.DIm());
 
         }
 
@@ -565,7 +565,7 @@ void cAppliNewFrange::MakeImageRegion()
     //  compute the minimal forest corresponding to cost mMaxVal
     {
         cVG_Forest<tGraphReg>   aForest(mGrReg);
-        cWeigtGrReg  aWGr(isModeGeom);
+        cWeightGrReg  aWGr(isModeGeom);
         cAlgoSP<tGraphReg> anAlgo;
         anAlgo.MinimumSpanningForest(aForest,mGrReg,mGrReg.AllVertices(),aWGr);
         for (const auto & aTree : aForest.VTrees())

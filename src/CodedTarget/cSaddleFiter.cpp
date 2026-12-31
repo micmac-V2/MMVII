@@ -58,7 +58,7 @@ cCompiledNeighBasisFunc::cCompiledNeighBasisFunc(const cBasisFunc & aBaseF ,cons
     mVNeigh    (aVNeigh),
     mNbNeigh   (mVNeigh.size()),
     mSys       (1),
-    mFisrtFast (true),
+    mFirstFast (true),
     mMatInvCov (cPt2di(1,1)),
     mRHS       (1),
     mSolFast   (1)
@@ -95,9 +95,9 @@ cDenseVect<tREAL8>   cCompiledNeighBasisFunc::SlowCalc(const std::vector<tREAL8>
 
 const cDenseVect<tREAL8> &  cCompiledNeighBasisFunc::FastCalc(const std::vector<tREAL8> & aVV)
 {
-   if (mFisrtFast)
+   if (mFirstFast)
    {
-      mFisrtFast = false;
+      mFirstFast = false;
       cLeasSqtAA<tREAL8>   aSys(mNbFunc);
       for (size_t aK=0 ; aK<mNbNeigh ; aK++)
       {

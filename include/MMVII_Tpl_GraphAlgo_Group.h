@@ -581,7 +581,7 @@ template <class TGroup,class TAV,class TAO,class TAS,class TAH>
 
    cGG_OnCycle aOnC;
    cAlgoEnumCycle<tGrGr>  aAlgoEnum(*this,aOnC,tSubGr(),aSzMaxC);
-   aAlgoEnum.ExplorateAllCycles();
+   aAlgoEnum.ExploreAllCycles();
 
 
    // compute the histogramm of mWeightedDist to have some normalization of costs

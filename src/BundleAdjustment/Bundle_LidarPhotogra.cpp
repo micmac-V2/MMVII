@@ -30,10 +30,10 @@ cBA_LidarBase::~cBA_LidarBase()
 
 cBA_LidarPhotogra::cBA_LidarPhotogra(cPhotogrammetricProject * aPhProj,
                                      cMMVII_BundleAdj& aBA, eImatchCrit aMode, double aSigma,
-                                     const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch) :
+                                     const std::vector<std::string> & aInterp, bool aPerturbate, int aNbPtsPerPatch) :
     cBA_LidarBase(aPhProj, aBA, aSigma, aInterp),
     mModeSim    (aMode),    // mode of matching
-    mPertRad    (aPertubate),
+    mPertRad    (aPerturbate),
     mNbPointByPatch (aNbPtsPerPatch)
 {
     // read images before 1st iteration // TODO: read only images that may correspond to scans?
@@ -63,15 +63,15 @@ void cBA_LidarPhotogra::InitEq(bool aScanPoseUk)
         mEq = EqEqLidarImCorrel(true,1, aScanPoseUk,true);
     else
     {
-        MMVII_UnclasseUsEr("Bad enum for cBA_LidarPhotogra");
+        MMVII_UnclassifiedUsEr("Bad enum for cBA_LidarPhotogra");
     }
 }
 
 cBA_LidarPhotograTri::cBA_LidarPhotograTri(cPhotogrammetricProject * aPhProj,
                                            cMMVII_BundleAdj& aBA,
                                            eImatchCrit aMode, const std::string & aPlyFile, double aSigma,
-                                           const std::vector<std::string> & aInterp, bool aPertubate, int aNbPtsPerPatch) :
-    cBA_LidarPhotogra(aPhProj, aBA, aMode, aSigma, aInterp, aPertubate, aNbPtsPerPatch), mTri(nullptr)
+                                           const std::vector<std::string> & aInterp, bool aPerturbate, int aNbPtsPerPatch) :
+    cBA_LidarPhotogra(aPhProj, aBA, aMode, aSigma, aInterp, aPerturbate, aNbPtsPerPatch), mTri(nullptr)
 {
     InitEq(false);
 

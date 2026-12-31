@@ -809,6 +809,7 @@ void cOriTriplets::Add1SolInitial
     const cElemBA & anEBA = aSol.mEBA;
 
     [[maybe_unused]] int aNbNeg=0;
+
     // ---- compute the vector of residual ------------------------------
     std::vector<tREAL8> aVRes;
     for ( const auto & [aConf,aPts] : mTiepMSmall->Pts())
@@ -827,14 +828,14 @@ void cOriTriplets::Add1SolInitial
             }
             else
             {
-                aNbNeg++;
+               // aNbNeg++;
             }
         }
     }
    // StdOut() << "NBNEG=" << aNbNeg << "\n";
 
     // memorize the residual of thi sol, and update best residus
-    aSol.mScore =  RankWeigthedAverage(aVRes,1.0,false);
+    aSol.mScore =  RankWeightedAverage(aVRes,1.0,false);
     aSol.mNbPts3  = int(aVRes.size());
     UpdateMin(mBestScoreInit,aSol.mScore );
 }

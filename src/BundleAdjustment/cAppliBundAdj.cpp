@@ -86,14 +86,14 @@ struct cLidarPhotograParam
     std::string PlyFile;
     double Sigma;
     std::vector<std::string> Interp = {"Tabul","1000","SinCApod","10","10"};
-    bool Pertubate = false;
+    bool Perturbate = false;
     int NbPtsPerPatch = 49;
     ARG2007_STRUCT_FIELDS (
         Mode,FieldSem({eTA2007::AddCom,"Similarity criterion used to compare Lidar and image"}),
         PlyFile,FieldSem({eTA2007::FileCloud,{eTA2007::AddCom,"Lidar point cloud"}}),
         Sigma,FieldSem({eTA2007::AddCom,"Sigma factor"}),
         Interp,FieldSem({eTA2007::HDV,eTA2007::Interpol,{eTA2007::AddCom,"Interpolator used to sample images"}}),
-        Pertubate,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Perturbate radiometry (simulation/test)"}}),
+        Perturbate,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Perturbate radiometry (simulation/test)"}}),
         NbPtsPerPatch,FieldSem({eTA2007::HDV,{eTA2007::AddCom,"Approximate number of points per patch"}})
         )
 };
@@ -280,9 +280,9 @@ class cAppliBundlAdj : public cMMVII_Appli
         std::string               mPatParamFrozCalib;
         std::vector<cFreeCalibParam>  mVVParFreeCalib;
         cParamFixGauge            mParamGaugeRel;
-        std::string               mPatFrosenCenters;
-        std::string               mPatFrosenOrient;
-        std::string               mPatFrosenClino;
+        std::string               mPatFrozenCenters;
+        std::string               mPatFrozenOrient;
+        std::string               mPatFrozenClino;
         cPoseViscParam            mViscPose;
         tREAL8                    mLVM;  ///< Levenberk Markard
         bool                      mMeasureAdded ;
@@ -362,9 +362,9 @@ cCollecSpecArg2007 & cAppliBundlAdj::ArgOpt(cCollecSpecArg2007 & anArgOpt)
       << cHeaderSectionArg("Freeze")
       << AOpt2007(mPatParamFrozCalib,"PPFzCal","Pattern for freezing internal calibration parameters")
       << AOpt2007(mVVParFreeCalib,"PPFreeCal","Pattern for free internal calibration parameters",{eTA2007::CanRepeat})
-      << AOpt2007(mPatFrosenCenters,"PatFzCenters","Pattern of images for freezing center of poses")
-      << AOpt2007(mPatFrosenOrient,"PatFzOrient","Pattern of images for freezing orientation of poses")
-      << AOpt2007(mPatFrosenClino,"PatFzClino","Pattern of clinometers for freezing boresight")
+      << AOpt2007(mPatFrozenCenters,"PatFzCenters","Pattern of images for freezing center of poses")
+      << AOpt2007(mPatFrozenOrient,"PatFzOrient","Pattern of images for freezing orientation of poses")
+      << AOpt2007(mPatFrozenClino,"PatFzClino","Pattern of clinometers for freezing boresight")
       << AOpt2007(mParamGaugeRel,"FixGauge","Param for gauge in pure relative")
       << AOpt2007(mVSharedIP,"SharedIP","Shared intrinsic parameters",{eTA2007::CanRepeat})
 
@@ -432,7 +432,7 @@ void  cAppliBundlAdj::AddOneSetTieP(const std::string & aFolder, double aSigma, 
     mMeasureAdded = true;
     std::vector<tREAL8>  aTiePW = {aSigma, aSigmaAttenuation, aThreshold, aExponent};
     cStdWeighterResidual aWeighter(aTiePW,0);
-    mBA.AddMTieP(aFolder,AllocStdFromMTPFromFolder(aFolder,VectMainSet(0),mPhProj,false,true,false),aWeighter);
+    mBA.AddMTieP(aFolder,AllocStdFromMTPFromFolder(aFolder,VectMainSet(0),mPhProj,false,eTriBool::True,false),aWeighter);
 }
 
 
@@ -494,16 +494,16 @@ int cAppliBundlAdj::Exe()
         mBA.SetParamFreeCalib(aVPat);
     }
 
-    if (IsInit(&mPatFrosenCenters))
+    if (IsInit(&mPatFrozenCenters))
     {
         hasConstrOriPC = true;
-        mBA.SetFrozenCenters(mPatFrosenCenters);
+        mBA.SetFrozenCenters(mPatFrozenCenters);
     }
 
-    if (IsInit(&mPatFrosenOrient))
+    if (IsInit(&mPatFrozenOrient))
     {
         hasConstrOriPC = true;
-        mBA.SetFrozenOrients(mPatFrosenOrient);
+        mBA.SetFrozenOrients(mPatFrozenOrient);
     }
 
     if (IsInit(&mViscPose))
@@ -591,21 +591,21 @@ int cAppliBundlAdj::Exe()
 
     if (IsInit(&mParamBOIClino))
     {
-       mBA.AddClinoBlokcInstr(mParamBOIClino);
+       mBA.AddClinoBlocInstr(mParamBOIClino);
     }
     
 
 
-    if (IsInit(&mPatFrosenClino))
+    if (IsInit(&mPatFrozenClino))
     {
-        mBA.SetFrozenClinos(mPatFrosenClino);
+        mBA.SetFrozenClinos(mPatFrozenClino);
     }
     
     for (const auto & aParam : mParamLidarPhgr)
     {
         mMeasureAdded = true;
         mBA.Add1AdjLidarPhotogra(aParam.Mode, aParam.PlyFile, aParam.Sigma, aParam.Interp,
-                                 aParam.Pertubate, aParam.NbPtsPerPatch);
+                                 aParam.Perturbate, aParam.NbPtsPerPatch);
     }
 
     for (const auto & aParam : mParamTLS_Photometry)

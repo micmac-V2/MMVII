@@ -93,7 +93,7 @@ template <class Type>  tREAL8 cDataIm2D<Type>::GetValueInterpol(const cInterpola
 
 
 template <class Type>
-    tREAL8 cDataIm2D<Type>::ClipedGetValueInterpol(const cInterpolator1D & anInterpol,const cPt2dr & aP,double  aDefVal,bool * Ok) const
+    tREAL8 cDataIm2D<Type>::ClippedGetValueInterpol(const cInterpolator1D & anInterpol,const cPt2dr & aP,double  aDefVal,bool * Ok) const
 {
     TheBufCoeffX.clear(); // purge the buffer
     tREAL8 aSzK = anInterpol.SzKernel();
@@ -248,7 +248,7 @@ template <class Type>
      {
          bool Ok;
          cPt2dr aPixIn = MulCByC(ToR(aPixOut),aPScale);
-         tREAL8 aVal = mPIm->ClipedGetValueInterpol(anInterpol,aPixIn,0.0,&Ok);
+         tREAL8 aVal = mPIm->ClippedGetValueInterpol(anInterpol,aPixIn,0.0,&Ok);
          aDImOut.SetVTrunc(aPixOut,aVal);
      }
 

@@ -487,6 +487,20 @@ After making this modification, the command completion feature will be active in
     [ -f ${MMVII_INSTALL_PATH}/bash-completion/mmvii-completion ] && . ${MMVII_INSTALL_PATH}/bash-completion/mmvii-completion
 	```
 
+## Zsh (Linux and macOS)
+
+With zsh, the default shell of macOS, only `python3` is needed. Make sure the MMVII executable is in your `$PATH`, then add to
+your `${HOME}/.zshrc` (adapt the path of your MMVII directory) and open a new terminal:
+
+```sh
+. ${HOME}/MMVII/bash-completion/mmvii-completion.zsh
+```
+
+If your `~/.zshrc` calls `compinit`, add this line **after** it (`compinit` forgets the completions declared before); else the file
+calls it. For zsh, `[` is a globbing character: without precaution, `MMVII Command Arg=[a,b]` stops with *no matches found*.
+The file therefore defines `alias MMVII='noglob MMVII'`, so that brackets reach MMVII, as they do with bash. As a consequence
+zsh no longer expands `*` on an `MMVII` command line (MMVII reads its patterns itself).
+
 # License
 This project is licensed under the **CECILL-B** License - see the **[LICENSE.md](LICENSE.md)** file for details.
 

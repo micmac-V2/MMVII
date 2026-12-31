@@ -234,12 +234,12 @@ template <class Type> void cStrStat2<Type>::Normalise(bool CenteredAlso)
    DivCsteIn(mCov.DIm(),mPds);
    if (CenteredAlso)
       mCov.Sub_tAA(mMoy);
-   mCov.SelfSymetrizeBottom();
+   mCov.SelfSymmetrizeBottom();
 }
 
 template <class Type> const cResulSymEigenValue<Type> & cStrStat2<Type>::DoEigen()
 {
-    mCov.SelfSymetrizeBottom();
+    mCov.SelfSymmetrizeBottom();
     mEigen = mCov.SymEigenValue();
     mEigen.EigenVectors().MulLineInPlace(mMoyMulVE,mMoy);
     return mEigen;

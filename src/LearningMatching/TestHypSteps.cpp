@@ -14,7 +14,7 @@ class cAppliTestHypStep : public cAppliLearningMatch
         typedef cIm2D<tREAL4>              tImPx;
         typedef cDataIm2D<tU_INT1>         tDataImMasq;
         typedef cDataIm2D<tREAL4>          tDataImPx;
-        typedef cIm2D<tREAL4>              tImFiltred;
+        typedef cIm2D<tREAL4>              tImFiltered;
         typedef cDataIm2D<tREAL4>          tDataImF;
         typedef cGaussianPyramid<tREAL4>   tPyr;
         typedef std::shared_ptr<tPyr>      tSP_Pyr;

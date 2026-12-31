@@ -241,8 +241,8 @@ cProjPointCloud::cProjPointCloud(cPointCloud& aPC,tREAL8 aWeightInit) :
    mDImDepth  (nullptr),
    mImRad     (cPt2di(1,1)),
    mDImRad    (nullptr),
-   mImWeigth  (cPt2di(1,1)),
-   mDImWeigth (nullptr),
+   mImWeight  (cPt2di(1,1)),
+   mDImWeight (nullptr),
    mImIndex   (cPt2di(1,1)),
    mDImIndex  (nullptr)
    
@@ -458,9 +458,9 @@ void cProjPointCloud::ProcessOneProj
          mDImRad->Resize(mSzIm);
          mDImRad->InitCste(0.0);
 
-         mDImWeigth = & (mImWeigth.DIm());
-         mDImWeigth->Resize(mSzIm);
-         mDImWeigth->InitCste(0.0);
+         mDImWeight = & (mImWeight.DIm());
+         mDImWeight->Resize(mSzIm);
+         mDImWeight->InitCste(0.0);
      }
 
 
@@ -573,7 +573,7 @@ void cProjPointCloud::ProcessOneProj
 // aNbModif++;
                 if (isModeImage)  // in mode image udpate radiometry & image
                 {
-                   mDImWeigth->SetV(aPt,1.0);
+                   mDImWeight->SetV(aPt,1.0);
                    mDImRad->SetV(aPt,aDegVis*255);
                 }
                 else  // in mode standard uptdate visib count
@@ -635,8 +635,8 @@ void cProjPointCloud::ProcessOneProj
        std::string aPrefix = (isModeImage ? "IIIP-" : "Colorate-") + aMsg;
        if (mDImRad)
           mDImRad->ToFile(aPrefix+"-RAD.tif");
-       if (mDImWeigth)
-          mDImWeigth->ToFile(aPrefix+"-WEIGHT.tif");
+       if (mDImWeight)
+          mDImWeight->ToFile(aPrefix+"-WEIGHT.tif");
        if (mDImDepth)
        {
           mDImDepth->ToFile(aPrefix+"-DEPTH.tif");
@@ -656,17 +656,17 @@ cResImagesPPC cProjPointCloud::ProcessImage(tREAL8 aSurResol,const cSensorImage 
 
      //  DImDepth has def value to -Infty, we need to set to 0 the pixel non initialized
      //  not needed for mDImRad & mDImDepth
-     MulImageInPlace(*mDImDepth,*mDImWeigth);
+     MulImageInPlace(*mDImDepth,*mDImWeight);
 
      //  make some gaussian averaging for Rad/Depth/Weigth
      ExpFilterOfStdDev( *mDImRad,aNbIter,aSigmaImaInit);
-     ExpFilterOfStdDev(*mDImWeigth,aNbIter,aSigmaImaInit);
+     ExpFilterOfStdDev(*mDImWeight,aNbIter,aSigmaImaInit);
      ExpFilterOfStdDev( *mDImDepth,aNbIter,aSigmaImaInit);
 
      //  make Depth /= Weith    Rad /= Weitgh
-     for (const auto & aPix : *mDImWeigth)
+     for (const auto & aPix : *mDImWeight)
      {
-         tREAL8 aW =   mDImWeigth->GetV(aPix);
+         tREAL8 aW =   mDImWeight->GetV(aPix);
          tREAL8 aD =   mDImDepth->GetV(aPix);
          tREAL8 aR =   mDImRad->GetV(aPix);
          mDImRad->SetV(aPix,aW ?  aR/aW : 0.0);
@@ -696,9 +696,9 @@ cResImagesPPC cProjPointCloud::ProcessImage(tREAL8 aSurResol,const cSensorImage 
          cPt2dr aPixR = ToR(aPixI) * aSurResol;
          bool Ok;
 
-         aDIm8BReduc.SetVTrunc(aPixI,mDImRad->ClipedGetValueInterpol(*aInterp,aPixR,0,&Ok));
-         aDImDepReduc.SetV(aPixI,mDImDepth->ClipedGetValueInterpol(*aInterp,aPixR,0,&Ok));
-         aDImWeightReduc.SetVTrunc(aPixI,round_ni(256*mDImWeigth->ClipedGetValueInterpol(*aInterp,aPixR,0,&Ok)));
+         aDIm8BReduc.SetVTrunc(aPixI,mDImRad->ClippedGetValueInterpol(*aInterp,aPixR,0,&Ok));
+         aDImDepReduc.SetV(aPixI,mDImDepth->ClippedGetValueInterpol(*aInterp,aPixR,0,&Ok));
+         aDImWeightReduc.SetVTrunc(aPixI,round_ni(256*mDImWeight->ClippedGetValueInterpol(*aInterp,aPixR,0,&Ok)));
      }
 
      return aRes;

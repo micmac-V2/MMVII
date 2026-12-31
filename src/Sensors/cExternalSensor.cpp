@@ -111,7 +111,7 @@ cAnalyseTSOF::cAnalyseTSOF(const std::string& aNameFile,bool SVP) :
         }
     }
     if (! SVP)
-       MMVII_UnclasseUsEr("AnalyseFileSensor dont recognize : " + aNameFile);
+       MMVII_UnclassifiedUsEr("AnalyseFileSensor dont recognize : " + aNameFile);
     return ;
 }
 

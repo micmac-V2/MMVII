@@ -149,7 +149,16 @@ void cMTP_PMGCP::SetCurPt(bool WithConfigChg)
 
         if (mWithPGround)
         {
-           mResult.mPGround = BundleInter(*mCurIt,mIndCurPMul,mCMTP.VSensors());
+           std::optional<cPt3dr> aPGOpt = BundleInter(*mCurIt,mIndCurPMul,mCMTP.VSensors());
+           if (aPGOpt.has_value())
+           {
+               mResult.mPGround = aPGOpt.value();
+           }
+           else
+           {
+               // For now we dont handle this new  that result is optionnal
+               MMVII_INTERNAL_ERROR("Unexptecd no result of BundleInter");
+           }
         }
      }
 }

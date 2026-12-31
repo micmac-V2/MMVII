@@ -429,12 +429,12 @@ std::list<cCompEquiCodes::tAmbigPair>  cCompEquiCodes::AmbiguousCode(const std::
 
 std::string cCompEquiCodes::NameCERStuff(const std::string & aPrefix,size_t aNbBits)
 {
-        return     cMMVII_Appli::DirRessourcesMMVII()
+        return     cMMVII_Appli::DirResourcesMMVII()
                 + "CodeCircTaget"  + StringDirSeparator()
                 + aPrefix + ToStr(aNbBits) + "bit_lookup.txt";
 }
 std::string cCompEquiCodes::NameCERNLookUpTable(size_t aNbBits) {return NameCERStuff("",aNbBits);}
-std::string cCompEquiCodes::NameCERNPannel(size_t aNbBits) {return NameCERStuff("Positions-3D-",aNbBits);}
+std::string cCompEquiCodes::NameCERNPanel(size_t aNbBits) {return NameCERStuff("Positions-3D-",aNbBits);}
 
 /// Low level function, read the pair Num->Code in a file
 void  ReadCodesTarget(std::vector<cPt2di> & aVCode,const std::string & aNameFile)
@@ -482,9 +482,9 @@ void  TestComputeCoding(size_t aNBBCoding,int aParity,size_t)
 }
 
 
-void cCompEquiCodes::Bench(size_t aNBB,size_t aPer,bool Miror)
+void cCompEquiCodes::Bench(size_t aNBB,size_t aPer,bool Mirror)
 {
-     std::unique_ptr<cCompEquiCodes> aCEC (cCompEquiCodes::Alloc(aNBB,aPer,Miror));
+     std::unique_ptr<cCompEquiCodes> aCEC (cCompEquiCodes::Alloc(aNBB,aPer,Mirror));
 
      int aNBC = 0;
      for (const auto & aPC : aCEC->mVecOfCells)
@@ -594,9 +594,9 @@ void BenchCircCoding()
 
 
 
-int cHamingCoder::NbBitsOut() const { return mNbBitsOut; }
-int cHamingCoder::NbBitsRed() const { return mNbBitsRed; }
-int cHamingCoder::NbBitsIn () const { return mNbBitsIn ; }
+int cHammingCoder::NbBitsOut() const { return mNbBitsOut; }
+int cHammingCoder::NbBitsRed() const { return mNbBitsRed; }
+int cHammingCoder::NbBitsIn () const { return mNbBitsIn ; }
 
 /*
   x x   x
@@ -608,7 +608,7 @@ I2O: [-1,3,5,6,7]
 
 */
 
-int cHamingCoder::UnCodeWhenCorrect(tU_INT4 aVal)
+int cHammingCoder::UnCodeWhenCorrect(tU_INT4 aVal)
 {
    aVal *= 2;
 
@@ -622,7 +622,7 @@ int cHamingCoder::UnCodeWhenCorrect(tU_INT4 aVal)
     return (Coding(aRes) == aVal/2) ? aRes : -1;
 }
 
-tU_INT4 cHamingCoder::Coding(tU_INT4 aV) const
+tU_INT4 cHammingCoder::Coding(tU_INT4 aV) const
 {
    cSetISingleFixed<tU_INT4> aSetV (aV);
    std::vector<int> aVecBits =aSetV.ToVect();
@@ -651,21 +651,21 @@ tU_INT4 cHamingCoder::Coding(tU_INT4 aV) const
 
 
 // a basic implementation, but we don need to have it very efficient
-cHamingCoder cHamingCoder::HCOfBitTot(int aNbBitsTot,bool WithParity)
+cHammingCoder cHammingCoder::HCOfBitTot(int aNbBitsTot,bool WithParity)
 {
    int  aNBI = 1;
-   cHamingCoder aHC(aNBI);
+   cHammingCoder aHC(aNBI);
    while ((aHC.NbBitsOut() <aNbBitsTot) || (WithParity &&(aHC.NbBitsOut()%2 != 0)) )
    {
          aNBI++;
-         aHC = cHamingCoder(aNBI);
+         aHC = cHammingCoder(aNBI);
 
          StdOut() << "HHHH " << aHC.NbBitsOut() << " " << aHC.NbBitsIn() << std::endl;
    }
    return aHC;
 }
 
-cHamingCoder::cHamingCoder(int aNbBitsIn) :
+cHammingCoder::cHammingCoder(int aNbBitsIn) :
    mNbBitsIn  (aNbBitsIn),
    mNbBitsRed (1),
    mNbBitsOut (mNbBitsIn+mNbBitsRed)
@@ -712,7 +712,7 @@ void BenchHammingDist(int  aV1,int aV2)
 
 void BenchHammingCode(int aNbB)
 {
-   cHamingCoder aHC(aNbB);
+   cHammingCoder aHC(aNbB);
 
    std::vector<int>  aVC;
    std::vector<bool>  aVIsCorrect(size_t(1)<<aHC.NbBitsOut(),false);

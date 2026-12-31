@@ -177,7 +177,7 @@ void cAppliTestTLSRevEng::CreatePointSphere()
    }
    else
    {
-      MMVII_UnclasseUsEr("No data found in " + mFullNameInputScan);
+      MMVII_UnclassifiedUsEr("No data found in " + mFullNameInputScan);
    }
 
    // the segmentation in line using data, does not work,so 4 now, let be very conservative
@@ -379,7 +379,7 @@ void cAppliTestTLSRevEng::EstimateNormal_of_1Line(cLine_SLRE & aLine,bool Show)
          tREAL8   aSigmaAvg = cComputeCentroids<std::vector<cPt3dr>>::SigmaDist(aVNorm,aNorm,0.666);
          tREAL8   aSigmaElim = cComputeCentroids<std::vector<cPt3dr>>::SigmaDist(aVNorm,aNorm,0.95);
 
-         aNorm = VUnit(cComputeCentroids<std::vector<cPt3dr>>::LinearWeigtedCentroids(aVNorm,aNorm,aSigmaAvg,1.0,aSigmaElim));
+         aNorm = VUnit(cComputeCentroids<std::vector<cPt3dr>>::LinearWeightedCentroids(aVNorm,aNorm,aSigmaAvg,1.0,aSigmaElim));
     }
 
     if (Show)
@@ -662,7 +662,7 @@ int cAppliTestTLSRevEng::Exe()
      /*                       ::                        */
      /* =============================================== */
 
-tMMVII_UnikPApli Alloc_TestSaticLidarRevEng(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec)
+tMMVII_UnikPApli Alloc_TestStaticLidarRevEng(const std::vector<std::string> &  aVArgs,const cSpecMMVII_Appli & aSpec)
 {
    return tMMVII_UnikPApli(new cAppliTestTLSRevEng(aVArgs,aSpec));
 }
@@ -670,7 +670,7 @@ tMMVII_UnikPApli Alloc_TestSaticLidarRevEng(const std::vector<std::string> &  aV
 cSpecMMVII_Appli  TheSpecTestLidarRevEng
 (
      "TestSLRE",
-      Alloc_TestSaticLidarRevEng,
+      Alloc_TestStaticLidarRevEng,
       "Make some quik&dirty test on Static Lidar Reverse Engeneering",
       {eApF::Cloud},
       {eApDT::Ply},

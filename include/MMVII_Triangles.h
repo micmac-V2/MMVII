@@ -91,6 +91,7 @@ template <class Type,const int Dim> class  cTriangle
        tPt KVect(int aK) const;   ///<   Pk->Pk+1
        cTplBox<Type,Dim>  BoxEngl() const;
        cTplBox<int,Dim>     BoxPixEngl() const;  // May be a bit bigger
+       const tPt * RawPt() const;
 
 
      protected :
@@ -141,12 +142,12 @@ template <class Type,const int Dim> class cTriangulation : public cMemCheck
           bool  ValidFace(const tFace &) const;  ///< is it a valide face (i.e. : all index in [0,NbPts[)
 
           /// Create a sub tri of vertices belonging to the set, require 1,2 or 3 vertice in each tri
-          void Filter(const cDataBoundedSet<tREAL8,Dim> &,int aNbVertixThres=3) ;
+          void Filter(const cDataBoundedSet<tREAL8,Dim> &,int aNbVertexThres=3) ;
           /// Box of Pts, error when empty, FactMargin make it slightly bigger
           cTplBox<tCoord,Dim>  BoxEngl(Type aFactMargin = 1e-2) const;
 
           /// Equality is difficiult, because of permutation,just make heuristik test
-          bool  HeuristikAlmostEqual (const cTriangulation<Type,Dim> &,Type TolPt,Type TolFace)  const;
+          bool  HeuristicAlmostEqual (const cTriangulation<Type,Dim> &,Type TolPt,Type TolFace)  const;
 
           ///  Generate topology of dual graphe => implemanted ; used in mesh dev (so +or- tested)
           void MakeTopo();
@@ -160,7 +161,7 @@ template <class Type,const int Dim> class cTriangulation : public cMemCheck
 
      protected :
           /// More a
-          bool  HeuristikAlmostInclude (const cTriangulation<Type,Dim> &,Type TolPt,Type TolFace)  const;
+          bool  HeuristicAlmostInclude (const cTriangulation<Type,Dim> &,Type TolPt,Type TolFace)  const;
 
           cTriangulation(const tVPt& =tVPt(),const tVFace & =tVFace());
           void AddFace(const tFace &);

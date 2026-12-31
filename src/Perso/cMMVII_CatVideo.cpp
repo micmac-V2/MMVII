@@ -119,7 +119,7 @@ int cAppli_CatVideo::Exe()
        MMVII_INTERNAL_ASSERT_User
        (
            aVP.size()==1,
-           eTyUEr::eMultiplePostifx,
+           eTyUEr::eMultiplePostfix,
            "Unspecified out and non unique (or empty) postfix"
        );
        mNameResult = mNameResult + "." + aVP[0];
@@ -133,7 +133,7 @@ int cAppli_CatVideo::Exe()
          mVideoMode = true;
        else
        {
-          MMVII_UnclasseUsEr("Uncataloged media extension, cannot detemine video mode");
+          MMVII_UnclassifiedUsEr("Uncataloged media extension, cannot detemine video mode");
        }
    }
 

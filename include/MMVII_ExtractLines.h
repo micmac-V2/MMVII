@@ -79,7 +79,7 @@ class cParalLine
          bool RejectByComparison(const cParalLine & aBetterOne) const;
     private :
          std::vector<cHoughPS>     mVHS;
-         tSeg         mMidleSeg;
+         tSeg         mMiddleSeg;
          tREAL8       mScoreMatch;
          int          mRankMatch;
          tREAL8       mRadHom; // Radiometric homogeneity

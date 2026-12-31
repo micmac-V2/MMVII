@@ -45,7 +45,7 @@ cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 
             << cHeaderSectionArg("Pose visualisation")
            << AOpt2007(mCamScale,"CamScale","Scale camera frustum",{eTA2007::HDV})
-           << AOpt2007(mEstimmLengthPyrCam,"ELPFD","Param for estimate lenght pyram from depth",{eTA2007::HDV})
+           << AOpt2007(mEstimLengthPyrCam,"ELPFD","Param for estimate lenght pyram from depth",{eTA2007::HDV})
 
            << cHeaderSectionArg("Point cloud")
            << AOpt2007(mErrProjMax,"ErrMax","Outlier threshold",{eTA2007::HDV})
@@ -246,7 +246,8 @@ int cAppli_VisuPoseStr3D::Exe()
     if (mPhProj.DPMulTieP().DirInIsInit())
     {
         aTPts = std::unique_ptr<cComputeMergeMulTieP>(
-            AllocStdFromMTPFromFolder(mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,false,true)
+                AllocStdFromMTPFromFolder(
+                    mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,eTriBool::True,true)
         );
     }
     else if (mPhProj.DPGndPt2D().DirInIsInit())
@@ -277,13 +278,15 @@ int cAppli_VisuPoseStr3D::Exe()
         std::vector<tREAL8> aVDist;
         for (auto & aPair : aTPts->Pts())
         {
-            MakePGround(aPair,aVSens,&aVDist);
+            MakePGroundOf1Pair(aPair,aVSens,&aVDist);
         }
 
         if (! aVDist.empty() && (!IsInit(&mCamScale)))
         {
-            mCamScale = mEstimmLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimmLengthPyrCam.mProp);
+            mCamScale = mEstimLengthPyrCam.mMult * NC_KthVal(aVDist,mEstimLengthPyrCam.mProp);
             StdOut()  << "Camera scal fixed to " << mCamScale << "\n";
+
+            StdOut() << "EPFL " <<  mEstimLengthPyrCam.mMult << " " << mEstimLengthPyrCam.mProp << "\n";
         }
        // StdOut()  << " VDIST-SZ=" << aVDist.size() << " CS=" << mCamScale << "\n";
     }

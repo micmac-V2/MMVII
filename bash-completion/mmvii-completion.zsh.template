@@ -1,0 +1,90 @@
+# zsh completion of MMVII, to source from ~/.zshrc (after compinit).
+# The candidates are computed by mmvii-completion.py, shared with bash: this file only gives them to zsh.
+# mmvii-completion.zsh is generated from mmvii-completion.zsh.template by make_completion.sh: edit the template.
+
+_MMVII_COMPLETION_PYTHON=${${(%):-%x}:A:h}/mmvii-completion.py
+: ${_MMVII_COMPLETION_CACHE:=}   # see mmvii-completion.template
+
+# _mmvii_complete <whole word up to the cursor> <index of the word after MMVII> <words from MMVII to it>
+_mmvii_complete()
+{
+    local typed=$1 cword=$2
+    shift 2
+    local -a lines cands helps opts
+    local line result options= dirs_only= head= segment user= home=
+
+    result="$(COMP_LINE="${(j: :)@}" COLUMNS=$COLUMNS python3 - "$typed" $cword "$_MMVII_COMPLETION_CACHE" < ${_MMVII_COMPLETION_PYTHON})"
+    lines=("${(@f)result}")
+
+    for line in $lines; do
+        case $line in
+            Options:*) options=${line#Options:} ;;
+            File:*)    dirs_only=1 ;;                                   # only used for directories
+            '>'*)      helps+=("${line%%[[:space:]]#}") ;;              # help lines, padded to the screen width
+            *)         [[ $line == [[:space:]]# ]] || cands+=("$line") ;;
+        esac
+    done
+
+    # python returns the paths with '~' expanded, which zsh would reject as they differ from what is typed
+    segment=${typed##*[\[,=]}
+    [[ $segment == '~'*/* ]] && { user=${segment%%/*}; { home=${~user} } 2>/dev/null }
+
+    if [[ -n $home && $home != $user ]]; then
+        # '~user/' stays on the line: only complete what follows it, files being looked for in $home
+        compset -P "*${(b)user}/"
+        cands=("${(@)cands##*"$home"/}")
+        opts+=(-W "$home/")
+    elif [[ $compstate[context] == subscript ]]; then
+        # after an open '[', zsh only replaces what follows it: remove from the candidates what stays on the line
+        head=${${typed##*=}%"$PREFIX"}
+        cands=("${(@)cands#"$head"}")
+    else
+        # as readline with bash, the candidates replace what follows the last '=' of the word
+        compset -P '*='
+    fi
+
+    (( $#helps )) && compadd -x "${(F)helps//\%/%%}"
+    if [[ -n $dirs_only ]]; then
+        _files -/
+        return
+    fi
+
+    (( $#cands )) || return 0
+    opts+=(-M 'm:{a-zA-Z}={A-Za-z}')                                     # names are not case sensitive
+    [[ $options == *nospace* ]] && opts+=(-S '')
+    if [[ $options == *filenames* ]]; then
+        opts+=(-f)                                                      # quoted by zsh, '/' after a directory
+    else
+        opts+=(-Q)                                                      # brackets and ',' inserted as they are
+    fi
+    compadd "${(@)opts}" -V mmvii -a cands                              # "@" keeps the empty suffix, -V the order
+}
+
+_mmvii()
+{
+    _mmvii_complete "${(Q)PREFIX}" $((CURRENT-1)) "${(@)words[1,CURRENT]}"
+}
+
+# For zsh, an open '[' starts an array subscript: the arguments of the command are not given there
+_mmvii_subscript()
+{
+    local -a w
+    w=(${(z)LBUFFER})
+    local i=$#w
+    while (( i > 0 )) && [[ ${w[i]:t} != (#i)mmvii(.exe|) ]]; do (( i-- )); done
+    if (( i > 0 && i < $#w )); then
+        w=("${(@)w[i,-1]}")
+        _mmvii_complete "${(Q)w[-1]}" $((#w-1)) "${(@)w}"
+    else
+        ${_MMVII_ZSH_SUBSCRIPT:-_subscript}                             # not ours
+    fi
+}
+
+(( $+functions[compdef] )) || { autoload -Uz compinit && compinit }
+compdef _mmvii MMVII MMVII.exe mmvii mmvii.exe
+[[ $_comps[-subscript-] != _mmvii_subscript ]] && _MMVII_ZSH_SUBSCRIPT=$_comps[-subscript-]
+compdef _mmvii_subscript -subscript-
+
+# '[' is a globbing character for zsh: without noglob, MMVII Arg=[a,b] fails with "no matches found"
+alias MMVII='noglob MMVII'
+alias mmvii='noglob mmvii'

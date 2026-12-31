@@ -62,7 +62,7 @@ enum class eTypePix
     eMaxTens=3,
     eMinTens=4,
     eProlong=5,
-    eTypeSmalCC=6,
+    eTypeSmallCC=6,
     eTypeBadAvgCC=7
 };
 
@@ -204,7 +204,7 @@ struct cSigmaTensors
 };
 
 
-struct cSigmaBlurrInit
+struct cSigmaBlurInit
 {
     double mSigmaR1X = 4.0;
     double mSigmaR1Y = 10.0;
@@ -392,7 +392,7 @@ class cAppliNewFrange : public cMMVII_Appli
 
 
         /// Make a "complete" construction of attribute of anAttr, aImBuf is used for pixel manip as CC
-        void ComputeArribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aImBuf);
+        void ComputeAttribute(cAVertReg& anAttr,cDataIm2D<tU_INT1> & aImBuf);
 
         /// return cost of 2 attr based only on geometry, assume "P1 Attr1/P2 Attr2"
         tREAL8 CostGeomP1P2(const cAVertReg* anAttr1,const cAVertReg* anAttr2) const;
@@ -468,7 +468,7 @@ class cAppliNewFrange : public cMMVII_Appli
 
 
         /// Estimate for a given Y, with window aSzY, how it is a good center of anti-symetry
-        tREAL8 QualityCenterAntiSymetry(bool First,int aY,int aSzY,const std::vector<cPt2dr>&,const std::vector<tREAL8>&);
+        tREAL8 QualityCenterAntiSymmetry(bool First,int aY,int aSzY,const std::vector<cPt2dr>&,const std::vector<tREAL8>&);
         /// Compute the centre as "best" anti symetric local point
         int ComputeCenterByAntiSym(bool First,const std::vector<cPt2dr>&,const std::vector<tREAL8>&);
 
@@ -509,7 +509,7 @@ class cAppliNewFrange : public cMMVII_Appli
         cParamVisu               mParamVisu;
 
         /// Param for initial blurring
-        cSigmaBlurrInit          mSigBlurrInit;
+        cSigmaBlurInit          mSigBlurInit;
 
 
         tREAL8    mZoomRed;     ///< Zoom for initial reduction
@@ -541,8 +541,8 @@ class cAppliNewFrange : public cMMVII_Appli
         tIm      mImRedBlur;   ///< im blured
         tDIm*    mDImRedBlur;  ///< data image blurred
 
-        tIm      mImFullBlurr;   ///< im blurred at full resol for final export
-        tDIm*    mDImFullBlurr;  ///< data
+        tIm      mImFullBlur;   ///< im blurred at full resol for final export
+        tDIm*    mDImFullBlur;  ///< data
 
 
         tImGrad mImGrad;

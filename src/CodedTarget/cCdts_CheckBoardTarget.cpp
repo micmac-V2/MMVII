@@ -15,14 +15,14 @@ namespace MMVII
 /* ********************************************* */
 
 template <class Type>
-    cOptimSymetryOnImage<Type>::cOptimSymetryOnImage(const cPt2dr & aC0,const tDIm & aDIm,const cDiffInterpolator1D & anInt) :
+    cOptimSymmetryOnImage<Type>::cOptimSymmetryOnImage(const cPt2dr & aC0,const tDIm & aDIm,const cDiffInterpolator1D & anInt) :
          mC0     (aC0),
          mDIm    (aDIm),
      mInterp (anInt)
 {
 }
 
-template <class Type> cPt1dr cOptimSymetryOnImage<Type>::Value(const cPt2dr & aDelta ) const
+template <class Type> cPt1dr cOptimSymmetryOnImage<Type>::Value(const cPt2dr & aDelta ) const
 {
      cSymMeasure<tREAL8> aSymM; // Structure to compute symetry coeff
      cPt2dr a2NewC = (mC0 + aDelta) * 2.0;  // twice the center actualized
@@ -37,12 +37,12 @@ template <class Type> cPt1dr cOptimSymetryOnImage<Type>::Value(const cPt2dr & aD
      return cPt1dr(aSymM.Sym(1e-5));
 }
 
-template <class Type> void cOptimSymetryOnImage<Type>::AddPts(const cPt2dr & aPt)
+template <class Type> void cOptimSymmetryOnImage<Type>::AddPts(const cPt2dr & aPt)
 {
    mPtsOpt.push_back(aPt);
 }
 
-template <class Type> tREAL8 cOptimSymetryOnImage<Type>::OneIterLeastSqGrad()
+template <class Type> tREAL8 cOptimSymmetryOnImage<Type>::OneIterLeastSqGrad()
 {
      cLeasSqtAA<tREAL8>  aSys(2);
 
@@ -82,7 +82,7 @@ template <class Type> tREAL8 cOptimSymetryOnImage<Type>::OneIterLeastSqGrad()
 
 }
 
-template <class Type> int cOptimSymetryOnImage<Type>::IterLeastSqGrad(tREAL8 aGainMin,int aNbMax)
+template <class Type> int cOptimSymmetryOnImage<Type>::IterLeastSqGrad(tREAL8 aGainMin,int aNbMax)
 {
 
    tREAL8 aLastScore =  OneIterLeastSqGrad();
@@ -97,7 +97,7 @@ template <class Type> int cOptimSymetryOnImage<Type>::IterLeastSqGrad(tREAL8 aGa
    return aNbMax;
 }
 
-template class cOptimSymetryOnImage<tREAL4>;
+template class cOptimSymmetryOnImage<tREAL4>;
 
 
 namespace NS_CHKBRD_TARGET_EXTR {
@@ -592,11 +592,11 @@ void cCdEllipse::EstimateAffinity(bool secondCall)
      // In specif the corner are for a white sector, with name of transition (B->W or W->B)
      // coming with trigonometric convention; here the angle have been comouted for a  black sector
      // The correction for angle have been made experimentally ...
-     mCornerlEl_WB = mEll.InterSemiLine(mTetas[0]);
-     mCornerlEl_BW = mEll.InterSemiLine(mTetas[1]+M_PI);
+     mCornerEl_WB = mEll.InterSemiLine(mTetas[0]);
+     mCornerEl_BW = mEll.InterSemiLine(mTetas[1]+M_PI);
 
-     tAff2Dr::tTabMin  aTabImZ1{mC*mScaleDetec,mCornerlEl_WB*mScaleDetec,mCornerlEl_BW*mScaleDetec};
-     tAff2Dr::tTabMin  aTabImComp{mC,mCornerlEl_WB,mCornerlEl_BW};
+     tAff2Dr::tTabMin  aTabImZ1{mC*mScaleDetec,mCornerEl_WB*mScaleDetec,mCornerEl_BW*mScaleDetec};
+     tAff2Dr::tTabMin  aTabImComp{mC,mCornerEl_WB,mCornerEl_BW};
 
 
     /* {
@@ -609,8 +609,8 @@ void cCdEllipse::EstimateAffinity(bool secondCall)
      }*/
 
      cPt2dr aPC= mSpec->Center();
-     cPt2dr aPWB = mSpec->CornerlEl_WB();
-     cPt2dr  aPBW = mSpec->CornerlEl_BW();
+     cPt2dr aPWB = mSpec->CornerEl_WB();
+     cPt2dr  aPBW = mSpec->CornerEl_BW();
 
      // in second call, if we have a code, we use it to solve the ambuiguy on geometry
      if (secondCall && (mCode!=nullptr))
@@ -673,8 +673,8 @@ const cOneEncoding * cCdEllipse::Code() const {return mCode;}
 tREAL8 cCdEllipse::MaxEllD() const {return mMaxEllD;}
 
 const cEllipse & cCdEllipse::Ell() const {AssertOk(); return mEll;}
-const cPt2dr & cCdEllipse::CornerlEl_WB() const {AssertOk(); return mCornerlEl_WB;}
-const cPt2dr & cCdEllipse::CornerlEl_BW() const {AssertOk(); return mCornerlEl_BW;}
+const cPt2dr & cCdEllipse::CornerEl_WB() const {AssertOk(); return mCornerEl_WB;}
+const cPt2dr & cCdEllipse::CornerEl_BW() const {AssertOk(); return mCornerEl_BW;}
 
 // tREAL8 cCdEllipse::ScoreCodeBlack(const cPt2dr& aDir,tREAL8 aRho,
 
@@ -786,15 +786,15 @@ void cCdEllipse::DecodeByL2CP(tREAL8 aWeighWhite)
      SortOnCriteria(aVBR,[](const auto & aPair) {return aPair.second;});
      // tREAL8 aRhoMin = aVBR.at(0).second;
 
-     tREAL8 aTresh_Run = ComputeThresholdsByRLE(aVBR);  // threshol required to have RLE cond on white
+     tREAL8 aThresh_Run = ComputeThresholdsByRLE(aVBR);  // threshol required to have RLE cond on white
      tREAL8 aMul = (mSpec->Render().mRho_1_BeginCode +mSpec->Render().mRho_2_EndCode) / (2.0*mSpec->Render().mRho_1_BeginCode);
-     tREAL8 aTreshold = aTresh_Run * aMul;
+     tREAL8 aThreshold = aThresh_Run * aMul;
 
      if (mIsPTest)
      {
         for (const auto & [aBit,aRho] : aVBR)
         {
-            if (aRho<=aTresh_Run)
+            if (aRho<=aThresh_Run)
             {
             }
         }
@@ -805,9 +805,9 @@ void cCdEllipse::DecodeByL2CP(tREAL8 aWeighWhite)
      {
          std::vector<std::pair<int,tREAL8>  > aDup = aVBR;
          SortOnCriteria(aDup,[](const auto & aPair) {return aPair.first;});
-         StdOut() << "THRS=" << aTresh_Run << "\n";
+         StdOut() << "THRS=" << aThresh_Run << "\n";
      for (const auto & [aBit,aRho] : aDup)
-             StdOut() << " RRR=" << aRho  << " KB=" << aBit  << " B0=" << (aRho<= aTresh_Run)  << "\n";
+             StdOut() << " RRR=" << aRho  << " KB=" << aBit  << " B0=" << (aRho<= aThresh_Run)  << "\n";
      }
 
      // tREAL8 aTreshold = ComputeThresholdsMin(aVBR);
@@ -815,7 +815,7 @@ void cCdEllipse::DecodeByL2CP(tREAL8 aWeighWhite)
      cDecodeFromCoulBits aDec(mSpec);
      for (const auto & [aBit,aRho] : aVBR)
      {
-         aDec.SetColBit(aRho<aTreshold , aBit);
+         aDec.SetColBit(aRho<aThreshold , aBit);
      }
 
      mCode = aDec.Encoding();
@@ -923,7 +923,7 @@ std::pair<eTPosCB,tREAL8>  cTmpCdRadiomPos::TheorRadiom(const cPt2dr &aPt) const
 
 
 
-class cOptimPosCdM : public cOptimSymetryOnImage<tREAL4>
+class cOptimPosCdM : public cOptimSymmetryOnImage<tREAL4>
 {
     public :
            cOptimPosCdM(const cCdMerged & aCdM,const cDiffInterpolator1D & );
@@ -942,12 +942,12 @@ class cOptimPosCdM : public cOptimSymetryOnImage<tREAL4>
 
 
 cOptimPosCdM::cOptimPosCdM(const cCdMerged & aCdM,const cDiffInterpolator1D & aInt)  :
-        cOptimSymetryOnImage<tREAL4>(aCdM.mC0,(*aCdM.mDIm0),aInt),
+        cOptimSymmetryOnImage<tREAL4>(aCdM.mC0,(*aCdM.mDIm0),aInt),
     mCdM      (aCdM)
     // mCurInt   (aInt)
 {
-    mIsOk =       AddPts1Seg(aCdM.CornerlEl_WB(), aCdM.CornerlEl_BW(),true)
-              &&  AddPts1Seg(aCdM.CornerlEl_BW(), aCdM.CornerlEl_WB(),false)
+    mIsOk =       AddPts1Seg(aCdM.CornerEl_WB(), aCdM.CornerEl_BW(),true)
+              &&  AddPts1Seg(aCdM.CornerEl_BW(), aCdM.CornerEl_WB(),false)
            ;
 
     mIsOk = mIsOk && (mPtsOpt.size() > 10);
@@ -1025,7 +1025,7 @@ void cCdMerged::GradOptimizePosition(const cDiffInterpolator1D & anInt,tREAL8 aS
     mC0 = aCdGrad.C0();
 }
 
-void  cCdMerged::HeuristikOptimizePosition(const cDiffInterpolator1D & anInt,tREAL8 aStepEnd)
+void  cCdMerged::HeuristicOptimizePosition(const cDiffInterpolator1D & anInt,tREAL8 aStepEnd)
 {
       cOptimPosCdM aCdtOpt(*this,anInt);
       if (! aCdtOpt.IsOk())

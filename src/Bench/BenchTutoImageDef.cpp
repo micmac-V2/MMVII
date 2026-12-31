@@ -164,8 +164,8 @@ cTestDeformIm::cTestDeformIm(int aSzGlob,double aEps,bool Show,cDiffInterpolator
     //  -3 - allocate system and calculator
     mSys = new cResolSysNonLinear<tREAL8>(eModeSSR::eSSR_LsqDense,aVInit);
     mEqHomIm =      mInterpol                          ?
-                EqDeformImLinearGradHomotethy(true,1)  :
-                EqDeformImHomotethy(true,1)            ; // true-> with derivative,  1=sz of buffer
+                EqDeformImLinearGradHomothety(true,1)  :
+                EqDeformImHomothety(true,1)            ; // true-> with derivative,  1=sz of buffer
 
     StdOut() << "cTestDeformImcTestDeformImcTestDeformIm\n";
 }

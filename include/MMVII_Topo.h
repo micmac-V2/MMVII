@@ -32,7 +32,7 @@ public :
 
     void findPtsUnknowns(cPhotogrammetricProject *aPhProj); //< to be called after points creation and before AddToSys and ObsSetStation::SetOrigin...
 
-    void  AddToSys(cSetInterUK_MultipeObj<tREAL8> &aSetInterUK); // The system must be aware of all the unknowns
+    void  AddToSys(cSetInterUK_MultipleObj<tREAL8> &aSetInterUK); // The system must be aware of all the unknowns
 
     // fix the variables that are frozen
     void SetFrozenAndSharedVars(cResolSysNonLinear<tREAL8> &)  ;

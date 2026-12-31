@@ -60,7 +60,7 @@ class cCorresp32_BA
          cSet2D3D                           mSetCorresp;  ///<  Set of 2D-3D correspondance
          int                                mSzBuf;   ///<  Sz Buf for calculator
          cCalculator<double> *              mEqColinearity;  ///< Colinearity equation
-         cSetInterUK_MultipeObj<double>     mSetInterv;   ///< coordinator for autom numbering
+         cSetInterUK_MultipleObj<double>     mSetInterv;   ///< coordinator for autom numbering
          cResolSysNonLinear<double> *       mSys;   ///< Solver
 };
 

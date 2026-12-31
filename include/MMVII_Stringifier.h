@@ -85,6 +85,7 @@ template <>  std::string cStrIO<std::string>::ToStr(const std::string & anI);
 template <>  std::string cStrIO<std::string>::FromStr(const std::string & aStr, bool ExceptionOnError);
 template <>  std::string cStrIO<char>::ToStr(const char & anI);
 template <>  char cStrIO<char>::FromStr(const std::string & aStr, bool ExceptionOnError);
+template <>  std::string cStrIO<void*>::ToStr(void* const & aPtr);
 
 template <>  t2S cStrIO<t2S>::FromStr(const std::string & aStr, bool ExceptionOnError);
 template <>  std::map<std::string,std::string> cStrIO<std::map<std::string,std::string>>::FromStr(const std::string & aStr, bool ExceptionOnError);
@@ -450,7 +451,7 @@ class cAr2007 : public cMemCheck
          virtual void PutArchiveIn(std::vector<std::string> * aRes);
          /// Allow to  know by advance if next optionnal value is present, usefull with Xml
          /// Default return error
-         virtual int NbNextOptionnal(const std::string &);
+         virtual int NbNextOptional(const std::string &);
          virtual ~cAr2007();
          virtual void Separator(); /**< Used in final but non atomic type,
                                         for ex with Pt : in text separate x,y, in bin do nothing */
@@ -521,7 +522,7 @@ class cAuxAr2007
          /// Call mAr, indicate if xml-like (more sophisticated optional handling)
          bool Tagged() const;
          /// Call mAr, return 0 or 1, indicating if next optionnal value is present
-         int NbNextOptionnal(const std::string &) const;
+         int NbNextOptional(const std::string &) const;
          eTAAr  Type() const ; /// Accessor
          void  SetType(eTAAr) const;   ///  Not const in fact,  but must be called on const object ...
      private :
@@ -614,7 +615,7 @@ template <> const std::string  &           MMv1_XMLTagSet<std::string> ();
 template <> const std::string  &           MMv1_XMLTagSet<tNamePair>   ();
 
 ///  temporary method while devloping the new methods
-void TestGenerikPARSE(const std::string& aName);
+void TestGenericPARSE(const std::string& aName);
 
 
 /*****************************************************************/
@@ -650,7 +651,7 @@ template<class Type> inline Type GetV(std::istringstream & iss, const std::strin
     iss >> aNum;
     if ( ! iss)
     {
-       MMVII_UnclasseUsEr("Bad reading at line  " + std::to_string(aSrcLine+1)+ " of file [" + aSrcFile + "]. (rdstate=" + ToStr((size_t)iss.rdstate()) + ')');
+       MMVII_UnclassifiedUsEr("Bad reading at line  " + std::to_string(aSrcLine+1)+ " of file [" + aSrcFile + "]. (rdstate=" + ToStr((size_t)iss.rdstate()) + ')');
     }
     return aNum;
 }

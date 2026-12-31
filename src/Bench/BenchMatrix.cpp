@@ -180,9 +180,9 @@ template <class TypeMatr,class TypeVect>  void TplBenchMatrix(int aSzX,int aSzY,
         aMyyUp.Weighted_Add_tAA(-2,aCol);
         aMyyUp.Add_tAA(aCol);
         aMyyUp.Add_tAA(aCol3);
-        MMVII_INTERNAL_ASSERT_bench(aMyyUp.TriangSupicity()<1e-5,"Bench add tAA");
+        MMVII_INTERNAL_ASSERT_bench(aMyyUp.TriangSup()<1e-5,"Bench add tAA");
 
-        aMyyUp.SelfSymetrizeBottom();
+        aMyyUp.SelfSymmetrizeBottom();
         MMVII_INTERNAL_ASSERT_bench(aMyySym.DIm().L2Dist(aMyyUp.DIm())<1e-5,"Bench add tAA");
 
         // Test Sub then Add come back to initial values
@@ -247,7 +247,7 @@ template <class Type>  void TplBenchDenseMatr(int aSzX,int aSzY)
              // Check Q is Unitary
              MMVII_INTERNAL_ASSERT_bench(aDec.Q_Matrix().Unitarity()<1e-5,"Bench QR  Matrixes");
              // Check R is triangular
-             MMVII_INTERNAL_ASSERT_bench( aDec.R_Matrix().TriangSupicity() <1e-5,"Bench QR  Matrixes");
+             MMVII_INTERNAL_ASSERT_bench( aDec.R_Matrix().TriangSup() <1e-5,"Bench QR  Matrixes");
              // Check Q*R == M
              MMVII_INTERNAL_ASSERT_bench(aM1.DIm().L2Dist(aDec.OriMatr().DIm())<1e-5,"Bench QR  Matrixes");
         }
@@ -263,7 +263,7 @@ template <class Type>  void TplBenchDenseMatr(int aSzX,int aSzY)
              // Check Q is Unitary
              MMVII_INTERNAL_ASSERT_bench(aDec.Q_Matrix().Unitarity()<1e-5,"Bench QR  Matrixes");
              // Check R is triangular
-             MMVII_INTERNAL_ASSERT_bench( aDec.R_Matrix().TriangSupicity() <1e-5,"Bench QR  Matrixes");
+             MMVII_INTERNAL_ASSERT_bench( aDec.R_Matrix().TriangSup() <1e-5,"Bench QR  Matrixes");
              // Check Q*R == M
              MMVII_INTERNAL_ASSERT_bench(aM1.DIm().L2Dist(aDec.OriMatr().DIm())<1e-5,"Bench QR  Matrixes");
         }
@@ -315,14 +315,14 @@ template <class Type>  void TplBenchDenseMatr(int aSzX,int aSzY)
          
         {
         // As they are both distance to complementary orthog space, their sum must equal the norm
-           double aV = std::hypot(aM.Symetricity(),aM.AntiSymetricity()) ;
+           double aV = std::hypot(aM.Symmetricity(),aM.AntiSymmetricity()) ;
            MMVII_INTERNAL_ASSERT_bench(std::abs(aM.DIm().L2Norm()/aV-1)<1e-5,"Bench mul  Matrixes");
 
-           cDenseMatrix<Type> aSim = aM.Symetrize();
-           cDenseMatrix<Type> aASim = aM.AntiSymetrize();
+           cDenseMatrix<Type> aSim = aM.Symmetrize();
+           cDenseMatrix<Type> aASim = aM.AntiSymmetrize();
 
-           MMVII_INTERNAL_ASSERT_bench(aSim.Symetricity()<1e-5,"Bench mul  Matrixes");
-           MMVII_INTERNAL_ASSERT_bench(aASim.AntiSymetricity()<1e-5,"Bench mul  Matrixes");
+           MMVII_INTERNAL_ASSERT_bench(aSim.Symmetricity()<1e-5,"Bench mul  Matrixes");
+           MMVII_INTERNAL_ASSERT_bench(aASim.AntiSymmetricity()<1e-5,"Bench mul  Matrixes");
            
            cDenseMatrix<Type> aM2 = aSim+aASim;
            MMVII_INTERNAL_ASSERT_bench(aM.DIm().L2Dist(aM2.DIm()) <1e-5,"Bench mul  Matrixes");
@@ -495,7 +495,7 @@ void BenchStatCov(int aSz,int aNb)
             MMVII_INTERNAL_ASSERT_bench(aDif<1e-5,"Test cStrStat2 ");
         }
     }
-    aSt2Orthog.Cov().SelfSymetrizeBottom();
+    aSt2Orthog.Cov().SelfSymmetrizeBottom();
 
     // Variable should be uncorrelated
     MMVII_INTERNAL_ASSERT_bench(aSt2Orthog.Cov().Diagonalicity()<1e-5,"Test cStrStat2 ");
@@ -975,18 +975,18 @@ template <class Type,const int DimX,const int DimY> void BenchMatPt()
          cPtxd<Type,DimX> aSLine = SolveLine(aPt,aSqM);
 
          Type aCheckCol =  Norm1(aPt-aSqM*aSCol);
-         Type aChekLine = Norm1(aPt-aSLine*aSqM);
+         Type aCheckLine = Norm1(aPt-aSLine*aSqM);
 
          if (NeverHappens()) // (aCpt==-1)
          {
 
             StdOut() << "BENCH MATRIX " << aCpt << " " << tNumTrait<Type>::NameType()
                      << " " << tNumTrait<Type>::Eps()
-                     <<  " " << aCheckCol << " " << aChekLine<< "\n";
+                     <<  " " << aCheckCol << " " << aCheckLine<< "\n";
          }
 
          MMVII_INTERNAL_ASSERT_bench(aCheckCol<aAccur,"Solev Mat*?");
-         MMVII_INTERNAL_ASSERT_bench(aChekLine<aAccur,"Solve ?*Mat");
+         MMVII_INTERNAL_ASSERT_bench(aCheckLine<aAccur,"Solve ?*Mat");
      }
      
      // std::cout << "DLLLLCC " << aDL << " " << aDC << "\n";

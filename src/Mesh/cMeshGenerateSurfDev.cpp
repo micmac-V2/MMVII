@@ -52,7 +52,7 @@ class cGenerateSurfDevOri
          int  NumOfPix(const cPt2di & aKpt) const; ///< Basic numerotation of points using video sens, create index for mesh
          tPt3D  PlaneToSurf(const tPt2D & aKpt) const; ///< Map the plane to the 3D-surface
          tPt3D  IndexToDev(const cPt2di & aKpt) const; ///< return a devlpt of the surface
-         tPt2D  AbsiceToCurve(const tCoordDevTri & aXCoord) const; ///< compute point on the spiral
+         tPt2D  AbscissaToCurve(const tCoordDevTri & aXCoord) const; ///< compute point on the spiral
          double  ZOfY(const tCoordDevTri & aYCoord) const; ///< Compute Z from Y index (before rotation by RToAxe)
          double  FactNDev(const cPt2di & ) const; ///< Factor used to make surface non dev/non planar
 
@@ -84,7 +84,7 @@ int  cGenerateSurfDevOri::NumOfPix(const cPt2di & aKpt)  const
      return aKpt.x() + aKpt.y() *  (mNb.x());
 }
 
-tPt2D  cGenerateSurfDevOri::AbsiceToCurve(const tCoordDevTri & aXCoord) const
+tPt2D  cGenerateSurfDevOri::AbscissaToCurve(const tCoordDevTri & aXCoord) const
 {
      double aTeta =  mTotalAngle * ( aXCoord  / (mNb.x()-1) -0.5);
      double aRho = pow(mFactRhoByTour,aTeta/(2*M_PI));
@@ -109,7 +109,7 @@ tPt3D  cGenerateSurfDevOri::PlaneToSurf(const tPt2D & aKpt) const
      }
 
      // compute polar coordinates
-     tPt2D  aPPlan = AbsiceToCurve(aKpt.x()) *  (1 + FactNDev(ToI(aKpt)));
+     tPt2D  aPPlan = AbscissaToCurve(aKpt.x()) *  (1 + FactNDev(ToI(aKpt)));
      double  aZCyl = ZOfY(aKpt.y()); //  (aKpt.y() * mTotalAngle) / (mNb.x()-1);
 
      tPt3D  aPCyl(aPPlan.x(),aPPlan.y(),aZCyl);
@@ -184,8 +184,8 @@ cGenerateSurfDevOri::cGenerateSurfDevOri(const cPt2di & aNb,double aFactNonDev) 
      mIntegAbs.push_back(0);
      for (int aKx=1 ; aKx<=mNb.x() ; aKx++)
      {
-          tPt2D  aP1 = AbsiceToCurve(aKx-1);
-          tPt2D  aP2 = AbsiceToCurve(aKx);
+          tPt2D  aP1 = AbscissaToCurve(aKx-1);
+          tPt2D  aP2 = AbscissaToCurve(aKx);
           mIntegAbs.push_back(mIntegAbs.back() + Norm2(aP1-aP2));
      }
 }

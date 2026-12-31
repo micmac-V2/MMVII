@@ -492,7 +492,7 @@ template <class TVal,class TFunc> void VecFilter(std::vector<TVal> & aVec,const 
 }
 
 
-template <class TVal,class TFunc> TVal * WhitchMinVect(std::vector<TVal> & aVec,const TFunc & aFunc)
+template <class TVal,class TFunc> TVal * WhichMinVect(std::vector<TVal> & aVec,const TFunc & aFunc)
 {
      cWhichMin <TVal*,tREAL8>  aWM(nullptr,1e60);
      for (auto & aVal :  aVec)
@@ -501,9 +501,9 @@ template <class TVal,class TFunc> TVal * WhitchMinVect(std::vector<TVal> & aVec,
      return aWM.IndexExtre();
 }
 
-template <class TVal,class TFunc> TVal * WhitchMaxVect(std::vector<TVal> & aVec,const TFunc & aFunc)
+template <class TVal,class TFunc> TVal * WhichMaxVect(std::vector<TVal> & aVec,const TFunc & aFunc)
 {
-    return WhitchMinVect(aVec,[&aFunc](auto & aV){return -aFunc(aV);});
+    return WhichMinVect(aVec,[&aFunc](auto & aV){return -aFunc(aV);});
 }
 
 template <class Type>  void SubVector(std::vector<Type>& aRes,const std::vector<Type>& aFull,const std::vector<size_t>& aVInd)
@@ -550,6 +550,8 @@ template <class Type>  class cBijectiveMapI2O
 
 typedef  cBijectiveMapI2O<std::string> t2MapStrInt;
 typedef  cBijectiveMapI2O<int>         t2MapIntInt;
+typedef  cBijectiveMapI2O<void*>       t2MapPtrInt;
+
 
 ///  make a research in a map using the key and not the val
 template <class Key,class Val> const Key * FindByVal(const std::map<Key,Val> & aMap,const Val & aVal,bool SVP=false)

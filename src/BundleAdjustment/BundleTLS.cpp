@@ -242,7 +242,7 @@ void cBA_TLS_photometry::InitEq(bool aScanPoseUk)
         mEq = EqEqLidarImCorrel(true,1, aScanPoseUk,true);
     else
     {
-        MMVII_UnclasseUsEr("Bad enum for cBA_LidarPhotogra");
+        MMVII_UnclassifiedUsEr("Bad enum for cBA_LidarPhotogra");
     }
 }
 
@@ -1356,13 +1356,13 @@ void cBA_TLS_PhotoTieP::UpdateWeightersMap()
 void cBA_TLS_PhotoTieP::ShowStats()
 {
     StdOut() << Color::argument << " *[TLS-PhotoTieP]: " << Color::end
-             << Color::descr << " Weighted="  << Color::end << mWeigthedRes.Average(-1)
-             << Color::descr << " NbObs=" << Color::end  << mWeigthedRes.Nb()
-             << " " << 100.*mWeigthedRes.Nb()/mNbUsableObs<<"%"
+             << Color::descr << " Weighted="  << Color::end << mWeightedRes.Average(-1)
+             << Color::descr << " NbObs=" << Color::end  << mWeightedRes.Nb()
+             << " " << 100.*mWeightedRes.Nb()/mNbUsableObs<<"%"
              << "\n";
         ;
 
-    mWeigthedRes.Reset();
+    mWeightedRes.Reset();
     mNbUsableObs=0;
 }
 
@@ -1448,7 +1448,7 @@ void cBA_TLS_PhotoTieP::AddObs(cSetIORSNL_SameTmp<tREAL8> &aStrSubst, const cPt3
 #ifdef SCANTIEPBUG
                 std::cout<<" used\n";
 #endif
-                mWeigthedRes.Add(aWeight,fabs(aResidual));
+                mWeightedRes.Add(aWeight,fabs(aResidual));
                 std::vector<int>       aVIndUk;
                 std::vector<tREAL8>    aVObs;
                 SetVUkVObs (aTiePGround,aScanB,&aVIndUk,aVObs,aVGr.first, aVGr.second);

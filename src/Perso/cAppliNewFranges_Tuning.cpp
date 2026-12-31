@@ -121,7 +121,7 @@ const cPt3di *cAppliNewFrange::CoulOfLabel(const cPt2di & aPix) const
 
     return nullptr;
 
-    if ( LabelIsOn(aPix,eTypePix::eTypeSmalCC))
+    if ( LabelIsOn(aPix,eTypePix::eTypeSmallCC))
         return & cRGBImage::Yellow;
 
     if ( LabelIsOn(aPix,eTypePix::eTypeBadAvgCC))

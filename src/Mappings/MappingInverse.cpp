@@ -197,7 +197,7 @@ template <class Type,const int Dim>  struct cStrPtInvDIM
               mBestVal = aVal;
            }
         }
-        bool ImprovedEnouh() const {return mBestErr<mThreshNextEr;}
+        bool ImprovedEnough() const {return mBestErr<mThreshNextEr;}
 
         tU_INT4          mNum;
 
@@ -301,7 +301,7 @@ template <class Type,const int Dim>
        }
 
    
-       if (aSInv.ImprovedEnouh())
+       if (aSInv.ImprovedEnough())
        {
            // Nothing to do, we have reached an acceptable decrease
        }
@@ -380,7 +380,7 @@ template <class Type,const int Dim>
        aSInv.UpdateNew(aNewEr,aNewInv,aNewVal);
 
        // signifiant improvement, no dicothomy required
-       if (aSInv.ImprovedEnouh())
+       if (aSInv.ImprovedEnough())
        {
            // We have made a significtive improvement memorize this new sol
            if (Converged(aSInv))

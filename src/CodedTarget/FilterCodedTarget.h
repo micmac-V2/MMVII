@@ -282,7 +282,7 @@ class cCompiledNeighBasisFunc
          std::vector<cDenseVect<tREAL8>>   mVFuncs;  ///< for each neighboor contain value on the basis
          size_t                            mNbFunc;  ///< number of functions, commodity
          cLeasSqtAA<tREAL8>                mSys;     ///< least square system
-         bool                              mFisrtFast;  ///< First time we do Fast => compute mMatInvCov
+         bool                              mFirstFast;  ///< First time we do Fast => compute mMatInvCov
          cDenseMatrix<tREAL8>              mMatInvCov;  ///< Invers of cov as it does not vary
          cDenseVect<tREAL8>                mRHS;
          cDenseVect<tREAL8>                mSolFast;
@@ -354,7 +354,7 @@ std::pair<cIm2D<tREAL4>,cIm2D<tREAL4>> FastComputeSaddleCriterion(cIm2D<tREAL4> 
  *      - accuraccy, in theoretically homogeneous region, the un-semitry in radiometry is only due to noise
  */
 
-template <class Type> class cOptimSymetryOnImage : public cDataMapping<tREAL8,2,1>
+template <class Type> class cOptimSymmetryOnImage : public cDataMapping<tREAL8,2,1>
 {
         public :
            typedef  cDataIm2D<Type> tDIm;
@@ -371,7 +371,7 @@ template <class Type> class cOptimSymetryOnImage : public cDataMapping<tREAL8,2,
            const  std::vector<cPt2dr> &   PtsOpt() const {return mPtsOpt;}
 
            /// Constructor memorize parameters and initializd mPtsOpt empty
-           cOptimSymetryOnImage(const cPt2dr & aC0,const tDIm & ,const cDiffInterpolator1D &);
+           cOptimSymmetryOnImage(const cPt2dr & aC0,const tDIm & ,const cDiffInterpolator1D &);
            /// Add a pts in mPtsOpt
            void AddPts(const cPt2dr & aPts);
         protected :

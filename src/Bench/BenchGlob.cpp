@@ -467,7 +467,7 @@ int  cAppli_MMVII_Bench::Exe()
 // executed, this is done by checking that StrTestErrHandling was set to MesUneAndUne
 static std::string MesUneAndUne="1+1!=3";
 static std::string  StrTestErrHandling;
-static void ErrHanldOneAndOne(const std::string & aType,const std::string &  aMes,const char * aFile,int aLine)
+static void ErrHandleOneAndOne(const std::string & aType,const std::string &  aMes,const char * aFile,int aLine)
 {
    StrTestErrHandling = aMes;
 }
@@ -481,7 +481,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
    MMVII_INTERNAL_ASSERT_bench((1+1)==2,"Theoreme fondamental de l'arithmetique");
    // La on a verifie que des assertion fausses génère une erreur
    {
-       MMVII_SetErrorHandler(ErrHanldOneAndOne);
+       MMVII_SetErrorHandler(ErrHandleOneAndOne);
        MMVII_INTERNAL_ASSERT_bench((1+1)==3,MesUneAndUne); // Theoreme  pas tres fondamental de l'arithmetique
        MMVII_RestoreDefaultHandle();
        MMVII_INTERNAL_ASSERT_bench(StrTestErrHandling==MesUneAndUne,"Error handling");
@@ -641,6 +641,8 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
 
         BenchCodedTarget(aParam);
 
+        BenchSIFT(aParam);
+
         BenchCloudEpipProjectOnGround(aParam);
         BenchRunCloudProjectOnGround(aParam);
 
@@ -676,7 +678,7 @@ int  cAppli_MMVII_Bench::ExecuteBench(cParamExeBench & aParam)
    RemoveRecurs(TmpDirTestMMVII(),true);
 
 
-   ResetToFileIfFirstime<cPerspCamIntrCalib>();
+   ResetToFileIfFirstTime<cPerspCamIntrCalib>();
 
 
 
@@ -977,7 +979,7 @@ void TestArg0(const std::vector<int> & aV0)
 
 
 std::string BUD(const std::string & aDir);
-void TestBooostIter();
+void TestBoostIter();
 
 class cTestShared
 {

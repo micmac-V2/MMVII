@@ -157,6 +157,7 @@ template <class Type>  class cTrans2D
           static constexpr int TheDim=2;
           static constexpr int NbDOF = 2;
           static std::string Name() {return "TransD";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eTrans;}
           static constexpr int NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef Type  tTypeElem;
@@ -199,7 +200,7 @@ template <class Type>  class cTrans2D
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// Refine an existing solution using least square
           tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
 
@@ -228,6 +229,7 @@ template <class Type>  class cHomot2D
           static constexpr int TheDim=2;
           static constexpr int NbDOF = 3;
           static std::string Name() {return "Homot2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eHomot;}
           static constexpr int NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef cDenseVect<Type> tDV;
@@ -260,7 +262,7 @@ template <class Type>  class cHomot2D
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// Refine an existing solution using least square
           tTypeMap LeastSquareRefine(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals=nullptr)const;
 
@@ -309,6 +311,7 @@ template <class Type>  class cSim2D
           static constexpr int TheDim=2;
           static constexpr int  NbDOF = 4;
           static std::string Name() {return "Sim2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eSim;}
           static constexpr int  NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef cDenseVect<Type> tDV;
@@ -358,7 +361,7 @@ template <class Type>  class cSim2D
           /// compute by least square the mapping such that Sim(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts & aVIn,tCRVPts& aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// Compute a random similitude, assuring that Amplitude of scale has a minimal value
           static cSim2D RandomSimInv(const Type&AmplTr,const Type&AmplSc,const Type&AmplMinSc);
           /// Refine an existing solution using least square
@@ -378,6 +381,12 @@ template <class Type>  class cSim2D
           tPt mTr;
           tPt mSc;
 };
+typedef cSim2D<tREAL8> tSim2dR;
+tSim2dR AppLSQSim(const cPt2dr * In , const cPt2dr * Out,int aNb);
+tSim2dR AppLSQSim(const std::vector<cPt2dr> &,const std::vector<cPt2dr> &);
+tSim2dR AppLSQSim(const tTri2dr&,const tTri2dr&);
+
+
 
 /** Class for a rotation  2D , implemeted using similitude with ||Sc|| = 1 */
 
@@ -387,6 +396,7 @@ template <class Type>  class cRot2D
           static constexpr int TheDim=2;
           static constexpr int  NbDOF = 3;
           static std::string Name() {return "Rot2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eRot;}
           static constexpr int  NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef cDenseVect<Type> tDV;
@@ -450,7 +460,7 @@ template <class Type>  class cRot2D
           /// compute with minimal number of samples
           static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// compute a quick estimate, assuming no outlayers, +or- generalization of FromMinimalSamples
           static tTypeMap QuickEstimate(tCRVPts aVIn,tCRVPts aVOut);
           /// Basic   Value(aPIn) - aPOUt
@@ -470,6 +480,7 @@ template <class Type>  class cAffin2D
           static constexpr int    TheDim= 2;
           static constexpr int    NbDOF = 6;
           static std::string Name() {return "Affin2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eAffine;}
           static constexpr int    NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef Type            tTypeElem;
@@ -531,7 +542,7 @@ template <class Type>  class cAffin2D
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
 
           /// compute the minimal resolution in all possible direction
           Type  MinResolution() const;
@@ -562,6 +573,7 @@ template <class Type>  class cHomogr2D
           static constexpr int TheDim=2;
           static constexpr int NbDOF = 8;
           static std::string Name() {return "Homogr2D";}
+          static eTypeMap2D TypeMap2D() {return eTypeMap2D::eHomogr;}
           static constexpr int NbPtsMin = DIV_SUP(NbDOF,TheDim);
 
           typedef Type                 tTypeElem;
@@ -612,7 +624,7 @@ template <class Type>  class cHomogr2D
           static tTypeMap FromMinimalSamples(const tTabMin&,const tTabMin&);
 
           /// compute by ransac the map minizing Sum |Map(VIn[K])-VOut[K]|
-          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest);
+          static tTypeMap RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk=false);
           /// compute by least square the mapping such that Hom(PIn[aK]) = POut[aK]
           static tTypeMap StdGlobEstimate(tCRVPts aVIn,tCRVPts aVOut,Type * aRes2=nullptr,tCPVVals aVWeight=nullptr, cParamCtrlOpt=cParamCtrlOpt::Default());
           /// Refine an existing solution using least square
@@ -653,6 +665,23 @@ template <class Type>  class cHomogr2D
 
 typedef  cHomogr2D<tREAL8>  tHom2Dr;
 cBox2dr  ImageOfBox(const tHom2Dr & aAff,const cBox2dr & aBox);
+
+/** Robust (Ransac only) estimation of the map of type aType such that Map(VIn[K]) = VOut[K].
+    The result is to be deleted by the caller; least square part of aParam is not used */
+cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
+      (
+           eTypeMap2D                  aType,
+           const std::vector<cPt2dr> & aVIn,
+           const std::vector<cPt2dr> & aVOut,
+           const cParamCtrlOpt &       aParam = cParamCtrlOpt::Default()
+      );
+cDataInvertibleMapping<tREAL8,2> * AllocMap2DFromPairs
+      (
+           eTypeMap2D                  aType,
+           const std::vector<cPt2dr> & aVIn,
+           const std::vector<cPt2dr> & aVOut,
+           int aNbTest
+      );
 void AddData(const  cAuxAr2007 & anAux,tHom2Dr&);
 
 
@@ -731,7 +760,7 @@ template<class Type> class cTriangulation2D : public cTriangulation<Type,2>
 class cEllipse
 {
      public :
-       static void BenchEllispe();
+       static void BenchEllipse();
 
        /// Create from a vector of parameter ABCEF such elipse is definedby  :  Axx+2Bxy+Cyy+Dx+Fy=1
        cEllipse(cDenseVect<tREAL8> aDV,const cPt2dr & aC0);
@@ -794,7 +823,7 @@ class cEllipse
     private :
        inline void AssertOk() const;
 
-       void OneBenchEllispe();
+       void OneBenchEllipse();
        cDenseVect<tREAL8>     mV;
        double                 mNorm;
        cPt2dr                 mC0;
@@ -894,7 +923,7 @@ class cExtract_BW_Ellipse  : public cExtract_BW_Target
 
              const std::list<cExtractedEllipse> & ListExtEl() const;  ///< Accessor
 
-             void   ComputeBlurr();  /// experimental, to review later, maybe ...
+             void   ComputeBlur();  /// experimental, to review later, maybe ...
         private :
              std::list<cExtractedEllipse> mListExtEl;
 };
@@ -903,13 +932,13 @@ class cCircTargExtr;
 
 /** Minimal struct to save the result of an ellipse extracted in image */
 
-struct cSaveExtrEllipe
+struct cSaveExtrEllipse
 {
      public :
-          cSaveExtrEllipe (const cCircTargExtr &,const std::string & aNameCode);
-          cSaveExtrEllipe (const cEllipse &,int aBlack,int aWhite,const std::string & aNameCode);
+          cSaveExtrEllipse (const cCircTargExtr &,const std::string & aNameCode);
+          cSaveExtrEllipse (const cEllipse &,int aBlack,int aWhite,const std::string & aNameCode);
 
-          cSaveExtrEllipe ();
+          cSaveExtrEllipse ();
           static std::string NameFile(const cPhotogrammetricProject & ,const cSetMesPtOf1Im &,bool Input);
           static const std::string PrefixAttr ;         ///< Used in extraction
           static const std::string PrefixGroundTruth ;  ///< Used in simulation
@@ -924,7 +953,7 @@ struct cSaveExtrEllipe
 };
 extern std::string NameGTSimulTargetFromIm(const std::string & aNameIm);
 
-void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipe & aCTE);
+void AddData(const  cAuxAr2007 & anAux, cSaveExtrEllipse & aCTE);
 
 
 template <class TypeMap>  void CheckSzInOut(const  typename TypeMap::tVPts& aVIn,const  typename TypeMap::tVPts & aVOut)

@@ -92,7 +92,7 @@ public :
     ~cNodeArborTriplets();
 
     /// compute the pose solution, do it recurively
-    void ComputeResursiveSolution();
+    void ComputeRecursiveSolution();
     void finalize();
     void DoTerminalNode();
 
@@ -291,7 +291,7 @@ public :
     bool  PerfectOri() const {return mPerfectOri;}
     bool & PerfectOri() {return mPerfectOri;}
     bool  DoRand() const {return mDoRand;}  ///< Accessor
-    std::vector<tREAL8> & WeigthEdge3() {return mWeigthEdge3;}
+    std::vector<tREAL8> & WeightEdge3() {return mWeightEdge3;}
     std::string & MapI2Str(const int aNum)  {return *mMapStrI.I2Obj(aNum);}  ///< Accessor
     std::string & TPFolder() {return mTPtsFolder;} // TO BE REMOVED
     std::string   TPFolder() const {return mTPtsFolder;}  ///< Accessor   // TO BE REMOVED
@@ -320,7 +320,7 @@ private :
 
     bool                    mDoRand;         ///< Do we generate random values
     std::vector<tREAL8>     mLevelRand;      ///< Parameters of random values [RandOnTr,RandOnRot]
-    std::vector<tREAL8>     mWeigthEdge3;    ///< Parameters of random values [RandOnTr,RandOnRot]
+    std::vector<tREAL8>     mWeightEdge3;    ///< Parameters of random values [RandOnTr,RandOnRot]
     bool                    mPerfectData;    ///< Are the triplet perfect with simulated pose
     bool                    mPerfectOri;     ///< Ground truth input orientation
     cNodeArborTriplets *    mArbor;          ///< Tree  for hierarchical  split
@@ -353,7 +353,7 @@ private :
     int                       mNbMaxClust;
     tREAL8                    mDistClust;
     std::vector<tREAL8>       mLevelRand;
-    std::vector<tREAL8>       mWeigthEdge3;
+    std::vector<tREAL8>       mWeightEdge3;
     bool                      mDoCheck;
     tREAL8                    mWBalance;
     bool                      mPerfectData;

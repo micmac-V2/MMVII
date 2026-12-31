@@ -176,7 +176,7 @@ int cAppli_ImportOri::Exe()
             auto anIt = aDicoChName.find(aNameIm);
             if (anIt == aDicoChName.end())
             {
-                MMVII_UnclasseUsEr("Cannot find name in dico for : " + aNameIm);
+                MMVII_UnclassifiedUsEr("Cannot find name in dico for : " + aNameIm);
             }
             aNameIm = anIt->second;
          }

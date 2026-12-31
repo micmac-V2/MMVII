@@ -9,7 +9,7 @@ void Tpl_ConnectedComponent
         const std::vector<cPt2di> & aNeighbourhood,
         const  std::vector<cPt2di> & aVecSeed,
         const FoncBelong& aFBelong,
-        const FoncUDdate& aFUpate,
+        const FoncUDdate& aFUpdate,
         bool doRestore,
         const FoncRestore & aFRestore,
         std::vector<int> * aVParent = nullptr,  // Index of "Parent"  allowing to back track arborescence
@@ -25,7 +25,7 @@ void Tpl_ConnectedComponent
         //if (aDIm.GetV(aPSeed) == aMarqInit)
        if (aFBelong(aPSeed))
         {
-           aFUpate(aPSeed);
+           aFUpdate(aPSeed);
            aVPts.push_back(aPSeed);
            if (aVParent)
                aVParent->push_back(-1);
@@ -44,7 +44,7 @@ void Tpl_ConnectedComponent
              if (aFBelong(aNeigh))
              {
                   hasChild = true;
-                  aFUpate(aNeigh);
+                  aFUpdate(aNeigh);
                   aVPts.push_back(aNeigh);
                   if (aVParent)
                       aVParent->push_back(aIndBottom);

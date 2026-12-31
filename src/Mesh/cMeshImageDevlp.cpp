@@ -43,7 +43,7 @@ class cAppliMeshImageDevlp : public cMMVII_Appli
         std::string mNameCloud2DIn;
 
      // --- Optionnal ----
-        bool                           mMiror;
+        bool                           mMirror;
         bool                           mWGrayLab;
         bool                           mWRGBLab;
         /*
@@ -90,7 +90,7 @@ class cAppliMeshImageDevlp : public cMMVII_Appli
 cAppliMeshImageDevlp::cAppliMeshImageDevlp(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
    cMMVII_Appli     (aVArgs,aSpec),
     // opt args
-   mMiror           (true),
+   mMirror           (true),
    mWGrayLab        (false),
    mWRGBLab         (false),
     // internal vars
@@ -253,7 +253,7 @@ int cAppliMeshImageDevlp::Exe()
 
      //  Read triangulations
      mTriDev = new cTriangulation2D<tREAL8>(DirProject() + FileOfPath(mNameCloud2DIn ));
-     if (mMiror)
+     if (mMirror)
      {
          for (size_t aKP=0 ; aKP<mTriDev->NbPts() ; aKP++)
               mTriDev->KthPts(aKP).y() *= -1;

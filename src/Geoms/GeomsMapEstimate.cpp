@@ -24,7 +24,7 @@ template <class TypeMap> class  cMapEstimate
            /// Estimate the map M such that  M(aVIn[aK]) = aVOut[aK]
            static  TypeMap LeasSqEstimate(const  tVPts& aVIn,const tVPts & aVOut,tTypeElem * aRes2,const tVVals* aVW);
            /// Estimate the map M such that  M(aVIn[aK]) = aVOut[aK] using ransac
-           static inline TypeMap RansacL1Estimate(const  tVPts& aVIn,const tVPts & aVOut,int aNbTest);
+           static inline TypeMap RansacL1Estimate(const  tVPts& aVIn,const tVPts & aVOut,int aNbTest,bool aModeRnk);
 
           /// For non linear case, make an iteration using current sol
           static TypeMap LeastSquareRefine(const TypeMap &,tCRVPts,tCRVPts,tTypeElem*,tCPVVals);
@@ -115,14 +115,19 @@ void InspectMap2D(const cHomogr2D<tREAL8> & aMap,const tPt2dr & aPt)
 
 
 template <class TypeMap>
-    TypeMap  cMapEstimate<TypeMap>::RansacL1Estimate(const  tVPts& aVAllIn,const tVPts & aVAllOut,int aNbTest)
+    TypeMap  cMapEstimate<TypeMap>::RansacL1Estimate(const  tVPts& aVAllIn,const tVPts & aVAllOut,int aNbTest,bool aModeRnk)
 {
 // StdOut() << "L111 " << TypeMap::Name() << " " << tNumTrait<tTypeElem>::NameType() << std::endl;
 
+  //  bool aModeRnk = false;
+    tTypeElem aSigma = -1;
 
-    tTypeElem aSigma = 0.5 * (      cComputeCentroids<tVPts>::MedianSigma(aVAllIn)
+    if (! aModeRnk)
+    {
+        aSigma = 0.5 * (      cComputeCentroids<tVPts>::MedianSigma(aVAllIn)
                                  +  cComputeCentroids<tVPts>::MedianSigma(aVAllOut)
                              );
+    }
 
 
     CheckSzInOut<TypeMap>(aVAllIn,aVAllOut);
@@ -146,14 +151,24 @@ template <class TypeMap>
 
          // Compute the residual for this map
          tTypeElem aSomDist = 0;
+         std::vector<tREAL8> aVecRes;
 
          for (int aKP=0 ; aKP<int(aVAllIn.size()) ; aKP++)
          {
              // tTypeElem aDist = Norm2(aVAllOut[aKP]-aMap.Value(aVAllIn[aKP]));
              tTypeElem aDist = Norm2(aMap.DiffInOut(aVAllIn[aKP],aVAllOut[aKP]));
-             aDist = aDist * aSigma/ (aSigma+aDist);
-             aSomDist += aDist;
+             if (aModeRnk)
+             {
+                 aVecRes.push_back(aDist);
+             }
+             else
+             {
+                aDist = aDist * aSigma/ (aSigma+aDist);
+                aSomDist += aDist;
+             }
          }
+         if (aModeRnk)
+             aSomDist = RankWeightedAverage(aVecRes,1.0,false);
          // Update best map
          aWMin.Add(aMap,aSomDist);
     }
@@ -200,7 +215,7 @@ template <class TypeMap>
                   const cParamCtrlOpt& aParam
              )
 {
-    TypeMap  aMap = RansacL1Estimate(aVIn,aVOut,aParam.ParamRS().NbTestOfErrAdm(TypeMap::NbPtsMin));
+    TypeMap  aMap = RansacL1Estimate(aVIn,aVOut,aParam.ParamRS().NbTestOfErrAdm(TypeMap::NbPtsMin),false);
     cParamCtrWeightedLSq  aPLSq= aParam.ParamLSQ();
  
     //  In case aPtrRes is null, we still need it for "StabilityAfterNextError / LeastSquareRefine"
@@ -237,9 +252,9 @@ template <class Type>  Type cHomogr2D<Type>::AvgDistL1(tCRVPts aVIn,tCRVPts aVOu
 
 
 #define  MACRO_DEFINE_MAP_ESTIMATE(TMAP)\
-template <class Type>  TMAP<Type> TMAP<Type>::RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest)\
+template <class Type>  TMAP<Type> TMAP<Type>::RansacL1Estimate(tCRVPts aVIn,tCRVPts aVOut,int aNbTest,bool aModeRnk)\
 {\
-    return cMapEstimate<TMAP<Type>>::RansacL1Estimate(aVIn,aVOut,aNbTest);\
+    return cMapEstimate<TMAP<Type>>::RansacL1Estimate(aVIn,aVOut,aNbTest,aModeRnk);\
 }\
 template <class Type>  TMAP<Type> TMAP<Type>::StdGlobEstimate ( tCRVPts aVIn, tCRVPts aVOut, tTypeElem* aRes, tCPVVals   aVW, cParamCtrlOpt aParam)\
 {\

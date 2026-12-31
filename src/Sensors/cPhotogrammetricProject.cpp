@@ -391,6 +391,7 @@ cPhotogrammetricProject::cPhotogrammetricProject(cMMVII_Appli & anAppli) :
     mDPGndPt2D        (eTA2007::ObjMesInstr,*this),
     mDPTieP           (eTA2007::TieP,*this),
     mDPMulTieP        (eTA2007::MulTieP,*this),
+    mDPSiftKey        (eTA2007::SiftKey,*this),
     mDPMetaData       (eTA2007::MetaData,*this),
     mDPBlockInstr     (eTA2007::InstrBlock,*this),
 //    mDPRigBloc        (eTA2007::RigBlock,*this),  // RIGIDBLOC
@@ -442,6 +443,7 @@ void cPhotogrammetricProject::FinishInit()
     mDPGndPt2D.Finish();
     mDPTieP.Finish();
     mDPMulTieP.Finish();
+    mDPSiftKey.Finish();
     mDPMetaData.Finish();
     mDPBlockInstr.Finish() ;
     //mDPRigBloc.Finish() ; // RIGIDBLOC
@@ -549,6 +551,7 @@ cDirsPhProj &   cPhotogrammetricProject::DPGndPt2D() {return mDPGndPt2D;}
 cDirsPhProj &   cPhotogrammetricProject::DPMetaData() {return mDPMetaData;}
 cDirsPhProj &   cPhotogrammetricProject::DPTieP() {return mDPTieP;}
 cDirsPhProj &   cPhotogrammetricProject::DPMulTieP() {return mDPMulTieP;}
+cDirsPhProj &   cPhotogrammetricProject::DPSiftKey() {return mDPSiftKey;}
 cDirsPhProj &   cPhotogrammetricProject::DPBlockInstr() {return mDPBlockInstr;}
 //cDirsPhProj &   cPhotogrammetricProject::DPRigBloc() {return mDPRigBloc;} // RIGIDBLOC
 //cDirsPhProj &   cPhotogrammetricProject::DPClinoMeters() {return mDPClinoMeters;}
@@ -569,6 +572,7 @@ const cDirsPhProj &   cPhotogrammetricProject::DPGndPt2D() const {return mDPGndP
 const cDirsPhProj &   cPhotogrammetricProject::DPMetaData() const {return mDPMetaData;}
 const cDirsPhProj &   cPhotogrammetricProject::DPTieP() const {return mDPTieP;}
 const cDirsPhProj &   cPhotogrammetricProject::DPMulTieP() const {return mDPMulTieP;}
+const cDirsPhProj &   cPhotogrammetricProject::DPSiftKey() const {return mDPSiftKey;}
 const cDirsPhProj &   cPhotogrammetricProject::DPBlockInstr() const {return mDPBlockInstr;}
 //const cDirsPhProj &   cPhotogrammetricProject::DPRigBloc() const {return mDPRigBloc;} // RIGIDBLOC
 //const cDirsPhProj &   cPhotogrammetricProject::DPClinoMeters() const {return mDPClinoMeters;} // RIGIDBLOC
@@ -791,7 +795,7 @@ void cPhotogrammetricProject::SaveSensor(const cSensorImage & aSens) const
 void cPhotogrammetricProject::SaveCalibPC(const  cPerspCamIntrCalib & aCalib) const
 {
     std::string aNameCalib = mDPOrient.FullDirOut() + aCalib.Name() + "." + TaggedNameDefSerial();
-    aCalib.ToFileIfFirstime(aNameCalib);
+    aCalib.ToFileIfFirstTime(aNameCalib);
 }
 
 
@@ -1071,8 +1075,8 @@ cSetMesPtOf1Im* cPhotogrammetricProject::RemanentLoadMeasureIm(const std::string
 
 void cPhotogrammetricProject::SaveGCP3D(const cSetMesGnd3D & aMGCP3D, const std::string &aDefaultOutName, bool aDoAddCurSysCo, cMMVII_BundleAdj *aBA) const
 {
-    std::map<std::string, MMVII::cSetMesGnd3D> aSplittedGCP3D = aMGCP3D.SplitPerOutDir(aDefaultOutName);
-    for (auto& [aDirName, aSetMesGnd3D] : aSplittedGCP3D)
+    std::map<std::string, MMVII::cSetMesGnd3D> aSplitGCP3D = aMGCP3D.SplitPerOutDir(aDefaultOutName);
+    for (auto& [aDirName, aSetMesGnd3D] : aSplitGCP3D)
     {
         if (!aDirName.empty()) // outname="" means do not export
         {
@@ -1256,18 +1260,18 @@ cSet2D3D  cPhotogrammetricProject::LoadSet32(const std::string & aNameIm) const
 void cPhotogrammetricProject::SaveAndFilterAttrEll(const cSetMesPtOf1Im &  aSetM,const std::list<std::string> & ToRem) const
 {
 
-     std::string  aNameIn = cSaveExtrEllipe::NameFile(*this,aSetM,true);
+     std::string  aNameIn = cSaveExtrEllipse::NameFile(*this,aSetM,true);
      if (!ExistFile(aNameIn))
         return;
 
-     std::vector<cSaveExtrEllipe> aVSEEIn;
+     std::vector<cSaveExtrEllipse> aVSEEIn;
      ReadFromFile(aVSEEIn,aNameIn);
 
-     std::vector<cSaveExtrEllipe> aVSEEOut;
+     std::vector<cSaveExtrEllipse> aVSEEOut;
      for (const auto & aSEE : aVSEEIn)
          if (! BoolFind(ToRem,aSEE.mNameCode))
             aVSEEOut.push_back(aSEE);
-     SaveInFile(aVSEEOut,cSaveExtrEllipe::NameFile(*this,aSetM,false));
+     SaveInFile(aVSEEOut,cSaveExtrEllipse::NameFile(*this,aSetM,false));
 }
      // ============================   LINES ==============================================
 
@@ -1315,6 +1319,53 @@ std::string cPhotogrammetricProject::NameMultipleTieP(const std::string & aNameI
    return "PMUL-"+ aNameIm + "." + VectNameDefSerial();
 }
 
+        //  =============  SIFT key points =================
+
+static const std::string TheSiftKeyPrefix = "SIFT-";
+static const std::string TheSiftKeyPostfix = ".key";
+
+std::string cPhotogrammetricProject::NameCmdFile(const cDirsPhProj & aDP,bool IsIn,const std::string & aNameIm) const
+{
+    return aDP.FullDirInOut(IsIn)+ "Cmd-" + aNameIm + "." + TaggedNameDefSerial();
+}
+
+std::string cPhotogrammetricProject::NameCmdKeySift(bool IsIn,const std::string & aNameIm) const
+{
+    return NameCmdFile(mDPSiftKey,IsIn,aNameIm);
+}
+
+std::string cPhotogrammetricProject::NameSiftKey(const std::string & aNameIm)
+{
+   return TheSiftKeyPrefix + aNameIm + TheSiftKeyPostfix;
+}
+
+std::string cPhotogrammetricProject::NameSiftKeyOut(const std::string & aNameIm) const
+{
+   return mDPSiftKey.FullDirOut() + NameSiftKey(aNameIm);
+}
+
+std::string cPhotogrammetricProject::NameSiftKeyIn(const std::string & aNameIm) const
+{
+   return mDPSiftKey.FullDirIn() + NameSiftKey(aNameIm);
+}
+
+std::vector<std::string> cPhotogrammetricProject::NamesImWithSiftKeyIn() const
+{
+   std::vector<std::string> aRes;
+   for (const auto & aNameFile : GetFilesFromDir(mDPSiftKey.FullDirIn(),AllocRegex(".*")))
+   {
+       if (    (aNameFile.size() > TheSiftKeyPrefix.size() + TheSiftKeyPostfix.size())
+            && (aNameFile.compare(0,TheSiftKeyPrefix.size(),TheSiftKeyPrefix) == 0)
+            && (aNameFile.compare(aNameFile.size()-TheSiftKeyPostfix.size(),TheSiftKeyPostfix.size(),TheSiftKeyPostfix) == 0)
+          )
+       {
+          aRes.push_back(aNameFile.substr(TheSiftKeyPrefix.size(),aNameFile.size()-TheSiftKeyPrefix.size()-TheSiftKeyPostfix.size()));
+       }
+   }
+   std::sort(aRes.begin(),aRes.end());
+   return aRes;
+}
+
 void  cPhotogrammetricProject::SaveMultipleTieP(const cVecTiePMul& aVPm,const std::string & aNameIm) const
 {
    PushPrecTxtSerial(3);
@@ -1358,7 +1409,22 @@ std::string  cPhotogrammetricProject::MulTiePDirIn() const
 }
 
 
+cComputeMergeMulTieP * cPhotogrammetricProject::AllocStdFromMTP(const std::vector<std::string> &aVNames,
+                            bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                      )
+{
+    return MMVII::AllocStdFromMTP(aVNames,*this,WithIndexPt,WithSensor,WithIndexImages);
+}
 
+
+cComputeMergeMulTieP * cPhotogrammetricProject::AllocStdFromMTPFromFolder
+                       (
+                            const std::string& aFolder,const std::vector<std::string> &aVNames,
+                            bool  WithIndexPt,eTriBool  WithSensor,bool  WithIndexImages
+                      )
+{
+    return MMVII::AllocStdFromMTPFromFolder(aFolder,aVNames,*this,WithIndexPt,WithSensor,WithIndexImages);
+}
 
 
 bool cPhotogrammetricProject::HasNbMinMultiTiePoints(const std::string & aNameIm,size_t aNbMinTieP,bool AcceptNoDirIn ) const
@@ -1416,6 +1482,43 @@ std::string cPhotogrammetricProject::NameTiePIn(const std::string & aNameIm1,con
 {
     std::string aDir = (aDirIn=="") ? mDPTieP.FullDirIn() : mDPTieP.ComputeFullDir(aDirIn);
     return  aDir+aNameIm1+StringDirSeparator()+aNameIm2+"."+VectNameDefSerial();
+}
+
+std::vector<t2S> cPhotogrammetricProject::ReadPairImageHavingTiep(const std::string & aDirIn) const
+{
+    const std::string aDir = (aDirIn=="") ? mDPTieP.FullDirIn() : mDPTieP.ComputeFullDir(aDirIn);
+    const std::string aPostfix = "." + VectNameDefSerial();
+
+    // Layout is the one of SaveHomol : "Dir/Im1/Im2.ext"
+    std::vector<t2S> aRes;
+    for (const auto & aIm1 : GetSubDirFromDir(aDir,AllocRegex(".*")))
+    {
+        for (const auto & aFile : GetFilesFromDir(aDir+aIm1+StringDirSeparator(),AllocRegex(".*")))
+        {
+            if (    (aFile.size() > aPostfix.size())
+                 && (aFile.compare(aFile.size()-aPostfix.size(),aPostfix.size(),aPostfix) == 0)
+               )
+            {
+                const std::string aIm2 = aFile.substr(0,aFile.size()-aPostfix.size());
+                // By construction a pair is stored only once, with Im1<Im2
+                MMVII_INTERNAL_ASSERT_strong(aIm1<aIm2,"TieP pair not ordered : " + aIm1 + " " + aIm2 + " in " + aDir);
+                aRes.emplace_back(aIm1,aIm2);
+            }
+        }
+    }
+    std::sort(aRes.begin(),aRes.end());
+    return aRes;
+}
+
+std::vector<std::string> cPhotogrammetricProject::ReadImagesHavingTiep(const std::string & aDirIn) const
+{
+    std::set<std::string> aSetIm;
+    for (const auto & [aIm1,aIm2] : ReadPairImageHavingTiep(aDirIn))
+    {
+        aSetIm.insert(aIm1);
+        aSetIm.insert(aIm2);
+    }
+    return std::vector<std::string>(aSetIm.begin(),aSetIm.end());
 }
 
 

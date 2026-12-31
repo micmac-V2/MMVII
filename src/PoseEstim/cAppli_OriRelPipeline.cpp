@@ -37,6 +37,7 @@ class cAppli_OriRelPipeline : public cMMVII_Appli
         bool                      mExe;
         bool                      mCalledByEstimFocal;
         eStepOriRelPipeline       mStepEnd;
+        bool                      mForceHierSerial;
 };
 
 cAppli_OriRelPipeline::cAppli_OriRelPipeline(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
@@ -47,7 +48,8 @@ cAppli_OriRelPipeline::cAppli_OriRelPipeline(const std::vector<std::string> & aV
 //    mOriGlobOut("Global"),
     mExe                (true),
     mCalledByEstimFocal (false),
-    mStepEnd            (eStepOriRelPipeline::eOriAll)
+    mStepEnd            (eStepOriRelPipeline::eOriAll),
+    mForceHierSerial    (false)
 {
 }
 
@@ -78,6 +80,7 @@ cCollecSpecArg2007 & cAppli_OriRelPipeline::ArgOpt(cCollecSpecArg2007 & anArgOpt
             << cHeaderSectionArg("For Call by Estim Focal")
             << AOpt2007(mCalledByEstimFocal,NP_CalledByEstimFocal,"Signal a call by estim focal",{eTA2007::HDV,eTA2007::ExternalCall})
             << AOpt2007(mStepEnd,NP_StepEndEstimFocal,"Step where we stop",{eTA2007::HDV,eTA2007::ExternalCall})
+            << AOpt2007(mForceHierSerial,"ForceHierSerial","Force hierarchical step to run in serial",{eTA2007::HDV})
         ;
 }
 
@@ -262,6 +265,11 @@ int cAppli_OriRelPipeline::Exe()
             {
                 // as usual : add all the parameters relative to TieP
                aComHSfM.AddMMVIIAllTiepInInit(mPhProj);
+            }
+
+            if (mForceHierSerial)
+            {
+                aComHSfM.AddMMVIIArgsOpt(GOP_NbProc,"1");
             }
 
             if (mCalledByEstimFocal)

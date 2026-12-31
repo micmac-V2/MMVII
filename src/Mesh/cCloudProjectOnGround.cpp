@@ -62,7 +62,7 @@ namespace MMVII
         bool mBascCorrel;
         bool mOriInFatherDir;  ///< if true, search orientation in father dir, else in DirProj
         double      mMII;   ///<  Marge Inside Image
-        double mStretschingThresh;
+        double mStretchingThresh;
         //cBox2dr mBoxLocTarget;
         cTplBoxOfPts<tREAL8,2> mBoxLocTarget;
         cTplBoxOfPts<tREAL8,2> mBoxGlobTarget;
@@ -111,7 +111,7 @@ cAppliCloudProjectOnGround::cAppliCloudProjectOnGround(const std::vector<std::st
     mBascCorrel(false),
     mOriInFatherDir(false),
     mMII(0.0),
-    mStretschingThresh(4.0)
+    mStretchingThresh(4.0)
 {
 }
 
@@ -139,7 +139,7 @@ cCollecSpecArg2007 & cAppliCloudProjectOnGround::ArgOpt(cCollecSpecArg2007 & anA
                 << AOpt2007(mOutDir,"DirOut","Directory of output files, (def=VISU/"+Specs().Name()+")")
                 << AOpt2007(mMII,"MII","Margin Inside Image (for triangle validation)", {eTA2007::HDV})
                 << AOpt2007(mOriInFatherDir,"OriInFatherDir","If true, search orientation in father dir, else in DirProj",{eTA2007::HDV})
-                << AOpt2007(mStretschingThresh,"DistortionThreshold","Level of triangle distortion to discard from bascule")
+                << AOpt2007(mStretchingThresh,"DistortionThreshold","Level of triangle distortion to discard from bascule")
         )
         ;
 }
@@ -389,7 +389,7 @@ void cAppliCloudProjectOnGround::MakeFastBasc()
                    aTriIT2DDepth);
 
     // set the stretching threshold for the ZBuffer
-    aZBuf.SetStretchingThreshold(mStretschingThresh);
+    aZBuf.SetStretchingThreshold(mStretchingThresh);
 
 
     cAutoTimerSegm aTSBufferProjInit(TimeSegm(),"ZBuffer::ProjInit"); 
@@ -623,13 +623,13 @@ void cAppliCloudProjectOnGround::MakeBasculeTris(cZBuffer & aZB)
                                  "BLOC-"+
                                  ToStr(mIndBoxRecal.x())+"-"+
                                  ToStr(mIndBoxRecal.y())+"-"+
-                                 ChgPostix(FileOfPath(mNameResult,false),"tfw"));
+                                 ChgPostfix(FileOfPath(mNameResult,false),"tfw"));
 
     GenTFW(anAffinetoTarget, mPhProj.DPMeshDev().FullDirOut()+
                                  "MASQ-"+
                                  ToStr(mIndBoxRecal.x())+"-"+
                                  ToStr(mIndBoxRecal.y())+"-"+
-                                 ChgPostix(FileOfPath(mNameResult,false),"tfw"));
+                                 ChgPostfix(FileOfPath(mNameResult,false),"tfw"));
 
 
     /// CORREL
@@ -649,7 +649,7 @@ void cAppliCloudProjectOnGround::MakeBasculeTris(cZBuffer & aZB)
                                      "CORR-"+
                                      ToStr(mIndBoxRecal.x())+"-"+
                                      ToStr(mIndBoxRecal.y())+"-"+
-                                     ChgPostix(FileOfPath(mNameResult,false),"tfw"));
+                                     ChgPostfix(FileOfPath(mNameResult,false),"tfw"));
     }
 
 }
@@ -675,7 +675,7 @@ void cAppliCloudProjectOnGround::MergeResults()
                                               "MASQ-"+
                                               ToStr(PixI.x())+"-"+
                                               ToStr(PixI.y())+"-"+
-                                              ChgPostix(FileOfPath(mNameResult,false),"tfw");
+                                              ChgPostfix(FileOfPath(mNameResult,false),"tfw");
 
         if (! MMVII::ExistFile(aNameTileTfW)) 
             continue;
@@ -695,12 +695,12 @@ void cAppliCloudProjectOnGround::MergeResults()
 
         // read mask to get useful masq info
         cIm2D<tU_INT1> aMasqDalle(mDF.Sz()); 
-        cBox2di aBoxUsefullMasq = BoxUtile(aMasqDalle);
+        cBox2di aBoxUsefulMasq = BoxUtile(aMasqDalle);
 
-        aSzLocTiles.push_back(aBoxUsefullMasq);
+        aSzLocTiles.push_back(aBoxUsefulMasq);
 
-        cPt2dr aPUL = mTrfLocBox.Value(ToR(aBoxUsefullMasq.P0()));
-        cPt2dr aPLR = mTrfLocBox.Value(ToR(aBoxUsefullMasq.P1()));
+        cPt2dr aPUL = mTrfLocBox.Value(ToR(aBoxUsefulMasq.P0()));
+        cPt2dr aPLR = mTrfLocBox.Value(ToR(aBoxUsefulMasq.P1()));
 
         mBoxGlobTarget.Add(cPt2dr(aPUL.x(),aPLR.y()));
         mBoxGlobTarget.Add(cPt2dr(aPLR.x(),aPUL.y()));
@@ -725,9 +725,9 @@ void cAppliCloudProjectOnGround::MergeResults()
                                 FileOfPath(mNameResult,false);
 
     std::string aNameTFWProfGlb =  mOutDir+"Prof_"+ 
-                                    ChgPostix(FileOfPath(mNameResult,false),"tfw");
+                                    ChgPostfix(FileOfPath(mNameResult,false),"tfw");
     std::string aNameTFWMasqGlb =  mOutDir+"Masq_"+ 
-                                    ChgPostix(FileOfPath(mNameResult,false),"tfw");
+                                    ChgPostfix(FileOfPath(mNameResult,false),"tfw");
 
 
     GenTFW(mGlobAff,aNameTFWProfGlb);
@@ -736,7 +736,7 @@ void cAppliCloudProjectOnGround::MergeResults()
     if(mBascCorrel)
     {
         std::string aNameTFWCorrelGlb =  mOutDir+"Correl_"+ 
-                                            ChgPostix(FileOfPath(mNameResult,false),"tfw");
+                                            ChgPostfix(FileOfPath(mNameResult,false),"tfw");
         GenTFW(mGlobAff,aNameTFWCorrelGlb);
     }
 
@@ -1142,7 +1142,7 @@ void BenchCloudEpipProjectOnGround(cParamExeBench & aParam)
                 // get the ground truth height
                 tREAL4 aGTZ = aImGnd.DIm().GetV(aVPix[aK]);
                 tREAL4 aBascZ = Scal(aElev,aVW[aK]);
-                std::cout<<"diff between zgt and zbasc "<<aGTZ<<" "<<aBascZ<<std::endl;
+                StdOut()<<"diff between zgt and zbasc "<<aGTZ<<" "<<aBascZ<<std::endl;
                 MMVII_INTERNAL_ASSERT_bench(std::abs(aGTZ-aBascZ)<0.01, 
                             "Pixel inside triangle height does not match ground truth");
             }

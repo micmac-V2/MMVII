@@ -297,14 +297,14 @@ template <class Type> void  cExtractCurves<Type>::RefineLineInSpace(cHoughPS & a
 //  StdOut() << "RefineLineInSpacellll " << __LINE__ << "\n";
 
          //  [1.2]  iterate on neighboroud propagation
-    std::vector<cPt2di>  aNeighoroud =  AllocNeighbourhood<2>(1);
-    size_t aNbN = aNeighoroud.size();
+    std::vector<cPt2di>  aNeighbourhood =  AllocNeighbourhood<2>(1);
+    size_t aNbN = aNeighbourhood.size();
     while( aCurInd != aBufLine.size())
     {
          cPt2di aCurP = aBufLine.at(aCurInd);
          for (size_t aKN=0 ; aKN<aNbN ; aKN++)
          {
-             cPt2di aNeigh = aCurP+aNeighoroud.at(aKN);
+             cPt2di aNeigh = aCurP+aNeighbourhood.at(aKN);
              tU_INT1 & aMarq = mDImMasq.GetReference_V(aNeigh);
              if (  ((aMarq& TheFlagLine)==0) && (aSegC.Dist(mCalib->Undist(ToR(aNeigh))) < aMaxDL))
              {

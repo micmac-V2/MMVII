@@ -37,7 +37,7 @@ namespace MMVII
    Use the recursive approach described above
 */
 
-template <class TVal> void SplitArrounKthValue(TVal * Data,int aNb,int aKth)
+template <class TVal> void SplitAroundKthValue(TVal * Data,int aNb,int aKth)
 {
    // Three case were there is nothing to do , the split is done
    if (aNb==0) return;
@@ -91,10 +91,10 @@ template <class TVal> void SplitArrounKthValue(TVal * Data,int aNb,int aKth)
 
    if (aK0 < aKth)
       // case the Kth value is above the pivot so search it in this top-interval
-      SplitArrounKthValue(Data+aK0,aNb-aK0,aKth-aK0);
+      SplitAroundKthValue(Data+aK0,aNb-aK0,aKth-aK0);
    else
       // case the Kth value is bellow the pivot so search it in this bottom-interval
-      SplitArrounKthValue(Data,aK0,aKth);
+      SplitAroundKthValue(Data,aK0,aKth);
 }
 
 
@@ -103,7 +103,7 @@ template <class TVal> TVal KthVal(TVal * Data,int aNb,int aKth)
    MMVII_INTERNAL_ASSERT_tiny(aKth>=0 && (aKth<=aNb-1),"KthVal");
 
    AssertTabValueOk(Data,aNb);
-   SplitArrounKthValue(Data,aNb,aKth);
+   SplitAroundKthValue(Data,aNb,aKth);
    // After SplitArrounKthValue, we know that value in [0,Kth[ are bellow Kth value
    // KTh value is in [Kth,Nb[, and that value in [0,Kth[ are bello but dont know where
    return MinTab(Data+aKth,aNb-aKth);

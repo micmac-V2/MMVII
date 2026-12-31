@@ -125,7 +125,7 @@ cDataGenUnTypedIm<2> * ReadIm2DGen(const std::string &aName, eTyNums aType, cons
 
 
 template <const int Dim>
-double cDataGenUnTypedIm<Dim>::ClipedGetValueInterpol(const cInterpolator1D &,const cPtxd<double,Dim> &,double ,bool* ) const
+double cDataGenUnTypedIm<Dim>::ClippedGetValueInterpol(const cInterpolator1D &,const cPtxd<double,Dim> &,double ,bool* ) const
 {
     MMVII_INTERNAL_ERROR("Unhandled type in cDataGenUnTypedIm::GetValueAndGradInterpol");
     return 0;
@@ -158,7 +158,7 @@ cDataGenUnTypedIm<Dim>* cDataGenUnTypedIm<Dim>::AllocReSampleGen(
     for (auto & aPixOut : *aResult)
     {
         auto aPixIn = aMap.Inverse(MMVII::ToR(aPixOut+aBox.P0()));
-        double val = this->Inside(MMVII::ToI(aPixIn)) ? this->ClipedGetValueInterpol(anInterpol,aPixIn) : aDefValOut;
+        double val = this->Inside(MMVII::ToI(aPixIn)) ? this->ClippedGetValueInterpol(anInterpol,aPixIn) : aDefValOut;
         if (aIsInt)
             val = std::min(aMaxVal,std::max(aMinVal,std::round(val)));
         aResult->VD_SetV(aPixOut,val);
