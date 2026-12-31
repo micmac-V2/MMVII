@@ -26,6 +26,8 @@ class cAppli_GCPAbsOri : public cMMVII_Appli
         double                  mRes2;
         bool                    mCSVReport;
         bool                    mWriteSim;
+        std::string             mGCPFilter;  // pattern to filter names of GCP
+
 
 };
 
@@ -46,6 +48,7 @@ cCollecSpecArg2007 & cAppli_GCPAbsOri::ArgOpt(cCollecSpecArg2007 & anArgOpt)
         << AOpt2007(mShow,"Show","Show some useful details",{eTA2007::HDV})
         << AOpt2007(mCSVReport,"CSVReport","Save residuals to a csv file",{eTA2007::HDV})
         << AOpt2007(mWriteSim,"WriteSim","Save Similarity parameters to a file",{eTA2007::HDV})
+        << AOpt2007(mGCPFilter,"GCPFilter","Pattern to filter GCP by name")
     ;
 }
 
@@ -82,7 +85,7 @@ int cAppli_GCPAbsOri::Exe()
     cSetMesGndPt aSet;
 
     //load input 3D measures
-    mPhProj.LoadGCP3D(aSet);
+    mPhProj.LoadGCP3D(aSet,nullptr,"",mGCPFilter);
 
     //load input 2D measures
     for(const auto & aNameIm : aVImg)
