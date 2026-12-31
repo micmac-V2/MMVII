@@ -796,7 +796,7 @@ public:
         const std::string &str,
         const cPt3dr &color = {1.,1.,1.}
     );
-    tREAL8 StringSize(const double scale, const std::string &str);
+    cPt2dr StringSize(const double scale, const std::string &str); // w and h
     void ToPly(const std::string & aFileName, bool aIsBinary);
 protected:
     std::vector<std::array<double, 3>> mPlyVerts;

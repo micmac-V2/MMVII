@@ -100,16 +100,18 @@ void cPlyExportCamGeom::AddImagePlanes(cPlyVertices & aPlyverts, const std::vect
             //const auto offsetX = aSens->ImageAndDepth2Ground(cPt3dr(1, 0, aF)) - origin;
             //const auto offsetY = aSens->ImageAndDepth2Ground(cPt3dr(0, 1, aF)) - origin;
 
-            const auto textPixelScale = Norm2(aSens->Sz())/aFPix * mCamScale / aSens->NameImage().size() / characterSizePx.x();
-            
-            const auto textSize = aPlyverts.StringSize(textPixelScale, aSens->NameImage());
-            const auto center = aSens->ImageAndDepth2Ground(cPt3dr(aSz[0] / 2, aSz[1] / 2, aF));
+            std::string aName = Prefix(aSens->NameImage(),'.',true,false);
+
+            const auto charPixelScale = aF / characterSizePx.x() / 4.; // Say focal = 4 chars
+
+            const auto textSize = aPlyverts.StringSize(charPixelScale, aName);
+            const cPt3dr center = aCamPC->Center() - aCamPC->Pose().Rot().Value(cPt3dr(textSize.x()/2., aF+ textSize.y(),0));
 
             aPlyverts.DrawString(
-                center - aCamPC->Pose().Rot().Value(cPt3dr(textSize/2.,0,0)),
+                center,
                 aCamPC->Pose().Rot(),
-                textPixelScale,
-                aSens->NameImage()
+                charPixelScale,
+                aName
             );
 
             // add image border

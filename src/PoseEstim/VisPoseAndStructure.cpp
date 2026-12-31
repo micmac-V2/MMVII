@@ -50,7 +50,7 @@ cCollecSpecArg2007 & cAppli_VisuPoseStr3D::ArgOpt(cCollecSpecArg2007 & anArgOpt)
            << cHeaderSectionArg("Point cloud")
            << AOpt2007(mErrProjMax,"ErrMax","Outlier threshold",{eTA2007::HDV})
            << mPhProj.DPMulTieP().ArgDirInOpt("","Input features (multiple tie-points format)")
-           << mPhProj.DPGndPt2D().ArgDirInOpt("","Input features (image measurements format)")
+           << mPhProj.DPGndPt2D().ArgDirInOpt("GCP2D","GCP image measurements")
            << AOpt2007(mWithRGB,"RGB","Output colored pointcloud",{eTA2007::HDV})
            << AOpt2007(mWithAvgRGB,"AvgRGB","RGB values averaged over all images",{eTA2007::Tuning,eTA2007::HDV})
            << AOpt2007(mTLSCloudDezoom,"TLScloudDezoom","Add TLS point clouds with DeZoom (0 for no points)",{eTA2007::HDV})
@@ -132,14 +132,14 @@ void cAppli_VisuPoseStr3D::HandleGCP2D(
     cComputeMergeMulTieP aGCPs(aVNames, &aMIIH);
 
     for (auto & aPair : aGCPs.Pts()) {
-        MakePGround(aPair, aVSens);
+        MakePGroundOf1Pair(aPair, aVSens);
     }
 
     for (auto const &points : aGCPs.Pts()) 
     {
         for (auto const &point : Val(points).mVPGround)
         {
-            aPlyverts.Draw3DCrossAsVert(point, {1., 0.2, 0.2}, mCamScale * 3, 0.01);
+            aPlyverts.Draw3DCrossAsVert(point, {1., 0.2, 0.2}, mCamScale * 3, mCamScale * 0.1);
         }
     }
 }
@@ -161,7 +161,7 @@ void cAppli_VisuPoseStr3D::HandleGCP3D(
 
     for (auto & aMesGCP: aSetMes.MesGCP())
     {
-        aPlyverts.Draw3DPlusAsVert(aMesGCP.mPt, {0.,0.2,1.}, mCamScale * 3, 0.01);
+        aPlyverts.Draw3DPlusAsVert(aMesGCP.mPt, {0.,0.2,1.}, mCamScale * 3,  mCamScale * 0.1);
     }
 
     if (!mPhProj.DPTopoMes().DirInIsInit()) return;
@@ -243,6 +243,7 @@ int cAppli_VisuPoseStr3D::Exe()
     // read the tie points
     TimeSegm().SetIndex("READ TIE-POINTS");
     std::unique_ptr<cComputeMergeMulTieP> aTPts(nullptr);
+    std::unique_ptr<cComputeMergeMulTieP> aIntersectGCP(nullptr);
     if (mPhProj.DPMulTieP().DirInIsInit())
     {
         aTPts = std::unique_ptr<cComputeMergeMulTieP>(
@@ -250,27 +251,7 @@ int cAppli_VisuPoseStr3D::Exe()
                     mPhProj.DPMulTieP().DirIn(),aVNames,mPhProj,true,eTriBool::True,true)
         );
     }
-    else if (mPhProj.DPGndPt2D().DirInIsInit())
-    {
-        // aVNames is already sorted (Sort2VectFirstOne above)
-        cMemoryInterfImportHom aMIIH;
-        for (size_t aK1=0; aK1<aVNames.size(); aK1++)
-        {
-            cSetMesPtOf1Im * aSetM1 = mPhProj.RemanentLoadMeasureIm(aVNames[aK1]);
-            if (!aSetM1) continue;
-            for (size_t aK2=aK1+1; aK2<aVNames.size(); aK2++)
-            {
-                cSetMesPtOf1Im * aSetM2 = mPhProj.RemanentLoadMeasureIm(aVNames[aK2]);
-                if (!aSetM2) continue;
-                cSetHomogCpleIm aCpleH;
-                aCpleH.AddPairSet(*aSetM1,*aSetM2);
-                if (aCpleH.NbH() > 0)
-                aMIIH.Add(aCpleH,aVNames[aK1],aVNames[aK2]);
-            }
-        }
-        aTPts = std::make_unique<cComputeMergeMulTieP>(aVNames,&aMIIH);
-    }
-    
+
     // intersect in 3d
     TimeSegm().SetIndex("INTERSECT 3D TIE-POINTS");
     if (aTPts)

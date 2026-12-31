@@ -464,13 +464,13 @@ void cPlyVertices::DrawString(const cPt3dr &startPosition, const cRotation3D<tRE
 
 }
 
-tREAL8 cPlyVertices::StringSize(const double scale, const std::string &str) {
+cPt2dr cPlyVertices::StringSize(const double scale, const std::string &str) {
     const auto &fonts = cFontDefinitions::Default();
     const auto &data = fonts.GetFont("default_32x64").value().CharacterData(' ');   
 
     const auto &size = data.DIm().Sz();
 
-    return (size.x() * scale * str.size());
+    return {size.x() * scale * str.size(), size.y() * scale};
 }
 
 void cPlyVertices::AddLine(const cPt3dr &aStartVertice, const cPt3dr &aEndVertice, const cPt3dr &aColor) {
@@ -492,11 +492,13 @@ void cPlyVertices::DrawLineAsVert(
     MMVII_INTERNAL_ASSERT_tiny(aSpacingBetweenPoints > 0, "Spacing between points must be strictly positive.");
 
     auto distance = Norm2(aEndVertice - aStartVertice);
-    
-    int pointsCount = (int)(distance / aSpacingBetweenPoints);
-    auto stepVertice = aSpacingBetweenPoints * (aEndVertice - aStartVertice) / distance;
+    // spacing between points is adapted to ctual distance to force to have points on start and end
+    int pointsHalfCount = (int)(distance / aSpacingBetweenPoints+0.5)/2;
 
-    for (int i = 0; i < pointsCount; i++) {
+    auto aSpacingBetweenPointsBis = distance/(pointsHalfCount*2);
+    auto stepVertice = aSpacingBetweenPointsBis * (aEndVertice - aStartVertice) / distance;
+
+    for (int i = 0; i <= pointsHalfCount*2; i++) {
         AddVert(
             aStartVertice + stepVertice * (tREAL8)i,
             aColor
@@ -563,56 +565,56 @@ void cPlyVertices::Draw3DCrossAsVert(
 {
     MMVII_INTERNAL_ASSERT_tiny(aSpacingBetweenPoints > 0, "Spacing between points must be strictly positive.");
 
-    auto const halfLength = aLength / 2.;
+    auto const halfLength = aLength / 2. / sqrt(3.);
 
     auto const xyStart = cPt3dr(
         aOrigin.x() - halfLength,
         aOrigin.y() - halfLength,
-        aOrigin.z()
+        aOrigin.z() - halfLength
     );
 
     auto const xyEnd = cPt3dr(
         aOrigin.x() + halfLength,
         aOrigin.y() + halfLength,
-        aOrigin.z()
+        aOrigin.z() + halfLength
     );
     DrawLineAsVert(xyStart, xyEnd, aColor, aSpacingBetweenPoints);
 
     auto const xypStart = cPt3dr(
         aOrigin.x() + halfLength,
         aOrigin.y() - halfLength,
-        aOrigin.z()
+        aOrigin.z() - halfLength
     );
 
     auto const xypEnd = cPt3dr(
         aOrigin.x() - halfLength,
         aOrigin.y() + halfLength,
-        aOrigin.z()
+        aOrigin.z() + halfLength
     );
     DrawLineAsVert(xypStart, xypEnd, aColor, aSpacingBetweenPoints);
 
     auto const yzStart = cPt3dr(
-        aOrigin.x() ,
-        aOrigin.y() - halfLength,
+        aOrigin.x() + halfLength,
+        aOrigin.y() + halfLength,
         aOrigin.z() - halfLength
     );
 
     auto const yzEnd = cPt3dr(
-        aOrigin.x() ,
-        aOrigin.y() + halfLength,
+        aOrigin.x() - halfLength,
+        aOrigin.y() - halfLength,
         aOrigin.z() + halfLength
     );
 
     DrawLineAsVert(yzStart, yzEnd, aColor, aSpacingBetweenPoints);
 
     auto const yzpStart = cPt3dr(
-        aOrigin.x() ,
+        aOrigin.x() - halfLength,
         aOrigin.y() + halfLength,
         aOrigin.z() - halfLength
     );
 
     auto const yzpEnd = cPt3dr(
-        aOrigin.x() ,
+        aOrigin.x() + halfLength,
         aOrigin.y() - halfLength,
         aOrigin.z() + halfLength
     );

@@ -30,7 +30,7 @@ namespace MMVII
 
     cFontDefinitions cFontDefinitions::Default(cMMVII_Appli &app)
     {
-        return cFontDefinitions::Read(app.DirRessourcesMMVII() + "/Fonts/Definitions.xml");
+        return cFontDefinitions::Read(app.DirResourcesMMVII() + "/Fonts/Definitions.xml");
     }
 
     cFontDefinitions cFontDefinitions::Read(const std::string &path)
