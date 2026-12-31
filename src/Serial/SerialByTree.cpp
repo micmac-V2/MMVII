@@ -1057,12 +1057,12 @@ cIMakeTreeAr::cIMakeTreeAr(const std::string & aName,eTypeSerial aTypeS)  :
 
    if (0)
    {
-       StdOut()  << "<<<<<<<<" << std::endl;
+       StdOut()  << "<< << << <<" << std::endl;
        for (auto & aL : mListRL)
        {
             StdOut() << aL.mVal << " " << (int) aL.mLexP << std::endl;
        }
-       StdOut()  << ">>>>>>>>" << std::endl;
+       StdOut()  << ">> >> >> >>" << std::endl;
    }
 }
 

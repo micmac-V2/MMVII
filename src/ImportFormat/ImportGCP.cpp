@@ -211,7 +211,7 @@ std::vector<cOneHelpSampleCmp>  cAppli_ImportGCP::Samples() const
 {
    return
    {
-       {"MMVII ImportGCP  2023-10-06_15h31PolarModule.coo  NXYZ Std  NumL0=14 NumLast=34 PatName=\'[P\\.(.*),$1]\' NbDigName=4"},
+       {"MMVII ImportGCP  2023-10-06_15h31PolarModule.coo  NXYZ Std  NumL0=14 NumLast=34 PatName=\'[P\\.(.*),$1]\' NbDigName=4 ChSys=[RTL*0.675*45.189*0*EPSG:4326] # gives a vertical reference"},
        {"MMVII ImportGCP  Pannel5mm.obc  NXYZ Std NbDigName=4 ChSys=[LocalPannel]"}
    };
 }
