@@ -1800,7 +1800,7 @@ std::string cTLS::NameFromId(const std::string &aIdName, bool getOriName)
         return aNameImage;
 }
 
-std::string cTLS::AllScansFromStationRegex(const std::string &aIdName, const cPhotogrammetricProject & aPhProj)
+std::string cTLS::AllScansRegexFromStation(const std::string &aIdName, const cPhotogrammetricProject & aPhProj)
 {
     auto aTLSOriFile = aPhProj.DirTLSRasters() +  cTLS::NameFromId(aIdName,true);
     auto aLidar = cTLS::FromFile(aTLSOriFile, aPhProj.DirTLSRasters(), false);

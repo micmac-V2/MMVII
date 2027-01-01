@@ -949,14 +949,13 @@ public :
     cCollecSpecArg2007 & ArgOpt(cCollecSpecArg2007 & anArgOpt) override ;
 
     std::vector<cOneHelpSampleCmp>  Samples() const override;
-    void poseFromXYZ();
-    void poseFromXYZv4();
-    void poseFromMat4x4(bool aInverse);
-    void poseFromGCP();
+    tPoseR poseFromXYZ();
+    tPoseR poseFromXYZv4();
+    tPoseR poseFromMat4x4(bool aInverse);
+    tPoseR poseFromGCP(const std::vector<cTLS *> &aVScans);
 
 private :
     cPhotogrammetricProject  mPhProj;
-    std::vector<cTLS*> mVScans;
 
     // Mandatory Arg
     std::string              mNameFileTLSId;
@@ -971,22 +970,15 @@ private :
     std::string              mPoseMat4x4Filename;  ///< give a 4x4 matrix text file name
     bool                     mPoseMat4x4Inverse;   ///< if the matrix given has to be inverted
     cPt2di                   mPatchesOffset;       ///< to randomize patches distrib
-
-    // data
-    tPoseR                   mForcedPose;
-    bool                     mIsForcedPoseInit;
 };
 
 cAppli_InitTLS::cAppli_InitTLS(const std::vector<std::string> & aVArgs,const cSpecMMVII_Appli & aSpec) :
     cMMVII_Appli    (aVArgs,aSpec),
     mPhProj         (*this),
-    mVScans         (),
     mNbPatches      (5000),
     mIsPoseId       (false),
     mPoseMat4x4Inverse(false),
-    mPatchesOffset  (0,0),
-    mForcedPose     (tPoseR::Identity()),
-    mIsForcedPoseInit(false)
+    mPatchesOffset  (0,0)
 {
 }
 
@@ -1016,13 +1008,13 @@ cCollecSpecArg2007 & cAppli_InitTLS::ArgOpt(cCollecSpecArg2007 & anArgOpt)
 }
 
 
-void cAppli_InitTLS::poseFromGCP()
+tPoseR cAppli_InitTLS::poseFromGCP(const std::vector<cTLS*> & aVScans)
 {
     StdOut() << "Pose from GCP\n";
 
     std::vector<cPt3dr> aVectPtsGnd, aVectPtsInstr;
 
-    for (auto & aScan: mVScans)
+    for (auto & aScan: aVScans)
     {
         auto aId = aScan->NameImage();
         cSetMesGndPt  aSetMes;
@@ -1064,10 +1056,9 @@ void cAppli_InitTLS::poseFromGCP()
 
     auto anIso = RobustIsometry(aVectPtsInstr, aVectPtsGnd);
 
-    mForcedPose.Rot() = anIso.Rot();
-    mForcedPose.Tr() = anIso.Tr(); //-(anIso.Rot().Mat().Transpose()*anIso.Tr());
-    mIsForcedPoseInit = true;
-
+    tPoseR aForcedPose;
+    aForcedPose.Rot() = anIso.Rot();
+    aForcedPose.Tr() = anIso.Tr(); //-(anIso.Rot().Mat().Transpose()*anIso.Tr());
 
     cWeightAv<tREAL8,tREAL8> aWeightedSqRes;
     for (size_t i=0; i<aVectPtsInstr.size(); ++i)
@@ -1077,10 +1068,12 @@ void cAppli_InitTLS::poseFromGCP()
             ++i; //skip half mes
     }
     StdOut() << "Isometry residual: " << std::sqrt(aWeightedSqRes.Average())<<"m\n";
+
+    return aForcedPose;
 }
 
 
-void cAppli_InitTLS::poseFromMat4x4(bool aInverse)
+tPoseR cAppli_InitTLS::poseFromMat4x4(bool aInverse)
 {
     StdOut() << "Pose from 4x4 Mat file\n";
     /* file format :
@@ -1139,14 +1132,15 @@ void cAppli_InitTLS::poseFromMat4x4(bool aInverse)
         aT = aRot.Value(-aT);
     }
 
-    mForcedPose.Rot() = (aRotTLS2MM * aRot).MapInverse();
-    mForcedPose.Tr() = aRot.Inverse(-aT);
+    tPoseR aForcedPose;
+    aForcedPose.Rot() = (aRotTLS2MM * aRot).MapInverse();
+    aForcedPose.Tr() = aRot.Inverse(-aT);
 
-    mIsForcedPoseInit = true;
+    return aForcedPose;
 }
 
 
-void cAppli_InitTLS::poseFromXYZv4()
+tPoseR cAppli_InitTLS::poseFromXYZv4()
 {
     StdOut() << "Pose from XYZ file\n";
     /*The rotation is given from ground to TLS frame. Has to be converted to MM camera frame
@@ -1205,18 +1199,19 @@ CT197	3.580	-3.306	5.238	0.001
 
     cRotation3D<tREAL8> aRotTLS2MM = cRotation3D<tREAL8>::RotFromCanonicalAxes("k-i-j");
 
-    mForcedPose.Tr() = aT;
-    mForcedPose.Rot() =
+    tPoseR aForcedPose;
+    aForcedPose.Tr() = aT;
+    aForcedPose.Rot() =
         (aRotTLS2MM *
          cRotation3D<tREAL8>({aR1.x(), aR2.x(), aR3.x()},
                              {aR1.y(), aR2.y(), aR3.y()},
                              {aR1.z(), aR2.z(), aR3.z()}, true)
          ).MapInverse();
-    mIsForcedPoseInit = true;
+    return aForcedPose;
 }
 
 
-void cAppli_InitTLS::poseFromXYZ()
+tPoseR cAppli_InitTLS::poseFromXYZ()
 {
     StdOut() << "Pose from XYZ file\n";
     /*The rotation is given from ground to TLS frame. Has to be converted to MM camera frame
@@ -1278,14 +1273,15 @@ CT197	3.580	-3.306	5.238	0.001
 
     cRotation3D<tREAL8> aRotTLS2MM = cRotation3D<tREAL8>::RotFromCanonicalAxes("k-i-j");
 
-    mForcedPose.Tr() = aT;
-    mForcedPose.Rot() =
+    tPoseR aForcedPose;
+    aForcedPose.Tr() = aT;
+    aForcedPose.Rot() =
         (aRotTLS2MM *
          cRotation3D<tREAL8>({aR1.x(), aR2.x(), aR3.x()},
                              {aR1.y(), aR2.y(), aR3.y()},
                              {aR1.z(), aR2.z(), aR3.z()}, true)
          ).MapInverse();
-    mIsForcedPoseInit = true;
+    return aForcedPose;
 }
 
 int cAppli_InitTLS::Exe()
@@ -1298,101 +1294,124 @@ int cAppli_InitTLS::Exe()
         StdOut()<<aFile<<" ";
     StdOut()<<"\n";
 
-    MMVII_INTERNAL_ASSERT_tiny(
-        aVFiles.size()==1,
-        "Error: Can handle one scan file at a time.");
-
-    mNameFileTLSId = aVFiles.front();
-    std::string aIdRegex = cTLS::AllScansFromStationRegex(mNameFileTLSId, mPhProj);
-
-    auto aVId = GetFilesFromDir(".",AllocRegex(aIdRegex));
-    StdOut() << "Used scans for this station: ";
-    for (auto & aId: aVId)
-        StdOut() << aId << " ";
-    StdOut() << "\n";
-
-    for (auto & aId: aVId)
+    // split by Id
+    std::set<std::string> aSetRegexStations;
+    for (auto & aFile:aVFiles)
     {
-        auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(aId,true);
-        auto aScan = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
-        mVScans.push_back(aScan);
-
-        // try to read pose from cloud file
-        std::string aInputPoseFileName = cTLSImporter::DefaultPoseName(mPhProj.DirTLSRasters(),aScan->NameImage());
-        if (ExistFile(aInputPoseFileName))
-        {
-            StdOut() << "Found a pose from cloud file "<<aId<<".\n";
-            ReadFromFile(mForcedPose, aInputPoseFileName);
-            mIsForcedPoseInit = true;
-        }
+        std::string aIdRegex = cTLS::AllScansRegexFromStation(aFile, mPhProj);
+        aSetRegexStations.insert(aIdRegex);
     }
 
-
-    // read pose file to crash quickly if error
-    if (IsInit(&mPoseXYZFilename))
+    StdOut()<<"Detected TLS stations: ";
+    for (auto & aIdRegex:aSetRegexStations)
     {
-        MMVII_INTERNAL_ASSERT_tiny(!IsInit(&mPoseXYZv4Filename),"Please choose between XYZ and XYZv4!");
-        StdOut() << "Read XYZ pose file: " << mPoseXYZFilename << std::endl;
-        poseFromXYZ();
+        StdOut()<<aIdRegex<<" ";
     }
-    if (IsInit(&mPoseXYZv4Filename))
-    {
-        StdOut() << "Read XYZ v4 pose file: " << mPoseXYZv4Filename << std::endl;
-        poseFromXYZv4();
-    }
+    StdOut()<<"\n";
 
     MMVII_INTERNAL_ASSERT_tiny(
-        (!IsInit(&mPoseMat4x4Inverse)) || IsInit(&mPoseMat4x4Filename), // inv => 4x4file
-        "Error: can not inverse 4x4 Mat if not given.");
-    if (IsInit(&mPoseMat4x4Filename))
-    {
-        StdOut() << "Read 4x4 Mat pose file: " << mPoseMat4x4Filename << std::endl;
-        poseFromMat4x4(IsInit(&mPoseMat4x4Inverse)?mPoseMat4x4Inverse:false);
-    }
+        (aSetRegexStations.size()<2) || !(IsInit(&mPoseXYZFilename) || IsInit(&mPoseXYZv4Filename)),
+        "Multiple TLS stations initialization for XYZ file is not allowed (since you gave only one file...)");
 
-    MMVII_INTERNAL_ASSERT_tiny(
-        mPhProj.DPGndPt3D().DirInIsInit() == mPhProj.DPGndPt2D().DirInIsInit(),
-        "Error: needs GCP3D and GCP2D for init from GCP");
-
-    if (mPhProj.DPGndPt3D().DirInIsInit() && mPhProj.DPGndPt2D().DirInIsInit())
+    for (auto & aIdRegex:aSetRegexStations)
     {
-        poseFromGCP();
-    }
+        StdOut() << "Initializing TLS station /"<<aIdRegex<<"/...\n";
+        auto aVId = GetFilesFromDir(".",AllocRegex(aIdRegex));
+        StdOut() << "Used scans for this station: ";
+        for (auto & aId: aVId)
+            StdOut() << aId << " ";
+        StdOut() << "\n";
 
-    if (IsInit(&mIsPoseId))
-    {
-        StdOut() << "Pose is set to Identity" << std::endl;
-        mForcedPose.Tr() = {0.,0.,0.};
-        mForcedPose.Rot() = cRotation3D<tREAL8>::RotFromCanonicalAxes("k-i-j").MapInverse();
-        mIsForcedPoseInit = true;
-    }
+        tPoseR aForcedPose(tPoseR::Identity());
+        bool aIsForcedPoseInit = false;
+        std::vector<cTLS*> aVScans;
 
-    for (auto & aScan: mVScans)
-    {
-        if (mIsForcedPoseInit)
+        for (auto & aId: aVId)
         {
-            aScan->SetPose(mForcedPose);
-        } else {
-            MMVII_INTERNAL_ASSERT_tiny(false, "Needs at least one pose source");
+            auto aTLSOriFile = mPhProj.DirTLSRasters() +  cTLS::NameFromId(aId,true);
+            auto aScan = cTLS::FromFile(aTLSOriFile, mPhProj.DirTLSRasters(), false);
+            aVScans.push_back(aScan);
+
+            // try to read pose from cloud file
+            std::string aInputPoseFileName = cTLSImporter::DefaultPoseName(mPhProj.DirTLSRasters(),aScan->NameImage());
+            if (ExistFile(aInputPoseFileName))
+            {
+                StdOut() << "Found a pose from cloud file "<<aId<<".\n";
+                ReadFromFile(aForcedPose, aInputPoseFileName);
+                aIsForcedPoseInit = true;
+            }
         }
 
-        std::unique_ptr<cIm2D<tU_INT1>> aSupMask;
-
-        if (IsInit(&mSupMaskFilename))
-            aSupMask= std::make_unique<cIm2D<tU_INT1>>(cIm2D<tU_INT1>::FromFile(mSupMaskFilename));
-
-
-        if (mNbPatches>0)
+        // read pose file to crash quickly if error
+        if (IsInit(&mPoseXYZFilename))
         {
-            //mLidar->SelectPatchCenters2(mNbPatches, aSupMask?&aSupMask->DIm():nullptr);
-            aScan->SelectPatchCenters3(mNbPatches, aSupMask?&aSupMask->DIm():nullptr, mPatchesOffset);
+            MMVII_INTERNAL_ASSERT_tiny(!IsInit(&mPoseXYZv4Filename),"Please choose between XYZ and XYZv4!");
+            StdOut() << "Read XYZ pose file: " << mPoseXYZFilename << std::endl;
+            aForcedPose = poseFromXYZ();
+            aIsForcedPoseInit = true;
+        }
+        if (IsInit(&mPoseXYZv4Filename))
+        {
+            StdOut() << "Read XYZ v4 pose file: " << mPoseXYZv4Filename << std::endl;
+            aForcedPose = poseFromXYZv4();
+            aIsForcedPoseInit = true;
         }
 
-        aScan->MakeVisu(mPhProj);
+        MMVII_INTERNAL_ASSERT_tiny(
+            (!IsInit(&mPoseMat4x4Inverse)) || IsInit(&mPoseMat4x4Filename), // inv => 4x4file
+            "Error: can not inverse 4x4 Mat if not given.");
+        if (IsInit(&mPoseMat4x4Filename))
+        {
+            StdOut() << "Read 4x4 Mat pose file: " << mPoseMat4x4Filename << std::endl;
+            aForcedPose = poseFromMat4x4(IsInit(&mPoseMat4x4Inverse)?mPoseMat4x4Inverse:false);
+            aIsForcedPoseInit = true;
+        }
 
-        aScan->ToFile(mPhProj.DPOrient().FullDirOut() + aScan->NameOriStd());
+        MMVII_INTERNAL_ASSERT_tiny(
+            mPhProj.DPGndPt3D().DirInIsInit() == mPhProj.DPGndPt2D().DirInIsInit(),
+            "Error: needs GCP3D and GCP2D for init from GCP");
 
-        delete aScan;
+        if (mPhProj.DPGndPt3D().DirInIsInit() && mPhProj.DPGndPt2D().DirInIsInit())
+        {
+            aForcedPose = poseFromGCP(aVScans);
+            aIsForcedPoseInit = true;
+        }
+
+        if (IsInit(&mIsPoseId))
+        {
+            StdOut() << "Pose is set to Identity" << std::endl;
+            aForcedPose.Tr() = {0.,0.,0.};
+            aForcedPose.Rot() = cRotation3D<tREAL8>::RotFromCanonicalAxes("k-i-j").MapInverse();
+            aIsForcedPoseInit = true;
+        }
+
+        for (auto & aScan: aVScans)
+        {
+            if (aIsForcedPoseInit)
+            {
+                aScan->SetPose(aForcedPose);
+            } else {
+                MMVII_INTERNAL_ASSERT_tiny(false, "Needs at least one pose source");
+            }
+
+            std::unique_ptr<cIm2D<tU_INT1>> aSupMask;
+
+            if (IsInit(&mSupMaskFilename))
+                aSupMask= std::make_unique<cIm2D<tU_INT1>>(cIm2D<tU_INT1>::FromFile(mSupMaskFilename));
+
+
+            if (mNbPatches>0)
+            {
+                //mLidar->SelectPatchCenters2(mNbPatches, aSupMask?&aSupMask->DIm():nullptr);
+                aScan->SelectPatchCenters3(mNbPatches, aSupMask?&aSupMask->DIm():nullptr, mPatchesOffset);
+            }
+
+            aScan->MakeVisu(mPhProj);
+
+            aScan->ToFile(mPhProj.DPOrient().FullDirOut() + aScan->NameOriStd());
+
+            delete aScan;
+        }
     }
     return EXIT_SUCCESS;
 }
