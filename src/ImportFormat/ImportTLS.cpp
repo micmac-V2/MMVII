@@ -1291,7 +1291,18 @@ CT197	3.580	-3.306	5.238	0.001
 int cAppli_InitTLS::Exe()
 {
     mPhProj.FinishInit();
+    // search file with regex
+    auto aVFiles = GetFilesFromDir(".",AllocRegex(mNameFileTLSId));
+    StdOut()<<"Files found: ";
+    for (auto & aFile:aVFiles)
+        StdOut()<<aFile<<" ";
+    StdOut()<<"\n";
 
+    MMVII_INTERNAL_ASSERT_tiny(
+        aVFiles.size()==1,
+        "Error: Can handle one scan file at a time.");
+
+    mNameFileTLSId = aVFiles.front();
     std::string aIdRegex = cTLS::AllScansFromStationRegex(mNameFileTLSId, mPhProj);
 
     auto aVId = GetFilesFromDir(".",AllocRegex(aIdRegex));
